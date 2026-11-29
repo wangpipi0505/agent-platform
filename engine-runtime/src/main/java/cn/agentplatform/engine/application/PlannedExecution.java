@@ -19,12 +19,14 @@ import java.util.UUID;
 public class PlannedExecution {
     private final TraceStore store;
     private final RunService runs;
+    private final PlanConditions conditions;
     private final TaskDispatcher dispatcher;
     private final String owner = "plan-" + UUID.randomUUID();
 
-    public PlannedExecution(TraceStore store, RunService runs, TaskDispatcher dispatcher) {
+    public PlannedExecution(TraceStore store, RunService runs, TaskDispatcher dispatcher, PlanConditions conditions) {
         this.store = store;
         this.runs = runs;
+        this.conditions = conditions;
         this.dispatcher = dispatcher;
     }
 
@@ -38,7 +40,7 @@ public class PlannedExecution {
         if (!"ACCEPTED".equals(task.get("state"))) return;
         long id = TraceStore.number(task, "id");
         var steps = store.db().queryForList("""
-                select s.step_id,p.kind,p.target_ref,p.input_bindings,s.run_id
+                select s.step_id,p.kind,p.target_ref,p.input_bindings,p.depends_on,s.run_id
                 from engine.task_step s join engine.plan_step p on p.step_id=s.step_id and p.plan_revision_id=?
                 where s.task_id=? order by s.step_id
                 """, task.get("selected_plan_revision_id"), id);
@@ -49,15 +51,24 @@ public class PlannedExecution {
                 if (step.get("run_id") != null) continue;
                 String stepId = step.get("step_id").toString();
                 currentStep = stepId;
-                if (!"MODEL".equals(step.get("kind")))
+                String kind = step.get("kind").toString();
+                if ("CONDITION".equals(kind)) {
+                    conditions.prepare(task, step, actor);
+                    continue;
+                }
+                if ("SKILL".equals(kind))
+                    throw new PlatformException(409, "PLAN_SKILL_UNAVAILABLE", "计划未取得精确技能版本的受保护执行通道");
+                if (!Set.of("MODEL", "AGENT", "FLOW").contains(kind))
                     throw new PlatformException(409, "PLAN_STEP_UNSUPPORTED", "当前执行器不能执行该步骤类型");
                 var bindings = TraceStore.json(step.get("input_bindings"));
-                var inputs = bindings.isEmpty() ? Json.tree(Map.of("message", task.get("goal"))) : bindings;
-                if (inputs.size() != 1 || !inputs.path("message").isTextual())
+                var inputs = bindings.isEmpty() && !"FLOW".equals(kind) ? Json.tree(Map.of("message", task.get("goal"))) : bindings;
+                if (!"FLOW".equals(kind) && (inputs.size() != 1 || !inputs.path("message").isTextual()))
                     throw new PlatformException(409, "PLAN_BINDING_UNSUPPORTED", "模型步骤需要文本 message 绑定");
                 try {
-                    runs.createForTask(app, inputs, Set.of(), actor, runId ->
-                        attach(task, stepId, step.get("target_ref").toString(), inputs, runId));
+                    var tools = "MODEL".equals(kind) ? Set.<String>of()
+                            : task.get("tool_policy") == null ? null : Tasks.allowedTaskTools(TraceStore.json(task.get("tool_policy")));
+                    runs.createForPlan(app, inputs, tools, actor, "FLOW".equals(kind), runId ->
+                            attach(task, stepId, kind, step.get("target_ref").toString(), inputs, runId));
                 } catch (DuplicateAdmission raced) {
                     // A simultaneous request already attached this step or settled the task.
                 }
@@ -77,7 +88,7 @@ public class PlannedExecution {
         }
     }
 
-    private void attach(Map<String, Object> task, String step, String target, JsonNode inputs, long runId) {
+    private void attach(Map<String, Object> task, String step, String kind, String target, JsonNode inputs, long runId) {
         long id = TraceStore.number(task, "id");
         if (!"ACCEPTED".equals(lock(id))) throw new DuplicateAdmission();
         var run = store.db().queryForMap("""
@@ -88,6 +99,27 @@ public class PlannedExecution {
         if (!task.get("config_release_id").equals("appver-" + run.get("app_version_id"))
                 || !task.get("config_digest").equals(snapshot.path("candidateSha256").asText()))
             throw new PlatformException(409, "APP_PUBLICATION_CHANGED", "计划固定的发布版本已变化");
+        verifyTarget(snapshot, kind, target, task.get("app_code").toString());
+        int attached = store.db().update("""
+                update engine.task_step set run_id=?,resolved_input_digest=? where task_id=? and step_id=? and run_id is null
+                """, runId, Digest.sha256(Json.canonical(inputs)), id, step);
+        if (attached != 1) throw new DuplicateAdmission();
+        store.db().update("update engine.task_dispatch set run_id=? where task_id=? and step_id=?", runId, id, step);
+    }
+
+    static void verifyTarget(JsonNode snapshot, String kind, String target, String app) {
+        if ("AGENT".equals(kind)) {
+            int version = snapshot.path("versionNo").asInt();
+            if (!target.equals("agent:" + app) && !(version > 0 && target.equals("agent:" + app + "@" + version)))
+                throw new PlatformException(409, "PLAN_AGENT_MISMATCH", "步骤目标不在固定的智能体发布版本内");
+            return;
+        }
+        if ("FLOW".equals(kind)) {
+            String flow = snapshot.path("config").path("flowRef").asText("");
+            if (!target.equals("flow:" + app) && !(target.equals(flow) || target.equals("flow:" + flow)))
+                throw new PlatformException(409, "PLAN_FLOW_MISMATCH", "步骤目标不在固定的流程发布版本内");
+            return;
+        }
         long entry = InitialChatRules.entryId(snapshot);
         FrozenModels.reference(snapshot, entry);
         boolean matched = false;
@@ -97,11 +129,6 @@ public class PlannedExecution {
                         || target.equals("model:" + entry);
         }
         if (!matched) throw new PlatformException(409, "PLAN_MODEL_MISMATCH", "步骤目标与发布模型不符");
-        int attached = store.db().update("""
-                update engine.task_step set run_id=?,resolved_input_digest=? where task_id=? and step_id=? and run_id is null
-                """, runId, Digest.sha256(Json.canonical(inputs)), id, step);
-        if (attached != 1) throw new DuplicateAdmission();
-        store.db().update("update engine.task_dispatch set run_id=? where task_id=? and step_id=?", runId, id, step);
     }
 
     /** The losing run and its retained authorization roll back together. */
@@ -121,7 +148,7 @@ public class PlannedExecution {
                 store.atomic(() -> { advance(id); return null; });
             } catch (RuntimeException failure) {
                 org.slf4j.LoggerFactory.getLogger(PlannedExecution.class)
-                        .warn("Plan dispatch retry taskId={} cause={}", id, failure.getClass().getSimpleName(), failure);
+                        .warn("Plan dispatch retry taskId={} cause={}", id, failure instanceof PlatformException typed ? typed.code() : failure.getClass().getSimpleName());
             }
         }
     }
@@ -142,7 +169,7 @@ public class PlannedExecution {
         store.db().update("update engine.task set state='RUNNING',state_version=state_version+1,updated_at=now() where id=? and state='QUEUED'", id);
         var steps = store.db().queryForList("""
                 select s.step_id,s.state,d.lease_owner,d.lease_until>now() as live,d.generation,r.status,
-                       r.public_id,r.output,r.stop_reason
+                       r.public_id,r.output,r.stop_reason,r.id as run_id,r.trigger_type
                 from engine.task_step s join engine.task_dispatch d using(task_id,step_id)
                 join engine.run r on r.id=s.run_id where s.task_id=? and s.state in ('READY','RUNNING')
                 order by s.step_id
@@ -153,6 +180,15 @@ public class PlannedExecution {
                 var claim = dispatcher.claim(id, stepId, owner, 30);
                 if (claim == null) continue;
                 step.put("generation", claim.get("generation"));
+            }
+            if ("PLAN_LOCAL".equals(step.get("trigger_type")) && "PENDING".equals(step.get("status"))) {
+                boolean value = conditions.evaluate(id, stepId, TraceStore.number(step, "run_id"));
+                step.put("output", Json.write(Map.of("conditionResult", value)));
+                step.put("status", "SUCCEEDED");
+                if (!value) {
+                    skipCondition(id, stepId, step);
+                    continue;
+                }
             }
             switch (step.get("status").toString()) {
                 case "SUCCEEDED" -> {
@@ -168,8 +204,41 @@ public class PlannedExecution {
                 default -> { /* A linked run owns model execution until its terminal receipt. */ }
             }
         }
-        var pending = store.db().queryForObject("select count(*) from engine.task_step where task_id=? and state<>'SUCCEEDED'", Integer.class, id);
+        var pending = store.db().queryForObject("select count(*) from engine.task_step where task_id=? and state not in ('SUCCEEDED','SKIPPED')", Integer.class, id);
         if (pending == 0) finish(id, null);
+    }
+
+    private void skipCondition(long id, String step, Map<String, Object> row) {
+        var skipped = store.db().queryForList("""
+                with recursive branch(step_id) as (
+                    select ?::varchar union
+                    select p.step_id from branch b join engine.task t on t.id=?
+                    join engine.plan_step p on p.plan_revision_id=t.selected_plan_revision_id
+                        and jsonb_exists(p.depends_on,b.step_id))
+                update engine.task_step s set state='SKIPPED',reason_code='CONDITION_FALSE',
+                    state_version=state_version+1,updated_at=now()
+                from branch b where s.task_id=? and s.step_id=b.step_id and s.state in ('READY','QUEUED','RUNNING')
+                returning s.step_id,s.run_id
+                """, step, id, id);
+        for (var skippedStep : skipped) {
+            String name = skippedStep.get("step_id").toString();
+            store.db().update("update engine.task_dispatch set state='DONE',updated_at=now() where task_id=? and step_id=?", id, name);
+            if (name.equals(step)) {
+                store.db().update("update engine.task_step set committed_result_ref=?,result_digest=? where task_id=? and step_id=?",
+                        "pg:run/" + row.get("public_id") + "/output",
+                        Digest.sha256(Json.canonical(TraceStore.json(row.get("output")))), id, name);
+            } else {
+                cancelPendingRun(TraceStore.number(skippedStep, "run_id"));
+            }
+            dispatcher.appendTaskEvent(id, "STEP_FINISHED", Json.tree(Map.of("stepId", name, "state", "SKIPPED", "reasonCode", "CONDITION_FALSE")));
+        }
+    }
+
+    private void cancelPendingRun(long run) {
+        if (store.db().update("update engine.run set status='CANCELLED',stop_reason='CONDITION_FALSE',ended_at=now() where id=? and status='PENDING'", run) == 1) {
+            store.db().update("update engine.node_instance set status='SKIPPED',ended_at=now() where run_id=? and status='READY'", run);
+            store.event(run, "RUN_FINISHED", Map.of("status", "CANCELLED", "reasonCode", "CONDITION_FALSE"));
+        }
     }
 
     private void fail(long id, String failedStep, String reason) {

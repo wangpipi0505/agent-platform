@@ -95,3 +95,9 @@ RUNNING ─回执未知─▶ WAITING_RECONCILIATION ─对账处置─▶ RUNNI
 | 运维角色执行已确认的本人计划 | agent.plan.operate，执行请求带 operationReason | OPERATOR |
 
 所有操作要求该应用仍在 agent.view 范围内。修订读返回的 canConfirm、canExecute 同时受修订状态与当前授权约束。操作员执行时在子任务的 TASK_ACCEPTED 事件记录操作原因、主体及所选版本。相同执行请求号重取同一子任务。工作区草稿导入、代理他人和独立审批仍遵循各自接口的权限。
+
+## 已确认计划的执行回执
+
+执行子任务按固定修订建立每步唯一的分派键。只有全部前置步骤已提交成功回执，依赖步骤才可认领。本人按原执行请求号重放可取得同一子任务。成功时父子任务的结果接口返回按步骤标识排序的 `result.steps`。引擎逐步核验运行归属、输出摘要和汇总回执。
+
+`MODEL` 采用发布版本冻结的模型，`AGENT` 绑定同一已发布对话应用，`FLOW` 绑定同一已发布流程应用。条件表达式支持 `expr:true`、`expr:false` 及 `expr:exists:<前置步骤标识>`。条件由引擎记录为 `PLAN_LOCAL` 运行，保存一次求值尝试。值为假时，本步骤及依赖它的分支标为 `SKIPPED`。缺少技能受保护执行通道时返回 `PLAN_SKILL_UNAVAILABLE` 失败回执。

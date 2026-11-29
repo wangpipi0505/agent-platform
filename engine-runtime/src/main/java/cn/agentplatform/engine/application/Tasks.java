@@ -389,7 +389,7 @@ public class Tasks {
     return detail(id, actor);
   }
 
-  private static Set<String> allowedTaskTools(JsonNode policy) {
+  static Set<String> allowedTaskTools(JsonNode policy) {
     if (policy == null || policy.isNull()) return null;
     JsonNode refs = policy.path("allowedToolRefs");
     if (!refs.isArray())
@@ -1186,7 +1186,10 @@ public class Tasks {
     view.put("state", String.valueOf(task.get("state")));
     addEntryFailure(view, task, actor);
     JsonNode output = null;
-    if ("SUCCEEDED".equals(task.get("state")) && task.get("result_ref") != null) {
+    if ("SUCCEEDED".equals(task.get("state")) && task.get("result_ref") instanceof String ref
+            && ref.startsWith("pg:task/")) {
+      output = plannedResult(taskId, task, actor);
+    } else if ("SUCCEEDED".equals(task.get("state")) && task.get("result_ref") != null) {
       var rows = store.db().queryForList(
           "select r.output::text from engine.task_step s join engine.run r on r.id=s.run_id"
               + " where s.task_id=? and s.step_id=? and r.tenant_id=? and r.principal_id=?"
@@ -1198,6 +1201,44 @@ public class Tasks {
     view.put("resultSummary", goal.length() <= 200 ? goal : goal.substring(0, 200));
     view.put("artifacts", List.of());
     return view;
+  }
+
+  private JsonNode plannedResult(long id, Map<String, Object> task, Actor actor) {
+    var rows = store.db().queryForList("""
+        select c.id,s.step_id,s.state,s.reason_code,s.committed_result_ref,s.result_digest,r.public_id,r.output::text as output
+        from engine.task c join engine.subtask_receipt proof on proof.child_task_id=c.id
+        join engine.task_step s on s.task_id=c.id
+        left join engine.run r on r.id=s.run_id and r.status='SUCCEEDED' and r.tenant_id=c.tenant_id
+            and r.principal_id=c.principal_id and r.app_code=c.app_code
+        where (c.id=? or c.parent_task_id=?) and c.tenant_id=? and c.principal_id=?
+          and c.role='PLANNED_EXEC' and c.state='SUCCEEDED'
+          and proof.candidate_revision_id=c.selected_plan_revision_id and proof.input_digest=c.input_digest
+          and proof.result_ref=c.result_ref and proof.result_digest=c.result_digest
+          and c.result_ref=? and c.result_digest=? order by s.step_id
+        """, id, id, actor.tenantId(), actor.principalId(), task.get("result_ref"), task.get("result_digest"));
+    if (rows.isEmpty()) return null;
+    var manifest = new ArrayList<Map<String, Object>>();
+    var outputs = Json.mapper().createArrayNode();
+    for (var row : rows) {
+      var item = new LinkedHashMap<String, Object>();
+      item.put("step_id", row.get("step_id"));
+      item.put("committed_result_ref", row.get("committed_result_ref"));
+      item.put("result_digest", row.get("result_digest"));
+      manifest.add(item);
+      if ("SKIPPED".equals(row.get("state")) && row.get("committed_result_ref") == null && row.get("result_digest") == null) {
+        outputs.addObject().put("stepId", row.get("step_id").toString()).put("state", "SKIPPED");
+        continue;
+      }
+      if (row.get("output") == null || !Objects.equals(row.get("committed_result_ref"),
+              "pg:run/" + row.get("public_id") + "/output")) return null;
+      var value = Json.read((String) row.get("output"));
+      if (!Digest.sha256(Json.canonical(value)).equals(row.get("result_digest"))) return null;
+
+      outputs.addObject().put("stepId", row.get("step_id").toString())
+              .put("digest", row.get("result_digest").toString()).set("output", value);
+    }
+    if (!Digest.sha256(Json.canonical(Json.tree(manifest))).equals(task.get("result_digest"))) return null;
+    return Json.tree(Map.of("steps", outputs));
   }
 
   private void addEntryFailure(Map<String, Object> view, Map<String, Object> task, Actor actor) {

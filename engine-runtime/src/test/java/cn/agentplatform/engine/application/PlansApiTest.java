@@ -115,6 +115,84 @@ class PlansApiTest {
         assertEquals(4, db.queryForObject("select count(*) from engine.task_dispatch where task_id=? and state='DONE'", Integer.class, child));
     }
 
+    @Test
+    void successfulPlanReturnsCommittedOutputsToTheOwnerOnParentAndChild() {
+        long parent = planTask();
+        var rev = plans.appendRevision(parent, appendReq("read-result", 0), actor);
+        Object digest = rev.get("digest");
+        plans.confirm(parent, "read-result", 1, Json.tree(Map.of("requestId", "confirm-result", "digest", digest)), actor);
+        var accepted = plans.execute(parent, Json.tree(Map.of("requestId", "execute-result", "planId", "read-result",
+                "revision", 1, "digest", digest)), actor);
+        long child = db.queryForObject("select id from engine.task where public_id=?", Long.class, accepted.get("executionTaskId"));
+        String step = db.queryForObject("select step_id from engine.task_step where task_id=?", String.class, child);
+        String run = "r_" + UUID.randomUUID().toString().replace("-", "");
+        var output = Json.tree(Map.of("text", "verified output"));
+        String stepDigest = Digest.sha256(Json.canonical(output));
+        String ref = "pg:run/" + run + "/output";
+        long runId = db.queryForObject("""
+                insert into engine.run(public_id,app_code,app_version_id,trigger_type,status,principal_id,tenant_id,
+                    input_ref,version_refs,guard_ctx,budget,snapshot,inputs,output)
+                values(?,'t3-app',1,'TASK','SUCCEEDED',?,?,'fixture','{}','{}','{}','{}','{}',?::jsonb) returning id
+                """, Long.class, run, actor.principalId(), actor.tenantId(), Json.write(output));
+        try {
+            db.update("update engine.task_step set run_id=?,state='SUCCEEDED',committed_result_ref=?,result_digest=? where task_id=?",
+                    runId, ref, stepDigest, child);
+            var manifest = List.of(Map.of("step_id", step, "committed_result_ref", ref, "result_digest", stepDigest));
+            String manifestDigest = Digest.sha256(Json.canonical(Json.tree(manifest)));
+            String aggregate = "pg:task/" + child + "/steps";
+            db.update("update engine.task set state='SUCCEEDED',result_ref=?,result_digest=? where id in (?,?)",
+                    aggregate, manifestDigest, child, parent);
+            db.update("""
+                insert into engine.subtask_receipt(child_task_id,candidate_revision_id,input_digest,result_digest,result_ref)
+                select id,selected_plan_revision_id,input_digest,result_digest,result_ref from engine.task where id=?
+                """, child);
+            for (long id : List.of(child, parent)) {
+                var result = Json.tree(tasks.result(id, actor)).path("result");
+                assertEquals("verified output", result.path("steps").get(0).path("output").path("text").asText());
+            }
+            db.update("update engine.run set output='{}' where id=?", runId);
+            assertNull(tasks.result(child, actor).get("result"));
+        } finally {
+            db.update("update engine.task_step set run_id=null where task_id=?", child);
+            db.update("delete from engine.run where id=?", runId);
+        }
+    }
+
+    @Test
+    void falseConditionSkipsItsDescendantsAndIssuesOneAggregateReceipt() {
+        long parent = planTask();
+        String release = "a".repeat(64);
+        db.update("update engine.task set config_release_id='appver-7',config_digest=? where id=?", release, parent);
+        String planId = "conditional";
+        var rev = plans.appendRevision(parent, Json.tree(Map.of("planId", planId, "baseRevision", 0, "patch",
+                Map.of("steps", List.of(
+                    Map.of("stepId","first","kind","CONDITION","targetRef","expr:false","inputBindings",Map.of(),"dependsOn",List.of()),
+                    Map.of("stepId","later","kind","CONDITION","targetRef","expr:true","inputBindings",Map.of(),"dependsOn",List.of("first")))))),
+                actor);
+        Object digest = rev.get("digest");
+        plans.confirm(parent, planId, 1, Json.tree(Map.of("requestId","confirm-cond","digest",digest)), actor);
+        var execute = Json.tree(Map.of("requestId","exec-cond","planId",planId,"revision",1,"digest",digest));
+        var child = plans.execute(parent, execute, actor).get("executionTaskId").toString();
+        var clients = org.mockito.Mockito.mock(cn.agentplatform.engine.infra.RuntimeClients.class);
+        org.mockito.Mockito.when(clients.publishedForRuntime("t3-app", actor)).thenReturn(
+                Json.tree(Map.of("appVersionId",7,"candidateSha256",release)));
+        var worker = new PlannedExecution(store, null, new TaskDispatcher(store), new PlanConditions(store, clients));
+        worker.prepare("t3-app", child, actor);
+        worker.poll();
+        worker.prepare("t3-app", child, actor);
+        worker.poll();
+        var actual = Json.tree(tasks.result(parent, actor)).path("result").path("steps");
+        assertEquals(2, actual.size());
+        assertEquals(false, actual.get(0).path("output").get("conditionResult").booleanValue());
+        assertEquals("SKIPPED", actual.get(1).path("state").asText());
+        var childId = db.queryForObject("select id from engine.task where public_id=?",Long.class,child);
+        assertEquals(1, db.queryForObject("select count(*) from engine.subtask_receipt where child_task_id=?",Integer.class,childId));
+        assertEquals(1, db.queryForObject("""
+            select count(*) from engine.attempt a join engine.node_instance n on n.id=a.node_instance_id
+            join engine.task_step s on s.run_id=n.run_id where s.task_id=?
+            """,Integer.class,childId));
+    }
+
     JsonNode appendReq(String planId, int baseRevision) {
         return Json.tree(
                 Map.of(

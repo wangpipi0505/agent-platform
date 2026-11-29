@@ -41,8 +41,12 @@ public class TaskController {
     this.reconciliation = reconciliation;
   }
 
-  @org.springframework.beans.factory.annotation.Autowired
   private cn.agentplatform.engine.application.PlannedExecution plannedExecution;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void plannedExecution(cn.agentplatform.engine.application.PlannedExecution value) {
+    this.plannedExecution = value;
+  }
   private PortalOwnedTaskAccess portalTasks;
   private PortalRuntimeAccess runtime;
 
@@ -85,6 +89,7 @@ public class TaskController {
         throw new PlatformException(403, "TASK_OWNER_DENIED", "准备计划步骤需要本人应用发布授权");
       if (req.size() != 1 || !req.path("plannedExecutionTaskId").asText().matches("task-[a-f0-9]{20}"))
         throw new PlatformException(400, "TASK_REQUEST_INVALID", "执行任务号不合法");
+      if (plannedExecution == null) throw new PlatformException(503, "DEPENDENCY_UNAVAILABLE", "计划执行服务暂不可用");
       plannedExecution.prepare(code, req.path("plannedExecutionTaskId").asText(), actor);
       return ApiResponse.ok(java.util.Map.of("executionTaskId", req.path("plannedExecutionTaskId").asText()));
     }

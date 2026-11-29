@@ -273,12 +273,18 @@ public class RunService {
                 code, req, trigger, actor, null, null, false, null, false, resolveConfig(code, req, actor));
     }
 
-    private record TaskEntry(java.util.function.LongConsumer attach, Set<String> allowedTools) {}
+    private record TaskEntry(java.util.function.LongConsumer attach, Set<String> allowedTools, String applicationType) {}
 
     void createForTask(String code, JsonNode inputs, Set<String> allowedTools, Actor actor,
             java.util.function.LongConsumer attach) {
         createInternal(code, Json.tree(Map.of("inputs", inputs)), "TASK", actor, null, null,
-                false, null, false, null, new TaskEntry(attach, allowedTools));
+                false, null, false, null, new TaskEntry(attach, allowedTools, "CHAT"));
+    }
+
+    void createForPlan(String code, JsonNode inputs, Set<String> allowedTools, Actor actor, boolean flow,
+            java.util.function.LongConsumer attach) {
+        createInternal(code, Json.tree(Map.of("inputs", inputs)), "TASK", actor, null, null,
+                false, null, false, null, new TaskEntry(attach, allowedTools, flow ? "FLOW" : "CHAT"));
     }
 
     /**
@@ -809,8 +815,9 @@ public class RunService {
                                     : protectedAdmission
                                             ? clients.published(code, opening)
                                             : clients.get("app", path, actor);
-            if (taskEntry != null && !"CHAT".equals(source.path("type").asText()))
-                throw new PlatformException(409, "CHAT_REQUIRED", "单步 AGENT 任务需要已发布的对话应用");
+            if (taskEntry != null && !taskEntry.applicationType().equals(source.path("type").asText()))
+                throw new PlatformException(409, taskEntry.applicationType().equals("FLOW") ? "PLAN_FLOW_MISMATCH" : "CHAT_REQUIRED",
+                        "步骤所需的应用类型与固定发布版本不符");
             final boolean firstChat = protectedAdmission && "CHAT".equals(source.path("type").asText());
             if (firstChat && candidateAdmission) {
                 if (initialMaterials == null) throw RunAuthorityStore.denied();

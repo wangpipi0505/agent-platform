@@ -277,6 +277,8 @@ public class GatewayController {
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new PlatformException(503, "DEPENDENCY_UNAVAILABLE", "计划执行受理中断");
+        } catch (IOException unavailable) {
+            throw new PlatformException(503, "DEPENDENCY_UNAVAILABLE", "引擎执行受理暂不可用，可用相同请求号重试");
         }
     }
 
