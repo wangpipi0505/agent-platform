@@ -181,6 +181,12 @@ class PlansApiTest {
         worker.poll();
         worker.prepare("t3-app", child, actor);
         worker.poll();
+        worker.reconcileSkippedRuns();
+        worker.reconcileSkippedRuns();
+        assertEquals("CANCELLED", db.queryForObject("""
+                select r.status from engine.run r join engine.task_step s on s.run_id=r.id
+                join engine.task t on t.id=s.task_id where t.public_id=? and s.step_id='later'
+                """, String.class, child));
         var actual = Json.tree(tasks.result(parent, actor)).path("result").path("steps");
         assertEquals(2, actual.size());
         assertEquals(false, actual.get(0).path("output").get("conditionResult").booleanValue());
@@ -191,6 +197,59 @@ class PlansApiTest {
             select count(*) from engine.attempt a join engine.node_instance n on n.id=a.node_instance_id
             join engine.task_step s on s.run_id=n.run_id where s.task_id=?
             """,Integer.class,childId));
+    }
+
+    @Test
+    void failedRunSettlesOnceEvenWhenSiblingCleanupRequiresCurrentAuthority() {
+        long parent = planTask();
+        var steps = List.of(
+                Map.of("stepId", "first", "kind", "MODEL", "targetRef", "model:1",
+                        "inputBindings", Map.of(), "dependsOn", List.of()),
+                Map.of("stepId", "later", "kind", "MODEL", "targetRef", "model:1",
+                        "inputBindings", Map.of(), "dependsOn", List.of("first")));
+        var revision = plans.appendRevision(parent, Json.tree(Map.of("planId", "model-failure", "baseRevision", 0,
+                "patch", Map.of("steps", steps))), actor);
+        Object digest = revision.get("digest");
+        plans.confirm(parent, "model-failure", 1, Json.tree(Map.of("requestId", "confirm", "digest", digest)), actor);
+        var req = Json.tree(Map.of("planId", "model-failure", "revision", 1, "digest", digest, "requestId", "execute"));
+        var accepted = plans.execute(parent, req, actor);
+        long child = db.queryForObject("select id from engine.task where public_id=?", Long.class, accepted.get("executionTaskId"));
+        var guarded = org.mockito.Mockito.spy(store);
+        org.mockito.Mockito.doThrow(new PlatformException(403, "RUN_AUTHORITY_DENIED", "protected run"))
+                .when(guarded).event(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.any());
+        var worker = new PlannedExecution(guarded, null, new TaskDispatcher(guarded), null);
+        var ids = new ArrayList<Long>();
+        try {
+            for (String step : List.of("first", "later")) {
+                boolean failed = step.equals("first");
+                long run = db.queryForObject("""
+                        insert into engine.run(public_id,app_code,app_version_id,trigger_type,status,principal_id,tenant_id,
+                            input_ref,version_refs,guard_ctx,budget,snapshot,inputs,stop_reason)
+                        values(?,'t3-app',1,'TASK',?,?,?,'fixture','{}','{}','{}','{}','{}',?) returning id
+                        """, Long.class, "r_" + UUID.randomUUID().toString().replace("-", ""), failed ? "FAILED" : "PENDING",
+                        actor.principalId(), actor.tenantId(), failed ? "MODEL_RESULT_UNKNOWN" : null);
+                ids.add(run);
+                db.update("update engine.task_step set run_id=? where task_id=? and step_id=?", run, child, step);
+                db.update("update engine.task_dispatch set run_id=? where task_id=? and step_id=?", run, child, step);
+            }
+            db.update("update engine.task set state='QUEUED' where id=?", child);
+            worker.poll();
+            worker.poll();
+            assertEquals("FAILED", db.queryForObject("select state from engine.task where id=?", String.class, child));
+            assertEquals("FAILED", db.queryForObject("select state from engine.task where id=?", String.class, parent));
+            assertEquals("SKIPPED", db.queryForObject("select state from engine.task_step where task_id=? and step_id='later'", String.class, child));
+            assertEquals(0, db.queryForObject("select generation from engine.task_dispatch where task_id=? and step_id='later'", Integer.class, child));
+            assertEquals(List.of("MODEL_RESULT_UNKNOWN"), db.queryForList(
+                    "select error_code from engine.subtask_receipt where child_task_id=?", String.class, child));
+            var replay = plans.execute(parent, req, actor);
+            assertEquals(accepted.get("executionTaskId"), replay.get("executionTaskId"));
+            assertEquals(digest, replay.get("pinnedDigest"));
+        } finally {
+            db.update("update engine.task_step set run_id=null where task_id=?", child);
+            db.update("update engine.task_dispatch set run_id=null where task_id=?", child);
+            ids.forEach(run -> db.update("delete from engine.run where id=?", run));
+        }
     }
 
     JsonNode appendReq(String planId, int baseRevision) {

@@ -30,6 +30,35 @@ public class PlannedExecution {
         this.dispatcher = dispatcher;
     }
 
+    /** Retained IAM proof is obtained outside the task transaction, separately for every run. */
+    @Scheduled(fixedDelayString = "${agent.task.dispatch.cleanup-millis:2000}")
+    public void reconcileSkippedRuns() {
+        var candidates = store.db().queryForList("""
+                select t.id as task,s.run_id,exists(select 1 from engine.run_authority a where a.run_id=r.id) as protected
+                from engine.task t join engine.task_step s on s.task_id=t.id join engine.run r on r.id=s.run_id
+                left join engine.run_authority a on a.run_id=r.id
+                where t.role='PLANNED_EXEC' and s.state in ('SKIPPED','CANCELLED','FAILED')
+                  and r.status in ('PENDING','RUNNING') and (a.blocked_reason is null or a.blocked_reason='AUTHORITY_UNAVAILABLE')
+                  and (a.retry_not_before is null or a.retry_not_before<=now())
+                order by a.last_checked_at nulls first,r.id limit 32
+                """);
+        for (var row : candidates) {
+            long task = TraceStore.number(row, "task");
+            long run = TraceStore.number(row, "run_id");
+            try {
+                if (Boolean.TRUE.equals(row.get("protected"))) {
+                    runs.cancelSkippedPlanRun(task, run);
+                } else {
+                    store.cancelSkippedPlanRun(task, run, null);
+                }
+            } catch (RuntimeException failure) {
+                org.slf4j.LoggerFactory.getLogger(PlannedExecution.class).warn(
+                        "Plan run cleanup retry taskId={} runId={} cause={}", task, run,
+                        failure instanceof PlatformException typed ? typed.code() : failure.getClass().getSimpleName());
+            }
+        }
+    }
+
     public void prepare(String app, String child, Actor actor) {
         var tasks = store.db().queryForList("""
                 select * from engine.task where public_id=? and app_code=? and tenant_id=? and principal_id=?
@@ -227,17 +256,8 @@ public class PlannedExecution {
                 store.db().update("update engine.task_step set committed_result_ref=?,result_digest=? where task_id=? and step_id=?",
                         "pg:run/" + row.get("public_id") + "/output",
                         Digest.sha256(Json.canonical(TraceStore.json(row.get("output")))), id, name);
-            } else {
-                cancelPendingRun(TraceStore.number(skippedStep, "run_id"));
             }
             dispatcher.appendTaskEvent(id, "STEP_FINISHED", Json.tree(Map.of("stepId", name, "state", "SKIPPED", "reasonCode", "CONDITION_FALSE")));
-        }
-    }
-
-    private void cancelPendingRun(long run) {
-        if (store.db().update("update engine.run set status='CANCELLED',stop_reason='CONDITION_FALSE',ended_at=now() where id=? and status='PENDING'", run) == 1) {
-            store.db().update("update engine.node_instance set status='SKIPPED',ended_at=now() where run_id=? and status='READY'", run);
-            store.event(run, "RUN_FINISHED", Map.of("status", "CANCELLED", "reasonCode", "CONDITION_FALSE"));
         }
     }
 
@@ -248,18 +268,8 @@ public class PlannedExecution {
                     reason, id, failedStep);
             dispatcher.appendTaskEvent(id, "STEP_FINISHED", Json.tree(Map.of("stepId", failedStep, "state", "FAILED", "reasonCode", reason)));
         }
-        var stopped = store.db().queryForList("""
-                update engine.run r set status='CANCELLED',stop_reason='USER_CANCEL',ended_at=now()
-                from engine.task_step s where s.task_id=? and r.id=s.run_id and r.status in ('PENDING','RUNNING') returning r.id
-                """, Long.class, id);
-        for (long run : stopped) {
-            store.db().update("""
-                    update engine.node_instance set status='CANCELLED',ended_at=now() where run_id=?
-                    and status not in ('SUCCEEDED','FAILED','SKIPPED','ABANDONED','CANCELLED')
-                    """, run);
-            store.db().update("update engine.tool_call set status='ABANDONED' where run_id=? and status in ('REGISTERED','EXECUTING')", run);
-            store.event(run, "RUN_FINISHED", Map.of("status", "CANCELLED"));
-        }
+        // Skipping a step fences new run dispatch immediately. A sibling's run proof may
+        // have expired independently; settling the original failure must not depend on it.
         store.db().update("""
                 update engine.task_step set state='SKIPPED',reason_code='PLAN_ABORTED',state_version=state_version+1,updated_at=now()
                 where task_id=? and state in ('QUEUED','READY','RUNNING')

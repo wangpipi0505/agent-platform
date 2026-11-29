@@ -394,6 +394,11 @@ public class RunService {
         admissions.runAuthority(authority);
     }
 
+    void cancelSkippedPlanRun(long task, long run) {
+        if (runAuthority == null) throw RunAuthorityStore.denied();
+        store.cancelSkippedPlanRun(task, run, runAuthority.currentRetained(run));
+    }
+
     /** 与 {@link #runAuthority(RunAuthority)} 成对装配：续期结果要写回 PG 里的运行授权登记。 */
     @Autowired(required = false)
     public void admissionStore(RunAuthorityStore store) {

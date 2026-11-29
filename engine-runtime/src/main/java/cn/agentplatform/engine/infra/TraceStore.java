@@ -866,22 +866,7 @@ public class TraceStore {
             var view = writable(run, proof);
             if (!"PORTAL".equals(view.binding().sourceKind())
                     || !"app-version".equals(view.binding().root().kind())) throw denied();
-            int cancelled = db.update("""
-                    update engine.run set status='CANCELLED',stop_reason='USER_CANCEL',ended_at=now()
-                    where id=? and status not in ('SUCCEEDED','FAILED','CANCELLED')
-                    """, run);
-            if (cancelled == 0) return null;
-            var nodes = db.queryForList("""
-                    update engine.node_instance set status='CANCELLED',ended_at=now()
-                    where run_id=? and status not in ('SUCCEEDED','FAILED','SKIPPED','ABANDONED','CANCELLED')
-                    returning id
-                    """, Long.class, run);
-            for (long node : nodes) append(view, "node-state", Long.toString(node), proof);
-            db.update("""
-                    update engine.tool_call set status='ABANDONED'
-                    where run_id=? and status in ('REGISTERED','EXECUTING')
-                    """, run);
-            appendEvent(view, "RUN_FINISHED", Map.of("status", "CANCELLED"), proof);
+            if (!cancelRun(view, run, "USER_CANCEL", proof)) return null;
             db.update("""
                     update engine.task_step set state='CANCELLED',state_version=state_version+1,updated_at=now()
                     where task_id=? and step_id=? and state not in ('SUCCEEDED','FAILED','CANCELLED')
@@ -900,6 +885,56 @@ public class TraceStore {
             });
             return null;
         });
+    }
+
+    /** Only a skipped step of this exact owner, application and pinned version can end its reserved run. */
+    public void cancelSkippedPlanRun(long task, long run, RetainedAuthorization proof) {
+        Supplier<Void> cleanup = () -> {
+            var rows = db.queryForList("""
+                    select s.reason_code,r.trigger_type,exists(select 1 from engine.run_authority a where a.run_id=r.id) as protected
+                      from engine.task t join engine.task_step s on s.task_id=t.id
+                      join engine.task_dispatch d on d.task_id=t.id and d.step_id=s.step_id and d.run_id=s.run_id
+                      join engine.run r on r.id=s.run_id and r.tenant_id=t.tenant_id and r.principal_id=t.principal_id
+                        and r.app_code=t.app_code and t.config_release_id='appver-'||r.app_version_id
+                        and r.snapshot->>'candidateSha256'=t.config_digest
+                     where t.id=? and r.id=? and t.role='PLANNED_EXEC' and t.purpose='EXECUTE'
+                       and d.state='DONE' and s.state in ('SKIPPED','FAILED','CANCELLED')
+                       and r.status in ('PENDING','RUNNING') for update of t,s,r
+                    """, task, run);
+            if (rows.isEmpty()) return null;
+            var row = rows.getFirst();
+            if (Boolean.TRUE.equals(row.get("protected")) != (proof != null)) throw denied();
+            var view = proof == null ? null : writable(run, proof);
+            if (view != null && (!"PORTAL".equals(view.binding().sourceKind()) || !"app-version".equals(view.binding().root().kind()))) throw denied();
+            String reason = "CONDITION_FALSE".equals(row.get("reason_code")) ? "CONDITION_FALSE" : "PLAN_ABORTED";
+            cancelRun(view, run, reason, proof);
+            return null;
+        };
+        if (proof == null) atomic(cleanup);
+        else protectedAtomic(proof, cleanup);
+    }
+
+    private boolean cancelRun(WriteView view, long run, String reason, RetainedAuthorization proof) {
+        if (view == null) legacy(run);
+        if (db.update("""
+                update engine.run set status='CANCELLED',stop_reason=?,ended_at=now()
+                where id=? and status not in ('SUCCEEDED','FAILED','CANCELLED')
+                """, reason, run) == 0) return false;
+        var nodes = db.queryForList("""
+                update engine.node_instance set status='CANCELLED',ended_at=now()
+                where run_id=? and status not in ('SUCCEEDED','FAILED','SKIPPED','ABANDONED','CANCELLED')
+                returning id
+                """, Long.class, run);
+        if (view != null) {
+            for (long node : nodes) append(view, "node-state", Long.toString(node), proof);
+        }
+        db.update("""
+                update engine.tool_call set status='ABANDONED'
+                where run_id=? and status in ('REGISTERED','EXECUTING')
+                """, run);
+        if (view == null) event(run, "RUN_FINISHED", Map.of("status", "CANCELLED"));
+        else appendEvent(view, "RUN_FINISHED", Map.of("status", "CANCELLED"), proof);
+        return true;
     }
 
     /** Concrete insertion seam for N3. It never attaches initial authority to an existing node. */
