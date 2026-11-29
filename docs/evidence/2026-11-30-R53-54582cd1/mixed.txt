@@ -1,0 +1,20 @@
+{"firstWave":["task-fae499bcf1d941e39068","task-fae499bcf1d941e39068","task-fae499bcf1d941e39068"],"allSuccessfulSame":true}
+{"parent":"task-b182e08ad9e74452adbc","child":"task-fae499bcf1d941e39068","confirmation":1,"pinned":true}
+{"poll":1,"state":"QUEUED"}
+{"poll":2,"state":"RUNNING"}
+{"poll":19,"state":"FAILED"}
+{"state":"FAILED","replays":3,"sameChild":true,"steps":[{"state":"FAILED"},{"state":"SKIPPED"},{"state":"SUCCEEDED"},{"state":"SUCCEEDED"}]}
+{"resultFor":"task-b182e08ad9e74452adbc","state":"FAILED"}
+{"resultFor":"task-fae499bcf1d941e39068","state":"FAILED"}
+{"step" : "assistant", "state" : "FAILED", "dispatch" : "DONE", "generation" : 1, "run" : "r_0ad1cd0051d44fbd8f8460eb5a5ada6e", "runState" : "FAILED", "stop" : "MODEL_RESULT_UNKNOWN", "reason" : "MODEL_RESULT_UNKNOWN", "modelCalls" : 1, "digest" : null, "ref" : null}
+{"step" : "done", "state" : "SKIPPED", "dispatch" : "DONE", "generation" : 0, "run" : "r_81b68969888148ed95b311f99259467d", "runState" : "CANCELLED", "stop" : "PLAN_ABORTED", "reason" : "PLAN_ABORTED", "modelCalls" : 0, "digest" : null, "ref" : null}
+{"step" : "guard", "state" : "SUCCEEDED", "dispatch" : "DONE", "generation" : 1, "run" : "r_017ec86fa04e43b58ef86eeb9dc0fb18", "runState" : "SUCCEEDED", "stop" : "CONDITION_EVALUATED", "reason" : null, "modelCalls" : 0, "digest" : "4e2802fab0b42e43281eee756301a8b4c1361d19162caf988715b1135992bcc0", "ref" : "pg:run/r_017ec86fa04e43b58ef86eeb9dc0fb18/output"}
+{"step" : "producer", "state" : "SUCCEEDED", "dispatch" : "DONE", "generation" : 1, "run" : "r_e0e0152e789841f4a5b4e278389694a8", "runState" : "SUCCEEDED", "stop" : "FINAL_ANSWER", "reason" : null, "modelCalls" : 1, "digest" : "4ed3d02286bcecd263ac1e7fde69025cb393a5e53e00616964c9227ed29f6f0b", "ref" : "pg:run/r_e0e0152e789841f4a5b4e278389694a8/output"}
+{"seq" : 1, "type" : "STEP_STARTED", "step" : "guard", "state" : null}
+{"seq" : 2, "type" : "STEP_FINISHED", "step" : "guard", "state" : "SUCCEEDED"}
+{"seq" : 3, "type" : "STEP_STARTED", "step" : "assistant", "state" : null}
+{"seq" : 4, "type" : "STEP_STARTED", "step" : "producer", "state" : null}
+{"seq" : 5, "type" : "STEP_FINISHED", "step" : "producer", "state" : "SUCCEEDED"}
+{"seq" : 6, "type" : "STEP_FINISHED", "step" : "assistant", "state" : "FAILED"}
+{"seq" : 7, "type" : "TASK_FINISHED", "step" : null, "state" : "FAILED"}
+{"receipts" : 1, "error" : "MODEL_RESULT_UNKNOWN", "childState" : "FAILED", "parentState" : "FAILED", "receiptMatches" : null, "digest" : null}

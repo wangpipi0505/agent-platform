@@ -1,0 +1,3 @@
+local-error: STEP_STALE_EVIDENCE code=TASK_STEP_STALE http=409 state=CANCELLED audit=RECONCILIATION_REQUIRED count=1
+local-compact: COMPACTION_EVIDENCE pairing=COMPACTION_PAIRING_BROKEN http=409 window=MODEL_SWITCH_COMPACTION_FAILED http=502
+local-model-tools: MODEL_TOOL_EVIDENCE undeclared=0 textFrames=2 declared=1 name=weather providerRequests=2

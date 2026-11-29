@@ -1,0 +1,4 @@
+{"configuredClients": {"gateway": true, "app": true, "engine": true, "model": true, "skill": true, "monitor": true}}
+{"operation": "client", "http": 200, "code": null}
+{"aud": "urn:agent-platform:service:app", "caller": "gateway", "client_id": "gateway", "scope": "integration.origin.check", "authority_mode": "workload", "token_use": "service"}
+{"operation": "authorize_workload", "verifyingClient": "app", "http": 200, "code": null, "verified": true}

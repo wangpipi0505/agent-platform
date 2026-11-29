@@ -1,0 +1,5 @@
+{"sid":"s_60dd17c416944086a34491b3d3693cb9","run":"r_8e29456b41d14b64a71f6d9aadce8133","http":200,"trace":"1614e21c-df09-4a0e-bd12-db3e192f2813"}
+{"sid":"s_60dd17c416944086a34491b3d3693cb9","run":"r_8e29456b41d14b64a71f6d9aadce8133","events":[[1,"turn/start",null,null,null],[2,"user/message",null,null,null],[3,"turn/end","FAILED","error",null]],"trace":"ee965034-762e-4ee5-a7e0-389d3a1291a5"}
+{"sameSession":"s_60dd17c416944086a34491b3d3693cb9","nextRun":"r_bdf9217adc644d4d8d3c873b67b54e77","http":200,"code":"OK","trace":"6fcda430-d785-48ae-9795-7efb801216cf"}
+1|r_8e29456b41d14b64a71f6d9aadce8133|FAILED|SYS-MODEL-503|FAILED|||1|FAILED/SYS-MODEL-503|1
+2|r_bdf9217adc644d4d8d3c873b67b54e77|RUNNING||RUNNING|||0||0

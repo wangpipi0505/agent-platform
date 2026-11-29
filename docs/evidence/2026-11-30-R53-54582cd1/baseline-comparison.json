@@ -1,0 +1,26 @@
+{
+  "baseline": "2026-11-27-R-51/m5-3-e2e-report.json",
+  "candidate": "54582cd1",
+  "baselineAssertions": 191,
+  "currentAssertions": 191,
+  "orderedIdentity": "scene + label",
+  "orderedDifferences": [],
+  "sample": {
+    "S1": {
+      "assertions": 22,
+      "failures": 0
+    },
+    "S3": {
+      "assertions": 31,
+      "failures": 0
+    },
+    "S8": {
+      "assertions": 28,
+      "failures": 0
+    }
+  },
+  "additionalAuthorization": {
+    "executed": 10,
+    "passed": 10
+  }
+}

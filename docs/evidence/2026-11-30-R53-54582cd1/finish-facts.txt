@@ -1,0 +1,20 @@
+engine|chat_turn|session_id,turn_no,request_id,inputs,run_public_id,created_at,interruption_reason
+engine|session_event|session_id,seq,type,occurred_at,data,surface_op
+engine|subtask_receipt|child_task_id,candidate_revision_id,input_digest,result_digest,result_ref,error_code,merged_decision,created_at,updated_at
+engine|task_dispatch|task_id,step_id,dispatch_key,state,available_at,lease_owner,lease_until,generation,run_id,created_at,updated_at
+monitor|evaluation_report|tenant_id,id,app_code,draft_rev,candidate_sha256,dataset_version,candidate,status,threshold,results,baseline_report_id,detail,created_by,created_at,completed_at,assertion_model,assertion_snapshot,candidate_semantic_digest,execution_token,execution_until
+{"run" : "r_bdf9217adc644d4d8d3c873b67b54e77", "engine" : "FINAL_ANSWER", "count" : 1, "providerResponseFields" : ["text","usage","toolCalls","actualModel","sourceEvidence"], "meteringFields" : ["exact","baseEstimate","displayFactor","estimateMethod","initialRequest","admissionMethod","calibrationScope"]}
+agent-platform-frontend 0.00% 2.359MiB / 62.64GiB
+agent-platform-gateway 0.24% 536.9MiB / 62.64GiB
+agent-platform-engine 1.27% 774.9MiB / 62.64GiB
+agent-platform-app 0.22% 636.5MiB / 62.64GiB
+agent-platform-model 0.21% 833.4MiB / 62.64GiB
+agent-platform-skill 0.24% 940.2MiB / 62.64GiB
+agent-platform-authority 0.16% 592.1MiB / 62.64GiB
+agent-platform-monitor 0.15% 921.8MiB / 62.64GiB
+agent-platform-pg 3.82% 242.6MiB / 62.64GiB
+              total        used        free      shared  buff/cache   available
+Mem:          64141       35535        4371         214       24234       27843
+Swap:         16063        3692       12371
+1.37 1.84 2.15 1/7322 34752
+2026-11-30T04:18:07+0800

@@ -1,0 +1,15 @@
+{"role":"ADMIN","method":"POST","path":"/v1/apps/r22e2-real-v2/tasks","http":200,"code":"OK","traceId":"9db39b20-f124-4b30-a869-1fac33758e64"}
+{"role":"ADMIN","method":"POST","path":"/v1/tasks/task-1bd42b0cb89a4ced9ab6/plans","http":200,"code":"OK","traceId":"2e47dcfa-870a-47bc-ab6e-f45811351b14"}
+{"role":"ADMIN","method":"POST","path":"/v1/tasks/task-1bd42b0cb89a4ced9ab6/plans/p-c476c48e-0/revisions/1/confirm","http":200,"code":"OK","traceId":"946c005d-9261-4314-80c2-94eab9624ccf"}
+{"role":"ADMIN","method":"POST","path":"/v1/tasks/task-1bd42b0cb89a4ced9ab6/plans/p-c476c48e-0/revisions/1/confirm","http":200,"code":"OK","traceId":"48eb888d-5cca-4ad0-884d-812ca582fad8"}
+{"iteration":1,"taskId":"task-1bd42b0cb89a4ced9ab6","confirmSeq":1,"replaySeq":1,"match":true}
+{"role":"ADMIN","method":"POST","path":"/v1/apps/r22e2-real-v2/tasks","http":200,"code":"OK","traceId":"c3607fe8-bc08-486b-b0a1-0ff05d37b1cf"}
+{"role":"ADMIN","method":"POST","path":"/v1/tasks/task-ea4e9f00439a4b76aeb1/plans","http":200,"code":"OK","traceId":"2d36a196-1a97-4fc2-80d2-2fc3320b3534"}
+{"role":"ADMIN","method":"POST","path":"/v1/tasks/task-ea4e9f00439a4b76aeb1/plans/p-c476c48e-1/revisions/1/confirm","http":200,"code":"OK","traceId":"658fb9b1-4234-488d-8249-d52b1883f1ba"}
+{"role":"ADMIN","method":"POST","path":"/v1/tasks/task-ea4e9f00439a4b76aeb1/plans/p-c476c48e-1/revisions/1/confirm","http":200,"code":"OK","traceId":"a7b9467d-7739-4376-b909-284877270685"}
+{"iteration":2,"taskId":"task-ea4e9f00439a4b76aeb1","confirmSeq":1,"replaySeq":1,"match":true}
+{"role":"ADMIN","method":"POST","path":"/v1/apps/r22e2-real-v2/tasks","http":200,"code":"OK","traceId":"d1e4ce5b-b42a-468f-9970-15158ad39f02"}
+{"role":"ADMIN","method":"POST","path":"/v1/tasks/task-4541c59fd16f40058149/plans","http":200,"code":"OK","traceId":"1b9cddc6-8997-4628-bb63-c421a68a0129"}
+{"role":"ADMIN","method":"POST","path":"/v1/tasks/task-4541c59fd16f40058149/plans/p-c476c48e-2/revisions/1/confirm","http":200,"code":"OK","traceId":"d44ed07d-b46f-4e6c-9794-68f3dd13d7e7"}
+{"role":"ADMIN","method":"POST","path":"/v1/tasks/task-4541c59fd16f40058149/plans/p-c476c48e-2/revisions/1/confirm","http":200,"code":"OK","traceId":"5b971a7e-d928-4c3f-bd72-a3e8bf308e72"}
+{"iteration":3,"taskId":"task-4541c59fd16f40058149","confirmSeq":1,"replaySeq":1,"match":true}

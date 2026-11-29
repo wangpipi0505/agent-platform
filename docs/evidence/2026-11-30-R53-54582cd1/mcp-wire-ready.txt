@@ -1,0 +1,7 @@
+{"control": "initialize", "http": 200, "result": {"protocolVersion": "2025-03-26", "capabilities": {"tools": {}}, "serverInfo": {"name": "r53-local-plus-one", "version": "1"}}}
+{"control": "tools/list", "http": 200, "result": {"tools": [{"name": "plus_one", "description": "Add one to an integer", "inputSchema": {"type": "object", "properties": {"n": {"type": "integer"}}, "required": ["n"]}}]}}
+{"control": "tools/call", "http": 200, "result": {"content": [{"type": "text", "text": "8"}], "isError": false}}
+{"route": "/admin/mcp-connections", "http": 200, "code": "OK", "status": "DRAFT", "result": null, "category": null, "trace": "eb004652-8e63-4109-8239-e63acbcd744e"}
+{"route": "/admin/mcp-connections/r53-mcp-27ebed9d/test", "http": 200, "code": "OK", "status": null, "result": "FAILED", "category": "UNREACHABLE", "trace": "4d53bde3-b1e2-4a32-b718-9cedcaf271bc"}
+{"route": "/admin/mcp-connections/r53-mcp-27ebed9d/discover", "http": 200, "code": "OK", "status": "FAILED", "result": null, "category": "UNREACHABLE", "trace": "4f73e6c8-33bd-4d13-8311-a9b76fc5d89c"}
+{"requestsReceivedFromPlatform": [], "count": 0}

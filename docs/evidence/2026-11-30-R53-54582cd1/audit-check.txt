@@ -1,0 +1,7 @@
+  [PASS] 真实授权管理签发集成凭据
+  [PASS] 回收专项临时凭据
+{"ids":{"session":{"http":403,"code":"SYS-AUTH-403","trace":"1a0fd5fa-d65b-440e-ad09-66ca582d4d31"},"task":{"http":403,"code":"TASK_OWNER_DENIED","trace":"a3eb8d35-c155-47f7-b8f9-841f73a75f49"},"resume":{"http":403,"code":"APP_BINDING_DENIED","trace":"45c7f042-ebf0-4422-88f9-d777ac435f01"},"cancel":{"http":403,"code":"IAM_AUTHORITY_FORBIDDEN","trace":"a88eb680-648c-4e21-ae9f-d7017c5a6b89"}}}
+{"case": "session", "trace": "1a0fd5fa-d65b-440e-ad09-66ca582d4d31", "logs": {"gateway": {"matchingLines": 0, "markers": {}}, "engine": {"matchingLines": 0, "markers": {}}, "authority": {"matchingLines": 0, "markers": {}}, "app": {"matchingLines": 0, "markers": {}}}}
+{"case": "task", "trace": "a3eb8d35-c155-47f7-b8f9-841f73a75f49", "logs": {"gateway": {"matchingLines": 0, "markers": {}}, "engine": {"matchingLines": 1, "markers": {"DENIED": 1}}, "authority": {"matchingLines": 0, "markers": {}}, "app": {"matchingLines": 0, "markers": {}}}}
+{"case": "resume", "trace": "45c7f042-ebf0-4422-88f9-d777ac435f01", "logs": {"gateway": {"matchingLines": 1, "markers": {"INTEGRATION_PATH_FORBIDDEN": 1, "AUDIT": 1}}, "engine": {"matchingLines": 0, "markers": {}}, "authority": {"matchingLines": 0, "markers": {}}, "app": {"matchingLines": 0, "markers": {}}}}
+{"case": "cancel", "trace": "a88eb680-648c-4e21-ae9f-d7017c5a6b89", "logs": {"gateway": {"matchingLines": 0, "markers": {}}, "engine": {"matchingLines": 0, "markers": {}}, "authority": {"matchingLines": 0, "markers": {}}, "app": {"matchingLines": 0, "markers": {}}}}

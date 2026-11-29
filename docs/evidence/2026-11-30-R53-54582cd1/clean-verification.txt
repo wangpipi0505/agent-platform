@@ -1,0 +1,21 @@
+formal_test_tasks|0
+formal_test_credentials|0
+active_host_test_credentials|0
+/agent-platform-gateway agent-platform-v12/platform-gateway:cand-20261130-54582cd1 healthy sha256:a72c926147dea18858ad770bcdc56f1985b070c474e70f67e8f8d253e2d51f92
+/agent-platform-app agent-platform-v12/app-management:cand-20261130-54582cd1 healthy sha256:81738e6af642438906e77ac52f373b32da84e31c4a503be61ba71d1e25ed7ea6
+/agent-platform-engine agent-platform-v12/engine-runtime:cand-20261130-54582cd1 healthy sha256:5e15a6dd8107a55a62f6373c18a76f3a6a571ece73e5be70378aa34db205dccb
+/agent-platform-skill agent-platform-v12/skill-registry:cand-20261130-54582cd1 healthy sha256:88c59fb8d4d00322f88c60c9fe970d27a2835f39e1f3c0a26a9d51dfd88628d4
+/agent-platform-model agent-platform-v12/model-gateway:cand-20261130-54582cd1 healthy sha256:1a2de42b1f2238a0f84f4324668f8f3aa681b3e753110f55584f121121156f6d
+/agent-platform-monitor agent-platform-v12/monitor:cand-20261130-54582cd1 healthy sha256:06807c3c1ab60d2827afa5cf15b1faf1c7385041f1843db8236a92f7ddefcfe6
+/agent-platform-authority agent-platform-v12/authority-service:cand-20261130-54582cd1 healthy sha256:7561be79f872305a8f51541d92d164668ce95b97ff447f492fa36b191ca11733
+/agent-platform-frontend agent-platform-v12/frontend:cand-20261130-54582cd1 healthy sha256:94ff977f0a504225cc8de24064770b15a7b850f2d710f2010cfb140360265840
+{"prometheusTargets": [["otel-collector", "up"], ["platform-services", "up"], ["platform-services", "up"], ["platform-services", "up"], ["platform-services", "up"], ["platform-services", "up"], ["platform-services", "up"]]}
+18180 200 UP
+18181 200 UP
+18182 200 UP
+18183 200 UP
+18184 200 UP
+18185 200 UP
+http://127.0.0.1:19070 200
+http://127.0.0.1:18091/healthz 200
+Confirmed released image tags, isolated cleanup and unchanged release gate.

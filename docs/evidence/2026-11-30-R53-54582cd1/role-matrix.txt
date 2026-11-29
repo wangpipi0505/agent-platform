@@ -1,0 +1,55 @@
+{"role":"ADMIN","endpoint":"manifest","http":200,"code":"OK"}
+{"at":"2026-11-29T20:00:11.353Z","caseUrl":"/admin/confirmation-center/counts","http":200,"code":"OK","traceId":"64dfca5c-2e9b-432f-9dbd-56d7c7c81978"}
+{"role":"ADMIN","endpoint":"confirmations","http":200,"code":"OK"}
+{"role":"ADMIN","endpoint":"plugins","http":200,"code":"OK"}
+{"role":"ADMIN","endpoint":"mcp","http":200,"code":"OK"}
+{"role":"ADMIN","endpoint":"models","http":200,"code":"OK"}
+{"role":"ADMIN","endpoint":"credentials","http":403,"code":"SYS-AUTH-403"}
+{"role":"ADMIN","endpoint":"own-session-create","http":200,"code":"OK"}
+{"role":"ADMIN","endpoint":"own-diagnostic","http":200,"code":"OK"}
+{"role":"USER","endpoint":"manifest","http":403,"code":"RESOURCE_MANIFEST_FORBIDDEN"}
+{"at":"2026-11-29T20:00:12.418Z","caseUrl":"/admin/confirmation-center/counts","http":403,"code":"CONFIRMATION_CENTER_FORBIDDEN","traceId":"290485b2-978d-453c-9775-9bc1e8bd3f38"}
+{"role":"USER","endpoint":"confirmations","http":403,"code":"CONFIRMATION_CENTER_FORBIDDEN"}
+{"role":"USER","endpoint":"plugins","http":403,"code":"PLATFORM_CAPABILITY_DENIED"}
+{"role":"USER","endpoint":"mcp","http":403,"code":"PLATFORM_CAPABILITY_DENIED"}
+{"role":"USER","endpoint":"models","http":403,"code":"PLATFORM_CAPABILITY_DENIED"}
+{"role":"USER","endpoint":"credentials","http":403,"code":"SYS-AUTH-403"}
+{"role":"USER","endpoint":"own-session-create","http":200,"code":"OK"}
+{"role":"USER","endpoint":"own-diagnostic","http":403,"code":"SESSION_DIAGNOSTIC_VIEW_FORBIDDEN"}
+  [PASS] 隔离库临时分配 BUILDER
+  [PASS] 真实门户会话读到 BUILDER
+{"role":"BUILDER","endpoint":"manifest","http":200,"code":"OK"}
+{"at":"2026-11-29T20:00:13.347Z","caseUrl":"/admin/confirmation-center/counts","http":200,"code":"OK","traceId":"98bdadba-d7a3-4f46-9e6a-a712e587a352"}
+{"role":"BUILDER","endpoint":"confirmations","http":200,"code":"OK"}
+{"role":"BUILDER","endpoint":"plugins","http":403,"code":"PLATFORM_CAPABILITY_DENIED"}
+{"role":"BUILDER","endpoint":"mcp","http":403,"code":"PLATFORM_CAPABILITY_DENIED"}
+{"role":"BUILDER","endpoint":"models","http":403,"code":"PLATFORM_CAPABILITY_DENIED"}
+{"role":"BUILDER","endpoint":"credentials","http":403,"code":"SYS-AUTH-403"}
+{"role":"BUILDER","endpoint":"own-session-create","http":200,"code":"OK"}
+{"role":"BUILDER","endpoint":"own-diagnostic","http":403,"code":"SESSION_DIAGNOSTIC_VIEW_FORBIDDEN"}
+  [PASS] 回收 BUILDER
+  [PASS] 隔离库临时分配 OPERATOR
+  [PASS] 真实门户会话读到 OPERATOR
+{"role":"OPERATOR","endpoint":"manifest","http":200,"code":"OK"}
+{"at":"2026-11-29T20:00:14.403Z","caseUrl":"/admin/confirmation-center/counts","http":403,"code":"CONFIRMATION_CENTER_FORBIDDEN","traceId":"8748d9db-0cda-4179-ae5a-03c2e5b156e5"}
+{"role":"OPERATOR","endpoint":"confirmations","http":403,"code":"CONFIRMATION_CENTER_FORBIDDEN"}
+{"role":"OPERATOR","endpoint":"plugins","http":403,"code":"PLATFORM_CAPABILITY_DENIED"}
+{"role":"OPERATOR","endpoint":"mcp","http":403,"code":"PLATFORM_CAPABILITY_DENIED"}
+{"role":"OPERATOR","endpoint":"models","http":403,"code":"PLATFORM_CAPABILITY_DENIED"}
+{"role":"OPERATOR","endpoint":"credentials","http":403,"code":"SYS-AUTH-403"}
+{"role":"OPERATOR","endpoint":"own-session-create","http":200,"code":"OK"}
+{"role":"OPERATOR","endpoint":"own-diagnostic","http":200,"code":"OK"}
+  [PASS] 回收 OPERATOR
+  [PASS] 真实授权管理签发集成凭据
+  [PASS] 真实集成票
+{"role":"SERVICE-integration","endpoint":"manifest","http":403,"code":"APP_BINDING_DENIED"}
+{"at":"2026-11-29T20:00:15.131Z","caseUrl":"/admin/confirmation-center/counts","http":403,"code":"SYS-AUTH-403","traceId":"8eb466a4-e66b-4528-b9da-100d28c8aa77"}
+{"role":"SERVICE-integration","endpoint":"confirmations","http":403,"code":"SYS-AUTH-403"}
+{"role":"SERVICE-integration","endpoint":"plugins","http":403,"code":"SYS-AUTH-403"}
+{"role":"SERVICE-integration","endpoint":"mcp","http":403,"code":"SYS-AUTH-403"}
+{"role":"SERVICE-integration","endpoint":"models","http":403,"code":"SYS-AUTH-403"}
+{"role":"SERVICE-integration","endpoint":"credentials","http":403,"code":"SYS-AUTH-403"}
+{"role":"SERVICE-integration","endpoint":"own-session-create","http":403,"code":"APP_BINDING_DENIED"}
+{"check":"FT-INT-05","http":403,"code":"INTEGRATION_CLIENT_IDENTITY_REJECTED","trace":"20f8fa71-0c57-49ac-826f-9268f569fde7"}
+  [PASS] 回收本次集成凭据
+{"grantChecks":[{"name":"隔离库临时分配 BUILDER","ok":true},{"name":"真实门户会话读到 BUILDER","ok":true},{"name":"回收 BUILDER","ok":true},{"name":"隔离库临时分配 OPERATOR","ok":true},{"name":"真实门户会话读到 OPERATOR","ok":true},{"name":"回收 OPERATOR","ok":true},{"name":"真实授权管理签发集成凭据","ok":true},{"name":"真实集成票","ok":true},{"name":"回收本次集成凭据","ok":true}],"isolatedRoleRestored":true}

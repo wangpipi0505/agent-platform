@@ -1,0 +1,4 @@
+{"app" : "r53-bound-4aec18a9", "report" : "er_fc23effd-5d87-4fd3-b237-ffe04c86f7e1", "state" : "ERROR", "attribution" : "DEPENDENCY_FAILURE", "errorKind" : "string", "errorFields" : null, "errorCode" : null, "errorClass" : null, "reasonCode" : null, "sourceFields" : ["environment", "datasetSha256", "schemaVersion", "datasetVersion"], "evidenceKind" : null, "environment" : "UNKNOWN", "candidateSkillRefs" : [{"code": "um-request-readback", "enabled": true, "version": 1}], "configRefs" : [{"code": "um-request-readback", "enabled": true, "version": 1}]}
+app_version|id,tenant_id,app_code,version_no,draft_rev,candidate_sha256,snapshot,eval_report_id,published_by,published_at,app_id,app_draft_id
+skill|id,tenant_id,code,name,category,tags,status,current_version_id,updated_at,kind
+skill_version|id,tenant_id,skill_code,version_no,status,contract,sha256,published_by,published_at,semantic_digest

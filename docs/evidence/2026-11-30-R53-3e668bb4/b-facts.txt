@@ -1,0 +1,23 @@
+task-eedc72fccc514dcb9d92|RUNNING|r_e5b7430a113f4b1db44db5309776f350|RUNNING||AUTHORITY_DENIED|SUCCEEDED|
+evaluation_report|tenant_id,id,app_code,draft_rev,candidate_sha256,dataset_version,candidate,status,threshold,results,baseline_report_id,detail,created_by,created_at,completed_at,assertion_model,assertion_snapshot,candidate_semantic_digest,execution_token,execution_until
+{"model" : "deepseek-flash", "n" : 12, "p50ms" : 3864, "p95ms" : 5885.099999999999, "promptTokens" : 652, "completionTokens" : 287, "reconciled" : 12}
+agent-platform-frontend 0.00% 2.344MiB / 62.64GiB
+agent-platform-gateway 0.15% 601.7MiB / 62.64GiB
+agent-platform-engine 2.25% 757.3MiB / 62.64GiB
+agent-platform-app 0.19% 676.6MiB / 62.64GiB
+agent-platform-model 0.28% 683.9MiB / 62.64GiB
+agent-platform-skill 0.21% 606.4MiB / 62.64GiB
+agent-platform-authority 0.14% 540.6MiB / 62.64GiB
+agent-platform-monitor 0.16% 909.4MiB / 62.64GiB
+agent-platform-pg 4.40% 247.1MiB / 62.64GiB
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/usr/lib64/python3.6/json/__init__.py", line 299, in load
+    parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/usr/lib64/python3.6/json/__init__.py", line 354, in loads
+    return _default_decoder.decode(s)
+  File "/usr/lib64/python3.6/json/decoder.py", line 339, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+  File "/usr/lib64/python3.6/json/decoder.py", line 357, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

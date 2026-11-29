@@ -1,0 +1,13 @@
+{"parent":"task-74052f8d401e40c5a489","child":"task-c4d8d62974284a6e9edf","confirmation":1,"pinned":true}
+{"poll":1,"state":"QUEUED"}
+{"poll":2,"state":"RUNNING"}
+{"poll":3,"state":"SUCCEEDED"}
+{"state":"SUCCEEDED","replays":3,"sameChild":true,"steps":[{"state":"SUCCEEDED"},{"state":"SUCCEEDED"}]}
+{"step" : "flow", "state" : "SUCCEEDED", "dispatch" : "DONE", "generation" : 1, "run" : "r_514039cefd0c40e4a8dbd5835e1f7ff4", "runState" : "SUCCEEDED", "stop" : "FINAL_ANSWER", "reason" : null, "modelCalls" : 0, "digest" : "5b705e489e905f3f8710844f9ddf2ed489a90969c6d33a5901e003c7fa1d0d31", "ref" : "pg:run/r_514039cefd0c40e4a8dbd5835e1f7ff4/output"}
+{"step" : "guard", "state" : "SUCCEEDED", "dispatch" : "DONE", "generation" : 1, "run" : "r_f509b5eee32d4a54888f593ef80a1b2d", "runState" : "SUCCEEDED", "stop" : "CONDITION_EVALUATED", "reason" : null, "modelCalls" : 0, "digest" : "4e2802fab0b42e43281eee756301a8b4c1361d19162caf988715b1135992bcc0", "ref" : "pg:run/r_f509b5eee32d4a54888f593ef80a1b2d/output"}
+{"seq" : 1, "type" : "STEP_STARTED", "step" : "guard", "state" : null}
+{"seq" : 2, "type" : "STEP_FINISHED", "step" : "guard", "state" : "SUCCEEDED"}
+{"seq" : 3, "type" : "STEP_STARTED", "step" : "flow", "state" : null}
+{"seq" : 4, "type" : "STEP_FINISHED", "step" : "flow", "state" : "SUCCEEDED"}
+{"seq" : 5, "type" : "TASK_FINISHED", "step" : null, "state" : "SUCCEEDED"}
+{"receipts" : 1, "error" : null, "childState" : "SUCCEEDED", "parentState" : "SUCCEEDED", "receiptMatches" : true, "digest" : "5cde0a32a8b302c77b987a2b1670899290453a02b0f26a2873f60cf24ce8b7c7"}

@@ -1,0 +1,33 @@
+{"role":"USER","method":"POST","path":"/v1/apps/r22e2-real-v2/sessions","http":200,"code":"OK","traceId":"90250efd-58f0-40a6-827d-bda93330260f"}
+{"role":"USER","method":"POST","path":"/v1/apps/r22e2-real-v2/sessions","http":200,"code":"OK","traceId":"847dcaa6-c6a4-46dc-8b2a-dbae2c12d31a"}
+{"role":"ADMIN","method":"POST","path":"/v1/apps/r22e2-real-v2/sessions","http":200,"code":"OK","traceId":"e9b1da4f-26fd-4e20-9b29-44f0863385b1"}
+{"label":"FT-SES-01 fixtures","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=200","http":200,"code":"OK","traceId":"06b82669-2247-43d8-ab0d-a5fd8f778f4e"}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=200","http":200,"code":"OK","traceId":"04f7e1b2-7439-47ef-b393-338d2a73fc26"}
+{"label":"FT-SES-01 owner and order","pass":true,"ids":["s_c762d37dfed34cf9bea285531352aa33","s_d392e42e91494765b5a68a44b57da24a","s_cb28e002d1df424b88574b6a01100f4d","s_5a2df28f21ca405680d14f643cd75021"]}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=1","http":200,"code":"OK","traceId":"18f663d9-8787-45b2-acb5-958ca4cad6d9"}
+{"label":"FT-SES-01 first page","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=1&before=2026-11-29T19%3A40%3A22.839021Z","http":200,"code":"OK","traceId":"543ab882-455c-4f7f-b8be-30ed9abebb89"}
+{"label":"FT-SES-01 exclusive cursor","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=201","http":400,"code":"SESSION_LIST_LIMIT_INVALID","traceId":"30b5c3fd-571f-48ab-a759-c28df64d79d2"}
+{"label":"FT-SES-01 upper bound","pass":true}
+{"role":"USER","method":"POST","path":"/v1/apps/r22e2-real-v2/sessions/s_d392e42e91494765b5a68a44b57da24a/turns","http":200,"code":"OK","traceId":"8eb05ae5-8892-4f0f-8c64-8d6151d9b9c1"}
+{"label":"FT-SES-02 turn accepted","pass":true,"sessionId":"s_d392e42e91494765b5a68a44b57da24a","runId":"r_60930929db334000b52912c381f99fd1"}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_d392e42e91494765b5a68a44b57da24a/events?afterSeq=0","http":200,"code":"OK","traceId":"585f49fc-1c34-4098-891f-ad10c1f545a5"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_d392e42e91494765b5a68a44b57da24a/events?afterSeq=0","http":200,"code":"OK","traceId":"401dc80b-b5d2-4115-b6ad-1f265680caa7"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_d392e42e91494765b5a68a44b57da24a/events?afterSeq=0","http":200,"code":"OK","traceId":"2c628e5c-1636-4e57-b1db-6d1147c38a9b"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_d392e42e91494765b5a68a44b57da24a/events?afterSeq=0","http":200,"code":"OK","traceId":"eb0e637f-c240-4167-abcf-7de565d6fe24"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_d392e42e91494765b5a68a44b57da24a/events?afterSeq=0","http":200,"code":"OK","traceId":"836f2fa6-8b44-402f-9cb9-12ce96f7268c"}
+{"label":"event list available","pass":true}
+{"eventTypes":[[1,"turn/start"],[2,"user/message"],[3,"assistant/message"],[4,"turn/end"]],"sessionId":"s_d392e42e91494765b5a68a44b57da24a"}
+{"label":"FT-SES-02 events produced","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_d392e42e91494765b5a68a44b57da24a/events?afterSeq=1","http":200,"code":"OK","traceId":"3c321c0b-e2ac-4432-a995-08a08f11d56c"}
+{"label":"FT-SES-03 exclusive cursor","pass":true}
+{"label":"FT-SES-02 SSE and resume","pass":true,"http":[200,200],"frameIds":[1,2,3,4],"types":["turn/start","user/message","assistant/message","turn/end"]}
+{"label":"FT-SES-05 strict UTF-8 frames","pass":true,"expectedUtf8Hex":"e4bda0e5a5bdefbc8ce6989fe7a9baf09f8c99"}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_d392e42e91494765b5a68a44b57da24a/events?surfaceOnly=false","http":403,"code":"SESSION_DIAGNOSTIC_VIEW_FORBIDDEN","traceId":"be745bc1-2284-48b3-a807-47290f4321f9"}
+{"label":"FT-SES-04 USER denial envelope","pass":true}

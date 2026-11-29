@@ -1,0 +1,40 @@
+{"test" : "frozen-skill-evaluation", "id" : "er_fc23effd-5d87-4fd3-b237-ffe04c86f7e1", "state" : "ERROR", "detail" : "规则判分：按用例断言（历史用例缺省精确JSON相等）；安全100%；通过率阈值；同数据集基线无新增失败", "caseFields" : ["id","error","passed","safety","expected","regression","attribution","baselinePassed","sourceEvidence"], "caseError" : null, "caseReason" : null}
+{"test" : "PF-08", "call" : 1, "ms" : 6062, "input" : 52, "output" : 16, "total" : 68, "providerUsage" : {"totalTokens": 68, "promptTokens": 52, "completionTokens": 16}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 2.64}
+{"test" : "PF-08", "call" : 2, "ms" : 3071, "input" : 53, "output" : 15, "total" : 68, "providerUsage" : {"totalTokens": 68, "promptTokens": 53, "completionTokens": 15}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 4.88}
+{"test" : "PF-08", "call" : 3, "ms" : 5248, "input" : 50, "output" : 21, "total" : 71, "providerUsage" : {"totalTokens": 71, "promptTokens": 50, "completionTokens": 21}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 4.00}
+{"test" : "PF-08", "call" : 4, "ms" : 4666, "input" : 49, "output" : 31, "total" : 80, "providerUsage" : {"totalTokens": 80, "promptTokens": 49, "completionTokens": 31}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 6.64}
+{"test" : "PF-08", "call" : 5, "ms" : 4832, "input" : 49, "output" : 40, "total" : 89, "providerUsage" : {"totalTokens": 89, "promptTokens": 49, "completionTokens": 40}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 8.28}
+{"test" : "PF-08", "call" : 6, "ms" : 4925, "input" : 49, "output" : 41, "total" : 90, "providerUsage" : {"totalTokens": 90, "promptTokens": 49, "completionTokens": 41}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 8.32}
+{"test" : "PF-08", "call" : 7, "ms" : 9382, "input" : 49, "output" : 79, "total" : 128, "providerUsage" : {"totalTokens": 128, "promptTokens": 49, "completionTokens": 79}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 8.42}
+{"test" : "PF-08", "call" : 8, "ms" : 23205, "input" : 45, "output" : 340, "total" : 385, "providerUsage" : {"totalTokens": 385, "promptTokens": 45, "completionTokens": 340}, "reconciliation" : "RECONCILED", "engineStop" : "MODEL_RESULT_UNKNOWN", "completionTokensPerSecond" : 14.65}
+{"test" : "PF-08", "call" : 9, "ms" : 12926, "input" : 45, "output" : 149, "total" : 194, "providerUsage" : {"totalTokens": 194, "promptTokens": 45, "completionTokens": 149}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 11.53}
+{"test" : "PF-08", "call" : 10, "ms" : 4364, "input" : 47, "output" : 45, "total" : 92, "providerUsage" : {"totalTokens": 92, "promptTokens": 47, "completionTokens": 45}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 10.31}
+{"test" : "PF-08", "call" : 11, "ms" : 2347, "input" : 53, "output" : 21, "total" : 74, "providerUsage" : {"totalTokens": 74, "promptTokens": 53, "completionTokens": 21}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 8.95}
+{"test" : "PF-08", "call" : 12, "ms" : 4757, "input" : 48, "output" : 49, "total" : 97, "providerUsage" : {"totalTokens": 97, "promptTokens": 48, "completionTokens": 49}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 10.30}
+{"test" : "PF-08", "call" : 13, "ms" : 1848, "input" : 52, "output" : 12, "total" : 64, "providerUsage" : {"totalTokens": 64, "promptTokens": 52, "completionTokens": 12}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 6.49}
+{"test" : "PF-08", "call" : 14, "ms" : 1942, "input" : 67, "output" : 13, "total" : 80, "providerUsage" : {"totalTokens": 80, "promptTokens": 67, "completionTokens": 13}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 6.69}
+{"test" : "PF-08", "call" : 15, "ms" : 1929, "input" : 82, "output" : 14, "total" : 96, "providerUsage" : {"totalTokens": 96, "promptTokens": 82, "completionTokens": 14}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 7.26}
+{"test" : "PF-08", "call" : 16, "ms" : 4998, "input" : 45, "output" : 56, "total" : 101, "providerUsage" : {"totalTokens": 101, "promptTokens": 45, "completionTokens": 56}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 11.20}
+{"test" : "PF-08", "call" : 17, "ms" : 23133, "input" : 45, "output" : 411, "total" : 456, "providerUsage" : {"totalTokens": 456, "promptTokens": 45, "completionTokens": 411}, "reconciliation" : "RECONCILED", "engineStop" : "MODEL_RESULT_UNKNOWN", "completionTokensPerSecond" : 17.77}
+{"test" : "PF-08", "call" : 19, "ms" : 2149, "input" : 48, "output" : 12, "total" : 60, "providerUsage" : {"totalTokens": 60, "promptTokens": 48, "completionTokens": 12}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 5.58}
+{"test" : "PF-08", "call" : 20, "ms" : 4886, "input" : 45, "output" : 48, "total" : 93, "providerUsage" : {"totalTokens": 93, "promptTokens": 45, "completionTokens": 48}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 9.82}
+{"test" : "PF-08", "call" : 21, "ms" : 11047, "input" : 45, "output" : 125, "total" : 170, "providerUsage" : {"totalTokens": 170, "promptTokens": 45, "completionTokens": 125}, "reconciliation" : "RECONCILED", "engineStop" : "FINAL_ANSWER", "completionTokensPerSecond" : 11.32}
+{"test" : "PF-07", "task" : "task-8c6e8c9e2bd0484896df", "state" : "SUCCEEDED", "taskMs" : 6422, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-9a3a97c4ac1c4cf9aa4c", "state" : "SUCCEEDED", "taskMs" : 29825, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-fae499bcf1d941e39068", "state" : "FAILED", "taskMs" : 29482, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-af2d78aa891d475dbe69", "state" : "SUCCEEDED", "taskMs" : 413, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-f39aca652cd94206afdb", "state" : "SUCCEEDED", "taskMs" : 8628, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-3c4de8d6f8794d729143", "state" : "FAILED", "taskMs" : 177, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-c78fbfcc3e5243e1948d", "state" : "FAILED", "taskMs" : 119, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-c4d8d62974284a6e9edf", "state" : "SUCCEEDED", "taskMs" : 3594, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-77df227fde564d068f40", "state" : "FAILED", "taskMs" : 27184, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-837cf1b117024067b668", "state" : "FAILED", "taskMs" : 95, "notifications" : 1}
+{"test" : "PF-07", "task" : "task-6dfd06f9a8c7445a9191", "state" : "SUCCEEDED", "taskMs" : 16136, "notifications" : 1}
+{"test" : "SEC-02-log-index", "schema" : "app", "table" : "platform_role_audit"}
+{"test" : "SEC-02-log-index", "schema" : "app", "table" : "platform_capability_audit"}
+{"test" : "SEC-02-log-index", "schema" : "engine", "table" : "integration_task_control_audit"}
+{"test" : "SEC-02-log-index", "schema" : "skill", "table" : "fixture_audit"}
+{"test" : "SEC-02-log-index", "schema" : "skill", "table" : "service_audit"}
+{"test" : "SEC-02-log-index", "schema" : "model", "table" : "fixture_audit"}
+auditCount engine SESSION_DIAGNOSTIC_VIEW_FORBIDDEN 4
+auditCount gateway INTEGRATION_PATH_FORBIDDEN 4

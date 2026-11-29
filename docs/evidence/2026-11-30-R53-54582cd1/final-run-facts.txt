@@ -1,0 +1,11 @@
+{"evaluation" : "er_d703abb9-060c-4da1-8deb-765ac3bd94d2", "app" : "r53-flow-773372cd", "status" : "REJECTED", "cases" : [{"status" : "SUCCEEDED", "passed" : "false", "attribution" : "OUTPUT_MISMATCH", "reason" : "ASSERTION_SCHEMA_MISMATCH", "error" : null, "actualType" : "null"}]}
+r22e2-real-v2|1|0
+r53-calc-6daea5e5|1|0
+satellite-planning-assistant|1|0
+satellite-planning-assistant|2|0
+user-governance-assistant|1|0
+join|SKIPPED|PENDING||AUTHORITY_EXPIRED|0
+left|FAILED|FAILED|MODEL_RESULT_UNKNOWN||1
+right|SUCCEEDED|SUCCEEDED|FINAL_ANSWER||1
+root|SUCCEEDED|SUCCEEDED|FINAL_ANSWER||1
+[('otel-collector', 'up'), ('platform-services', 'up'), ('platform-services', 'up'), ('platform-services', 'up'), ('platform-services', 'up'), ('platform-services', 'up'), ('platform-services', 'up')]

@@ -1,0 +1,16 @@
+{"method": "POST", "path": "/v1/apps/r53-calc-6daea5e5/tasks", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "2dd6cc4c-f261-462e-bc7e-9fb5093a435d", "facts": {}}
+{"method": "GET", "path": "/admin/apps/r53-calc-6daea5e5", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "a8af31ef-2455-43bc-a175-7cff6ddf1dba", "facts": {"draftRev": 4, "status": "DRAFT", "code": "r53-calc-6daea5e5"}}
+{"method": "PUT", "path": "/admin/flows/r53-calc-6daea5e5", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "49ec2513-bd8a-4b6a-bba2-8b878ccca9c5", "facts": {"draftRev": 4, "status": "DRAFT", "code": "r53-calc-6daea5e5"}}
+{"method": "GET", "path": "/admin/apps/r53-calc-6daea5e5", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "5938959d-803c-47cb-8756-cd96797ad1d1", "facts": {"draftRev": 4, "status": "DRAFT", "code": "r53-calc-6daea5e5"}}
+{"method": "POST", "path": "/admin/apps/r53-calc-6daea5e5/publish/precheck", "http": 409, "code": "EVALUATION_ENVIRONMENT_BLOCKED", "reason": "\u6f14\u793a\u6216\u672a\u77e5\u6765\u6e90\u8bc4\u6d4b\u4e0d\u80fd\u7528\u4e8e\u5f53\u524d\u53d1\u5e03\u76ee\u6807\uff1b\u8bf7\u91cd\u65b0\u8bc4\u6d4b\uff0c\u666e\u901a\u8c41\u514d\u65e0\u6548", "role": "ADMIN", "trace": "4653d044-ca61-4b87-95bf-50a1eba7fad2", "facts": {}}
+{"method": "POST", "path": "/admin/evaluations", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "2e1de1cd-6ea6-4611-b12a-a79eb9637d6b", "facts": {"draftRev": 4, "status": "RUNNING", "evalReportId": "er_3dca4d0f-0fda-41e0-a329-e9ef4a676b5b"}}
+{"method": "POST", "path": "/admin/evaluations/er_3dca4d0f-0fda-41e0-a329-e9ef4a676b5b/resume", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "8d996726-cd6b-4d19-951c-89fed51543e5", "facts": {"draftRev": 4, "status": "ACCEPTED", "evalReportId": "er_3dca4d0f-0fda-41e0-a329-e9ef4a676b5b"}}
+{"evaluationState": "ACCEPTED", "failureCode": null}
+{"cases": [["SUCCEEDED", null, {"answer": 9}, "NONE"]]}
+{"method": "POST", "path": "/admin/apps/r53-calc-6daea5e5/publish/precheck", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "bb6e2d83-beec-4d48-a2db-eacde0a70d5a", "facts": {"draftRev": 4, "passed": true, "precheckId": "pc_02cd1257-8efb-4433-9014-780f266db34e", "evalReportId": "er_3dca4d0f-0fda-41e0-a329-e9ef4a676b5b"}}
+{"method": "POST", "path": "/admin/apps/r53-calc-6daea5e5/publish/commit", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "2c7fdd41-333f-4688-8d6d-1f87290d8c85", "facts": {"versionNo": 2}}
+{"method": "POST", "path": "/v1/apps/r53-calc-6daea5e5/tasks", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "ffe75d6a-a209-445d-912b-fa4053ab2244", "facts": {}}
+{"method": "POST", "path": "/v1/apps/r53-calc-6daea5e5/tasks", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "d9687031-ef4f-4927-aaa4-0804e05457fa", "facts": {}}
+{"first": "task-f4efd91aaa734a08a047", "replay": "task-f4efd91aaa734a08a047", "second": "task-6391419cc6bd4a6da5a2", "version": 2}
+task-f4efd91aaa734a08a047|appver-6|55716492200489f31417ab3f71618c16b9e663462cc2166ae25c32b3ff4c08e2|1|t|1
+task-6391419cc6bd4a6da5a2|appver-7|f4887a1386934ce6de91858ddc5d11b34dc74d842e56351f7775b0d77d5d2c70|2|t|1

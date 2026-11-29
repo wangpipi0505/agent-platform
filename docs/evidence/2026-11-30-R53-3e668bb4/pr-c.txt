@@ -1,0 +1,101 @@
+app 30
+engine 41
+skill 24
+model 7
+monitor 7
+before logical=19096431047269a546c0f9db7e661493173f271d86e41bf7e0a79d83731ba9f8 history=41aeca96beafdba364092740d090c36bfac251372a379d5c12c479e6b10b5f23
+pass=1
+MIGRATION app executed=0 current=901
+MIGRATION engine executed=0 current=901
+MIGRATION skill executed=0 current=901
+MIGRATION model executed=0 current=306
+MIGRATION monitor executed=0 current=506
+pass=2
+MIGRATION app executed=0 current=901
+MIGRATION engine executed=0 current=901
+MIGRATION skill executed=0 current=901
+MIGRATION model executed=0 current=306
+MIGRATION monitor executed=0 current=506
+head history=41aeca96beafdba364092740d090c36bfac251372a379d5c12c479e6b10b5f23
+rollback logical=19096431047269a546c0f9db7e661493173f271d86e41bf7e0a79d83731ba9f8 history=41aeca96beafdba364092740d090c36bfac251372a379d5c12c479e6b10b5f23
+rollback logical and five migration histories match baseline
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 31 migrations (execution time 00:00.088s)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "app": 901
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "app" is up to date. No migration necessary.
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 42 migrations (execution time 00:00.027s)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "engine": 901
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "engine" is up to date. No migration necessary.
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 25 migrations (execution time 00:00.016s)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "skill": 901
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "skill" is up to date. No migration necessary.
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 8 migrations (execution time 00:00.008s)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "model": 306
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "model" is up to date. No migration necessary.
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 8 migrations (execution time 00:00.006s)
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "monitor": 506
+Nov 29, 2026 6:55:02 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "monitor" is up to date. No migration necessary.
+Nov 29, 2026 6:55:03 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:03 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 31 migrations (execution time 00:00.088s)
+Nov 29, 2026 6:55:03 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "app": 901
+Nov 29, 2026 6:55:03 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "app" is up to date. No migration necessary.
+Nov 29, 2026 6:55:03 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:03 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 42 migrations (execution time 00:00.027s)
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "engine": 901
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "engine" is up to date. No migration necessary.
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 25 migrations (execution time 00:00.017s)
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "skill": 901
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "skill" is up to date. No migration necessary.
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 8 migrations (execution time 00:00.007s)
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "model": 306
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "model" is up to date. No migration necessary.
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 8 migrations (execution time 00:00.006s)
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "monitor": 506
+Nov 29, 2026 6:55:04 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "monitor" is up to date. No migration necessary.

@@ -1,0 +1,9 @@
+{"stage": "issue", "http": 200, "code": "OK"}
+{"stage": "health", "http": 200, "ready": "READY"}
+{"stage": "text", "http": 200, "state": "FAILED", "resultState": "FAILED", "code": null, "task": "task-53bed57ac3ca4e228fa3", "artifacts": 0}
+{"stage": "parameter", "http": 200, "state": "SUCCEEDED", "resultState": "SUCCEEDED", "code": null, "task": "task-ffddeb1d581a400a96d7", "artifacts": 1}
+{"stage": "parameter-download", "http": 200, "sha256": "df0f40fdba3777b726b68445a1ea729be8ee0ed1fbd53e282329a77a87e8c2af", "bytes": 615, "matches": true}
+{"stage": "artifact", "http": 200, "state": "TIMEOUT", "resultState": "RUNNING", "code": null, "task": "task-f90e06f46b414bd682f1", "artifacts": 0}
+{"stage": "cross-app", "http": 403, "code": "IAM_AUTHORITY_FORBIDDEN"}
+{"stage": "revoke-test-credential", "http": 200, "code": "OK"}
+{"stage": "after-revocation", "http": 401, "code": "INVALID_CREDENTIAL"}

@@ -1,0 +1,8 @@
+{"skill":"um-request-readback","version":1,"status":"PUBLISHED","digest":"c98cd53d9a899530944a05a2e3473a8e480c310c56f1adf8811f106b962ad04a"}
+{"parent":"task-587a202faa02463a93a0","child":"task-837cf1b117024067b668","confirmation":1,"pinned":true}
+{"poll":1,"state":"FAILED"}
+{"state":"FAILED","replays":3,"sameChild":true,"steps":[{"state":"FAILED"}]}
+{"step" : "readback", "state" : "FAILED", "dispatch" : "DONE", "generation" : 0, "run" : null, "runState" : null, "stop" : null, "reason" : "PLAN_SKILL_UNAVAILABLE", "modelCalls" : 0, "digest" : null, "ref" : null}
+{"seq" : 1, "type" : "STEP_FINISHED", "step" : "readback", "state" : "FAILED"}
+{"seq" : 2, "type" : "TASK_FINISHED", "step" : null, "state" : "FAILED"}
+{"receipts" : 1, "error" : "PLAN_SKILL_UNAVAILABLE", "childState" : "FAILED", "parentState" : "FAILED", "receiptMatches" : null, "digest" : null}

@@ -1,0 +1,30 @@
+{"method": "POST", "path": "/admin/apps", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "30f21ba9-54bf-4171-8e1c-916b095aa0c1", "facts": {"draftRev": 1, "status": "DRAFT", "code": "r53-prompt-0e4b1bf1"}}
+{"method": "GET", "path": "/admin/apps/r53-prompt-0e4b1bf1", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "2a1d56a8-9e84-4546-85f8-c3167be3befe", "facts": {"draftRev": 1, "status": "DRAFT", "code": "r53-prompt-0e4b1bf1"}}
+{"method": "PUT", "path": "/admin/apps/r53-prompt-0e4b1bf1/config", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "9ca958eb-3176-429e-9652-e23720690982", "facts": {"draftRev": 2, "status": "DRAFT", "code": "r53-prompt-0e4b1bf1"}}
+{"test": "FT-AST-04 direct", "saved": true}
+{"method": "GET", "path": "/admin/apps/r53-prompt-0e4b1bf1", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "f8c0c3ca-0a94-457a-b7a9-d7c66a77ca40", "facts": {"draftRev": 2, "status": "DRAFT", "code": "r53-prompt-0e4b1bf1"}}
+{"method": "PUT", "path": "/admin/apps/r53-prompt-0e4b1bf1/config", "http": 400, "code": "INVALID_INPUT", "reason": "\u6a21\u677f\u6765\u6e90\u5fc5\u987b\u663e\u5f0f\u9009\u62e9\uff0c\u51bb\u7ed3\u6b63\u6587\u7531\u670d\u52a1\u7aef\u63d0\u4f9b", "role": "ADMIN", "trace": "e2c3873f-ac36-43d2-ae64-4f9c435b0653", "facts": {}}
+{"method": "GET", "path": "/admin/apps/r53-prompt-0e4b1bf1", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "d427b6dc-f8c1-4fbf-8a19-7e5c56abba48", "facts": {"draftRev": 2, "status": "DRAFT", "code": "r53-prompt-0e4b1bf1"}}
+{"method": "PUT", "path": "/admin/apps/r53-prompt-0e4b1bf1/config", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "dd901a2f-7d47-4b0d-ac25-e522b8f32eea", "facts": {"draftRev": 3, "status": "DRAFT", "code": "r53-prompt-0e4b1bf1"}}
+{"test": "FT-AST-04 invalid and empty", "unknownAccepted": false, "emptyAccepted": true}
+{"method": "POST", "path": "/admin/apps/r53-prompt-0e4b1bf1/publish/precheck", "http": 409, "code": "EVALUATION_ENVIRONMENT_BLOCKED", "reason": "\u6f14\u793a\u6216\u672a\u77e5\u6765\u6e90\u8bc4\u6d4b\u4e0d\u80fd\u7528\u4e8e\u5f53\u524d\u53d1\u5e03\u76ee\u6807\uff1b\u8bf7\u91cd\u65b0\u8bc4\u6d4b\uff0c\u666e\u901a\u8c41\u514d\u65e0\u6548", "role": "ADMIN", "trace": "0ae7314c-6ac3-4558-ac5f-881b81b03f41", "facts": {}}
+{"method": "POST", "path": "/admin/prompt-templates", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "d32c5a39-ab1c-419d-b51b-f858f0dec091", "facts": {"status": "DRAFT", "code": "r53_tpl_0e4b1bf1", "versionNo": 1}}
+{"method": "POST", "path": "/admin/prompt-templates/r53_tpl_0e4b1bf1/versions/1/publish", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "fe1062a1-65f2-4148-9093-41d666c01228", "facts": {"status": "PUBLISHED", "code": "r53_tpl_0e4b1bf1", "versionNo": 1}}
+{"method": "POST", "path": "/admin/apps", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "0b623b51-5926-470a-bd4f-d200a0dd2bd7", "facts": {"draftRev": 1, "status": "DRAFT", "code": "r53-prompt-0e4b1bf1-t"}}
+{"test": "FT-AST-04 template", "source": "TEMPLATE", "refs": [{"code": "r53_tpl_0e4b1bf1", "sha256": "5d948606d149fcf7dcec88a0f88edafb0994ac68a844b5c62c9ae330472823de", "version": 1}]}
+{"method": "GET", "path": "/v1/tasks/task-9a3a97c4ac1c4cf9aa4c", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "bb498e93-4325-4c7a-9c1c-23cc63d5e66c", "facts": {}}
+{"method": "POST", "path": "/v1/tasks/task-9a3a97c4ac1c4cf9aa4c/cancel", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "377360c8-03cb-4726-ae21-79c0bd35d773", "facts": {}}
+{"method": "GET", "path": "/v1/tasks/task-9a3a97c4ac1c4cf9aa4c", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "18f337a9-a43a-4f89-bb5d-01de06033ade", "facts": {}}
+{"test": "FT-TSK-03 terminal cancel", "beforeState": "SUCCEEDED", "afterState": "SUCCEEDED", "beforeVersion": 4, "afterVersion": 4}
+task-b300e0eb887541dbbc31|INVALID|0|DEPENDENCY_CYCLE
+task-fef3193a04bf4bd1b6cd|INVALID|0|DEPENDENCY_UNKNOWN
+task-394692a2214f402982d0|INVALID|0|TARGET_REF_SHAPE
+task-9a3a97c4ac1c4cf9aa4c|PLANNED_EXEC|EXECUTE|task-724f056aff9340559d3d|t|t|SUCCEEDED|SUCCEEDED
+task-837cf1b117024067b668|PLANNED_EXEC|EXECUTE|task-587a202faa02463a93a0|t|t|FAILED|FAILED
+app|platform_capability_audit|id,target_table,operation,capability,database_actor,before_state,after_state,occurred_at
+app|platform_role_audit|id,tenant_id,subject,platform_role,event_type,actor_type,actor_subject,occurred_at
+engine|integration_task_control_audit|id,tenant_id,principal_id,credential_id,app_code,source_software,target_software,task_public_id,run_public_id,outcome,trace_id,created_at
+model|call_log|id,tenant_id,principal_id,run_id,attempt_id,invocation_ref,send_seq,model_entry_id,provider_id,call_kind,actual_endpoint,request_snapshot,status,estimated_tokens,prompt_tokens,completion_tokens,total_tokens,duration_ms,error_code,response_snapshot,created_at,ended_at,admission_tokens,metering_snapshot,model_snapshot,egress,calibration_scope,quota_receipt,usage_reconciliation
+model|fixture_audit|id,tenant_id,actor,action,detail,created_at
+skill|fixture_audit|id,tenant_id,actor,action,detail,created_at
+skill|service_audit|id,tenant_id,actor,service_code,action,result,detail,created_at

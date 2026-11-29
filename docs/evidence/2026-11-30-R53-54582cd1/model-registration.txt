@@ -1,0 +1,2 @@
+{"method": "GET", "path": "/admin/model-entries", "http": 200, "code": "OK", "reason": null, "role": "ADMIN", "trace": "7123d4c4-bdd5-4174-85cc-2cae9679b419", "facts": {"count": 1}}
+{"method": "POST", "path": "/admin/model-providers", "http": 403, "code": "SYS-AUTH-403", "reason": "\u8eab\u4efd\u6216\u6388\u6743\u9a8c\u8bc1\u672a\u901a\u8fc7", "role": "ADMIN", "trace": "0e603448-9f0e-4b02-851e-e9b631909e3a", "facts": {}}

@@ -1,0 +1,18 @@
+{"parent":"task-dea589a629694204aefa","child":"task-e8c1ab16463542e5bb2e","confirmation":1,"pinned":true}
+{"poll":1,"state":"RUNNING"}
+{"poll":18,"state":"SUCCEEDED"}
+{"state":"SUCCEEDED","replays":3,"sameChild":true,"steps":[{"state":"SUCCEEDED"},{"state":"SUCCEEDED"},{"state":"SUCCEEDED"},{"state":"SUCCEEDED"}]}
+{"step" : "join", "state" : "SUCCEEDED", "dispatch" : "DONE", "generation" : 1, "run" : "r_73894bfab67b48a09a000c1211607c26", "runState" : "SUCCEEDED", "stop" : "FINAL_ANSWER", "reason" : null, "modelCalls" : 1, "digest" : "04dcb1ae52ad270c0ff5b2fc00347f35d56da27f4d97e92856f14d2af02d8813", "ref" : "pg:run/r_73894bfab67b48a09a000c1211607c26/output"}
+{"step" : "left", "state" : "SUCCEEDED", "dispatch" : "DONE", "generation" : 1, "run" : "r_4b428495f59d4639a3dc46e8beec8c04", "runState" : "SUCCEEDED", "stop" : "FINAL_ANSWER", "reason" : null, "modelCalls" : 1, "digest" : "6ba05c1aca54078d45e1fd1f8f6b1531762fe859dd7f91db6f3f667c1a65f96e", "ref" : "pg:run/r_4b428495f59d4639a3dc46e8beec8c04/output"}
+{"step" : "right", "state" : "SUCCEEDED", "dispatch" : "DONE", "generation" : 1, "run" : "r_8e7d8014f01740d9b2a13fdd09d6089e", "runState" : "SUCCEEDED", "stop" : "FINAL_ANSWER", "reason" : null, "modelCalls" : 1, "digest" : "2759da002d50142b1e34c948fadb9ba441a9d1bbd2c9ea98e4d20b66c3ef6a4b", "ref" : "pg:run/r_8e7d8014f01740d9b2a13fdd09d6089e/output"}
+{"step" : "root", "state" : "SUCCEEDED", "dispatch" : "DONE", "generation" : 1, "run" : "r_877e5cffcf574b66a2bf0b718f49a0ec", "runState" : "SUCCEEDED", "stop" : "FINAL_ANSWER", "reason" : null, "modelCalls" : 1, "digest" : "31be5adc55333be5e3cab7271b0030ee138e47d9a3b7b38d544b72c0508f24fa", "ref" : "pg:run/r_877e5cffcf574b66a2bf0b718f49a0ec/output"}
+{"seq" : 1, "type" : "STEP_STARTED", "step" : "root", "state" : null}
+{"seq" : 2, "type" : "STEP_FINISHED", "step" : "root", "state" : "SUCCEEDED"}
+{"seq" : 3, "type" : "STEP_STARTED", "step" : "left", "state" : null}
+{"seq" : 4, "type" : "STEP_STARTED", "step" : "right", "state" : null}
+{"seq" : 5, "type" : "STEP_FINISHED", "step" : "left", "state" : "SUCCEEDED"}
+{"seq" : 6, "type" : "STEP_FINISHED", "step" : "right", "state" : "SUCCEEDED"}
+{"seq" : 7, "type" : "STEP_STARTED", "step" : "join", "state" : null}
+{"seq" : 8, "type" : "STEP_FINISHED", "step" : "join", "state" : "SUCCEEDED"}
+{"seq" : 9, "type" : "TASK_FINISHED", "step" : null, "state" : "SUCCEEDED"}
+{"receipts" : 1, "error" : null, "childState" : "SUCCEEDED", "parentState" : "SUCCEEDED", "receiptMatches" : true, "digest" : "549489fb970ddc652e818b1e711f7e88c5d956f991f95a10ce6a73fdb253d13f"}

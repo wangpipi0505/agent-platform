@@ -1,0 +1,4 @@
+{"steps": [{"http": 200, "code": "OK", "traceId": "6a09e06a-83cb-4971-a5b9-53ce62ba10f4", "method": "GET", "path": "/auth/session"}, {"http": 200, "code": "OK", "traceId": "03c0f95d-ed7f-44bb-bce1-a1cecec0aeac", "method": "GET", "path": "/admin/apps/satellite-planning-assistant"}, {"http": 200, "code": "OK", "traceId": "09e9bbca-3192-4b53-bd21-c1c199f5f9e9", "method": "POST", "path": "/admin/evaluations"}], "identity": {"principalId": "admin", "roles": ["ADMIN"], "tenantId": "demo"}, "evaluation": {"id": "er_b136db38-757e-4a11-afc3-e4bb0840ba38", "status": "ERROR", "failureCode": null}}
+Traceback (most recent call last):
+  File "<stdin>", line 24, in <module>
+AssertionError

@@ -1,0 +1,706 @@
+{
+  "candidate": "54582cd19b31adbf09514dc7163fdf8922302523",
+  "fullSuite": [
+    {
+      "run": "full",
+      "cases": {
+        "error": 63,
+        "failure": 1,
+        "passed": 1161,
+        "skipped": 3
+      },
+      "mavenExit": 1,
+      "assertionsFailed": [
+        "cn.agentplatform.engine.infra.PortalRunEventsLifecycleTest#twoActivePollersObserveNewTerminalWhileTwoQueuedOwnersWaitWithoutReaderStarvation"
+      ]
+    },
+    {
+      "run": "full-repeat",
+      "cases": {
+        "error": 63,
+        "failure": 1,
+        "passed": 1161,
+        "skipped": 3
+      },
+      "mavenExit": 1,
+      "assertionsFailed": [
+        "cn.agentplatform.engine.infra.PublishedAdmissionHttpPostgresTest#publishedCodeConditionAndOutputMappingUseOriginalFlowDriver"
+      ]
+    }
+  ],
+  "dedicatedFixtures": {
+    "passed": 63,
+    "cases": [
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#concurrentDuplicateAndReconstructedReceiverReplayOneResult",
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#durableDispatchUnknownNeverResends",
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#durableResponseRecoveryReusesSameAttempt",
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#explicitTopLevelFieldsRejectNewRequestsWithoutEffects",
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#explicitTopLevelFieldsRejectReplayWithoutChangingResult",
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#genuinePublishedChatCreatesProtectedAgent",
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#legalFlowStillCompletes",
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#rejectsUnsupportedInputsAndReplaysOriginalRequest",
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#reviewedPrivateTaskControlStillCompletes",
+      "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#topLevelHistoryMustRejectBeforeCreation",
+      "cn.agentplatform.engine.infra.InitialChatObservationPostgresTest#freshObserverReadsGenuinelyAdmittedChat",
+      "cn.agentplatform.engine.infra.InitialChatObservationPostgresTest#immutableStoreRejectsDedicatedRunTamper",
+      "cn.agentplatform.engine.infra.InitialChatObservationPostgresTest#reconnectAndFreshCurrentDenialPreserveDurableResult",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#activeDripHasTotalDeadline",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#cancellationAfterFirstChunkCannotPublishOrCommit",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#changedOriginalRawCannotBeReserializedAndSent",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#committedDispatchAckLossNeverResendsDuringRecovery",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#currentOutageAfterFirstChunkStopsExposure",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#currentOutageBeforeSendKeepsDurableUnknownMarker",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#dispatchGenerationLossBeforeSendCannotPublish",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#duplicateFinalNeverCommits",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#durableResponseRecoveryCommitsSameAttemptWithoutHttp",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#durationBudgetPreservesResponseAcrossRecovery",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#errorEventNeverCommits",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#explicitProviderUsageIsAccountedOnce",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#finalRevocationPreservesModelFactsWithoutEngineCommit",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#historicNullRawCannotBeReserializedAndSent",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#historyProfileRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#hugeRetryCountRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#initialInvalidOutputHonorsPassWithFlag",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#initialInvalidOutputHonorsTerminate",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#initialSchemaMismatchHonorsPassWithFlag",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#initialSchemaMismatchHonorsTerminate",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#invalidOnInvalidRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#invalidOutputDeclarationRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#invalidSchemaRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#invalidUtf8NeverCommits",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#leaseLossAfterFirstChunkStopsExposure",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#leaseLossAtOutcomeCommitRollsBackDerivedFailure",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#leaseLossBeforeSendCannotPublish",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#lostNodeLeaseCannotCommitInvalidOutcome",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#malformedEventNeverCommits",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#metaSchemaComparisonBudgetRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#missingFinalNeverCommits",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#modelCommitAckLossKeepsSendingSentWithoutEngineResend",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#nestedInvalidSchemaRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#observerFailureCancelsWithoutLogicalCommit",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#outputRetryProfileRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#overBudgetUsagePreservesResponseAcrossRecovery",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#oversizedLineFailsBeforeUnboundedAllocation",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#oversizedPersistedInitialScopeRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#preparationRecoveryMaySendExactlyOnce",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#realFreezeRollbackProvesNoSend",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#redirectIsNeverFollowed",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#revocationAfterFirstChunkStopsExposure",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#revocationBeforeSendKeepsDurableUnknownMarker",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#revokedCurrentCannotCommitInvalidOutcome",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#silentStreamHasIdleDeadline",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#toolsProfileRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#wrongTypedFormatRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#wrongTypedFormatTypeRejectsBeforeDispatch",
+      "cn.agentplatform.engine.infra.InitialSenderIntegrationTest#ownedDriveCommitsInitialResultAfterRealMaterialPreparation",
+      "cn.agentplatform.engine.infra.InitialSenderIntegrationTest#ownedDriveCommitsSchemaConstrainedInitialResult"
+    ]
+  },
+  "isolatedRetries": {
+    "retry": {
+      "cn.agentplatform.engine.infra.PortalRunEventsLifecycleTest#twoActivePollersObserveNewTerminalWhileTwoQueuedOwnersWaitWithoutReaderStarvation": "passed"
+    },
+    "retry-flow": {
+      "cn.agentplatform.engine.infra.PublishedAdmissionHttpPostgresTest#publishedCodeConditionAndOutputMappingUseOriginalFlowDriver": "passed"
+    }
+  },
+  "perCaseLastObservation": {
+    "passed": 1225,
+    "skipped": 3
+  },
+  "skipped": [
+    "cn.agentplatform.engine.application.RunAuthorityLiveResumeTest#unreachableAuthorityRecordsBoundedRetry",
+    "cn.agentplatform.engine.application.RunAuthorityLiveResumeTest#currentRetainedResumesAuthorizesAndRecordsCheck",
+    "cn.agentplatform.engine.application.RunAuthorityLiveResumeTest#expiredGrantRecordsAuthorityExpiredWithoutNetwork"
+  ],
+  "classesInSecondFullRun": {
+    "ActionPlanPostgresTest": {
+      "passed": 8
+    },
+    "AgentD2RequestPersistTest": {
+      "passed": 2
+    },
+    "AgentEngineShadowTest": {
+      "passed": 3
+    },
+    "AgentLoopBudgetPostgresTest": {
+      "passed": 3
+    },
+    "AgentReceiptLostRecoveryGateTest": {
+      "passed": 1
+    },
+    "ApprovalPolicyEnforcementTest": {
+      "passed": 3
+    },
+    "BusinessIdempotencyAcrossCallsTest": {
+      "passed": 3
+    },
+    "BusinessIntentMissingValueTest": {
+      "passed": 2
+    },
+    "CapabilityRunSnapshotTest": {
+      "passed": 3
+    },
+    "ChatSessionConfigPinTest": {
+      "passed": 5
+    },
+    "ChatSessionsTest": {
+      "passed": 5
+    },
+    "ChatTurnEventLinkageTest": {
+      "passed": 3
+    },
+    "ChunkBusRedisTest": {
+      "passed": 6
+    },
+    "ChunkBusTest": {
+      "passed": 5
+    },
+    "CompactionStoreTest": {
+      "passed": 4
+    },
+    "ConfirmationCenterTest": {
+      "passed": 11
+    },
+    "ContextAssemblerTest": {
+      "passed": 3
+    },
+    "ContextPackTextTest": {
+      "passed": 1
+    },
+    "ContextProjectionTest": {
+      "passed": 2
+    },
+    "ControlledDraftSkillTest": {
+      "passed": 5
+    },
+    "ControlledReplayTest": {
+      "passed": 2
+    },
+    "ConversationPersistenceTest": {
+      "passed": 3
+    },
+    "CrossServiceTraceTest": {
+      "passed": 2
+    },
+    "DebugControlsTest": {
+      "passed": 4
+    },
+    "DemoSeedPromptSourcePostgresTest": {
+      "passed": 5
+    },
+    "EngineContextPostgresTest": {
+      "passed": 2
+    },
+    "EngineDemoSeedV901PostgresTest": {
+      "passed": 3
+    },
+    "EngineErrorSurfacePostgresTest": {
+      "passed": 4
+    },
+    "EngineMigrationsTest": {
+      "passed": 4
+    },
+    "EngineProcessCancellationTest": {
+      "passed": 2
+    },
+    "EvaluationConversationSessionTest": {
+      "passed": 1
+    },
+    "EvaluationRunAuthorityTest": {
+      "passed": 1
+    },
+    "EvaluationRunPostgresTest": {
+      "passed": 3
+    },
+    "ExecutionRecoveryTest": {
+      "passed": 4
+    },
+    "ExternalIntegrationTest": {
+      "passed": 5
+    },
+    "ExternalJobStateTest": {
+      "passed": 6
+    },
+    "FlowMaterialDatabasePreflightTest": {
+      "passed": 1
+    },
+    "FlowMaterialScopePostgresTest": {
+      "passed": 11
+    },
+    "FlowMaterialStatusPostgresTest": {
+      "passed": 11
+    },
+    "FlowMaterialTransactionsPostgresTest": {
+      "passed": 10
+    },
+    "FlywayLegacyUpgradeEvidenceTest": {
+      "passed": 1
+    },
+    "FrozenModelsTest": {
+      "passed": 2
+    },
+    "GoalCriterionRoundTripTest": {
+      "passed": 2
+    },
+    "GoalVerificationBindingTest": {
+      "passed": 6
+    },
+    "GoalVerificationServiceTest": {
+      "passed": 7
+    },
+    "GraphRulesTest": {
+      "passed": 1
+    },
+    "GraphValidatorTest": {
+      "passed": 2
+    },
+    "GuideDirectoryTest": {
+      "passed": 4
+    },
+    "HighRiskTwoPrincipalTest": {
+      "passed": 3
+    },
+    "IamInboundTrustChainTest": {
+      "passed": 11
+    },
+    "InboxContractTest": {
+      "passed": 5
+    },
+    "InitialChatAdmissionHttpPostgresTest": {
+      "error": 10,
+      "passed": 1
+    },
+    "InitialChatObservationPostgresTest": {
+      "error": 3
+    },
+    "InitialMaterialScopePostgresTest": {
+      "passed": 12
+    },
+    "InitialSenderFactsPostgresTest": {
+      "error": 48
+    },
+    "InitialSenderIntegrationTest": {
+      "error": 2
+    },
+    "InputDeclarationSchemaPositionsTest": {
+      "passed": 183
+    },
+    "InputDeclarationsTest": {
+      "passed": 3
+    },
+    "IntegrationTaskReadPostgresTest": {
+      "passed": 1
+    },
+    "JsonGateTest": {
+      "passed": 3
+    },
+    "MemoryApiTest": {
+      "passed": 9
+    },
+    "MemoryManifestPolicyTest": {
+      "passed": 1
+    },
+    "ModelExchangeTest": {
+      "passed": 2
+    },
+    "ModelFailureTaskPostgresTest": {
+      "passed": 3
+    },
+    "ModelInputMaterialHttpTest": {
+      "passed": 12
+    },
+    "ModelInputMaterialPostgresTest": {
+      "passed": 21
+    },
+    "OntologyBindingResolutionTest": {
+      "passed": 6
+    },
+    "OntologyContextPacksTest": {
+      "passed": 4
+    },
+    "OutputPolicyPostgresTest": {
+      "passed": 24
+    },
+    "OutputPolicyTest": {
+      "passed": 11
+    },
+    "OwnedFlowMaterialsPostgresTest": {
+      "passed": 15
+    },
+    "OwnedFlowSchedulerPostgresTest": {
+      "passed": 10
+    },
+    "ParticipantEnvironmentPostgresTest": {
+      "passed": 1
+    },
+    "PlanModeTest": {
+      "passed": 5
+    },
+    "PlansApiTest": {
+      "passed": 11
+    },
+    "PortalChatAuthorityClosurePostgresTest": {
+      "passed": 1
+    },
+    "PortalChildEventsHttpTest": {
+      "passed": 10
+    },
+    "PortalChildEventsPostgresTest": {
+      "passed": 7
+    },
+    "PortalEventsPacketCodecTest": {
+      "passed": 7
+    },
+    "PortalRunEventWindowPostgresTest": {
+      "passed": 6
+    },
+    "PortalRunEventsCapacityTest": {
+      "passed": 5
+    },
+    "PortalRunEventsHttpTest": {
+      "passed": 6
+    },
+    "PortalRunEventsLifecycleTest": {
+      "passed": 11
+    },
+    "PortalTaskModeTest": {
+      "passed": 2
+    },
+    "PromptFreezeDigestTest": {
+      "passed": 4
+    },
+    "PromptTemplateSourceTest": {
+      "passed": 3
+    },
+    "PublishedAdmissionHttpPostgresTest": {
+      "passed": 19,
+      "failure": 1
+    },
+    "PublishedModelBindingTest": {
+      "passed": 1
+    },
+    "RecoveryFactExitTest": {
+      "passed": 2
+    },
+    "ReplayBoundaryTest": {
+      "passed": 7
+    },
+    "ReplayServiceTest": {
+      "passed": 1
+    },
+    "ResourceManifestTest": {
+      "passed": 6
+    },
+    "RunAdmissionBoundaryPostgresTest": {
+      "passed": 2
+    },
+    "RunAdmissionHttpTest": {
+      "passed": 5
+    },
+    "RunAdmissionServiceTest": {
+      "passed": 8
+    },
+    "RunAuthorityAssemblyTest": {
+      "passed": 4
+    },
+    "RunAuthorityDatabasePreflightTest": {
+      "passed": 1
+    },
+    "RunAuthorityLiveResumeTest": {
+      "skipped": 3
+    },
+    "RunAuthorityLocalCurrentPostgresTest": {
+      "passed": 13
+    },
+    "RunAuthorityPersistencePostgresTest": {
+      "passed": 13
+    },
+    "RunConfigReferenceTest": {
+      "passed": 9
+    },
+    "RunDiagnosticsTest": {
+      "passed": 7
+    },
+    "RunEnvironmentAnnotationTest": {
+      "passed": 11
+    },
+    "RunEnvironmentPostgresTest": {
+      "passed": 3
+    },
+    "RunEventReaderBudgetTest": {
+      "passed": 14
+    },
+    "RunEventReaderPostgresTest": {
+      "passed": 21
+    },
+    "RunEventReaderTimeoutBudgetPostgresTest": {
+      "passed": 3
+    },
+    "RunEventResponseTest": {
+      "passed": 2
+    },
+    "RunEventsHttpTest": {
+      "passed": 1
+    },
+    "RunEventsPostgresTest": {
+      "passed": 9
+    },
+    "RunInputValidationPostgresTest": {
+      "passed": 37
+    },
+    "RunObservationDimensionsTest": {
+      "passed": 3
+    },
+    "RunObservationMetadataHttpPostgresTest": {
+      "passed": 16
+    },
+    "RunObservationStatusHttpPostgresTest": {
+      "passed": 19
+    },
+    "RunOperationsTest": {
+      "passed": 1
+    },
+    "RunOrphanConvergencePostgresTest": {
+      "passed": 4
+    },
+    "RunQuotaAdmissionPostgresTest": {
+      "passed": 3
+    },
+    "RunQuotaPostgresTest": {
+      "passed": 10
+    },
+    "RunRecoveryCoordinatorTest": {
+      "passed": 6
+    },
+    "RunSchedulerPostgresTest": {
+      "passed": 24
+    },
+    "RunSchedulerReviewPostgresTest": {
+      "passed": 13
+    },
+    "RunSchedulerTimingTest": {
+      "passed": 3
+    },
+    "RunServiceContextPackTest": {
+      "passed": 9
+    },
+    "RunSnapshotAssemblyTest": {
+      "passed": 1
+    },
+    "RunStatisticsPostgresTest": {
+      "passed": 5
+    },
+    "RunToolProfileTest": {
+      "passed": 13
+    },
+    "RunWakeServicePostgresTest": {
+      "passed": 4
+    },
+    "RuntimeClientsPublishedHttpTest": {
+      "passed": 20
+    },
+    "RuntimeStreamTest": {
+      "passed": 1
+    },
+    "SemanticResultsReadTest": {
+      "passed": 1
+    },
+    "SessionEventsEndpointTest": {
+      "passed": 11
+    },
+    "SessionListEndpointTest": {
+      "passed": 6
+    },
+    "SessionSseBackpressureTest": {
+      "passed": 4
+    },
+    "SessionStoreContractTest": {
+      "passed": 5
+    },
+    "SharedSchemaBudgetTest": {
+      "passed": 8
+    },
+    "SkillErrorSurfaceTest": {
+      "passed": 9
+    },
+    "SpillPromptTest": {
+      "passed": 9
+    },
+    "StepExecutionMappingTest": {
+      "passed": 5
+    },
+    "StepSnapshotBindingTest": {
+      "passed": 3
+    },
+    "SubagentPlanningTest": {
+      "passed": 9
+    },
+    "TaskConfigReleasePinTest": {
+      "passed": 3
+    },
+    "TaskDispatchTest": {
+      "passed": 7
+    },
+    "TaskEventsSseRealPortTest": {
+      "passed": 4
+    },
+    "TaskEventsSseTest": {
+      "passed": 5
+    },
+    "TaskReconciliationTest": {
+      "passed": 7
+    },
+    "TasksApiTest": {
+      "passed": 7
+    },
+    "TestInputClientTest": {
+      "passed": 3
+    },
+    "TestInputHttpTest": {
+      "passed": 9
+    },
+    "TestInputPromotionPostgresTest": {
+      "passed": 3
+    },
+    "TodoJobsTest": {
+      "passed": 4
+    },
+    "ToolCallBindingRefsTest": {
+      "passed": 3
+    },
+    "ToolCancellationRaceTest": {
+      "passed": 2
+    },
+    "ToolInterceptorChainTest": {
+      "passed": 1
+    },
+    "ToolInterceptorWiringPostgresTest": {
+      "passed": 1
+    },
+    "ToolOutputLargeResponsePostgresTest": {
+      "passed": 4
+    },
+    "ToolOutputPolicyTest": {
+      "passed": 34
+    },
+    "ToolOutputSpillPostgresTest": {
+      "passed": 4
+    },
+    "TracePostgresTest": {
+      "passed": 24
+    },
+    "ValuesTest": {
+      "passed": 6
+    }
+  },
+  "supplemental": {
+    "first": {
+      "error": 8,
+      "failure": 5,
+      "passed": 215,
+      "skipped": 1
+    },
+    "rerunWithDeclaredLocalFixture": {
+      "error": 1,
+      "passed": 28
+    },
+    "lastObservation": {
+      "error": 1,
+      "passed": 234,
+      "skipped": 1
+    },
+    "stillFailing": [
+      "cn.agentplatform.model.application.ModelCallsPostgresTest#streamingToolCallsAreNotLostByChunkAggregation"
+    ],
+    "classes": {
+      "EvaluationAssertionServiceTest": {
+        "passed": 8
+      },
+      "EvaluationAssertionsTest": {
+        "passed": 13
+      },
+      "EvaluationEnvironmentGateTest": {
+        "passed": 2
+      },
+      "EvaluationRulesTest": {
+        "passed": 7
+      },
+      "IntegrationHostTicketTest": {
+        "passed": 9,
+        "failure": 5
+      },
+      "McpAdapterTest": {
+        "passed": 39
+      },
+      "McpConnectionTest": {
+        "passed": 7
+      },
+      "McpExecutionPostgresTest": {
+        "passed": 8,
+        "skipped": 1
+      },
+      "McpManagementTest": {
+        "error": 7
+      },
+      "McpResourceLifecycleTest": {
+        "passed": 1
+      },
+      "McpSchemaBoundaryTest": {
+        "passed": 22
+      },
+      "ModelCallsPostgresTest": {
+        "passed": 37,
+        "error": 1
+      },
+      "PluginDiscoveryExecutorTest": {
+        "passed": 11
+      },
+      "PluginDiscoveryWiringApiTest": {
+        "passed": 4
+      },
+      "ServiceTicketAuthorityTargetTest": {
+        "passed": 2
+      },
+      "ServiceTicketAuthorityWiringTest": {
+        "passed": 6
+      },
+      "ServiceTicketsTest": {
+        "passed": 6
+      },
+      "SkillGuideDualTrackPostgresTest": {
+        "passed": 8
+      },
+      "TestTicketAuditFailClosedTest": {
+        "passed": 3
+      },
+      "TestTicketEndpointTest": {
+        "passed": 12
+      },
+      "TestTicketTrustedDecoderLoopTest": {
+        "passed": 5
+      },
+      "WorkspaceManifestPostgresTest": {
+        "passed": 5
+      }
+    },
+    "diagnostic": {
+      "fixture": "ModelCallsPostgresTest.request() sends an empty toolDefinitions list. Its streamed response always contains two text chunks.",
+      "declaredToolControl": "DeclaredToolRequestEvidenceTest: two text frames without tools, one weather function in result after declaring the tool, two total provider requests.",
+      "originalTestStatus": "error on both unmodified runs",
+      "proof": "probes/DeclaredToolRequestEvidenceTest.java"
+    }
+  },
+  "web": {
+    "vitestFiles": 83,
+    "vitestCases": 638,
+    "failed": 0,
+    "typeCheck": "vue-tsc --noEmit",
+    "bundlesBuilt": [
+      "admin",
+      "webapp",
+      "embed"
+    ],
+    "bundleCount": 3
+  }
+}

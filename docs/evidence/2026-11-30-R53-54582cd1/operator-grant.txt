@@ -1,0 +1,10 @@
+  [PASS] 隔离库临时分配 OPERATOR
+  [PASS] 真实门户会话读到 OPERATOR
+  [PASS] PLAN 任务受理
+  [PASS] PLAN 任务标识
+  [PASS] 本人追加计划修订
+  [PASS] 计划校验有效
+{"at":"2026-11-29T20:28:34.565Z","caseUrl":"/v1/tasks/task-dbe2c54e44d142999bf7/plans/p-d6febef241e34e9a/revisions/1/confirm","http":200,"code":"OK","traceId":"72818a98-b179-49ea-bc0c-04a6f287bd9e"}
+{"uiReady":true,"owner":"USER-OPERATOR","task":"task-dbe2c54e44d142999bf7","plan":"p-d6febef241e34e9a","confirmation":200,"confirmSeq":1,"permissions":["/apps"]}
+  [PASS] 回收 OPERATOR
+{"grantRevoked":true}

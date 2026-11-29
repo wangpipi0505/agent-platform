@@ -1,0 +1,15 @@
+Isolated services, database, and directory keys cleaned
+Verified isolated containers and credentials removed
+
+Main database isolation
+test_tasks|0
+test_credentials|0
+agent-platform-v12/platform-gateway:cand-20261130-54582cd1 healthy
+agent-platform-v12/app-management:cand-20261130-54582cd1 healthy
+agent-platform-v12/engine-runtime:cand-20261130-54582cd1 healthy
+agent-platform-v12/skill-registry:cand-20261130-54582cd1 healthy
+agent-platform-v12/model-gateway:cand-20261130-54582cd1 healthy
+agent-platform-v12/monitor:cand-20261130-54582cd1 healthy
+agent-platform-v12/authority-service:cand-20261130-54582cd1 healthy
+agent-platform-v12/frontend:cand-20261130-54582cd1 healthy
+R-22 release gate setting unchanged
