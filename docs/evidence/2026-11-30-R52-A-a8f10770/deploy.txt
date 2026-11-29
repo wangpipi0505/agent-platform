@@ -1,0 +1,59 @@
+images.tar.gz: OK
+Loaded image: agent-platform-v12/engine-runtime:cand-20261130-a8f10770
+Loaded image: agent-platform-v12/skill-registry:cand-20261130-a8f10770
+Loaded image: agent-platform-v12/model-gateway:cand-20261130-a8f10770
+Loaded image: agent-platform-v12/monitor:cand-20261130-a8f10770
+Loaded image: agent-platform-v12/authority-service:cand-20261130-a8f10770
+Loaded image: agent-platform-v12/frontend:cand-20261130-a8f10770
+Loaded image: agent-platform-v12/platform-gateway:cand-20261130-a8f10770
+Loaded image: agent-platform-v12/app-management:cand-20261130-a8f10770
+agent-platform-v12/engine-runtime:cand-20261130-a8f10770 sha256:79bc2e7a6cab46aad9ae05c2ed5d0f07a6d555cf71f49a0bd18a12f7aa146356
+agent-platform-v12/skill-registry:cand-20261130-a8f10770 sha256:eccac19ae02a912ea771ff6329ca8d541542e6d4a35a38c7c0750b3388d415c0
+agent-platform-v12/model-gateway:cand-20261130-a8f10770 sha256:4f9a6940f74019724bde9427f083f989da053f3abd116545d72c57148b5bce9f
+agent-platform-v12/monitor:cand-20261130-a8f10770 sha256:246ae96b0ed7fe241cffa1bb6640d994132c55347b096e69f302806d520c2130
+agent-platform-v12/authority-service:cand-20261130-a8f10770 sha256:a691cb5ef0b124bd4fcfaaac28941a5fa8dcbfe78b55b694d6e510eeb5993361
+agent-platform-v12/frontend:cand-20261130-a8f10770 sha256:50de18b1e6083998c793ccaf23374ba1ea8085210a72354219394606d35ef478
+agent-platform-v12/platform-gateway:cand-20261130-a8f10770 sha256:ae592ee0e2b5e4efb054807692d7e2e5737ef4cdbd2bdcb0eff15d08bbdf650a
+agent-platform-v12/app-management:cand-20261130-a8f10770 sha256:51b2a48ee4f9b95710a78fb2dd32b1207d4cfa9c7140ea30fd6611989c4c6e16
+8d70c5ffa602d806b56460ddd341193647d512ecf6a65b12aae3f3c2da1a033b  r22-candidates/cand-20261130-a8f10770/before.dump
+agent-platform-v12/platform-gateway:cand-20261130-a8f10770 sha256:ae592ee0e2b5e4efb054807692d7e2e5737ef4cdbd2bdcb0eff15d08bbdf650a
+agent-platform-v12/app-management:cand-20261130-a8f10770 sha256:51b2a48ee4f9b95710a78fb2dd32b1207d4cfa9c7140ea30fd6611989c4c6e16
+agent-platform-v12/engine-runtime:cand-20261130-a8f10770 sha256:79bc2e7a6cab46aad9ae05c2ed5d0f07a6d555cf71f49a0bd18a12f7aa146356
+agent-platform-v12/skill-registry:cand-20261130-a8f10770 sha256:eccac19ae02a912ea771ff6329ca8d541542e6d4a35a38c7c0750b3388d415c0
+agent-platform-v12/model-gateway:cand-20261130-a8f10770 sha256:4f9a6940f74019724bde9427f083f989da053f3abd116545d72c57148b5bce9f
+agent-platform-v12/monitor:cand-20261130-a8f10770 sha256:246ae96b0ed7fe241cffa1bb6640d994132c55347b096e69f302806d520c2130
+agent-platform-v12/authority-service:cand-20261130-a8f10770 sha256:a691cb5ef0b124bd4fcfaaac28941a5fa8dcbfe78b55b694d6e510eeb5993361
+agent-platform-v12/frontend:cand-20261130-a8f10770 sha256:50de18b1e6083998c793ccaf23374ba1ea8085210a72354219394606d35ef478
+2026-11-30T01:07:58+0800
+ Container agent-platform-authority  Recreate
+ Container agent-platform-authority  Recreated
+ Container agent-platform-model  Recreate
+ Container agent-platform-monitor  Recreate
+ Container agent-platform-engine  Recreate
+ Container agent-platform-app  Recreate
+ Container agent-platform-gateway  Recreate
+ Container agent-platform-skill  Recreate
+ Container agent-platform-skill  Recreated
+ Container agent-platform-engine  Recreated
+ Container agent-platform-monitor  Recreated
+ Container agent-platform-app  Recreated
+ Container agent-platform-gateway  Recreated
+ Container agent-platform-frontend  Recreate
+ Container agent-platform-model  Recreated
+ Container agent-platform-frontend  Recreated
+ Container agent-platform-authority  Starting
+ Container agent-platform-authority  Started
+ Container agent-platform-skill  Starting
+ Container agent-platform-gateway  Starting
+ Container agent-platform-model  Starting
+ Container agent-platform-app  Starting
+ Container agent-platform-monitor  Starting
+ Container agent-platform-engine  Starting
+ Container agent-platform-monitor  Started
+ Container agent-platform-model  Started
+ Container agent-platform-engine  Started
+ Container agent-platform-skill  Started
+ Container agent-platform-app  Started
+ Container agent-platform-gateway  Started
+ Container agent-platform-frontend  Starting
+ Container agent-platform-frontend  Started

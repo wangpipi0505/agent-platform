@@ -1,0 +1,6 @@
+task-d663269622d24adea716|ACCEPTED|PLANNED_EXEC|EXECUTE|172|1|MODEL|0|0|0
+task-be24c0f33db64819aaaa|ACCEPTED|PLANNED_EXEC|EXECUTE|49|1|MODEL|0|0|0
+|CANCELLED|DONE|1
+|SUCCEEDED|DONE|3
+{"path":"/v1/tasks/task-be24c0f33db64819aaaa","http":200,"trace":"3ac3dbad-0283-4948-bfe0-82324b241012","state":"ACCEPTED","role":"PLANNED_EXEC"}
+{"path":"/v1/tasks/task-be24c0f33db64819aaaa/events?afterSeq=0","http":200,"trace":"f34180a2-a9f8-48cd-ad7f-7891d9dfae21","events":0}

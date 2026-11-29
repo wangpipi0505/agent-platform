@@ -1,0 +1,66 @@
+{"role":"USER","method":"POST","path":"/v1/apps/r22e2-real-v2/sessions","http":200,"code":"OK","traceId":"4071e78c-59ce-4ad5-98b7-8f49fdab081c"}
+{"role":"USER","method":"POST","path":"/v1/apps/r22e2-real-v2/sessions","http":200,"code":"OK","traceId":"88683e99-87b7-4a7e-a2e1-03dcca88dbdc"}
+{"role":"ADMIN","method":"POST","path":"/v1/apps/r22e2-real-v2/sessions","http":200,"code":"OK","traceId":"c85b16ef-c202-4d4b-a02e-db6179ca44ec"}
+{"label":"FT-SES-01 fixtures","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=200","http":200,"code":"OK","traceId":"4d2fec78-8e74-4ba8-8ba2-cb1086fc4a4b"}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=200","http":200,"code":"OK","traceId":"a1d99352-6b0c-415b-b42b-f837ab0d1e9b"}
+{"label":"FT-SES-01 owner and order","pass":true,"ids":["s_ca7ff85d2aca48b89459c4845836ee73","s_f4bdee3122b048d48ca9c5ee7323f58a","s_878dbef9113345a5ad5796ff9fe79f30","s_aec757e1573b471fb15d661be9f3aadb"]}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=1","http":200,"code":"OK","traceId":"f95c259a-91f1-4208-9b2a-d6b723f7eee3"}
+{"label":"FT-SES-01 first page","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=1&before=2026-11-29T17%3A18%3A33.252387Z","http":200,"code":"OK","traceId":"95703e17-9c34-4242-9e65-4b7d18e7b367"}
+{"label":"FT-SES-01 exclusive cursor","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions?mine=true&limit=201","http":400,"code":"SESSION_LIST_LIMIT_INVALID","traceId":"bbe41cec-b5da-46cf-95c8-2633d1c28593"}
+{"label":"FT-SES-01 upper bound","pass":true}
+{"role":"USER","method":"POST","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/turns","http":200,"code":"OK","traceId":"e14ea149-16cb-4cc9-b32c-55ecbba9f7a0"}
+{"label":"FT-SES-02 turn accepted","pass":true,"sessionId":"s_f4bdee3122b048d48ca9c5ee7323f58a","runId":"r_16ecdb495da049bca7a43c0aae0a88f1"}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"6fe094cb-410d-45f7-95a2-b994fdd51b30"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"fca7c34b-5d15-47a9-883f-a2151d3811b7"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"5dacb015-f4bf-41a4-b3c9-c08d03e75f24"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"7636206f-a114-498e-b9f2-fe34f37cac03"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"b71feb9d-e655-457b-98f8-d6a1a9557420"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"4731f985-bca6-4035-a1ca-33834a8f61d1"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"78079de9-41ba-4b79-83f0-f58f11c10eb6"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"4ab20cd6-e3fc-4c30-b7fd-812a998d288d"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"710b15c9-3150-419e-be1a-2a66699bab01"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"e6510a59-dd6f-48f1-a9d6-180e99dfba3e"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"fc018a5a-3249-46a9-af95-0f19e9429b17"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"9c545cf3-2327-46dc-a816-33cefe52876f"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"fca95dbf-445e-4cac-b2dd-aa7fd3db52f7"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"12a88a34-524a-4b43-9cc4-7036c14b7ecc"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"0e9bb483-8447-4a57-bbc7-8d68ab0dccff"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"ed42d2d0-6f62-4806-81a3-0cd33be4a866"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"2d29945c-4e20-4a23-acdf-b8345b02495a"}
+{"label":"event list available","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=0","http":200,"code":"OK","traceId":"a6cb6b30-63f5-479c-be36-c17739ae63a6"}
+{"label":"event list available","pass":true}
+{"eventTypes":[[1,"turn/start"],[2,"user/message"],[3,"turn/end"]],"sessionId":"s_f4bdee3122b048d48ca9c5ee7323f58a"}
+{"label":"FT-SES-02 events produced","pass":true}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_f4bdee3122b048d48ca9c5ee7323f58a/events?afterSeq=1","http":200,"code":"OK","traceId":"26b89b1d-4664-46cf-a6af-2d7727ce1c3d"}
+{"label":"FT-SES-03 exclusive cursor","pass":true}
+{"label":"FT-SES-02 SSE and resume","pass":false,"http":[200,200],"frameIds":[1,2,3],"types":["turn/start","user/message","turn/end"]}
+file:///result/[eval1]:13
+function ck(label,yes,details={}){console.log(JSON.stringify({label,pass:!!yes,...details})); if(!yes) throw Error(label);}
+                                                                                                             ^
+
+Error: FT-SES-02 SSE and resume
+    at ck (file:///result/[eval1]:13:110)
+    at file:///result/[eval1]:57:1
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+Node.js v22.23.5

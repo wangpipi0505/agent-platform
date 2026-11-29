@@ -1,0 +1,17 @@
+[red2]
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.814 s <<< FAILURE! -- in cn.agentplatform.engine.infra.PortalChatAuthorityClosurePostgresTest
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+[auth-red]
+[ERROR] Tests run: 5, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 4.483 s <<< FAILURE! -- in cn.agentplatform.common.authority.DecisionStoreGrantRetentionTest
+[ERROR] Tests run: 5, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+[combined]
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.431 s -- in cn.agentplatform.common.authority.BoundedIamHttpErrorTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.594 s -- in cn.agentplatform.engine.infra.PortalChatAuthorityClosurePostgresTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.119 s -- in cn.agentplatform.engine.infra.RunOrphanConvergencePostgresTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.293 s -- in cn.agentplatform.common.authority.DecisionStoreGrantRetentionTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

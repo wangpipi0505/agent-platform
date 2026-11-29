@@ -1,0 +1,19 @@
+Isolated authority JWKS HTTP 200
+Isolated portal session revoked: ADMIN 200
+Isolated portal session revoked: USER 200
+Revoked temporary directory key: USER 37
+Isolated services, database, and directory keys cleaned
+Verified isolated containers and credentials removed
+
+Main database isolation
+test_tasks|0
+test_credentials|0
+agent-platform-v12/platform-gateway:cand-20261130-a8f10770 healthy
+agent-platform-v12/app-management:cand-20261130-a8f10770 healthy
+agent-platform-v12/engine-runtime:cand-20261130-a8f10770 healthy
+agent-platform-v12/skill-registry:cand-20261130-a8f10770 healthy
+agent-platform-v12/model-gateway:cand-20261130-a8f10770 healthy
+agent-platform-v12/monitor:cand-20261130-a8f10770 healthy
+agent-platform-v12/authority-service:cand-20261130-a8f10770 healthy
+agent-platform-v12/frontend:cand-20261130-a8f10770 healthy
+R-22 release gate setting unchanged

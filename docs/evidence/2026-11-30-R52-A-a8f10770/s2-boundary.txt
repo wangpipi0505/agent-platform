@@ -1,0 +1,5 @@
+{"path":"/v1/tasks/task-0332afc6205d469e952d/plans/p-6865a513-ade/revisions/1/confirm","body":{"requestId":"r52s2-137cbf5b-4f2e-49fc-ab3e-ffa343b18058","digest":"f8f98906615442e42a6f45dec362999cbb5d6d85f471af94851a2f97541f50da"},"taskId":"task-0332afc6205d469e952d","initial":200,"confirmSeq":1,"trace":"237ab14a-84aa-4a41-b97f-e46e0936cf62"}
+{"http":503,"code":"IAM_AUTHORITY_UNAVAILABLE","trace":"f08876da-32e2-4e6f-a227-0246cfc3c30c","elapsedMs":2118}
+{"http":200,"code":"OK","trace":"c8f6ba57-20dd-426f-bb2b-683429f32ca4","elapsedMs":214,"seq":1}
+IAM_HTTP_UNAVAILABLE trace=f08876da-32e2-4e6f-a227-0246cfc3c30c hop=jwks upstreamStatus=0 elapsedMs=2001 deadlineMs=2000 reason=TimeoutException
+1|1|1

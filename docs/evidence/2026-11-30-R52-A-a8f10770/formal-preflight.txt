@@ -1,0 +1,71 @@
+2026-11-30T01:21:37+0800
+Filesystem               Size  Used Avail Use% Mounted on
+/dev/mapper/centos-home  157G   24G  134G  15% /home
+/agent-platform-gateway agent-platform-v12/platform-gateway:cand-20261130-a8f10770 healthy
+/agent-platform-app agent-platform-v12/app-management:cand-20261130-a8f10770 healthy
+/agent-platform-engine agent-platform-v12/engine-runtime:cand-20261130-a8f10770 healthy
+/agent-platform-skill agent-platform-v12/skill-registry:cand-20261130-a8f10770 healthy
+/agent-platform-model agent-platform-v12/model-gateway:cand-20261130-a8f10770 healthy
+/agent-platform-monitor agent-platform-v12/monitor:cand-20261130-a8f10770 healthy
+/agent-platform-authority agent-platform-v12/authority-service:cand-20261130-a8f10770 healthy
+/agent-platform-frontend agent-platform-v12/frontend:cand-20261130-a8f10770 healthy
+18180 UP
+18181 UP
+18182 UP
+18183 UP
+18184 UP
+18185 UP
+18091/healthz HTTP 200
+19070/actuator/health HTTP 200
+19070/ HTTP 200
+18990/v1/models HTTP 200
+[('otel-collector', 'up'), ('platform-services', 'up'), ('platform-services', 'up'), ('platform-services', 'up'), ('platform-services', 'up'), ('platform-services', 'up'), ('platform-services', 'up')]
+up 7 total 7
+app|128|901|t
+engine|239|901|t
+skill|322|901|t
+model|306|306|t
+monitor|506|506|t
+r22e2-real-v2|APPROVED|3|ACTIVE|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|4|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|5|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|7|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|10|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|11|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|12|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|13|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|15|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|16|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|18|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|19|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|20|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|21|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|23|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|25|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|26|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|27|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|28|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|29|REVOKED|{"USER": "AGENT_OPERATOR"}
+r22e2-real-v2|APPROVED|30|REVOKED|{"USER": "AGENT_OPERATOR"}
+satellite-planning-assistant|APPROVED|1|ACTIVE|{"USER": "AGENT_OPERATOR"}
+satellite-planning-assistant|APPROVED|6|REVOKED|{"USER": "AGENT_OPERATOR"}
+satellite-planning-assistant|APPROVED|8|REVOKED|{"USER": "AGENT_OPERATOR"}
+satellite-planning-assistant|APPROVED|9|REVOKED|{"USER": "AGENT_OPERATOR"}
+satellite-planning-assistant|APPROVED|14|REVOKED|{"USER": "AGENT_OPERATOR"}
+satellite-planning-assistant|APPROVED|17|REVOKED|{"USER": "AGENT_OPERATOR"}
+satellite-planning-assistant|APPROVED|22|REVOKED|{"USER": "AGENT_OPERATOR"}
+satellite-planning-assistant|APPROVED|24|REVOKED|{"USER": "AGENT_OPERATOR"}
+user-governance-assistant|APPROVED|2|ACTIVE|{"USER": "AGENT_OPERATOR"}
+deepseek|deepseek-flash|SUCCEEDED|63|61|124
+r23-sgv/space-target-visible.jar regular file
+r23-sgv/orekit-data directory
+sgv port 8080 connect_ex 111
+e1-gateway Up 5 days (unhealthy)
+e1-frontend Up 5 days (healthy)
+e1-engine Up 5 days (unhealthy)
+e1-app Up 5 days (unhealthy)
+e1-skill Up 5 days (unhealthy)
+e1-model Up 5 days (unhealthy)
+e1-monitor Up 5 days (unhealthy)
+e93841e713d6f6dd125864f79c5524f70ea10a4b48ca94347eec32aa6fd21ba4  r22-candidates/cand-20261127-489b5a17/r51-suite/run-iam.mjs
+d8fe78c11ce45c79d8809ea42a1fa0986848e1df3e63e95591d50b27f470c1e5  r22-candidates/cand-20261127-489b5a17/r51-suite/provision-iam.py
