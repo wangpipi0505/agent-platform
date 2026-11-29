@@ -1,0 +1,7 @@
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_de4fbc17357444b19f82193f7eb0e5da","http":200,"code":"OK","traceId":"781f9e01-04f9-4845-aa52-fd33e8a72e3f"}
+{"watermark":2,"turns":[{}],"messages":["user"]}
+{"role":"USER","method":"GET","path":"/v1/apps/r22e2-real-v2/sessions/s_de4fbc17357444b19f82193f7eb0e5da/events?afterSeq=0","http":200,"code":"OK","traceId":"6579ec28-f258-4aac-9548-e6d0c49065d8"}
+{"events":[{"seq":1,"type":"turn/start"},{"seq":2,"type":"user/message"}],"watermark":2}
+{"role":"USER","method":"POST","path":"/v1/apps/r22e2-real-v2/sessions/s_de4fbc17357444b19f82193f7eb0e5da/turns","http":409,"code":"CHAT_TURN_ACTIVE","traceId":"f6e361b4-70c0-4893-b8bb-f0c79f26bfbe"}
+{"nextHttp":409,"nextCode":"CHAT_TURN_ACTIVE"}
+2026-11-29 16:23:04.153947+00|r_3645b36da8b34f2ab709755957a8e123|RUNNING|RUNNING|RUNNING|202|1|0

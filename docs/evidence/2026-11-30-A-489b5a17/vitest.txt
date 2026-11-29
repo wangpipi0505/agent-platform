@@ -1,0 +1,125 @@
+
+> test
+> vitest run --maxWorkers=3
+
+
+ RUN  v4.1.12 G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web
+
+stderr | tests/mcp-registration.test.ts > selected skill definition > uses the selected nested definition, never the published top-level binding
+[Vue Router warn]: No active route record was found when calling `onBeforeRouteLeave()`. Make sure you call this function inside a component child of <router-view>. Maybe you called it inside of App.vue?
+
+ ❯ tests/mcp-registration.test.ts (25 tests | 1 failed) 8558ms
+     × uses the selected nested definition, never the published top-level binding 6381ms
+ ❯ tests/mock-config-releases.test.ts (4 tests | 1 failed) 7324ms
+   × configuration demo records use the DTO consumed by the console for planning and account assistants 5014ms
+stderr | tests/mock-selected-tools.test.ts > file parsing can read a constraint-only artifact and provide the same file through download
+unknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+
+stderr | tests/mock-selected-tools.test.ts > file parsing can read a constraint-only artifact and provide the same file through download
+unknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/startTime"
+ ❯ tests/mock-selected-tools.test.ts (3 tests | 3 failed) 30294ms
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+
+stderr | tests/mock-selected-tools.test.ts > file parsing can read a constraint-only artifact and provide the same file through download
+unknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+
+   × exact skill schemas drive planning parameters and the stored run, with version and input rejection 24712ms
+   × structured account fields flow through source permissions, independent approval and account readback 5000ms
+   × file parsing can read a constraint-only artifact and provide the same file through download 581ms
+ ❯ tests/f4-04-responsive-light.test.ts (10 tests | 1 failed) 36431ms
+     × 壳层无横向滚动 min-width 残留：全源码无 ≥60rem/≥700px 的 min-width（85.375rem 不回归） 35247ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/f4-04-responsive-light.test.ts > F4-4 断点体系（§7.2：≥1440 全量 / 1280 侧栏折叠 / <768 抽屉） > 壳层无横向滚动 min-width 残留：全源码无 ≥60rem/≥700px 的 min-width（85.375rem 不回归）
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/f4-04-responsive-light.test.ts:74:3
+     72|   });
+     73|
+     74|   it("壳层无横向滚动 min-width 残留：全源码无 ≥60rem/≥700px 的 min-width（85.375rem 不回…
+       |   ^
+     75|     for (const file of sourceFiles) {
+     76|       const view = scanView(readFileSync(file, "utf8"));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/mcp-registration.test.ts > selected skill definition > uses the selected nested definition, never the published top-level binding
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/mcp-registration.test.ts:63:3
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/mock-config-releases.test.ts > configuration demo records use the DTO consumed by the console for planning and account assistants
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/mock-config-releases.test.ts:18:1
+     16| }
+     17|
+     18| test('configuration demo records use the DTO consumed by the console f…
+       | ^
+     19|   const { call } = await demo()
+     20|   const connections = parseConnections((await call('/admin/connection-…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/mock-selected-tools.test.ts > exact skill schemas drive planning parameters and the stored run, with version and input rejection
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/mock-selected-tools.test.ts:16:1
+     14| }
+     15|
+     16| test('exact skill schemas drive planning parameters and the stored run…
+       | ^
+     17|   const {call}=await demo(),app='satellite-planning-assistant',convers…
+     18|   const menu=(await call(`/admin/apps/${app}/available-tools?versionNo…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/mock-selected-tools.test.ts > structured account fields flow through source permissions, independent approval and account readback
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/mock-selected-tools.test.ts:34:1
+     32| })
+     33|
+     34| test('structured account fields flow through source permissions, indep…
+       | ^
+     35|   const {call}=await demo(),app='user-governance-assistant',conversati…
+     36|   const menu=(await call(`/admin/apps/${app}/available-tools?versionNo…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/mock-selected-tools.test.ts > file parsing can read a constraint-only artifact and provide the same file through download
+AssertionError: expected 409 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 409
+
+ ❯ tests/mock-selected-tools.test.ts:58:23
+     56|   const execute=(code:string)=>call(`/admin/apps/${app}/demo-chat`,'PO…
+     57|   const parsed=await execute('planning-file-parse')
+     58|   expect(parsed.http).toBe(200);expect(parsed.data.toolCalls[0].output…
+       |                       ^
+     59|   const downloaded=await execute('planning-file-download')
+     60|   expect(downloaded.http).toBe(200);expect(downloaded.data.artifacts[0…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  4 failed | 79 passed (83)
+      Tests  6 failed | 632 passed (638)
+   Start at  00:16:03
+   Duration  109.02s (transform 85.59s, setup 0ms, import 176.88s, tests 101.78s, environment 5ms)

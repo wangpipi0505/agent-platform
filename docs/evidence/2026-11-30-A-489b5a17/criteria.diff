@@ -1,0 +1,44 @@
+--- 06-落地实施方案与事项台账-20261113.md
++++ 06-落地实施方案与事项台账-20261113.md
+@@ -3 +3 @@
+-版本：v1.116，2026-11-30（新增 §7.12 全量功能/性能/场景/流程测试执行单：三批 A/B/C、sgv 起栈参数、ums 双身份、性能降权口径与对外表述边界；用户"写"。） 现行套件以本文件为准；与 `02-主方案`、`04-接口设计`、`05-数据库设计` 冲突时，编号与状态以本文件为准，接口与库字段以 04/05 为准。 版本沿革见 §0。均经用户确认。上位文档：`../../README.md`、`00-README.md`、`02-主方案-基于1109技术要求-20261112.md`。
++版本：v1.117，2026-11-30（§7.12 A 批开跑，现行候选环境核验及测试入口、错误码判据订正。） 现行套件以本文件为准；与 `02-主方案`、`04-接口设计`、`05-数据库设计` 冲突时，编号与状态以本文件为准，接口与库字段以 04/05 为准。 版本沿革见 §0。均经用户确认。上位文档：`../../README.md`、`00-README.md`、`02-主方案-基于1109技术要求-20261112.md`。
+@@ -12,0 +13 @@
++| v1.117 | 2026-11-30 | A 批开跑 | E2 八镜像、六管理端口、门户、ums 及 Prometheus 七目标正常。现有 DeepSeek 实际返回预期 32 字符。校正场景入口、会话路径与错误码承载位置，留存差异。 |
+@@ -480,0 +482,2 @@
++**记录 92 — §7.12 A 批开跑及口径订正（2026-11-30，v1.117）**。候选 489b5a17 八容器 healthy、管理端口 6/6 UP、门户和身份隧道 200、Prometheus 7/7 up，五库迁移成功。三应用均有 APPROVED 档案及 ACTIVE 凭据，映射 AGENT_OPERATOR。sgv jar、orekit 存在且 8080 空闲。现有 DeepSeek 回应 32 字符实核一致，探针票撤销 200。A 批使用 R-51 真实 IAM 运行器跑八场景并比对 191 项；E1 旧栈继续隔离，未用于采样。订正前后差异及原始回执归档在 `docs/evidence/2026-11-30-A-489b5a17/`。
++
+@@ -1439 +1442 @@
+-1. **抽验复现**（防"证据漂移"）：从 `docs/evidence/2026-11-27-R-51/` 的 8 场景里抽 S1/S3/S8，用同一 `scripts/e2e/run-all.mjs` 在现行候选上重跑；要求 `m5-3-e2e-report.json` 的 `assertions=191`、`failedAssertions=0`，且逐项断言 ID 与既有报告 diff 为空。
++1. **抽验复现**（防"证据漂移"）：从 `docs/evidence/2026-11-27-R-51/` 的 8 场景里抽 S1/S3/S8，用生成 R-51 基线的 `scripts/e2e/run-iam.mjs` 在现行候选隔离环境重跑全部八场景，单列抽样三场景；要求 `m5-3-e2e-report.json` 的 `assertions=191`、`failedAssertions=0`，且逐项断言 ID 与既有报告 diff 为空。
+@@ -1441 +1444 @@
+-3. **错误码断言**：`contracts/error-codes.md` 已登记码逐条触发一次（`TASK_DISPATCH_STALE`/`TASK_STEP_STALE`/`COMPACTION_PAIRING_BROKEN`/`INTEGRATION_PATH_FORBIDDEN`/`MODEL_SWITCH_COMPACTION_FAILED`/`SUBAGENT_NO_VALID_CANDIDATE`），要求 HTTP 状态码与 `code` 字段双对。
++3. **错误码断言**：`contracts/error-codes.md` 已登记码逐条触发一次（`TASK_DISPATCH_STALE`/`TASK_STEP_STALE`/`COMPACTION_PAIRING_BROKEN`/`INTEGRATION_PATH_FORBIDDEN`/`MODEL_SWITCH_COMPACTION_FAILED`/`SUBAGENT_NO_VALID_CANDIDATE`），按对应契约核对载体。HTTP 错误比对状态和业务码；集成白名单拒绝比对 403 `APP_BINDING_DENIED` 与审计事件 `INTEGRATION_PATH_FORBIDDEN`；无有效子代理候选比对任务 FAILED、详情及 TASK_FINISHED 原因码。`MODEL_SWITCH_COMPACTION_FAILED` 在错误码表 §3 待登记，按 09 FT-MDL-06 单列检查。
+--- 09-测试细则-20261119.md
++++ 09-测试细则-20261119.md
+@@ -3 +3,3 @@
+-**版本**：v1.21（2026-11-27，R-51 八场景复验）。
++**版本**：v1.22（2026-11-30，全量 A 批执行入口校正）。
++
++**本版变更（v1.22）**。FT-SES-01/02 按 04 §5.1 的应用维度路径发起请求。真实 IAM 场景入口及错误码载体见台账 §7.12.2。
+@@ -161,2 +163,2 @@
+-| FT-SES-01 | 会话列表分页与过滤 | `GET /v1/sessions?limit=200` | 按受理人过滤；`limit` 上限生效；顺序稳定 | S2-1 |
+-| FT-SES-02 | 发送→流式帧 | `POST /v1/sessions/{id}/messages` 读 SSE | 帧序稳定；`assistant/message` 帧 data 为合法 JSON；断线可续 | H1-9/F4-2 |
++| FT-SES-01 | 会话列表分页与过滤 | `GET /v1/apps/{code}/sessions?mine=true&limit=200` | 按受理人过滤；`limit` 上限生效；顺序稳定 | S2-1 |
++| FT-SES-02 | 发送→流式帧 | `POST /v1/apps/{code}/sessions/{id}/turns`，再读同会话 `events/stream` | 帧序稳定；`assistant/message` 帧 data 为合法 JSON；断线可续 | H1-9/F4-2 |
+--- 09-测试细则-20261119.md
++++ 09-测试细则-20261119.md
+@@ -3 +3,3 @@
+-**版本**：v1.22（2026-11-30，全量 A 批执行入口校正）。
++**版本**：v1.23（2026-11-30，全量 A 批顺序中断，P1 R-52）。
++
++**本版变更（v1.23）**。FT-SES-02 取得受理和部分流帧，随后模型失败、运行停留 RUNNING，同会话下一轮 409，登记 R-52。B/C 待 A 复验。SEC-02 补真实门户归属口径；详见台账 §7.12。
+@@ -153 +155 @@
+-2. **归属先于角色**：跨主体访问断言 404，不是 403。
++2. **归属先于角色**。真实 IAM 门户按 §10.1 和台账 R-42/R-51 校验跨主体拒绝 403 与原因。资源隐藏契约要求 404 的接口仍按相应接口核对。
+@@ -260 +262 @@
+-| SEC-02 | 归属先于角色 | 跨主体读会话/任务 404 |
++| SEC-02 | 归属先于角色 | 真实 IAM 门户跨主体读会话/任务 403；核对原因与审计。资源隐藏类接口按其 404 契约另验 |
+@@ -458,0 +461,2 @@
++**2026-11-30 执行记录（台账 v1.118）**。§7.12 A 批八场景 7/8，189/191，另 10/10，P1 R-52 阻断同会话续聊。B/C 未启动。R-22 正式门禁待核对。[A 批逐例报告](../../../代码/_worktrees/upgrade-20261103/agent-platform/docs/evidence/2026-11-30-A-489b5a17/README.md)。
++

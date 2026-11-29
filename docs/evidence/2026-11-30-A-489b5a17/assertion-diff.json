@@ -1,0 +1,38 @@
+{
+  "baseline": "2026-11-27-R-51",
+  "candidate": "489b5a17",
+  "idFields": [
+    "scene",
+    "label",
+    "occurrence"
+  ],
+  "orderedIdDiff": [],
+  "authorizationIdDiff": [],
+  "baselineCount": 191,
+  "actualCount": 191,
+  "passed": 189,
+  "sample": {
+    "S1": 22,
+    "S3": 31,
+    "S8": 28
+  },
+  "authorizationPassed": 10,
+  "authorizationTotal": 10,
+  "failures": [
+    {
+      "scene": "S2",
+      "label": "确认请求重放",
+      "ok": false,
+      "expected": "200",
+      "actual": "503",
+      "detail": "IAM_AUTHORITY_UNAVAILABLE"
+    },
+    {
+      "scene": "S2",
+      "label": "重放复用确认凭据",
+      "ok": false,
+      "expected": "true",
+      "actual": "false"
+    }
+  ]
+}

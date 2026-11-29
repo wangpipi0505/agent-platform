@@ -1,0 +1,16 @@
+2026-11-30T00:20:39+0800
+authority
+0 false running
+{'java.net.ConnectException': 164, 'Connection refused': 82}
+[('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException']), ('', ['java.net.ConnectException', 'Connection refused']), ('', ['java.net.ConnectException', 'Connection refused'])]
+gateway
+0 false running
+{}
+[]
+engine
+0 false running
+{'PORTAL_TASK_DENIED': 3, 'SESSION_DIAGNOSTIC_VIEW_FORBIDDEN': 2, 'PORTAL_SESSION_DENIED': 1}
+[('2026-11-30T00:17:11.942', ['PORTAL_TASK_DENIED']), ('2026-11-30T00:17:12.832', ['PORTAL_TASK_DENIED']), ('2026-11-30T00:19:05.381', ['SESSION_DIAGNOSTIC_VIEW_FORBIDDEN']), ('2026-11-30T00:19:05.572', ['PORTAL_SESSION_DENIED']), ('2026-11-30T00:19:07.467', ['PORTAL_TASK_DENIED']), ('2026-11-30T00:20:38.878', ['SESSION_DIAGNOSTIC_VIEW_FORBIDDEN'])]
+19070 HTTP 200 time=0.036
+18180 HTTP 200 time=0.003
+18182 HTTP 200 time=0.014
