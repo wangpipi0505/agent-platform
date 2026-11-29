@@ -242,6 +242,46 @@ class DecisionStoreGrantRetentionTest extends DelegatedTestSupport {
                 null, null, null, null, null);
     }
 
+    @Test
+    void ordinaryDecisionsCannotDisplaceAnAdmittedChatTurnBeforeItsGrantExpires() {
+        MutableClock clock = new MutableClock(T0);
+        DecisionStore store = new DecisionStore(2, clock);
+        var anchor = portalAnchor("turn", "chat-grant");
+        store.put(anchor);
+        assertThat(store.consume(anchor.id(), "test-consumer")).isPresent();
+        clock.advance(Duration.ofSeconds(6));
+        for (int i = 0; i < 4; i++) {
+            store.put(decision("read" + i, "other" + i, T0.plusSeconds(15), T0.plusSeconds(80 + i), null, null));
+        }
+        assertThat(store.findByGrantRef("chat-grant")).singleElement()
+                .satisfies(value -> assertThat(value.consumedBy()).isEqualTo("test-consumer"));
+        clock.advance(Duration.ofSeconds(60));
+        store.put(decision("next", "other", T0.plusSeconds(75), T0.plusSeconds(120), null, null));
+        assertThat(store.findByGrantRef("chat-grant")).isEmpty();
+    }
+
+    @Test
+    void aFullReservationSetRejectsOnlyNewChatGrants() {
+        DecisionStore store = new DecisionStore(1, new MutableClock(T0));
+        store.put(portalAnchor("one", "g1"));
+        store.put(decision("read", "read-grant", T0.plusSeconds(5), T0.plusSeconds(65), null, null));
+        assertThat(store.find("read")).isPresent();
+        assertThatThrownBy(() -> store.put(portalAnchor("two", "g2")))
+                .isInstanceOfSatisfying(AuthorityException.class, failure -> assertThat(failure.status()).isEqualTo(503));
+        assertThat(store.findByGrantRef("g2")).isEmpty();
+        assertThat(store.findByGrantRef("g1")).extracting(DecisionStore.Decision::id).containsExactly("one");
+    }
+
+    private static DecisionStore.Decision portalAnchor(String id, String grant) {
+        var base = decision(id, grant, T0.plusSeconds(5), T0.plusSeconds(60), null, null);
+        return new DecisionStore.Decision(base.id(), ENGINE, ENGINE,
+                cn.agentplatform.common.authority.PortalRuntimeRoutes.TURN_ACTION,
+                Map.of("kind", cn.agentplatform.common.authority.PortalRuntimeRoutes.SESSION_KIND),
+                base.actor(), base.ceiling(), base.operation(), base.grantRef(), base.grantExpiresAt(),
+                ENGINE, null, null, "delegated-v1", base.expiresAt(), null, null, null, null,
+                null, null, null, null, null, null, null);
+    }
+
     /** 只推进 instant() 的可变时钟；KeyRing 仍用系统时钟，所以票面 claims 只解码不验时间窗。 */
     private static final class MutableClock extends Clock {
 

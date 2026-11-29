@@ -16,6 +16,8 @@ import java.util.concurrent.Flow;
 public final class BoundedIamHttp implements AutoCloseable {
     public static final int MAX_BYTES=64*1024;
     private final Set<URI> gets, posts;
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(BoundedIamHttp.class);
+    private final URI tokenUri;
     private final int deadlineMs;
     private final HttpClient client;
     public BoundedIamHttp(AuthorityProperties config, boolean testProfile) {
@@ -24,6 +26,7 @@ public final class BoundedIamHttp implements AutoCloseable {
         var allowed=new HashSet<URI>();allowed.add(URI.create(a.jwksUri()));
         if(config.portal()!=null && config.portal().enabled())allowed.add(URI.create(config.portal().jwksUri()));
         gets=Set.copyOf(allowed);posts=Set.of(URI.create(a.tokenUri()),URI.create(a.decisionUri()));
+        tokenUri=URI.create(a.tokenUri());
         deadlineMs=a.readTimeoutMs();
         client=HttpClient.newBuilder().connectTimeout(Duration.ofMillis(a.connectTimeoutMs()))
                 .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -52,20 +55,36 @@ public final class BoundedIamHttp implements AutoCloseable {
         if(authorization!=null)builder.header("Authorization",authorization);
         builder.method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofByteArray(body));
         var subscriber=new LimitedBody();
+        String hop = "GET".equals(method) ? "jwks" : tokenUri.equals(uri) ? "token" : "decision";
+        String trace = cn.agentplatform.common.TraceContextFilter.current();
+        long started = System.nanoTime();
+        var upstreamStatus = new java.util.concurrent.atomic.AtomicInteger();
         var future=client.sendAsync(builder.build(),info->{
+            upstreamStatus.set(info.statusCode());
             if(info.headers().firstValueAsLong("Content-Length").orElse(0)>MAX_BYTES)subscriber.reject(unavailable());
             else if(info.statusCode()!=200)subscriber.reject(rejected(info.statusCode()));
             return subscriber;
         });
         try {return future.get(deadlineMs,TimeUnit.MILLISECONDS).body();}
-        catch(InterruptedException e){Thread.currentThread().interrupt();throw unavailable();}
+        catch(InterruptedException e){
+            Thread.currentThread().interrupt();
+            throw unavailableAt(hop, trace, started, upstreamStatus.get(), "interrupted");
+        }
         catch(ExecutionException e){
             // reject(...) 抛出的判权结论必须原样上抛，否则 403/401 又会被折回“服务不可用”。
-            if(e.getCause() instanceof PlatformException failure)throw failure;
-            throw unavailable();
+            if(e.getCause() instanceof PlatformException failure && failure.status()!=503) throw failure;
+            throw unavailableAt(hop, trace, started, upstreamStatus.get(), e.getCause().getClass().getSimpleName());
         }
-        catch(TimeoutException|CancellationException e){throw unavailable();}
+        catch(TimeoutException|CancellationException e){
+            throw unavailableAt(hop, trace, started, upstreamStatus.get(), e.getClass().getSimpleName());
+        }
         finally{subscriber.cancel();future.cancel(true);}
+    }
+    private PlatformException unavailableAt(String hop, String trace, long started, int status, String reason) {
+        // Record bounded diagnostics only; bodies, credentials and endpoint URLs never enter logs.
+        LOG.warn("IAM_HTTP_UNAVAILABLE trace={} hop={} upstreamStatus={} elapsedMs={} deadlineMs={} reason={}",
+                trace, hop, status, TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started), deadlineMs, reason);
+        return unavailable();
     }
     static PlatformException unavailable(){return new PlatformException(503,"IAM_AUTHORITY_UNAVAILABLE","可信授权服务暂不可用");}
     /**

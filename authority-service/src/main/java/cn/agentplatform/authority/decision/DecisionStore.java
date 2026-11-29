@@ -1,5 +1,7 @@
 package cn.agentplatform.authority.decision;
 
+import cn.agentplatform.authority.AuthorityException;
+import cn.agentplatform.common.authority.PortalRuntimeRoutes;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -153,28 +155,24 @@ public final class DecisionStore {
         }
     }
 
-    public void put(Decision decision) {
+    public synchronized void put(Decision decision) {
+        // Reserve the exact original turn authority before exposing a new admission.
+        // Observation/derived decisions may lose their cache slot, but cannot evict that authority.
+        boolean reserved = reserveGrant(decision);
         sweep();
-        if (entries.put(decision.id(), decision) == null) {
-            // 覆盖写（先登记决策、签票后再回写 jti）不产生第二个淘汰位，否则同一条决策会被计两次容量。
-            order.add(decision.id());
+        Decision previous = grantEntries.get(decision.id());
+        Decision registered = previous == null ? decision : keepConsumption(previous, decision);
+        if (entries.put(registered.id(), registered) == null) {
+            order.add(registered.id());
         }
-        if (decision.ticketJti() != null) {
-            tickets.put(decision.ticketJti(), decision.id());
+        if (registered.ticketJti() != null) {
+            tickets.put(registered.ticketJti(), registered.id());
         }
-        if (decision.continuationJti() != null) {
-            continuations.put(decision.continuationJti(), decision.id());
+        if (registered.continuationJti() != null) {
+            continuations.put(registered.continuationJti(), registered.id());
         }
-        if (decision.grantRef() == null) {
-            // 没有 grant 的决策本来就 resume 不了；若曾登记过，覆盖写要顺手撤掉，避免保留区留下
-            // 一条 grantRef 为空、resume 永远匹配不上的僵尸项。
-            grantEntries.remove(decision.id());
-        } else {
-            // 保留区只吸收"还能不能 resume"的状态：消费标记一旦落下，后续覆盖写（例如回写票 jti）
-            // 不能用创建时的旧快照把它擦掉——那会让 resume 从 REVOKED 漂移回成功。
-            grantEntries.compute(decision.id(),
-                    (key, current) -> current == null ? decision : keepConsumption(current, decision));
-        }
+        if (reserved) grantEntries.put(registered.id(), registered);
+        else grantEntries.remove(registered.id());
     }
 
     /** 合并两份登记时以 {@code consumedAt} 为准：消费是单向状态，任何旧快照都不能把它抹掉。 */
@@ -205,7 +203,7 @@ public final class DecisionStore {
      * <p>刻意不加 grant_ref 索引：两个登记区都按容量有界（默认 {@code 256}），线性扫描的代价
      * 远小于维护第三个可能悬空的索引；淘汰/覆盖由 {@code sweep} 与 {@code put} 负责，这里只读。
      */
-    public List<Decision> findByGrantRef(String grantRef) {
+    public synchronized List<Decision> findByGrantRef(String grantRef) {
         if (grantRef == null || grantRef.isBlank()) {
             return List.of();
         }
@@ -275,7 +273,7 @@ public final class DecisionStore {
      *
      * @return 消费成功时返回**已标记消费**的决策；已消费或不存在时 empty（调用方据此报 403）。
      */
-    public Optional<Decision> consume(String id, String consumer) {
+    public synchronized Optional<Decision> consume(String id, String consumer) {
         if (id == null) {
             return Optional.empty();
         }
@@ -316,7 +314,7 @@ public final class DecisionStore {
      *
      * @return 成功推后时返回更新后的决策；登记不存在时 empty（调用方据此报 403）。
      */
-    public Optional<Decision> touchExpiry(String id, Instant until) {
+    public synchronized Optional<Decision> touchExpiry(String id, Instant until) {
         if (id == null || until == null) {
             return Optional.empty();
         }
@@ -354,7 +352,7 @@ public final class DecisionStore {
             }
             remove(oldest);
         }
-        sweepGrantReservations(now);
+
     }
 
     /**
@@ -364,20 +362,28 @@ public final class DecisionStore {
      * 与"从未签发"（RESUME_GRANT_UNKNOWN）。容量按 grantExpiresAt 最旧淘汰——按插入序会把
      * "签发早但 grant 更晚"的恢复来源误删，而 grantExpiresAt 才是它真正的可用边界。
      */
-    private void sweepGrantReservations(Instant now) {
-        grantEntries.forEach((id, decision) -> {
-            Instant until = decision.grantExpiresAt();
-            if (until == null || !until.isAfter(now)) {
-                grantEntries.remove(id, decision);
-            }
-        });
-        while (grantEntries.size() >= capacity) {
-            String oldest = oldestGrant();
-            if (oldest == null) {
-                break;
-            }
-            grantEntries.remove(oldest);
+    private boolean reserveGrant(Decision incoming) {
+        Instant now = Instant.ofEpochSecond(now());
+        grantEntries.entrySet().removeIf(entry -> !entry.getValue().grantExpiresAt().isAfter(now));
+        if (incoming.grantRef() == null || incoming.grantExpiresAt() == null
+                || !incoming.grantExpiresAt().isAfter(now)) return false;
+        if (grantEntries.containsKey(incoming.id()) || grantEntries.size() < capacity) return true;
+        String victim = oldestGrant();
+        if (victim != null) {
+            grantEntries.remove(victim);
+            return true;
         }
+        if (isPortalTurnAnchor(incoming)) {
+            throw new AuthorityException(503, "IAM_AUTHORITY_UNAVAILABLE", "会话授权繁忙，请稍后重试",
+                    "PORTAL_TURN_RESERVATIONS_FULL");
+        }
+        return false;
+    }
+
+    private static boolean isPortalTurnAnchor(Decision decision) {
+        return "engine".equals(decision.caller()) && "engine".equals(decision.target())
+                && PortalRuntimeRoutes.TURN_ACTION.equals(decision.action())
+                && PortalRuntimeRoutes.SESSION_KIND.equals(decision.resource().get("kind"));
     }
 
     /** 按 grantExpiresAt 找最旧的保留项；null（形状异常的决策）视为最旧，优先淘汰。 */
@@ -385,6 +391,7 @@ public final class DecisionStore {
         String oldestId = null;
         Instant oldestUntil = null;
         for (Map.Entry<String, Decision> entry : grantEntries.entrySet()) {
+            if (isPortalTurnAnchor(entry.getValue())) continue;
             Instant until = entry.getValue().grantExpiresAt();
             if (oldestId == null || until == null
                     || (oldestUntil != null && until.isBefore(oldestUntil))) {

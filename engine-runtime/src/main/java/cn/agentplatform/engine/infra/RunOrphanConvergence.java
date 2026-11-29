@@ -1,6 +1,8 @@
 package cn.agentplatform.engine.infra;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.engine.harness.session.SessionEvents;
+import cn.agentplatform.engine.harness.session.SessionStore;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -39,14 +41,61 @@ public class RunOrphanConvergence {
     /** 启动 15 秒后做首轮扫描（覆盖"重启即收敛崩溃遗留"），此后每 30 秒一轮。 */
     @Scheduled(initialDelay = 15000, fixedDelay = 30000)
     public void converge() {
+        closeStoppedPortalTurns();
         var orphans = orphans();
         for (var row : orphans) converge(TraceStore.number(row, "id"));
+    }
+
+    /** Close only the conversation. Protected worker materials remain bound to the original grant. */
+    private void closeStoppedPortalTurns() {
+        store.atomic(() -> {
+            var turns = store.db().queryForList("""
+                    select t.session_id, t.turn_no, r.public_id,
+                           case when a.blocked_reason='AUTHORITY_DENIED' then a.blocked_reason
+                                else 'AUTHORITY_EXPIRED' end as reason
+                    from engine.run_authority a join engine.run r on r.id=a.run_id
+                    join engine.chat_turn t on t.run_public_id=r.public_id
+                    join engine.chat_session s on s.public_id=t.session_id
+                    where a.source_kind='PORTAL' and a.root_kind='portal-chat-session'
+                      and a.root_id=s.app_code || '@' || s.public_id
+                      and a.tenant_id=s.tenant_id and a.principal_id=s.principal_id
+                      and r.tenant_id=s.tenant_id and r.principal_id=s.principal_id and r.app_code=s.app_code
+                      and r.trigger_type='CHAT' and r.status in ('PENDING','RUNNING')
+                      and t.interruption_reason is null
+                      and (a.blocked_reason in ('AUTHORITY_DENIED','AUTHORITY_EXPIRED')
+                           or a.grant_expires_at<=clock_timestamp())
+                      and (r.dispatch_until is null or r.dispatch_until<=clock_timestamp())
+                      and not exists(select 1 from engine.node_instance n
+                                     where n.run_id=r.id and n.lease_until>clock_timestamp())
+                    order by r.id limit 16 for update of r,a,t,s skip locked
+                    """);
+            var log = new SessionStore(store);
+            for (var turn : turns) {
+                String session = (String) turn.get("session_id");
+                long number = TraceStore.number(turn, "turn_no");
+                String reason = (String) turn.get("reason");
+                store.db().update("update engine.chat_turn set interruption_reason=? where session_id=? and turn_no=?",
+                        reason, session, number);
+                boolean ended = Boolean.TRUE.equals(store.db().queryForObject("""
+                        select exists(select 1 from engine.session_event where session_id=?
+                                      and type='turn/end' and data->>'turn'=?)
+                        """, Boolean.class, session, Long.toString(number)));
+                if (!ended) {
+                    log.append(session, null, SessionEvents.TURN_END,
+                            Json.tree(Map.of("turn", number, "runId", turn.get("public_id"), "status", "FAILED",
+                                    "reason", "interrupted", "semantic", reason)), null);
+                }
+            }
+            return null;
+        });
     }
 
     private List<Map<String, Object>> orphans() {
         return store.db()
                 .queryForList(
                         "select r.id from engine.run r where r.status='RUNNING'"
+                            + " and not exists (select 1 from engine.run_authority a where a.run_id=r.id"
+                            + " and a.root_kind='portal-chat-session')"
                             + " and r.dispatch_until is not null"
                             + " and r.dispatch_until < now() - interval '10 seconds'"
                             + " and not exists (select 1 from engine.node_instance n where"

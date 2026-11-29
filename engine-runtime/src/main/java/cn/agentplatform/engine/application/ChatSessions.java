@@ -214,10 +214,8 @@ public class ChatSessions {
                                         var pending =
                                                 store.db()
                                                         .queryForList(
-                                                                "select t.run_public_id,r.status"
-                                                                    + " from engine.chat_turn t"
-                                                                    + " left join engine.run r on"
-                                                                    + " r.public_id=t.run_public_id"
+                                                                "select t.run_public_id,t.status"
+                                                                    + " from engine.chat_turn_state t"
                                                                     + " where t.session_id=? order"
                                                                     + " by t.turn_no desc limit 1",
                                                                 id);
@@ -441,9 +439,8 @@ public class ChatSessions {
         var rows =
                 store.db()
                         .queryForList(
-                                "select distinct on (t.session_id) t.session_id,r.status"
-                                    + " from engine.chat_turn t"
-                                    + " left join engine.run r on r.public_id=t.run_public_id"
+                                "select distinct on (t.session_id) t.session_id,t.status"
+                                    + " from engine.chat_turn_state t"
                                     + " where t.session_id in ("
                                         + placeholders
                                         + ") order by t.session_id,t.turn_no desc",
@@ -668,8 +665,7 @@ public class ChatSessions {
         var rows =
                 store.db()
                         .queryForList(
-                                "select t.turn_no,t.run_public_id,r.status from engine.chat_turn t"
-                                        + " left join engine.run r on r.public_id=t.run_public_id"
+                                "select t.turn_no,t.run_public_id,t.status from engine.chat_turn_state t"
                                         + " where t.session_id=? order by t.turn_no desc limit 1",
                                 id);
         if (rows.isEmpty()) return null;
