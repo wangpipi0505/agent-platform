@@ -71,7 +71,7 @@ public class TaskDispatcher {
     var entries = store.db().queryForList(
         "select d.task_id from engine.task_dispatch d join engine.task t on t.id=d.task_id"
             + " join engine.run r on r.id=d.run_id"
-            + " where d.step_id=? and t.state in ('QUEUED','RUNNING') and r.trigger_type in ('CHAT','TASK')"
+            + " where t.role is distinct from 'PLANNED_EXEC' and d.step_id=? and t.state in ('QUEUED','RUNNING') and r.trigger_type in ('CHAT','TASK')"
             + " and d.available_at<=now() and (d.state='PENDING' or (d.state='LEASED' and"
             + " (d.lease_until<=now() or (d.lease_owner=? and r.status in ('SUCCEEDED','FAILED','CANCELLED')))))"
             + " order by d.available_at,d.task_id limit ?",
@@ -266,8 +266,11 @@ public class TaskDispatcher {
                                       stepId);
               if (steps.isEmpty())
                 throw new PlatformException(404, "TASK_STEP_NOT_FOUND", "任务步骤不存在: " + stepId);
-              if (Set.of("SUCCEEDED", "FAILED", "CANCELLED", "SKIPPED")
+              if (Set.of("BLOCKED", "SUCCEEDED", "FAILED", "CANCELLED", "SKIPPED")
                       .contains(String.valueOf(steps.getFirst().get("state"))))
+                return null;
+              if ("QUEUED".equals(steps.getFirst().get("state")) && Boolean.TRUE.equals(store.db().queryForObject(
+                      "select role is not distinct from 'PLANNED_EXEC' from engine.task where id=?", Boolean.class, taskId)))
                 return null;
               int changed =
                       store
@@ -603,31 +606,18 @@ public class TaskDispatcher {
    * 同任务下游 task_step QUEUED→READY（条件更新，不触碰 BLOCKED/SKIPPED——失败处置归 T2-5 A08b）。
    */
   private List<String> releaseDownstreamSteps(long taskId, String stepId) {
-    var downstream =
-            store.db()
-                    .queryForList(
-                            "select ts.step_id from engine.task_step ts"
-                                + " join engine.plan_revision pr on pr.owner_task_id=?"
-                                + " join engine.plan_step ps on ps.plan_revision_id=pr.id and"
-                                + " ps.step_id=ts.step_id"
-                                + " where ts.task_id=? and ps.depends_on::text like ?",
-                            taskId,
-                            taskId,
-                            "%\"" + stepId + "\"%");
-    var released = new ArrayList<String>();
-    for (var d : downstream) {
-      String sid = String.valueOf(d.get("step_id"));
-      int n =
-              store.db()
-                      .update(
-                              "update engine.task_step set state='READY',state_version="
-                                  + "state_version+1,updated_at=now() where task_id=? and step_id=?"
-                                  + " and state='QUEUED'",
-                              taskId,
-                              sid);
-      if (n == 1) released.add(sid);
-    }
-    return released;
+    return store.db().queryForList("""
+        update engine.task_step ts set state='READY',state_version=ts.state_version+1,updated_at=now()
+        from engine.task t join engine.plan_revision pr on
+          (pr.id=t.selected_plan_revision_id or (t.selected_plan_revision_id is null and pr.owner_task_id=t.id))
+        join engine.plan_step ps on ps.plan_revision_id=pr.id
+        where ts.task_id=t.id and t.id=? and ps.step_id=ts.step_id and ts.state='QUEUED'
+          and jsonb_exists(ps.depends_on,?)
+          and not exists(select 1 from jsonb_array_elements_text(ps.depends_on) dep(id)
+              where not exists(select 1 from engine.task_step completed where completed.task_id=t.id
+                  and completed.step_id=dep.id and completed.state='SUCCEEDED'))
+        returning ts.step_id
+        """, String.class, taskId, stepId);
   }
 
   private void requireTask(long taskId) {
@@ -652,7 +642,7 @@ public class TaskDispatcher {
   }
 
   /** 任务事件追加（照 Tasks/StepExecutionMapping 同款：seq=max+1，state_version 取任务当前值）。 */
-  private void appendTaskEvent(long taskId, String type, JsonNode payload) {
+  void appendTaskEvent(long taskId, String type, JsonNode payload) {
     Long next =
             store.db()
                     .queryForObject(

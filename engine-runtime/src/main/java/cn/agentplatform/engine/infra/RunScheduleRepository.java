@@ -59,6 +59,10 @@ public class RunScheduleRepository {
                                                     + kind
                                                     + " and "
                                                     + specific
+                                                    + " and not exists(select 1 from engine.task_step ps"
+                                                    + " join engine.task pt on pt.id=ps.task_id"
+                                                    + " where ps.run_id=r.id and pt.role='PLANNED_EXEC'"
+                                                    + " and (ps.state<>'RUNNING' or pt.state<>'RUNNING'))"
                                                     + " and "
                                                     + (id == null
                                                             ? "r.dispatch_next_at<=clock_timestamp()"

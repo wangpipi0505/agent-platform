@@ -55,6 +55,8 @@ class PlansApiTest {
     @AfterEach
     void clean() {
         // FK 链：selected_plan 引用 plan_revision（execute 测试后 task.selected_plan_revision_id 非空）——先断引用再删
+        db.update("delete from engine.subtask_receipt where child_task_id in(select id from engine.task where tenant_id='engine-test')");
+        db.update("delete from engine.task_dispatch where task_id in(select id from engine.task where tenant_id='engine-test')");
         db.update("update engine.task set selected_plan_revision_id=null where tenant_id='engine-test'");
         db.update("delete from engine.plan_confirmation where plan_revision_id in(select id from engine.plan_revision where tenant_id='engine-test')");
         db.execute("ALTER TABLE engine.plan_step DISABLE TRIGGER plan_step_immutable_guard");
@@ -77,6 +79,40 @@ class PlansApiTest {
                         Json.tree(Map.of("requestId", "r-" + UUID.randomUUID(), "mode", "PLAN", "goal", "规划任务")),
                         actor);
         return db.queryForObject("select id from engine.task where public_id=?", Long.class, t.get("taskId"));
+    }
+
+    @Test
+    void confirmedDiamondWaitsForBothPredecessorsAndReplaysOnce() {
+        long parent = planTask();
+        String plan = "diamond";
+        var steps = new ArrayList<Map<String, Object>>();
+        for (String id : List.of("root", "left", "right", "join")) {
+            var dependencies = switch (id) {
+                case "root" -> List.of();
+                case "join" -> List.of("left", "right");
+                default -> List.of("root");
+            };
+            steps.add(Map.of("stepId", id, "kind", "MODEL", "targetRef", "model:deepseek-flash",
+                    "inputBindings", Map.of(), "dependsOn", dependencies));
+        }
+        var revision = plans.appendRevision(parent, Json.tree(Map.of("planId", plan, "baseRevision", 0,
+                "patch", Map.of("steps", steps))), actor);
+        Object digest = revision.get("digest");
+        plans.confirm(parent, plan, 1, Json.tree(Map.of("requestId", "confirmed", "digest", digest)), actor);
+        var request = Json.tree(Map.of("planId", plan, "revision", 1, "digest", digest, "requestId", "execute"));
+        var accepted = plans.execute(parent, request, actor);
+        assertEquals(accepted, plans.execute(parent, request, actor));
+        long child = db.queryForObject("select id from engine.task where public_id=?", Long.class, accepted.get("executionTaskId"));
+        var dispatcher = new TaskDispatcher(store);
+        assertEquals(4, db.queryForObject("select count(*) from engine.task_step where task_id=?", Integer.class, child));
+        assertEquals(4, db.queryForObject("select count(distinct dispatch_key) from engine.task_dispatch where task_id=?", Integer.class, child));
+        for (String id : List.of("root", "left", "right", "join")) {
+            if (!id.equals("join")) assertNull(dispatcher.claim(child, "join", "worker", 30));
+            var claim = dispatcher.claim(child, id, "worker", 30);
+            assertNotNull(claim, id);
+            dispatcher.complete(child, id, "worker", ((Number)claim.get("generation")).intValue(), "a".repeat(64));
+        }
+        assertEquals(4, db.queryForObject("select count(*) from engine.task_dispatch where task_id=? and state='DONE'", Integer.class, child));
     }
 
     JsonNode appendReq(String planId, int baseRevision) {

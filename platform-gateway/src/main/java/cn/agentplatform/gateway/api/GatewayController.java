@@ -138,6 +138,10 @@ public class GatewayController {
                 var source = GatewayIngressBoundary.claimRuntime(req);
                 var ticket = authority.orElseThrow().exchange(source.sourceToken(), ownedTask.call(serviceRoutes));
                 res.setHeader("Cache-Control", "no-store");
+                if ("POST".equals(req.getMethod()) && req.getRequestURI().endsWith("/execute")) {
+                    executePlan(req, res, source, ticket.value());
+                    return;
+                }
                 forward(req, res, "engine", ticket.value());
                 return;
             }
@@ -218,6 +222,68 @@ public class GatewayController {
         Actor actor = Actor.current();
         integration.check(req, actor);
         forward(req, res, service, ServiceTokens.issue(actor));
+    }
+
+    private void executePlan(HttpServletRequest req, HttpServletResponse res,
+            GatewayIngressBoundary.PortalRuntimeRequest source, String ownerTicket) throws IOException {
+        int limit = requestLimit(req);
+        byte[] body = req.getInputStream().readNBytes(limit + 1);
+        if (body.length > limit) throw new PlatformException(413, "PAYLOAD_TOO_LARGE", "计划执行请求过大");
+        var accepted = planPost(req.getRequestURI(), ownerTicket, body);
+        if (accepted.status() != 200) {
+            writePlanReply(res, accepted);
+            return;
+        }
+        var envelope = Json.read(new String(accepted.body(), java.nio.charset.StandardCharsets.UTF_8), JsonNode.class);
+        var data = envelope.path("data");
+        String app = data.path("appCode").asText();
+        String child = data.path("executionTaskId").asText();
+        if (!app.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") || !child.matches("task-[a-f0-9]{20}"))
+            throw new PlatformException(502, "DEPENDENCY_UNAVAILABLE", "引擎执行回执缺少应用或任务号");
+        if (data.path("prepare").asBoolean()) {
+            var metadata = taskMetadata == null ? null : taskMetadata.getIfAvailable();
+            if (metadata == null) throw new PlatformException(503, "DEPENDENCY_UNAVAILABLE", "应用发布查询暂不可用");
+            String path = "/v1/apps/" + app + "/tasks";
+            var route = PortalRuntimeRoutes.call(serviceRoutes, "POST", path, null);
+            var version = metadata.lookup(source.sourceToken(), source.subject(), app);
+            var call = new ServiceCall(route.target(), route.action(), version.resource());
+            var executionTicket = authority.orElseThrow().exchange(source.sourceToken(), call);
+            var prepared = planPost(path, executionTicket.value(), Json.write(java.util.Map.of(
+                    "plannedExecutionTaskId", child)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            if (prepared.status() != 200) {
+                writePlanReply(res, prepared);
+                return;
+            }
+        }
+        ((com.fasterxml.jackson.databind.node.ObjectNode) data).remove(List.of("appCode", "prepare"));
+        writePlanReply(res, new PlanReply(200, Json.write(envelope).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private record PlanReply(int status, byte[] body) {}
+
+    private PlanReply planPost(String path, String token, byte[] body) throws IOException {
+        var call = HttpRequest.newBuilder(URI.create(base("engine") + path))
+                .timeout(Duration.ofSeconds(60)).header("Authorization", "Bearer " + token)
+                .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                .header(TraceContextFilter.HEADER, TraceContextFilter.current())
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
+        try {
+            var reply = UPSTREAM_CLIENT.send(call, HttpResponse.BodyHandlers.ofInputStream());
+            try (var input = reply.body()) {
+                var bytes = input.readNBytes(65537);
+                if (bytes.length > 65536) throw new PlatformException(502, "DEPENDENCY_UNAVAILABLE", "引擎回执过大");
+                return new PlanReply(reply.statusCode(), bytes);
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new PlatformException(503, "DEPENDENCY_UNAVAILABLE", "计划执行受理中断");
+        }
+    }
+
+    private static void writePlanReply(HttpServletResponse res, PlanReply reply) throws IOException {
+        res.setStatus(reply.status());
+        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        res.getOutputStream().write(reply.body());
     }
 
     private void forward(HttpServletRequest req, HttpServletResponse res, String service, String token)

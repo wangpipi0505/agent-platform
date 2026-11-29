@@ -41,6 +41,8 @@ public class TaskController {
     this.reconciliation = reconciliation;
   }
 
+  @org.springframework.beans.factory.annotation.Autowired
+  private cn.agentplatform.engine.application.PlannedExecution plannedExecution;
   private PortalOwnedTaskAccess portalTasks;
   private PortalRuntimeAccess runtime;
 
@@ -78,6 +80,14 @@ public class TaskController {
           @PathVariable("code") String code, @RequestBody JsonNode req) {
     var actor = Actor.current();
     var scope = IntegrationRuntimeRoutes.currentStartScope(code);
+    if (req.has("plannedExecutionTaskId")) {
+      if (scope != null || !cn.agentplatform.common.authority.PortalRuntimeRoutes.currentTaskStartMatches(code, actor))
+        throw new PlatformException(403, "TASK_OWNER_DENIED", "准备计划步骤需要本人应用发布授权");
+      if (req.size() != 1 || !req.path("plannedExecutionTaskId").asText().matches("task-[a-f0-9]{20}"))
+        throw new PlatformException(400, "TASK_REQUEST_INVALID", "执行任务号不合法");
+      plannedExecution.prepare(code, req.path("plannedExecutionTaskId").asText(), actor);
+      return ApiResponse.ok(java.util.Map.of("executionTaskId", req.path("plannedExecutionTaskId").asText()));
+    }
     return ApiResponse.ok(scope == null ? tasks.create(code, req, actor)
             : tasks.createIntegration(code, req, actor, scope));
   }

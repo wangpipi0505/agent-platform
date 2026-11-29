@@ -217,13 +217,15 @@ public class Plans {
     String requestId = req.path("requestId").asText("");
     if (!requestId.isBlank()) {
       var previous = store.db().queryForList(
-              "select public_id,parent_task_id,selected_plan_revision_id from engine.task where tenant_id=? and principal_id=? and request_id=?",
+              "select id,public_id,parent_task_id,selected_plan_revision_id,state from engine.task where tenant_id=? and principal_id=? and request_id=?",
               actor.tenantId(), actor.principalId(), requestId);
       if (!previous.isEmpty()) {
         var previousTask = previous.getFirst();
         if (Objects.equals(previousTask.get("parent_task_id"), task.get("id"))
-                && Objects.equals(previousTask.get("selected_plan_revision_id"), revisionRow.get("id")))
-          return Map.of("executionTaskId", previousTask.get("public_id"), "pinnedRevision", revision, "pinnedDigest", digest);
+                && Objects.equals(previousTask.get("selected_plan_revision_id"), revisionRow.get("id"))) {
+          if ("ACCEPTED".equals(previousTask.get("state"))) materialize(previousTask.get("public_id").toString());
+          return Map.of("executionTaskId", previousTask.get("public_id"), "pinnedRevision", revision, "pinnedDigest", digest, "appCode", task.get("app_code"), "prepare", "ACCEPTED".equals(previousTask.get("state")));
+        }
         throw new PlatformException(409, "REQUEST_REPLAY", "请求号已用于另一项操作");
       }
     }
@@ -269,6 +271,7 @@ public class Plans {
                     TraceStore.number(revisionRow, "id"),
                     "PLANNED_EXEC",
                     taskId);
+    materialize(executionTaskId);
     int changed = store.db().update(
             "update engine.task set state='RUNNING',state_version=state_version+1,updated_at=now() where id=? and state in ('PLAN_READY','NEEDS_INPUT')",
             taskId);
@@ -283,8 +286,31 @@ public class Plans {
     }
     return Map.of(
             "executionTaskId", executionTaskId,
-            "pinnedRevision", revision,
+            "pinnedRevision", revision, "appCode", task.get("app_code"), "prepare", true,
             "pinnedDigest", digest);
+  }
+
+  private void materialize(String publicId) {
+    var steps = store.db().queryForList("""
+        select t.id,t.tenant_id,t.selected_plan_revision_id,p.step_id,
+               case when jsonb_array_length(p.depends_on)=0 then 'READY' else 'QUEUED' end as state
+        from engine.task t join engine.plan_step p on p.plan_revision_id=t.selected_plan_revision_id
+        where t.public_id=? order by p.step_id
+        """, publicId);
+    for (var step : steps) {
+      long taskId = TraceStore.number(step, "id");
+      String id = step.get("step_id").toString();
+      store.db().update("""
+          insert into engine.task_step(task_id,step_id,state) values(?,?,?)
+          on conflict(task_id,step_id) do nothing
+          """, taskId, id, step.get("state"));
+      String key = TaskDispatcher.dispatchKeyOf(step.get("tenant_id").toString(), taskId,
+              TraceStore.number(step, "selected_plan_revision_id"), id);
+      store.db().update("""
+          insert into engine.task_dispatch(task_id,step_id,dispatch_key,state,available_at)
+          values(?,?,?,'PENDING',now()) on conflict(task_id,step_id) do nothing
+          """, taskId, id, key);
+    }
   }
 
   /** The owner task identifies its latest appended revision even after confirmation. */
