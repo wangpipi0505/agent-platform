@@ -2151,5 +2151,3593 @@
       "taskMs": 16136,
       "notifications": 1
     }
-  ]
+  ],
+  "resources": {
+    "started": "2026-11-30T03:37:23+0800",
+    "elapsedSeconds": 7210.839890101051,
+    "rssScope": "宿主 /proc/<容器初始进程 PID>/status 中 VmRSS，单位 KiB。PG 为主进程，并非含子进程的容器总内存。",
+    "rss": {
+      "authority": {
+        "startMiB": 488.76,
+        "endMiB": 610.46,
+        "maxMiB": 610.46,
+        "secondHourSlopeMiBPerHour": 0.16,
+        "secondHourMonotonicNondecreasing": true,
+        "samples": [
+          {
+            "seconds": 5,
+            "rssKiB": 500488,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 300,
+            "rssKiB": 592184,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 600,
+            "rssKiB": 597752,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 900,
+            "rssKiB": 599160,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1200,
+            "rssKiB": 599348,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1500,
+            "rssKiB": 599368,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1803,
+            "rssKiB": 617980,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2100,
+            "rssKiB": 624976,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2400,
+            "rssKiB": 624864,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2700,
+            "rssKiB": 624932,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3000,
+            "rssKiB": 624932,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3300,
+            "rssKiB": 624956,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3603,
+            "rssKiB": 624960,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3900,
+            "rssKiB": 624968,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4200,
+            "rssKiB": 624980,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4500,
+            "rssKiB": 624984,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4800,
+            "rssKiB": 625016,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5100,
+            "rssKiB": 625040,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5403,
+            "rssKiB": 625048,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5700,
+            "rssKiB": 625048,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6000,
+            "rssKiB": 625052,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6300,
+            "rssKiB": 625068,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6600,
+            "rssKiB": 625104,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6900,
+            "rssKiB": 625108,
+            "pid": 17011,
+            "health": "healthy"
+          },
+          {
+            "seconds": 7203,
+            "rssKiB": 625112,
+            "pid": 17011,
+            "health": "healthy"
+          }
+        ]
+      },
+      "gateway": {
+        "startMiB": 530.23,
+        "endMiB": 560.99,
+        "maxMiB": 560.99,
+        "secondHourSlopeMiBPerHour": 0.95,
+        "secondHourMonotonicNondecreasing": true,
+        "samples": [
+          {
+            "seconds": 9,
+            "rssKiB": 542956,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 300,
+            "rssKiB": 548832,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 600,
+            "rssKiB": 553828,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 900,
+            "rssKiB": 558624,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1200,
+            "rssKiB": 561416,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1500,
+            "rssKiB": 562044,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1806,
+            "rssKiB": 563268,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2100,
+            "rssKiB": 568236,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2400,
+            "rssKiB": 568516,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2700,
+            "rssKiB": 568796,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3000,
+            "rssKiB": 571832,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3300,
+            "rssKiB": 572356,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3605,
+            "rssKiB": 573048,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3900,
+            "rssKiB": 573792,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4200,
+            "rssKiB": 573872,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4500,
+            "rssKiB": 573948,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4800,
+            "rssKiB": 573992,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5100,
+            "rssKiB": 574024,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5406,
+            "rssKiB": 574056,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5700,
+            "rssKiB": 574108,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6000,
+            "rssKiB": 574232,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6300,
+            "rssKiB": 574248,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6600,
+            "rssKiB": 574316,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6900,
+            "rssKiB": 574400,
+            "pid": 17482,
+            "health": "healthy"
+          },
+          {
+            "seconds": 7206,
+            "rssKiB": 574452,
+            "pid": 17482,
+            "health": "healthy"
+          }
+        ]
+      },
+      "engine": {
+        "startMiB": 927.5,
+        "endMiB": 801.09,
+        "maxMiB": 927.5,
+        "secondHourSlopeMiBPerHour": 1.16,
+        "secondHourMonotonicNondecreasing": true,
+        "samples": [
+          {
+            "seconds": 13,
+            "rssKiB": 949760,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 300,
+            "rssKiB": 799960,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 600,
+            "rssKiB": 801292,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 900,
+            "rssKiB": 804084,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1200,
+            "rssKiB": 804164,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1500,
+            "rssKiB": 804408,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1808,
+            "rssKiB": 804496,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2100,
+            "rssKiB": 814256,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2400,
+            "rssKiB": 814464,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2700,
+            "rssKiB": 814584,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3000,
+            "rssKiB": 815288,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3300,
+            "rssKiB": 818616,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3608,
+            "rssKiB": 818812,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3900,
+            "rssKiB": 819348,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4200,
+            "rssKiB": 819448,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4500,
+            "rssKiB": 819600,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4800,
+            "rssKiB": 819640,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5100,
+            "rssKiB": 819720,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5408,
+            "rssKiB": 819788,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5700,
+            "rssKiB": 819848,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6000,
+            "rssKiB": 819940,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6300,
+            "rssKiB": 820016,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6600,
+            "rssKiB": 820128,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6900,
+            "rssKiB": 820220,
+            "pid": 17202,
+            "health": "healthy"
+          },
+          {
+            "seconds": 7208,
+            "rssKiB": 820316,
+            "pid": 17202,
+            "health": "healthy"
+          }
+        ]
+      },
+      "model": {
+        "startMiB": 914.02,
+        "endMiB": 862.82,
+        "maxMiB": 914.02,
+        "secondHourSlopeMiBPerHour": 2.69,
+        "secondHourMonotonicNondecreasing": true,
+        "samples": [
+          {
+            "seconds": 17,
+            "rssKiB": 935960,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 300,
+            "rssKiB": 766448,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 600,
+            "rssKiB": 819644,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 900,
+            "rssKiB": 840468,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1200,
+            "rssKiB": 841320,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1500,
+            "rssKiB": 842240,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1811,
+            "rssKiB": 843120,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2100,
+            "rssKiB": 874916,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2400,
+            "rssKiB": 875504,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2700,
+            "rssKiB": 875780,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3000,
+            "rssKiB": 870432,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3300,
+            "rssKiB": 878992,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3611,
+            "rssKiB": 879044,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3900,
+            "rssKiB": 882220,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4200,
+            "rssKiB": 882244,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4500,
+            "rssKiB": 882308,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4800,
+            "rssKiB": 883232,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5100,
+            "rssKiB": 883264,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5411,
+            "rssKiB": 883284,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5700,
+            "rssKiB": 883324,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6000,
+            "rssKiB": 883412,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6300,
+            "rssKiB": 883432,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6600,
+            "rssKiB": 883452,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6900,
+            "rssKiB": 883484,
+            "pid": 17204,
+            "health": "healthy"
+          },
+          {
+            "seconds": 7211,
+            "rssKiB": 883528,
+            "pid": 17204,
+            "health": "healthy"
+          }
+        ]
+      },
+      "skill": {
+        "startMiB": 900.34,
+        "endMiB": 978.75,
+        "maxMiB": 978.75,
+        "secondHourSlopeMiBPerHour": 15.16,
+        "secondHourMonotonicNondecreasing": true,
+        "samples": [
+          {
+            "seconds": 17,
+            "rssKiB": 921952,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 300,
+            "rssKiB": 965856,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 600,
+            "rssKiB": 968788,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 900,
+            "rssKiB": 970528,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1200,
+            "rssKiB": 973692,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1500,
+            "rssKiB": 977976,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1811,
+            "rssKiB": 980776,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2100,
+            "rssKiB": 980448,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2400,
+            "rssKiB": 984044,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2700,
+            "rssKiB": 985480,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3000,
+            "rssKiB": 987116,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3300,
+            "rssKiB": 987484,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3611,
+            "rssKiB": 987928,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3900,
+            "rssKiB": 990380,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4200,
+            "rssKiB": 991280,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4500,
+            "rssKiB": 991412,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4800,
+            "rssKiB": 991672,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5100,
+            "rssKiB": 993720,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5411,
+            "rssKiB": 997388,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5700,
+            "rssKiB": 997528,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6000,
+            "rssKiB": 1000868,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6300,
+            "rssKiB": 1001112,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6600,
+            "rssKiB": 1001312,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6900,
+            "rssKiB": 1002024,
+            "pid": 17435,
+            "health": "healthy"
+          },
+          {
+            "seconds": 7211,
+            "rssKiB": 1002236,
+            "pid": 17435,
+            "health": "healthy"
+          }
+        ]
+      },
+      "app": {
+        "startMiB": 607.9,
+        "endMiB": 689.37,
+        "maxMiB": 689.37,
+        "secondHourSlopeMiBPerHour": 35.15,
+        "secondHourMonotonicNondecreasing": true,
+        "samples": [
+          {
+            "seconds": 17,
+            "rssKiB": 622488,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 300,
+            "rssKiB": 650268,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 600,
+            "rssKiB": 652356,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 900,
+            "rssKiB": 657504,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1200,
+            "rssKiB": 658060,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1500,
+            "rssKiB": 658528,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1811,
+            "rssKiB": 659096,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2100,
+            "rssKiB": 672712,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2400,
+            "rssKiB": 672904,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2700,
+            "rssKiB": 674724,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3000,
+            "rssKiB": 675840,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3300,
+            "rssKiB": 679012,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3611,
+            "rssKiB": 679120,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3900,
+            "rssKiB": 679604,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4200,
+            "rssKiB": 679712,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4500,
+            "rssKiB": 679840,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4800,
+            "rssKiB": 679948,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5100,
+            "rssKiB": 680052,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5411,
+            "rssKiB": 680184,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5700,
+            "rssKiB": 704728,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6000,
+            "rssKiB": 705068,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6300,
+            "rssKiB": 705136,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6600,
+            "rssKiB": 705664,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6900,
+            "rssKiB": 705784,
+            "pid": 17436,
+            "health": "healthy"
+          },
+          {
+            "seconds": 7211,
+            "rssKiB": 705912,
+            "pid": 17436,
+            "health": "healthy"
+          }
+        ]
+      },
+      "monitor": {
+        "startMiB": 711.22,
+        "endMiB": 956.55,
+        "maxMiB": 956.55,
+        "secondHourSlopeMiBPerHour": 10.83,
+        "secondHourMonotonicNondecreasing": true,
+        "samples": [
+          {
+            "seconds": 17,
+            "rssKiB": 728288,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 300,
+            "rssKiB": 938860,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 600,
+            "rssKiB": 950016,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 900,
+            "rssKiB": 955064,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1200,
+            "rssKiB": 956712,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1500,
+            "rssKiB": 961320,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1811,
+            "rssKiB": 962864,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2100,
+            "rssKiB": 965512,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2400,
+            "rssKiB": 965932,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2700,
+            "rssKiB": 966308,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3000,
+            "rssKiB": 967212,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3300,
+            "rssKiB": 967356,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3611,
+            "rssKiB": 967800,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3900,
+            "rssKiB": 971384,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4200,
+            "rssKiB": 971628,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4500,
+            "rssKiB": 971768,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4800,
+            "rssKiB": 976772,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5100,
+            "rssKiB": 977016,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5411,
+            "rssKiB": 977996,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5700,
+            "rssKiB": 978152,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6000,
+            "rssKiB": 978976,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6300,
+            "rssKiB": 979124,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6600,
+            "rssKiB": 979164,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6900,
+            "rssKiB": 979448,
+            "pid": 17203,
+            "health": "healthy"
+          },
+          {
+            "seconds": 7211,
+            "rssKiB": 979512,
+            "pid": 17203,
+            "health": "healthy"
+          }
+        ]
+      },
+      "frontend": {
+        "startMiB": 3.52,
+        "endMiB": 3.52,
+        "maxMiB": 3.52,
+        "secondHourSlopeMiBPerHour": 0.0,
+        "secondHourMonotonicNondecreasing": true,
+        "samples": [
+          {
+            "seconds": 17,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 300,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 600,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 900,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1200,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1500,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1811,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2100,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2400,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2700,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3000,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3300,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3611,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3900,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4200,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4500,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4800,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5100,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5411,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5700,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6000,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6300,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6600,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6900,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          },
+          {
+            "seconds": 7211,
+            "rssKiB": 3604,
+            "pid": 17716,
+            "health": "healthy"
+          }
+        ]
+      },
+      "pg": {
+        "startMiB": 14.73,
+        "endMiB": 14.45,
+        "maxMiB": 14.73,
+        "secondHourSlopeMiBPerHour": 0.0,
+        "secondHourMonotonicNondecreasing": true,
+        "samples": [
+          {
+            "seconds": 17,
+            "rssKiB": 15084,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 300,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 600,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 900,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1200,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1500,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 1811,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2100,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2400,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 2700,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3000,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3300,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3611,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 3900,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4200,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4500,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 4800,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5100,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5411,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 5700,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6000,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6300,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6600,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 6900,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          },
+          {
+            "seconds": 7211,
+            "rssKiB": 14800,
+            "pid": 6740,
+            "health": "healthy"
+          }
+        ]
+      }
+    },
+    "nativeMemoryTracking": {
+      "authority": {
+        "0": {
+          "reservedKiB": 18332099,
+          "committedKiB": 407527,
+          "categoriesCommittedKiB": {
+            "Java Heap": 155648,
+            "Class": 11194,
+            "Thread": 4525,
+            "Code": 31120,
+            "GC": 96890,
+            "GCCardSet": 35,
+            "Compiler": 369,
+            "Internal": 2805,
+            "Other": 70,
+            "Symbol": 24695,
+            "Native Memory Tracking": 4386,
+            "Arena Chunk": 164,
+            "Module": 226,
+            "Safepoint": 8,
+            "Synchronization": 117,
+            "Serviceability": 18,
+            "Metaspace": 63255,
+            "String Deduplication": 1,
+            "Object Monitors": 10,
+            "Unknown": 32
+          }
+        },
+        "30": {
+          "reservedKiB": 18404887,
+          "committedKiB": 442827,
+          "categoriesCommittedKiB": {
+            "Java Heap": 155648,
+            "Class": 11669,
+            "Thread": 5381,
+            "Code": 56099,
+            "GC": 97018,
+            "GCCardSet": 44,
+            "Compiler": 468,
+            "Internal": 3017,
+            "Other": 165,
+            "Symbol": 25455,
+            "Native Memory Tracking": 4645,
+            "Arena Chunk": 4,
+            "Module": 227,
+            "Safepoint": 8,
+            "Synchronization": 125,
+            "Serviceability": 18,
+            "Metaspace": 70842,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        },
+        "60": {
+          "reservedKiB": 18405449,
+          "committedKiB": 443721,
+          "categoriesCommittedKiB": {
+            "Java Heap": 155648,
+            "Class": 11691,
+            "Thread": 5393,
+            "Code": 56524,
+            "GC": 97042,
+            "GCCardSet": 44,
+            "Compiler": 482,
+            "Internal": 3028,
+            "Other": 164,
+            "Symbol": 25464,
+            "Native Memory Tracking": 4701,
+            "Arena Chunk": 4,
+            "Module": 227,
+            "Safepoint": 8,
+            "Synchronization": 125,
+            "Serviceability": 18,
+            "Metaspace": 71162,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        },
+        "90": {
+          "reservedKiB": 18405497,
+          "committedKiB": 443897,
+          "categoriesCommittedKiB": {
+            "Java Heap": 155648,
+            "Class": 11694,
+            "Thread": 5393,
+            "Code": 56558,
+            "GC": 97044,
+            "GCCardSet": 44,
+            "Compiler": 483,
+            "Internal": 3030,
+            "Other": 164,
+            "Symbol": 25465,
+            "Native Memory Tracking": 4710,
+            "Arena Chunk": 4,
+            "Module": 227,
+            "Safepoint": 8,
+            "Synchronization": 125,
+            "Serviceability": 18,
+            "Metaspace": 71290,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        },
+        "120": {
+          "reservedKiB": 18405587,
+          "committedKiB": 444003,
+          "categoriesCommittedKiB": {
+            "Java Heap": 155648,
+            "Class": 11698,
+            "Thread": 5409,
+            "Code": 56594,
+            "GC": 97078,
+            "GCCardSet": 44,
+            "Compiler": 483,
+            "Internal": 3032,
+            "Other": 164,
+            "Symbol": 25470,
+            "Native Memory Tracking": 4717,
+            "Arena Chunk": 4,
+            "Module": 227,
+            "Safepoint": 8,
+            "Synchronization": 125,
+            "Serviceability": 18,
+            "Metaspace": 71290,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        }
+      },
+      "gateway": {
+        "0": {
+          "reservedKiB": 18331317,
+          "committedKiB": 444677,
+          "categoriesCommittedKiB": {
+            "Java Heap": 188416,
+            "Class": 11536,
+            "Thread": 4334,
+            "Code": 36375,
+            "GC": 97592,
+            "GCCardSet": 35,
+            "Compiler": 337,
+            "Internal": 3031,
+            "Other": 116,
+            "Symbol": 24128,
+            "Native Memory Tracking": 4367,
+            "Arena Chunk": 4,
+            "Tracing": 0,
+            "Module": 229,
+            "Safepoint": 8,
+            "Synchronization": 121,
+            "Serviceability": 18,
+            "Metaspace": 62025,
+            "String Deduplication": 1,
+            "Object Monitors": 12,
+            "Unknown": 32
+          }
+        },
+        "30": {
+          "reservedKiB": 18411177,
+          "committedKiB": 479421,
+          "categoriesCommittedKiB": {
+            "Java Heap": 188416,
+            "Class": 12484,
+            "Thread": 5497,
+            "Code": 58055,
+            "GC": 97949,
+            "GCCardSet": 35,
+            "Compiler": 429,
+            "Internal": 3249,
+            "Other": 250,
+            "Symbol": 25285,
+            "Native Memory Tracking": 5062,
+            "Arena Chunk": 198,
+            "Tracing": 0,
+            "Module": 231,
+            "Safepoint": 8,
+            "Synchronization": 130,
+            "Serviceability": 18,
+            "Metaspace": 70132,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        },
+        "60": {
+          "reservedKiB": 18411094,
+          "committedKiB": 483846,
+          "categoriesCommittedKiB": {
+            "Java Heap": 188416,
+            "Class": 12501,
+            "Thread": 5497,
+            "Code": 61660,
+            "GC": 97956,
+            "GCCardSet": 42,
+            "Compiler": 429,
+            "Internal": 3268,
+            "Other": 250,
+            "Symbol": 25298,
+            "Native Memory Tracking": 5109,
+            "Arena Chunk": 68,
+            "Tracing": 0,
+            "Module": 231,
+            "Safepoint": 8,
+            "Synchronization": 131,
+            "Serviceability": 18,
+            "Metaspace": 70974,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        },
+        "90": {
+          "reservedKiB": 18411174,
+          "committedKiB": 484054,
+          "categoriesCommittedKiB": {
+            "Java Heap": 188416,
+            "Class": 12509,
+            "Thread": 5497,
+            "Code": 61755,
+            "GC": 97969,
+            "GCCardSet": 42,
+            "Compiler": 429,
+            "Internal": 3272,
+            "Other": 250,
+            "Symbol": 25300,
+            "Native Memory Tracking": 5128,
+            "Arena Chunk": 4,
+            "Tracing": 0,
+            "Module": 231,
+            "Safepoint": 8,
+            "Synchronization": 131,
+            "Serviceability": 18,
+            "Metaspace": 71102,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        },
+        "120": {
+          "reservedKiB": 18411360,
+          "committedKiB": 484340,
+          "categoriesCommittedKiB": {
+            "Java Heap": 188416,
+            "Class": 12515,
+            "Thread": 5533,
+            "Code": 61823,
+            "GC": 97989,
+            "GCCardSet": 42,
+            "Compiler": 428,
+            "Internal": 3274,
+            "Other": 260,
+            "Symbol": 25300,
+            "Native Memory Tracking": 5141,
+            "Arena Chunk": 68,
+            "Tracing": 0,
+            "Module": 231,
+            "Safepoint": 8,
+            "Synchronization": 131,
+            "Serviceability": 18,
+            "Metaspace": 71169,
+            "String Deduplication": 1,
+            "Object Monitors": 1,
+            "Unknown": 32
+          }
+        }
+      },
+      "engine": {
+        "0": {
+          "reservedKiB": 18437553,
+          "committedKiB": 943745,
+          "categoriesCommittedKiB": {
+            "Java Heap": 614400,
+            "Class": 15332,
+            "Thread": 6028,
+            "Code": 47795,
+            "GC": 106070,
+            "GCCardSet": 35,
+            "Compiler": 377,
+            "Internal": 4160,
+            "Other": 8356,
+            "Symbol": 34751,
+            "Native Memory Tracking": 6132,
+            "Arena Chunk": 1650,
+            "Tracing": 0,
+            "Module": 260,
+            "Safepoint": 8,
+            "Synchronization": 141,
+            "Serviceability": 18,
+            "Metaspace": 86217,
+            "String Deduplication": 1,
+            "Object Monitors": 21,
+            "Unknown": 32
+          }
+        },
+        "30": {
+          "reservedKiB": 18442645,
+          "committedKiB": 611985,
+          "categoriesCommittedKiB": {
+            "Java Heap": 245760,
+            "Class": 16850,
+            "Thread": 6349,
+            "Code": 76658,
+            "GC": 99317,
+            "GCCardSet": 41,
+            "Compiler": 600,
+            "Internal": 4412,
+            "Other": 8426,
+            "Symbol": 36420,
+            "Native Memory Tracking": 7052,
+            "Arena Chunk": 373,
+            "Tracing": 0,
+            "Module": 262,
+            "Safepoint": 8,
+            "Synchronization": 172,
+            "Serviceability": 19,
+            "Metaspace": 97272,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        },
+        "60": {
+          "reservedKiB": 18443060,
+          "committedKiB": 614152,
+          "categoriesCommittedKiB": {
+            "Java Heap": 245760,
+            "Class": 16895,
+            "Thread": 6361,
+            "Code": 78519,
+            "GC": 99357,
+            "GCCardSet": 41,
+            "Compiler": 601,
+            "Internal": 4423,
+            "Other": 8428,
+            "Symbol": 36438,
+            "Native Memory Tracking": 7138,
+            "Arena Chunk": 5,
+            "Tracing": 0,
+            "Module": 262,
+            "Safepoint": 8,
+            "Synchronization": 173,
+            "Serviceability": 19,
+            "Metaspace": 97731,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        },
+        "90": {
+          "reservedKiB": 18443222,
+          "committedKiB": 614826,
+          "categoriesCommittedKiB": {
+            "Java Heap": 245760,
+            "Class": 16969,
+            "Thread": 6361,
+            "Code": 78927,
+            "GC": 99395,
+            "GCCardSet": 41,
+            "Compiler": 601,
+            "Internal": 4427,
+            "Other": 8428,
+            "Symbol": 36439,
+            "Native Memory Tracking": 7159,
+            "Arena Chunk": 5,
+            "Tracing": 0,
+            "Module": 262,
+            "Safepoint": 8,
+            "Synchronization": 173,
+            "Serviceability": 19,
+            "Metaspace": 97859,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        },
+        "120": {
+          "reservedKiB": 18443402,
+          "committedKiB": 615402,
+          "categoriesCommittedKiB": {
+            "Java Heap": 245760,
+            "Class": 16977,
+            "Thread": 6369,
+            "Code": 79321,
+            "GC": 99399,
+            "GCCardSet": 41,
+            "Compiler": 615,
+            "Internal": 4430,
+            "Other": 8428,
+            "Symbol": 36440,
+            "Native Memory Tracking": 7174,
+            "Arena Chunk": 69,
+            "Tracing": 0,
+            "Module": 262,
+            "Safepoint": 8,
+            "Synchronization": 173,
+            "Serviceability": 18,
+            "Metaspace": 97926,
+            "String Deduplication": 1,
+            "Object Monitors": 0,
+            "Unknown": 32
+          }
+        }
+      },
+      "model": {
+        "0": {
+          "reservedKiB": 18411753,
+          "committedKiB": 914573,
+          "categoriesCommittedKiB": {
+            "Java Heap": 614400,
+            "Class": 14240,
+            "Thread": 4516,
+            "Code": 41701,
+            "GC": 105966,
+            "GCCardSet": 35,
+            "Compiler": 344,
+            "Internal": 3843,
+            "Other": 80,
+            "Symbol": 31922,
+            "Native Memory Tracking": 5599,
+            "Arena Chunk": 2035,
+            "Tracing": 0,
+            "Module": 255,
+            "Safepoint": 8,
+            "Synchronization": 132,
+            "Serviceability": 18,
+            "Metaspace": 77468,
+            "String Deduplication": 1,
+            "Object Monitors": 17,
+            "Unknown": 32
+          }
+        },
+        "30": {
+          "reservedKiB": 18469395,
+          "committedKiB": 603115,
+          "categoriesCommittedKiB": {
+            "Java Heap": 245760,
+            "Class": 16800,
+            "Thread": 9593,
+            "Code": 71927,
+            "GC": 99270,
+            "GCCardSet": 38,
+            "Compiler": 498,
+            "Internal": 4429,
+            "Other": 4754,
+            "Symbol": 35783,
+            "Native Memory Tracking": 6891,
+            "Arena Chunk": 6,
+            "Tracing": 0,
+            "Module": 260,
+            "Safepoint": 8,
+            "Synchronization": 165,
+            "Serviceability": 18,
+            "Metaspace": 94921,
+            "String Deduplication": 1,
+            "Object Monitors": 1,
+            "Unknown": 32
+          }
+        },
+        "60": {
+          "reservedKiB": 18468979,
+          "committedKiB": 607699,
+          "categoriesCommittedKiB": {
+            "Java Heap": 245760,
+            "Class": 16826,
+            "Thread": 9633,
+            "Code": 75564,
+            "GC": 99266,
+            "GCCardSet": 39,
+            "Compiler": 502,
+            "Internal": 4453,
+            "Other": 4764,
+            "Symbol": 35798,
+            "Native Memory Tracking": 6874,
+            "Arena Chunk": 6,
+            "Tracing": 0,
+            "Module": 260,
+            "Safepoint": 8,
+            "Synchronization": 166,
+            "Serviceability": 20,
+            "Metaspace": 95767,
+            "String Deduplication": 1,
+            "Object Monitors": 1,
+            "Unknown": 32
+          }
+        },
+        "90": {
+          "reservedKiB": 18469333,
+          "committedKiB": 608757,
+          "categoriesCommittedKiB": {
+            "Java Heap": 245760,
+            "Class": 16848,
+            "Thread": 9633,
+            "Code": 76001,
+            "GC": 99287,
+            "GCCardSet": 39,
+            "Compiler": 503,
+            "Internal": 4464,
+            "Other": 4764,
+            "Symbol": 35802,
+            "Native Memory Tracking": 6922,
+            "Arena Chunk": 6,
+            "Tracing": 0,
+            "Module": 260,
+            "Safepoint": 8,
+            "Synchronization": 167,
+            "Serviceability": 20,
+            "Metaspace": 96279,
+            "String Deduplication": 1,
+            "Object Monitors": 1,
+            "Unknown": 32
+          }
+        },
+        "120": {
+          "reservedKiB": 18469550,
+          "committedKiB": 609106,
+          "categoriesCommittedKiB": {
+            "Java Heap": 245760,
+            "Class": 16858,
+            "Thread": 9637,
+            "Code": 76163,
+            "GC": 99301,
+            "GCCardSet": 39,
+            "Compiler": 503,
+            "Internal": 4467,
+            "Other": 4764,
+            "Symbol": 35804,
+            "Native Memory Tracking": 6949,
+            "Arena Chunk": 6,
+            "Tracing": 0,
+            "Module": 260,
+            "Safepoint": 8,
+            "Synchronization": 167,
+            "Serviceability": 20,
+            "Metaspace": 96407,
+            "String Deduplication": 1,
+            "Object Monitors": 1,
+            "Unknown": 32
+          }
+        }
+      }
+    },
+    "containerResources": {
+      "authority": [
+        {
+          "utc": "2026-11-29T20:20:08Z",
+          "cpuPct": 0.15,
+          "containerMemory": "592.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28441300,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:24:10Z",
+          "cpuPct": 0.39,
+          "containerMemory": "592.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28417432,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:28:13Z",
+          "cpuPct": 0.21,
+          "containerMemory": "592.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28389572,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:32:16Z",
+          "cpuPct": 0.32,
+          "containerMemory": "592.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28397908,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:36:19Z",
+          "cpuPct": 0.12,
+          "containerMemory": "592.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28398580,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:40:21Z",
+          "cpuPct": 0.31,
+          "containerMemory": "592.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28384788,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:44:24Z",
+          "cpuPct": 0.15,
+          "containerMemory": "592.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28375256,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:48:27Z",
+          "cpuPct": 0.31,
+          "containerMemory": "592.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28370520,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:52:30Z",
+          "cpuPct": 0.13,
+          "containerMemory": "592.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28281004,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:56:32Z",
+          "cpuPct": 0.14,
+          "containerMemory": "592.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32447080,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:00:35Z",
+          "cpuPct": 0.13,
+          "containerMemory": "592.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32431884,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:04:38Z",
+          "cpuPct": 16.2,
+          "containerMemory": "613.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32462200,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:08:40Z",
+          "cpuPct": 18.22,
+          "containerMemory": "592.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32458784,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:12:43Z",
+          "cpuPct": 19.45,
+          "containerMemory": "592.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32436576,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:16:46Z",
+          "cpuPct": 20.7,
+          "containerMemory": "592.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32428184,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:20:49Z",
+          "cpuPct": 0.13,
+          "containerMemory": "592.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32196352,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:24:51Z",
+          "cpuPct": 0.16,
+          "containerMemory": "592.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32432176,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:28:54Z",
+          "cpuPct": 0.13,
+          "containerMemory": "592.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32425972,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:32:57Z",
+          "cpuPct": 0.15,
+          "containerMemory": "592.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420656,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:00Z",
+          "cpuPct": 0.14,
+          "containerMemory": "592.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420832,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:26Z",
+          "cpuPct": 0.26,
+          "containerMemory": "592.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32411364,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:39Z",
+          "cpuPct": 0.13,
+          "containerMemory": "592.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32422844,
+          "oomKilled": false
+        }
+      ],
+      "gateway": [
+        {
+          "utc": "2026-11-29T20:20:08Z",
+          "cpuPct": 20.36,
+          "containerMemory": "537.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28441300,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:24:10Z",
+          "cpuPct": 0.15,
+          "containerMemory": "537.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28417432,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:28:13Z",
+          "cpuPct": 19.54,
+          "containerMemory": "540.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28389572,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:32:16Z",
+          "cpuPct": 17.2,
+          "containerMemory": "540MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28397908,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:36:19Z",
+          "cpuPct": 19.13,
+          "containerMemory": "540.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28398580,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:40:21Z",
+          "cpuPct": 19.98,
+          "containerMemory": "540.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28384788,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:44:24Z",
+          "cpuPct": 10.2,
+          "containerMemory": "560.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28375256,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:48:27Z",
+          "cpuPct": 0.22,
+          "containerMemory": "540.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28370520,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:52:30Z",
+          "cpuPct": 0.2,
+          "containerMemory": "540.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28281004,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:56:32Z",
+          "cpuPct": 0.16,
+          "containerMemory": "540.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32447080,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:00:35Z",
+          "cpuPct": 0.16,
+          "containerMemory": "540.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32431884,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:04:38Z",
+          "cpuPct": 0.17,
+          "containerMemory": "540.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32462200,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:08:40Z",
+          "cpuPct": 0.22,
+          "containerMemory": "540.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32458784,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:12:43Z",
+          "cpuPct": 0.2,
+          "containerMemory": "540.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32436576,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:16:46Z",
+          "cpuPct": 0.18,
+          "containerMemory": "540.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32428184,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:20:49Z",
+          "cpuPct": 0.14,
+          "containerMemory": "540.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32196352,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:24:51Z",
+          "cpuPct": 0.14,
+          "containerMemory": "540.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32432176,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:28:54Z",
+          "cpuPct": 0.19,
+          "containerMemory": "540.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32425972,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:32:57Z",
+          "cpuPct": 0.19,
+          "containerMemory": "540.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420656,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:00Z",
+          "cpuPct": 0.23,
+          "containerMemory": "540.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420832,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:26Z",
+          "cpuPct": 3.88,
+          "containerMemory": "540.8MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32411364,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:39Z",
+          "cpuPct": 0.15,
+          "containerMemory": "540.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32422844,
+          "oomKilled": false
+        }
+      ],
+      "engine": [
+        {
+          "utc": "2026-11-29T20:20:08Z",
+          "cpuPct": 1.31,
+          "containerMemory": "774.8MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28441300,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:24:10Z",
+          "cpuPct": 4.02,
+          "containerMemory": "775MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28417432,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:28:13Z",
+          "cpuPct": 19.94,
+          "containerMemory": "776MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28389572,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:32:16Z",
+          "cpuPct": 19.23,
+          "containerMemory": "778.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28397908,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:36:19Z",
+          "cpuPct": 18.71,
+          "containerMemory": "779.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28398580,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:40:21Z",
+          "cpuPct": 18.97,
+          "containerMemory": "779.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28384788,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:44:24Z",
+          "cpuPct": 13.49,
+          "containerMemory": "800MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28375256,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:48:27Z",
+          "cpuPct": 1.48,
+          "containerMemory": "779.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28370520,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:52:30Z",
+          "cpuPct": 1.32,
+          "containerMemory": "779.8MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28281004,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:56:32Z",
+          "cpuPct": 1.5,
+          "containerMemory": "779.8MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32447080,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:00:35Z",
+          "cpuPct": 1.18,
+          "containerMemory": "779.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32431884,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:04:38Z",
+          "cpuPct": 1.22,
+          "containerMemory": "779.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32462200,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:08:40Z",
+          "cpuPct": 1.16,
+          "containerMemory": "780MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32458784,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:12:43Z",
+          "cpuPct": 1.29,
+          "containerMemory": "780MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32436576,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:16:46Z",
+          "cpuPct": 1.28,
+          "containerMemory": "780.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32428184,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:20:49Z",
+          "cpuPct": 1.04,
+          "containerMemory": "780.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32196352,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:24:51Z",
+          "cpuPct": 1.43,
+          "containerMemory": "780.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32432176,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:28:54Z",
+          "cpuPct": 1.08,
+          "containerMemory": "780.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32425972,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:32:57Z",
+          "cpuPct": 1.0,
+          "containerMemory": "780.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420656,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:00Z",
+          "cpuPct": 1.03,
+          "containerMemory": "780.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420832,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:26Z",
+          "cpuPct": 2.52,
+          "containerMemory": "780.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32411364,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:39Z",
+          "cpuPct": 0.95,
+          "containerMemory": "780.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32422844,
+          "oomKilled": false
+        }
+      ],
+      "model": [
+        {
+          "utc": "2026-11-29T20:20:08Z",
+          "cpuPct": 0.29,
+          "containerMemory": "833.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28441300,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:24:10Z",
+          "cpuPct": 0.3,
+          "containerMemory": "827.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28417432,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:28:13Z",
+          "cpuPct": 24.74,
+          "containerMemory": "836.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28389572,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:32:16Z",
+          "cpuPct": 19.22,
+          "containerMemory": "836.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28397908,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:36:19Z",
+          "cpuPct": 17.71,
+          "containerMemory": "836.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28398580,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:40:21Z",
+          "cpuPct": 19.76,
+          "containerMemory": "838.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28384788,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:44:24Z",
+          "cpuPct": 10.69,
+          "containerMemory": "859.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28375256,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:48:27Z",
+          "cpuPct": 0.2,
+          "containerMemory": "839.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28370520,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:52:30Z",
+          "cpuPct": 0.19,
+          "containerMemory": "839.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28281004,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:56:32Z",
+          "cpuPct": 0.2,
+          "containerMemory": "840.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32447080,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:00:35Z",
+          "cpuPct": 0.23,
+          "containerMemory": "840.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32431884,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:04:38Z",
+          "cpuPct": 0.2,
+          "containerMemory": "840.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32462200,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:08:40Z",
+          "cpuPct": 0.27,
+          "containerMemory": "840.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32458784,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:12:43Z",
+          "cpuPct": 0.21,
+          "containerMemory": "840.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32436576,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:16:46Z",
+          "cpuPct": 0.31,
+          "containerMemory": "840.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32428184,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:20:49Z",
+          "cpuPct": 0.19,
+          "containerMemory": "840.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32196352,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:24:51Z",
+          "cpuPct": 0.23,
+          "containerMemory": "840.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32432176,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:28:54Z",
+          "cpuPct": 0.2,
+          "containerMemory": "840.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32425972,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:32:57Z",
+          "cpuPct": 0.21,
+          "containerMemory": "840.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420656,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:00Z",
+          "cpuPct": 0.21,
+          "containerMemory": "840.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420832,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:26Z",
+          "cpuPct": 0.24,
+          "containerMemory": "840.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32411364,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:39Z",
+          "cpuPct": 0.21,
+          "containerMemory": "840.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32422844,
+          "oomKilled": false
+        }
+      ],
+      "skill": [
+        {
+          "utc": "2026-11-29T20:20:08Z",
+          "cpuPct": 0.18,
+          "containerMemory": "940.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28441300,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:24:10Z",
+          "cpuPct": 0.16,
+          "containerMemory": "940.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28417432,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:28:13Z",
+          "cpuPct": 18.09,
+          "containerMemory": "942MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28389572,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:32:16Z",
+          "cpuPct": 17.13,
+          "containerMemory": "942.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28397908,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:36:19Z",
+          "cpuPct": 18.31,
+          "containerMemory": "943.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28398580,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:40:21Z",
+          "cpuPct": 17.54,
+          "containerMemory": "942.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28384788,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:44:24Z",
+          "cpuPct": 12.68,
+          "containerMemory": "965.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28375256,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:48:27Z",
+          "cpuPct": 0.32,
+          "containerMemory": "945.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28370520,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:52:30Z",
+          "cpuPct": 0.34,
+          "containerMemory": "946MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28281004,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:56:32Z",
+          "cpuPct": 0.19,
+          "containerMemory": "946.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32447080,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:00:35Z",
+          "cpuPct": 0.42,
+          "containerMemory": "948.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32431884,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:04:38Z",
+          "cpuPct": 0.34,
+          "containerMemory": "951.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32462200,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:08:40Z",
+          "cpuPct": 0.34,
+          "containerMemory": "951.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32458784,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:12:43Z",
+          "cpuPct": 0.14,
+          "containerMemory": "952.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32436576,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:16:46Z",
+          "cpuPct": 0.29,
+          "containerMemory": "955.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32428184,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:20:49Z",
+          "cpuPct": 0.25,
+          "containerMemory": "955.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32196352,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:24:51Z",
+          "cpuPct": 0.16,
+          "containerMemory": "955.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32432176,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:28:54Z",
+          "cpuPct": 0.17,
+          "containerMemory": "955.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32425972,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:32:57Z",
+          "cpuPct": 0.35,
+          "containerMemory": "956.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420656,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:00Z",
+          "cpuPct": 0.14,
+          "containerMemory": "956.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420832,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:26Z",
+          "cpuPct": 0.3,
+          "containerMemory": "956.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32411364,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:39Z",
+          "cpuPct": 0.31,
+          "containerMemory": "956.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32422844,
+          "oomKilled": false
+        }
+      ],
+      "app": [
+        {
+          "utc": "2026-11-29T20:20:08Z",
+          "cpuPct": 0.16,
+          "containerMemory": "636.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28441300,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:24:10Z",
+          "cpuPct": 0.13,
+          "containerMemory": "638.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28417432,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:28:13Z",
+          "cpuPct": 18.32,
+          "containerMemory": "639.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28389572,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:32:16Z",
+          "cpuPct": 18.75,
+          "containerMemory": "642.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28397908,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:36:19Z",
+          "cpuPct": 0.28,
+          "containerMemory": "642.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28398580,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:40:21Z",
+          "cpuPct": 19.79,
+          "containerMemory": "642.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28384788,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:44:24Z",
+          "cpuPct": 0.12,
+          "containerMemory": "643MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28375256,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:48:27Z",
+          "cpuPct": 0.25,
+          "containerMemory": "643MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28370520,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:52:30Z",
+          "cpuPct": 3.44,
+          "containerMemory": "643.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28281004,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:56:32Z",
+          "cpuPct": 0.19,
+          "containerMemory": "643.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32447080,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:00:35Z",
+          "cpuPct": 0.16,
+          "containerMemory": "643.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32431884,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:04:38Z",
+          "cpuPct": 0.19,
+          "containerMemory": "643.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32462200,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:08:40Z",
+          "cpuPct": 0.16,
+          "containerMemory": "643.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32458784,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:12:43Z",
+          "cpuPct": 0.16,
+          "containerMemory": "667.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32436576,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:16:46Z",
+          "cpuPct": 0.15,
+          "containerMemory": "667.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32428184,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:20:49Z",
+          "cpuPct": 0.13,
+          "containerMemory": "668.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32196352,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:24:51Z",
+          "cpuPct": 0.13,
+          "containerMemory": "668.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32432176,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:28:54Z",
+          "cpuPct": 0.15,
+          "containerMemory": "668.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32425972,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:32:57Z",
+          "cpuPct": 0.26,
+          "containerMemory": "668.8MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420656,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:00Z",
+          "cpuPct": 3.48,
+          "containerMemory": "668.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420832,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:26Z",
+          "cpuPct": 0.14,
+          "containerMemory": "668.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32411364,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:39Z",
+          "cpuPct": 0.21,
+          "containerMemory": "668.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32422844,
+          "oomKilled": false
+        }
+      ],
+      "monitor": [
+        {
+          "utc": "2026-11-29T20:20:08Z",
+          "cpuPct": 0.16,
+          "containerMemory": "921.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28441300,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:24:10Z",
+          "cpuPct": 3.25,
+          "containerMemory": "922.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28417432,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:28:13Z",
+          "cpuPct": 17.34,
+          "containerMemory": "923.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28389572,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:32:16Z",
+          "cpuPct": 0.19,
+          "containerMemory": "923.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28397908,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:36:19Z",
+          "cpuPct": 16.55,
+          "containerMemory": "923.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28398580,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:40:21Z",
+          "cpuPct": 17.78,
+          "containerMemory": "923.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28384788,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:44:24Z",
+          "cpuPct": 12.42,
+          "containerMemory": "947.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28375256,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:48:27Z",
+          "cpuPct": 0.14,
+          "containerMemory": "927.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28370520,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:52:30Z",
+          "cpuPct": 0.21,
+          "containerMemory": "927.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28281004,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:56:32Z",
+          "cpuPct": 0.16,
+          "containerMemory": "927.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32447080,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:00:35Z",
+          "cpuPct": 0.15,
+          "containerMemory": "932.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32431884,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:04:38Z",
+          "cpuPct": 0.16,
+          "containerMemory": "933.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32462200,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:08:40Z",
+          "cpuPct": 1.93,
+          "containerMemory": "933.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32458784,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:12:43Z",
+          "cpuPct": 0.2,
+          "containerMemory": "933.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32436576,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:16:46Z",
+          "cpuPct": 0.16,
+          "containerMemory": "934.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32428184,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:20:49Z",
+          "cpuPct": 0.16,
+          "containerMemory": "934.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32196352,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:24:51Z",
+          "cpuPct": 0.15,
+          "containerMemory": "934.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32432176,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:28:54Z",
+          "cpuPct": 0.15,
+          "containerMemory": "934.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32425972,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:32:57Z",
+          "cpuPct": 0.16,
+          "containerMemory": "934.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420656,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:00Z",
+          "cpuPct": 0.21,
+          "containerMemory": "935MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420832,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:26Z",
+          "cpuPct": 0.21,
+          "containerMemory": "934.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32411364,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:39Z",
+          "cpuPct": 0.2,
+          "containerMemory": "934.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32422844,
+          "oomKilled": false
+        }
+      ],
+      "frontend": [
+        {
+          "utc": "2026-11-29T20:20:08Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28441300,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:24:10Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28417432,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:28:13Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28389572,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:32:16Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28397908,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:36:19Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28398580,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:40:21Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28384788,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:44:24Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28375256,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:48:27Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28370520,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:52:30Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28281004,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:56:32Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32447080,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:00:35Z",
+          "cpuPct": 4.69,
+          "containerMemory": "2.691MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32431884,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:04:38Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32462200,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:08:40Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32458784,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:12:43Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.367MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32436576,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:16:46Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32428184,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:20:49Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32196352,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:24:51Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32432176,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:28:54Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32425972,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:32:57Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420656,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:00Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420832,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:26Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32411364,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:39Z",
+          "cpuPct": 0.0,
+          "containerMemory": "2.359MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32422844,
+          "oomKilled": false
+        }
+      ],
+      "pg": [
+        {
+          "utc": "2026-11-29T20:20:08Z",
+          "cpuPct": 3.86,
+          "containerMemory": "242.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28441300,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:24:10Z",
+          "cpuPct": 4.37,
+          "containerMemory": "239.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28417432,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:28:13Z",
+          "cpuPct": 4.27,
+          "containerMemory": "230.1MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28389572,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:32:16Z",
+          "cpuPct": 3.31,
+          "containerMemory": "230.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28397908,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:36:19Z",
+          "cpuPct": 3.94,
+          "containerMemory": "230.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28398580,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:40:21Z",
+          "cpuPct": 14.31,
+          "containerMemory": "231.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28384788,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:44:24Z",
+          "cpuPct": 4.55,
+          "containerMemory": "231.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28375256,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:48:27Z",
+          "cpuPct": 17.38,
+          "containerMemory": "231.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28370520,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:52:30Z",
+          "cpuPct": 4.46,
+          "containerMemory": "231MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 28281004,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T20:56:32Z",
+          "cpuPct": 4.1,
+          "containerMemory": "230.9MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32447080,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:00:35Z",
+          "cpuPct": 4.5,
+          "containerMemory": "231.6MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32431884,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:04:38Z",
+          "cpuPct": 3.67,
+          "containerMemory": "230.5MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32462200,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:08:40Z",
+          "cpuPct": 4.58,
+          "containerMemory": "232.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32458784,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:12:43Z",
+          "cpuPct": 4.36,
+          "containerMemory": "231.2MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32436576,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:16:46Z",
+          "cpuPct": 3.86,
+          "containerMemory": "232.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32428184,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:20:49Z",
+          "cpuPct": 4.0,
+          "containerMemory": "230.8MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32196352,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:24:51Z",
+          "cpuPct": 5.19,
+          "containerMemory": "230.8MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32432176,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:28:54Z",
+          "cpuPct": 3.89,
+          "containerMemory": "232.3MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32425972,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:32:57Z",
+          "cpuPct": 4.06,
+          "containerMemory": "232.7MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420656,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:00Z",
+          "cpuPct": 4.16,
+          "containerMemory": "232.8MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32420832,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:26Z",
+          "cpuPct": 3.94,
+          "containerMemory": "232.8MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32411364,
+          "oomKilled": false
+        },
+        {
+          "utc": "2026-11-29T21:37:39Z",
+          "cpuPct": 15.13,
+          "containerMemory": "233.4MiB",
+          "memoryLimit": "62.64GiB",
+          "hostAvailableKiB": 32422844,
+          "oomKilled": false
+        }
+      ]
+    },
+    "cpuMethod": "docker stats --no-stream，补采时段见 UTC 时间；四个 JVM 的 NMT 与 RSS 覆盖全窗。Prometheus CPU 时间范围另附。"
+  }
 }

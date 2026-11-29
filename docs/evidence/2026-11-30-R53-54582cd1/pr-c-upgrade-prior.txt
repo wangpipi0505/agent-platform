@@ -1,0 +1,126 @@
+Backup taken before 8a532b0b, target 54582cd1, isolated restore and upgrade.
+candidate jar verified app 899035ed9393af1fb158eba3c6eb0b9490b9ba3e33b860a3ea2bfeada280bb84
+candidate jar verified engine 3f906f871c1a3b813550e95fd5b8a3c03dd261f3ebcb049ba93849f20a45668b
+candidate jar verified skill 88c9ef6191cc1e8eb7f5b95738510943d3eaf9632f8e5e4397f7a811deb09ee4
+candidate jar verified model ed730a5b065962973daf881d5e985b7bf857debc36aaea4ad834e86ba70edc25
+candidate jar verified monitor 0697ba8ee2786a584fe0bdfda56492b0828111ab3bf185fae18e2a98fcc14284
+baseline engine V240=0
+before logical=f46cff4b33fbfa02c0c368b066a0907b858b2dfc9b597caecccde9591ea144c1 history=41aeca96beafdba364092740d090c36bfac251372a379d5c12c479e6b10b5f23
+pass=1
+MIGRATION app executed=0 current=901
+MIGRATION engine executed=1 current=901
+MIGRATION skill executed=0 current=901
+MIGRATION model executed=0 current=306
+MIGRATION monitor executed=0 current=506
+pass=2
+MIGRATION app executed=0 current=901
+MIGRATION engine executed=0 current=901
+MIGRATION skill executed=0 current=901
+MIGRATION model executed=0 current=306
+MIGRATION monitor executed=0 current=506
+upgraded engine V240=1
+head history=6ce6c9679a49679ddb48e01c979d2f0ae4af43cc85c1b3129efc5da7e43851cc
+rollback logical=f46cff4b33fbfa02c0c368b066a0907b858b2dfc9b597caecccde9591ea144c1 history=41aeca96beafdba364092740d090c36bfac251372a379d5c12c479e6b10b5f23
+rollback logical and five migration histories match baseline
+Nov 29, 2026 9:20:45 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:45 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 31 migrations (execution time 00:00.092s)
+Nov 29, 2026 9:20:45 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "app": 901
+Nov 29, 2026 9:20:45 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "app" may not be reproducible.
+Nov 29, 2026 9:20:45 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "app" is up to date. No migration necessary.
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 43 migrations (execution time 00:00.030s)
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "engine": 901
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "engine" may not be reproducible.
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate doMigrateGroup
+INFO: Migrating schema "engine" to version "240 - planned local condition" [out of order]
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Successfully applied 1 migration to schema "engine", now at version v240 (execution time 00:00.014s)
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 25 migrations (execution time 00:00.021s)
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "skill": 901
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "skill" may not be reproducible.
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "skill" is up to date. No migration necessary.
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 8 migrations (execution time 00:00.006s)
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "model": 306
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "model" may not be reproducible.
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "model" is up to date. No migration necessary.
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 8 migrations (execution time 00:00.005s)
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "monitor": 506
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "monitor" may not be reproducible.
+Nov 29, 2026 9:20:46 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "monitor" is up to date. No migration necessary.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 31 migrations (execution time 00:00.088s)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "app": 901
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "app" may not be reproducible.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "app" is up to date. No migration necessary.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 43 migrations (execution time 00:00.036s)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "engine": 901
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "engine" may not be reproducible.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "engine" is up to date. No migration necessary.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 25 migrations (execution time 00:00.016s)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "skill": 901
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "skill" may not be reproducible.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "skill" is up to date. No migration necessary.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 8 migrations (execution time 00:00.008s)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "model": 306
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "model" may not be reproducible.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "model" is up to date. No migration necessary.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.FlywayExecutor execute
+INFO: Database: jdbc:postgresql://127.0.0.1:5432/upgrade_trial (PostgreSQL 16.16)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbValidate validate
+INFO: Successfully validated 8 migrations (execution time 00:00.008s)
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+INFO: Current version of schema "monitor": 506
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate migrateGroup
+WARNING: outOfOrder mode is active. Migration of schema "monitor" may not be reproducible.
+Nov 29, 2026 9:20:47 PM org.flywaydb.core.internal.command.DbMigrate logSummary
+INFO: Schema "monitor" is up to date. No migration necessary.
