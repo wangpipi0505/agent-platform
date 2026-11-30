@@ -69,7 +69,7 @@ it("records/:runId 独立路由：注册 app-run-record 访问键，详情复用
   expect(access).toContain('route: "/apps/:code/records/:runId"');
   // 详情内容复用 RunDetail 单一实现（避免重复页面），页头带锚点面包屑
   expect(record).toContain("<RunDetail");
-  expect(record).toContain("'#/apps/' + code + '/runs'");
+  expect(record).toContain('name: "app-workspace", params: { code, tabMatch: ["runs"] }');
   // 不再与工作区内嵌 records 分支并存（避免双实现）
   expect(read("admin/src/pages/AppWorkspacePage.vue")).not.toContain(
     "tab.startsWith('records/')",
@@ -79,17 +79,17 @@ it("records/:runId 独立路由：注册 app-run-record 访问键，详情复用
 it("任务b步数≤4：列表→工作区→运行记录锚点→记录页，每跳链接在源码可追踪", () => {
   // 第1步：智能体列表行进入工作区（AppsPage 行链接 → /apps/:code）
   const apps = read("admin/src/pages/AppsPage.vue");
-  expect(apps).toContain("'#/apps/' + encodeURIComponent(row.code)");
+  expect(apps).toContain('name: "app-workspace", params: { code: row.code }');
   // 第2步：工作区锚点导航含「运行记录」锚点（key=runs）
   const workspace = read("admin/src/pages/AppWorkspacePage.vue");
   expect(workspace).toContain("['运行记录', 'runs']");
   // 第3步：运行记录面板行链接跳独立记录页（app 语境路由，不再是全局 /runs/:runId）
   const runsPanel = read("admin/src/pages/workspace/AppRunsPanel.vue");
-  expect(runsPanel).toContain("'/records/'");
+  expect(runsPanel).toContain('name: "app-run-record", params: { code: props.appCode, runId: row.runId }');
   expect(runsPanel).not.toContain("'#/runs/'");
   // 第4步：记录页面包屑一键锚回工作区运行记录（返回路径 ≤1 步，不绕运行监控）
   const record = read("admin/src/pages/AppRunRecordPage.vue");
-  expect(record).toContain("'#/apps/' + code + '/runs'");
+  expect(record).toContain('name: "app-workspace", params: { code, tabMatch: ["runs"] }');
   // 正式运行提交后的跳转同样落在独立记录页（工作区语境闭环）
   const runPanel = read("admin/src/pages/workspace/AppRunPanel.vue");
   expect(runPanel).toContain("/records/${");

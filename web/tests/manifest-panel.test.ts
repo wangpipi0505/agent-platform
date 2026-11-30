@@ -243,7 +243,7 @@ it("checklist 联动：校验不过 → 智能体头提交发布 disabled+toolti
 it("任务a步数≤6：列表→工作区→分区编辑→保存→预检→提交发布，每跳锚点源码可追踪", () => {
   // 步1 列表行链接进入工作区（创建成功也直达工作区）
   expect(read("admin/src/pages/AppsPage.vue")).toContain(
-    "'#/apps/' + encodeURIComponent(row.code)",
+    'name: "app-workspace", params: { code: row.code }',
   );
   const workspace = read("admin/src/pages/AppWorkspacePage.vue");
   // 步2 工作区概览锚点同屏 manifest 分区卡（无需额外导航步）

@@ -6,7 +6,7 @@
  * 设计稿 §5.2 面包屑口径：智能体 / code / 运行记录 / runId。
  */
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { RouterLink, useRoute } from "vue-router";
 import RunDetail from "../RunDetail.vue";
 import { usePageTitle } from "../usePageOperation";
 
@@ -20,9 +20,9 @@ const key = ref(0);
 
 <template>
   <nav class="record-crumb" aria-label="面包屑">
-    <a :href="'#/apps/' + code">智能体工作区</a>
+    <RouterLink :to='{ name: "app-workspace", params: { code } }'>智能体工作区</RouterLink>
     <span class="crumb-sep" aria-hidden="true">/</span>
-    <a :href="'#/apps/' + code + '/runs'">运行记录</a>
+    <RouterLink :to='{ name: "app-workspace", params: { code, tabMatch: ["runs"] } }'>运行记录</RouterLink>
     <span class="crumb-sep" aria-hidden="true">/</span>
     <strong class="font-mono">{{ runId }}</strong>
   </nav>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import {
   copyApplicationBody,
 } from "../../../shared/statistics-lifecycle";
@@ -150,10 +150,10 @@ watch(filter, () => (detail.value = undefined), { deep: true });
     <el-table v-else :data="paginated" stripe>
       <el-table-column label="名称 / 编码" min-width="200">
         <template #default="{ row }">
-          <a :href="'#/apps/' + encodeURIComponent(row.code)">
+          <RouterLink :to='{ name: "app-workspace", params: { code: row.code } }'>
             <strong>{{ row.name }}</strong>
             <div class="muted">{{ row.code }}</div>
-          </a>
+          </RouterLink>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="90">

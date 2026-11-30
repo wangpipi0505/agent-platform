@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
+import { RouterLink } from "vue-router";
 import PageError from "../../PageError.vue";
 import { usePageOperation } from "../../usePageOperation";
 import { displayTime, statusLabel } from "../resources/resource-format";
@@ -37,7 +38,9 @@ onMounted(() => void load());
         <template #default="{ row }">
           <!-- F2-1：跳工作区语境的独立记录页（app-run-record），面包屑可锚回本面板；
                不再跳全局 /runs/:runId（其返回语境是运行监控）。 -->
-          <a :href="'#/apps/' + encodeURIComponent(props.appCode) + '/records/' + encodeURIComponent(row.runId)">{{ row.runId }}</a>
+          <RouterLink :to='{ name: "app-run-record", params: { code: props.appCode, runId: row.runId } }'>
+            {{ row.runId }}
+          </RouterLink>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="120">
