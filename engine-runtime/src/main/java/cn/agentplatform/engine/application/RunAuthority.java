@@ -51,16 +51,23 @@ public final class RunAuthority {
             throw new PlatformException(403, "AUTHORITY_EXPIRED", "原运行委托已到期");
         }
         HttpCurrentAuthorityClient.RetainedAuthorization proof;
+        String stage = "resume";
         try{
             // Both online operations are outside every PG transaction and have the same exact tuple.
             var ticket=client.resume(binding.delegation(),call);
+            stage = "authorize";
             proof = client.authorizeRetained(ticket.value(), call);
+            stage = "binding";
             proof.requireVerified();
             RunAuthorityStore.strict(binding, proof);
+            stage = "material";
             for (var scope : binding.scopes())
                 MaterialAuthorization.require(scope, proof.current(), clock);
         }catch(PlatformException e){
             if(e.status()!=403&&e.status()!=503)throw e;
+            org.slf4j.LoggerFactory.getLogger(RunAuthority.class).warn(
+                    "Run authorization check runId={} origin={} stage={} code={} grantSecondsRemaining={}",
+                    runId, binding.sourceKind(), stage, e.code(), Duration.between(clock.instant(), binding.delegation().expiresAt()).toSeconds());
             String reason =
                     e.status() == 503
                             ? "AUTHORITY_UNAVAILABLE"

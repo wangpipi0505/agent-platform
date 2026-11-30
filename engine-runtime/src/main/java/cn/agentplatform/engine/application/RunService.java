@@ -2595,8 +2595,15 @@ public class RunService {
         long callId = TraceStore.number(call, "callId");
         String code = call.get("skillCode").toString();
         try {
-            if ("REGISTERED".equals(call.get("status")))
-                clients.planSkill(runAuthority.currentRetained(run), code, callId, call);
+            if ("REGISTERED".equals(call.get("status"))) {
+                try {
+                    clients.planSkill(runAuthority.currentRetained(run), code, callId, call);
+                } catch (PlatformException failure) {
+                    // An interrupted response can follow a committed external action.
+                    // Only read its registered fact. Never replay the external request here.
+                    if (failure.status() < 500) throw failure;
+                }
+            }
             var receipt = clients.planSkill(runAuthority.currentRetained(run), code, callId, null);
             var canonical = (com.fasterxml.jackson.databind.node.ObjectNode) receipt.deepCopy();
             var sha = canonical.remove("factSha256");
@@ -2659,6 +2666,9 @@ public class RunService {
                                         "message",
                                         Objects.toString(failure.getMessage(), "执行失败"));
                     }
+                    // Skill callbacks obtain newer current decisions for this same run.
+                    // Commit with the last durable observation after the network boundary.
+                    if ("SKILL".equals(node.get("node_type"))) proof = runAuthority.currentRetained(id);
                     proof.requireVerified();
                     if (error == null)
                         store.commitFlow(pending, attempt, leaseOwner, output, dispatch, proof);

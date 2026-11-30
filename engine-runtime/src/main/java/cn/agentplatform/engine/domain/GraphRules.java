@@ -167,6 +167,7 @@ public final class GraphRules {
                     || !codes.add(ref.path("code").asText()) || !ref.path("code").equals(pin.path("code"))
                     || !ref.path("version").isIntegralNumber() || !ref.path("version").canConvertToInt()
                     || ref.path("version").asInt() < 1 || !ref.path("version").equals(pin.path("version"))
+                    || ref.has("guard") && !ref.path("guard").equals(pin.path("guard"))
                     || ref.has("enabled") && !ref.path("enabled").isBoolean()
                     || !pin.path("enabled").isBoolean() || ref.path("enabled").asBoolean(true) != pin.path("enabled").asBoolean()
                     || !pin.path("skillVersionId").isIntegralNumber() || !pin.path("skillVersionId").canConvertToLong()

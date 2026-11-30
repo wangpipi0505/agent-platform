@@ -1831,7 +1831,11 @@ public class TraceStore {
             var pin = cn.agentplatform.engine.domain.PlanSkill.pin(snapshot, snapshot.path("planSkillTarget").asText());
             var node = node(view, nodeId);
             if (!"SKILL".equals(node.get("node_type")) || !"invoke".equals(node.get("node_def_id"))
-                    || !"RUNNING".equals(node.get("status")) || !owner.equals(node.get("lease_owner"))) throw denied();
+                    || !"RUNNING".equals(node.get("status")) || !Boolean.TRUE.equals(db.queryForObject("""
+                        select exists(select 1 from engine.node_instance n join engine.attempt a on a.node_instance_id=n.id
+                          where n.id=? and a.id=? and n.lease_owner=? and n.lease_until>clock_timestamp()
+                          and a.status='RUNNING' and a.attempt_no=(select max(attempt_no) from engine.attempt where node_instance_id=n.id))
+                        """, Boolean.class,nodeId,attempt,owner))) throw denied();
             var args = json(run.get("inputs"));
             String digest = Digest.sha256(Json.canonical(args));
             long version = pin.path("skillVersionId").longValue();
@@ -1870,12 +1874,17 @@ public class TraceStore {
         db.queryForObject("select id from engine.run where id=? for update", Long.class, run);
         db.queryForObject("select run_id from engine.run_authority where run_id=? for update", Long.class, run);
         var bound = RunAuthorityStore.load(db, run, true);
-        var proof = AuthorityContext.current();
+        var retained = AuthorityContext.currentRetained();
+        var proof = retained.current();
+        // Resume creates a new operation on the same grant. The signed login, ceiling,
+        // subject and app-version root identify the original admission across these hops.
         if (!"skill".equals(proof.caller()) || !"engine".equals(proof.call().target())
                 || !Set.of("tool.authority.read","tool.claim","tool.submit","tool.fact.record","tool.approval.read").contains(proof.call().action())
                 || !bound.root().equals(proof.call().resource()) || !bound.root().equals(proof.operation().resource())
                 || !"PORTAL".equals(proof.operation().originKind()) || !"app-version".equals(bound.root().kind())
-                || !bound.operationId().equals(proof.operation().operationId()) || !bound.delegation().equals(proof.delegation())
+                || !bound.originId().equals(retained.requireOriginAuthenticationId())
+                || !bound.initial().equals(retained.requireInitialCeiling())
+                || !bound.delegation().equals(proof.delegation())
                 || bound.blockedReason()!=null || !bound.owner().equals(new SubjectKey(actor.tenantId(),actor.principalId()))
                 || bound.scopes().isEmpty()) throw denied();
         for (var scope : bound.scopes()) MaterialAuthorization.require(scope, proof, clock);

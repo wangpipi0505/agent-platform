@@ -33,6 +33,12 @@ public final class AuthorityContext implements AutoCloseable {
         try{if(frame.mapping.hasInitialProof())frame.mapping.requireVerified();return frame.mapping.current();}
         catch(RuntimeException e){frame.invalidated=true;throw e;}
     }
+    /** Returns the live inbound mapping without network I/O while a transaction holds its locks. */
+    public static RetainedAuthorization currentRetained() {
+        var retained = frame().mapping;
+        requireBound(retained);
+        return retained;
+    }
     static VerifiedAuthority currentIfBound() {
         return CURRENT.get() == null ? null : current();
     }

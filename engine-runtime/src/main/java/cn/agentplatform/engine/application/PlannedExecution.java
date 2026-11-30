@@ -218,13 +218,22 @@ public class PlannedExecution {
         store.db().update("update engine.task set state='RUNNING',state_version=state_version+1,updated_at=now() where id=? and state='QUEUED'", id);
         var steps = store.db().queryForList("""
                 select s.step_id,s.state,d.lease_owner,d.lease_until>now() as live,d.generation,r.status,
-                       r.public_id,r.output,r.stop_reason,r.id as run_id,r.trigger_type
+                       r.public_id,r.output,r.stop_reason,r.id as run_id,r.trigger_type,
+                       case when a.blocked_reason in ('AUTHORITY_DENIED','AUTHORITY_EXPIRED')
+                         and (r.dispatch_until is null or r.dispatch_until<=now())
+                         and not exists(select 1 from engine.node_instance n where n.run_id=r.id and n.lease_until>now())
+                         then a.blocked_reason end as terminal_denial
                 from engine.task_step s join engine.task_dispatch d using(task_id,step_id)
-                join engine.run r on r.id=s.run_id where s.task_id=? and s.state in ('READY','RUNNING')
+                join engine.run r on r.id=s.run_id left join engine.run_authority a on a.run_id=r.id
+                where s.task_id=? and s.state in ('READY','RUNNING')
                 order by s.step_id
                 """, id);
         for (var step : steps) {
             String stepId = step.get("step_id").toString();
+            if (step.get("terminal_denial") != null) {
+                fail(id, stepId, step.get("terminal_denial").toString());
+                return;
+            }
             if (!owner.equals(step.get("lease_owner")) || !Boolean.TRUE.equals(step.get("live"))) {
                 var claim = dispatcher.claim(id, stepId, owner, 30);
                 if (claim == null) continue;

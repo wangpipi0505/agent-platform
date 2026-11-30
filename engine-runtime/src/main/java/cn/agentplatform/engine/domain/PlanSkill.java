@@ -32,7 +32,8 @@ public final class PlanSkill {
         var declared = Json.mapper().createArrayNode();
         for (var ref : published.path("config").path("skillRefs"))
             if (ref.path("code").equals(pin.path("code")) && ref.path("version").equals(pin.path("version"))
-                    && "PLAN".equals(ref.path("usage").asText()) && ref.path("enabled").asBoolean(true)) declared.add(ref);
+                    && "PLAN".equals(ref.path("usage").asText()) && ref.path("enabled").asBoolean(true)
+                    && (!ref.has("guard") || ref.path("guard").equals(pin.path("guard")))) declared.add(ref);
         if (declared.size() != 1) throw mismatch();
         // Keep app access guards, data labels, budgets and connection bindings on the isolated run.
         var config = Json.object();

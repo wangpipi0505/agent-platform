@@ -12,6 +12,11 @@ public class GraphRulesTest {
                 "type", "FLOW", "definition", Map.of("nodes", List.of(Map.of("type", "START"))),
                 "config", Map.of("skillRefs", List.of(declaration)), "dependencyVersions", Map.of("skillRefs", List.of(ref))));
         GraphRules.requirePublishedFlow(snapshot);
+        var request = (com.fasterxml.jackson.databind.node.ObjectNode) snapshot.at("/config/skillRefs/0");
+        request.set("guard", cn.agentplatform.common.Json.tree(Map.of("roles", List.of("different"))));
+        org.junit.jupiter.api.Assertions.assertThrows(cn.agentplatform.common.PlatformException.class,
+                () -> GraphRules.requirePublishedFlow(snapshot));
+        request.remove("guard");
         ((com.fasterxml.jackson.databind.node.ObjectNode) snapshot.at("/dependencyVersions/skillRefs/0")).put("version", 2);
         org.junit.jupiter.api.Assertions.assertThrows(cn.agentplatform.common.PlatformException.class,
                 () -> GraphRules.requirePublishedFlow(snapshot));

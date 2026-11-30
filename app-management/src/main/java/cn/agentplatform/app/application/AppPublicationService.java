@@ -733,6 +733,12 @@ public class AppPublicationService {
                     throw new IllegalArgumentException("草稿技能标识或摘要与注册记录不符");
                 pin.put(field.getKey(), field.getValue());
             }
+            if ("PLAN".equals(ref.get("usage"))) {
+                var guard = AppService.object(version.getOrDefault("guard", Map.of()));
+                if (ref.containsKey("guard") && !Json.canonical(guard).equals(Json.canonical(ref.get("guard"))))
+                    throw new IllegalArgumentException("独立技能守卫声明与注册版本不符");
+                pin.put("guard", guard);
+            }
             pin.putIfAbsent("enabled", true);
             pinned.add(pin);
         }
@@ -779,7 +785,12 @@ public class AppPublicationService {
             if (!Boolean.FALSE.equals(ref.get("enabled"))) enabledGoalSkills.add(skillCode);
             if (guards) {
                 var guard = AppService.object(skill.getOrDefault("guard", Map.of()));
-                var declared = AppService.object(config.getOrDefault("guard", Map.of()));
+                // A standalone plan may declare the skill's exact guard on the reference. The app's
+                // own guard still applies to all admissions and the registry checks the skill guard at execution.
+                boolean separate = "PLAN".equals(ref.get("usage")) && ref.containsKey("guard");
+                var declared = AppService.object(separate ? ref.get("guard") : config.getOrDefault("guard", Map.of()));
+                if (separate && !Json.canonical(declared).equals(Json.canonical(guard)))
+                    throw new IllegalArgumentException("独立技能守卫声明与注册版本不符: " + skillCode);
                 var needRoles =
                         new HashSet<>((Collection<?>) guard.getOrDefault("roles", List.of()));
                 var haveRoles =
