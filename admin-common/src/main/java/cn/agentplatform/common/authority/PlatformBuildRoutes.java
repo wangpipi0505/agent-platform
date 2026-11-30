@@ -15,7 +15,11 @@ public final class PlatformBuildRoutes {
     private static final String CODE = "[A-Za-z][A-Za-z0-9_-]{0,63}";
     private static final String SKILL_CODE = "(?!(?:fixture|semantic-catalog|import-openapi|import-ontology-manifests)(?:/|$))" + CODE;
     private static final String NUMBER = "[1-9][0-9]*";
+    public static final String RELEASE_GATE = "/admin/release-gate";
+    public static final String RELEASE_DECISIONS = RELEASE_GATE + "/decisions";
     private static final List<Rule> RULES = List.of(
+            rule("GET", RELEASE_GATE, RELEASE_GATE),
+            new Rule(Set.of("POST"), Pattern.compile(RELEASE_DECISIONS), RELEASE_DECISIONS, "app", "release.authorize"),
             rule("GET,POST", "/admin/apps", "/admin/apps"),
             rule("GET,PUT,DELETE", "/admin/apps/" + CODE, "/admin/apps/{code}"),
             rule("PUT", "/admin/apps/" + CODE + "/config", "/admin/apps/{code}/config"),

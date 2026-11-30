@@ -1,6 +1,30 @@
 [
  {
   "method": "GET",
+  "template": "/admin/release-gate",
+  "caller": "gateway",
+  "target": "app",
+  "action": "proxy.app.get.ReleaseGateController.state",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/ReleaseGateController.java",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+  "reason": "R-55"
+ },
+ {
+  "method": "POST",
+  "template": "/admin/release-gate/decisions",
+  "caller": "gateway",
+  "target": "app",
+  "action": "proxy.app.post.ReleaseGateController.decide",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/ReleaseGateController.java",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+  "reason": "R-55"
+ },
+ {
+  "method": "GET",
   "template": "/internal/platform-authorization/runtime",
   "caller": "engine",
   "target": "app",

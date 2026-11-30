@@ -1010,8 +1010,16 @@ public class AppService {
         this.waiverEnabled = enabled;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReleaseGate releaseGate;
+
     private AppPublicationService.Port publicationPort() {
         return new AppPublicationService.Port() {
+            @Override
+            public void requireReleaseAuthorization(String code) {
+                if (releaseGate != null) releaseGate.requirePublication(Actor.current(), code);
+            }
+
             @Override
             public JdbcTemplate db() {
                 return db;

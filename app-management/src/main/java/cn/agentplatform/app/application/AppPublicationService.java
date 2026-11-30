@@ -79,6 +79,8 @@ public class AppPublicationService {
 
         AppPublicationStore store();
 
+        default void requireReleaseAuthorization(String code) {}
+
         Map<String, Object> load(String code);
 
         Map<String, Object> loadForUpdate(String code);
@@ -862,6 +864,7 @@ public class AppPublicationService {
                 precheck = AppService.text(body, "precheckId"),
                 hash = AppService.text(body, "candidateSha256");
         long rev = AppService.number(body, "draftRev");
+        port.requireReleaseAuthorization(code);
         // 当前禁用策略在事务外复核；事务内只读已持久快照，绝不持应用锁等待HTTP。
         var frozenReports =
                 db.queryForList(
@@ -898,6 +901,7 @@ public class AppPublicationService {
         var committed = tx.execute(
                 s -> {
                     // 所有改稿与发布都锁同一草稿行：复核与固化之间不能插入未经检查的修改。
+                    port.requireReleaseAuthorization(code);
                     var app = port.loadForUpdate(code);
                     var prior =
                             db.queryForList(

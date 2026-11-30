@@ -2,7 +2,13 @@
 
 本目录交付六个 Java 服务、admin/WebApp/assistant.js 三种前端产物，以及 OTel Collector、Prometheus、Grafana、Loki、Tempo。当前为**经过静态验证的部署候选配置**；没有镜像构建、容器运行或 K8s 联调验收。静态校验未启动容器或连接集群；本工程自己的本地开发基础设施见根README。
 
-生产 IAM 接入与内部服务调用 scope 细分尚未完成。`AGENT_RELEASE_GATE` 默认 `BLOCKED_IAM_SCOPE_ACCEPTANCE`，后端入口脚本在此值下直接退出；没有公开生产入口、默认账号或自动解锁步骤。发布负责人只能在 IAM 验签、租户/主体权威来源、服务来源/受众/scope、吊销与越权负向验收完成并留证后，单独作出 `IAM_SCOPE_ACCEPTED` 的发布决策。该变量只是部署门禁，不能补齐 IAM 功能。Grafana 必须显式注入运维用户名和至少 32 字符密码，否则拒绝启动；不提供默认口令。
+发布门禁支持三种部署模式。
+
+- **LEGACY** 保持历史部署兼容。后端入口要求 `AGENT_RELEASE_GATE=IAM_SCOPE_ACCEPTED`，默认阻断启动。
+- **DATA** 允许服务启动以便核对和登记决策。指定 `AGENT_RELEASE_GATE_MODE=DATA`，并给 app-management 挂载只读证据清单，将容器内文件路径设为 `AGENT_RELEASE_EVIDENCE_MANIFEST`。它读取租户与策略版本下的生效授权，发布提交要求精确 APP 记录。部署检查读取独立 PLATFORM 记录。查询 `GET /admin/release-gate?scopeType=PLATFORM&scopeId=platform` 可获取当前状态。证据清单的原始字节决定 SHA-256，包含归档包逐文件摘要。
+- **STRICT** 还在进程启动前调用已运行的可信控制面网关。配置 `AGENT_RELEASE_GATE_URL`、只读 `AGENT_RELEASE_GATE_TOKEN_FILE` 与同一证据清单。独立控制面必须已就绪，适用于部署到预配置环境。若判定、授权或完整摘要不匹配，退出 78。
+- `check-release.ps1` 在 DATA 或 STRICT 接收 `-GateBaseUri`、`-EvidenceManifest`、`-GateTokenFile`，核对可信网关的 PLATFORM 状态和本地文件摘要，再输出结论。镜像及环境检查同时生效。以 `release.authorize` 能力登记 ACCEPTED 或 REVOKED 决策，记录与审计均由后端保存。
+- Grafana 仍要求显式注入运维用户名和至少 32 字符密码。
 
 ## 构建产物
 

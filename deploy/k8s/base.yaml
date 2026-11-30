@@ -23,6 +23,7 @@ metadata:
   namespace: agent-platform-v12
 data:
   AGENT_RELEASE_GATE: BLOCKED_IAM_SCOPE_ACCEPTANCE
+  AGENT_RELEASE_GATE_MODE: LEGACY
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -218,6 +219,11 @@ spec:
             configMapKeyRef:
               name: release-gate
               key: AGENT_RELEASE_GATE
+        - name: AGENT_RELEASE_GATE_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: release-gate
+              key: AGENT_RELEASE_GATE_MODE
         - name: AGENT_DB_URL
           valueFrom:
             secretKeyRef:
@@ -396,6 +402,11 @@ spec:
             configMapKeyRef:
               name: release-gate
               key: AGENT_RELEASE_GATE
+        - name: AGENT_RELEASE_GATE_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: release-gate
+              key: AGENT_RELEASE_GATE_MODE
         - name: AGENT_DB_URL
           valueFrom:
             secretKeyRef:
@@ -574,6 +585,11 @@ spec:
             configMapKeyRef:
               name: release-gate
               key: AGENT_RELEASE_GATE
+        - name: AGENT_RELEASE_GATE_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: release-gate
+              key: AGENT_RELEASE_GATE_MODE
         - name: AGENT_DB_URL
           valueFrom:
             secretKeyRef:
@@ -761,6 +777,11 @@ spec:
             configMapKeyRef:
               name: release-gate
               key: AGENT_RELEASE_GATE
+        - name: AGENT_RELEASE_GATE_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: release-gate
+              key: AGENT_RELEASE_GATE_MODE
         - name: AGENT_DB_URL
           valueFrom:
             secretKeyRef:
@@ -939,6 +960,11 @@ spec:
             configMapKeyRef:
               name: release-gate
               key: AGENT_RELEASE_GATE
+        - name: AGENT_RELEASE_GATE_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: release-gate
+              key: AGENT_RELEASE_GATE_MODE
         - name: AGENT_DB_URL
           valueFrom:
             secretKeyRef:
@@ -1117,6 +1143,11 @@ spec:
             configMapKeyRef:
               name: release-gate
               key: AGENT_RELEASE_GATE
+        - name: AGENT_RELEASE_GATE_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: release-gate
+              key: AGENT_RELEASE_GATE_MODE
         - name: AGENT_DB_URL
           valueFrom:
             secretKeyRef:

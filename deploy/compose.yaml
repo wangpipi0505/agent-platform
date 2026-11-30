@@ -29,6 +29,7 @@ services:
       SERVER_PORT: '8080'
       AGENT_DEV_AUTH: 'false'
       AGENT_RELEASE_GATE: ${AGENT_RELEASE_GATE:-BLOCKED_IAM_SCOPE_ACCEPTANCE}
+      AGENT_RELEASE_GATE_MODE: ${AGENT_RELEASE_GATE_MODE:-LEGACY}
       JAVA_TOOL_OPTIONS: -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=70 -XX:MaxDirectMemorySize=128m
         -XX:+ExitOnOutOfMemoryError
       SERVER_SHUTDOWN: graceful
@@ -78,6 +79,7 @@ services:
       SERVER_PORT: '8080'
       AGENT_DEV_AUTH: 'false'
       AGENT_RELEASE_GATE: ${AGENT_RELEASE_GATE:-BLOCKED_IAM_SCOPE_ACCEPTANCE}
+      AGENT_RELEASE_GATE_MODE: ${AGENT_RELEASE_GATE_MODE:-LEGACY}
       JAVA_TOOL_OPTIONS: -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=70 -XX:MaxDirectMemorySize=128m
         -XX:+ExitOnOutOfMemoryError
       SERVER_SHUTDOWN: graceful
@@ -126,6 +128,7 @@ services:
       SERVER_PORT: '8080'
       AGENT_DEV_AUTH: 'false'
       AGENT_RELEASE_GATE: ${AGENT_RELEASE_GATE:-BLOCKED_IAM_SCOPE_ACCEPTANCE}
+      AGENT_RELEASE_GATE_MODE: ${AGENT_RELEASE_GATE_MODE:-LEGACY}
       JAVA_TOOL_OPTIONS: -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=70 -XX:MaxDirectMemorySize=128m
         -XX:+ExitOnOutOfMemoryError
       SERVER_SHUTDOWN: graceful
@@ -184,6 +187,7 @@ services:
       SERVER_PORT: '8080'
       AGENT_DEV_AUTH: 'false'
       AGENT_RELEASE_GATE: ${AGENT_RELEASE_GATE:-BLOCKED_IAM_SCOPE_ACCEPTANCE}
+      AGENT_RELEASE_GATE_MODE: ${AGENT_RELEASE_GATE_MODE:-LEGACY}
       JAVA_TOOL_OPTIONS: -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=70 -XX:MaxDirectMemorySize=128m
         -XX:+ExitOnOutOfMemoryError
       SERVER_SHUTDOWN: graceful
@@ -232,6 +236,7 @@ services:
       SERVER_PORT: '8080'
       AGENT_DEV_AUTH: 'false'
       AGENT_RELEASE_GATE: ${AGENT_RELEASE_GATE:-BLOCKED_IAM_SCOPE_ACCEPTANCE}
+      AGENT_RELEASE_GATE_MODE: ${AGENT_RELEASE_GATE_MODE:-LEGACY}
       JAVA_TOOL_OPTIONS: -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=70 -XX:MaxDirectMemorySize=128m
         -XX:+ExitOnOutOfMemoryError
       SERVER_SHUTDOWN: graceful
@@ -280,6 +285,7 @@ services:
       SERVER_PORT: '8080'
       AGENT_DEV_AUTH: 'false'
       AGENT_RELEASE_GATE: ${AGENT_RELEASE_GATE:-BLOCKED_IAM_SCOPE_ACCEPTANCE}
+      AGENT_RELEASE_GATE_MODE: ${AGENT_RELEASE_GATE_MODE:-LEGACY}
       JAVA_TOOL_OPTIONS: -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=70 -XX:MaxDirectMemorySize=128m
         -XX:+ExitOnOutOfMemoryError
       SERVER_SHUTDOWN: graceful

@@ -21,6 +21,10 @@ spring:
     # Business migrations stay below V901, including on databases that already recorded the demo seed.
     out-of-order: true
 agent:
+  release-gate:
+    mode: ${AGENT_RELEASE_GATE_MODE:LEGACY}
+    manifest: ${AGENT_RELEASE_EVIDENCE_MANIFEST:}
+    policy-revision: ${AGENT_RELEASE_POLICY_REVISION:v1}
   security:
     jwt-secret: ${AGENT_JWT_SECRET}
     issuer: agent-platform-v12
