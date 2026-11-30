@@ -55,7 +55,8 @@ it("C0-1 挂起线：Semantic*/onboarding 移出菜单但代码保留、深链�
   expect(suspended.map((e) => e.key).sort()).toEqual(["integration-semantics", "onboarding-templates"]);
   for (const entry of suspended) {
     expect(entry.menu, entry.key).toBe(false); // 不进菜单
-    expect(entry.read, entry.key).toBe("session"); // 读门不变——深链可打开（挂起线冒烟）
+    expect(navigationDecision(entry, { hasToken: true, roles: ["ADMIN"] }).allow).toBe(true);
+    expect(navigationDecision(entry, { hasToken: true, roles: ["USER"] }).allow).toBe(false);
   }
   // 菜单派生排除挂起项；路由与读条件保持，代码保留不删除
   expect(menuEntries().some((e) => e.suspended)).toBe(false);
