@@ -2,6 +2,7 @@ package cn.agentplatform.authority.decision;
 
 import cn.agentplatform.authority.AuthorityException;
 import cn.agentplatform.common.authority.PortalRuntimeRoutes;
+import cn.agentplatform.common.authority.IntegrationTaskRoutes;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -373,9 +374,9 @@ public final class DecisionStore {
             grantEntries.remove(victim);
             return true;
         }
-        if (isPortalTurnAnchor(incoming)) {
-            throw new AuthorityException(503, "IAM_AUTHORITY_UNAVAILABLE", "会话授权繁忙，请稍后重试",
-                    "PORTAL_TURN_RESERVATIONS_FULL");
+        if (isResumeAnchor(incoming)) {
+            throw new AuthorityException(503, "IAM_AUTHORITY_UNAVAILABLE", "运行授权繁忙，请稍后重试",
+                    isPortalTurnAnchor(incoming) ? "PORTAL_TURN_RESERVATIONS_FULL" : "INTEGRATION_TASK_RESERVATIONS_FULL");
         }
         return false;
     }
@@ -386,12 +387,24 @@ public final class DecisionStore {
                 && PortalRuntimeRoutes.SESSION_KIND.equals(decision.resource().get("kind"));
     }
 
+    // Integration resume requires the original CREATE decision even if newer run.advance
+    // or model decisions exist on the same grant. Preserve only its verified admission tuple.
+    private static boolean isResumeAnchor(Decision decision) {
+        return isPortalTurnAnchor(decision)
+                || "engine".equals(decision.caller()) && "engine".equals(decision.target())
+                && "gateway".equals(decision.subjectCaller())
+                && IntegrationTaskRoutes.CREATE.equals(decision.action())
+                && "app-version".equals(decision.resource().get("kind"))
+                && "INTEGRATION".equals(decision.operation().get("origin_kind"))
+                && Boolean.TRUE.equals(decision.operation().get(IntegrationTaskRoutes.TASK_MARKER));
+    }
+
     /** 按 grantExpiresAt 找最旧的保留项；null（形状异常的决策）视为最旧，优先淘汰。 */
     private String oldestGrant() {
         String oldestId = null;
         Instant oldestUntil = null;
         for (Map.Entry<String, Decision> entry : grantEntries.entrySet()) {
-            if (isPortalTurnAnchor(entry.getValue())) continue;
+            if (isResumeAnchor(entry.getValue())) continue;
             Instant until = entry.getValue().grantExpiresAt();
             if (oldestId == null || until == null
                     || (oldestUntil != null && until.isBefore(oldestUntil))) {

@@ -272,6 +272,27 @@ class DecisionStoreGrantRetentionTest extends DelegatedTestSupport {
         assertThat(store.findByGrantRef("g1")).extracting(DecisionStore.Decision::id).containsExactly("one");
     }
 
+    @Test
+    void integrationAdmissionRemainsResumableUnderDecisionChurnUntilGrantExpiry() {
+        var clock = new MutableClock(T0);
+        var store = new DecisionStore(2, clock);
+        var base = decision("create", "original", T0.plusSeconds(5), T0.plusSeconds(60), null, null);
+        var admission = new DecisionStore.Decision(base.id(), ENGINE, ENGINE,
+                cn.agentplatform.common.authority.IntegrationTaskRoutes.CREATE,
+                Map.of("kind", "app-version", "id", "app@1", "version_digest", DIGEST),
+                base.actor(), base.ceiling(), Map.of("origin_kind", "INTEGRATION", "integration_task", true),
+                base.grantRef(), base.grantExpiresAt(), "gateway", "ticket", "source", "v1", base.expiresAt(),
+                null, null, null, null, null, null, null, null, null, null, null);
+        store.put(admission);
+        clock.advance(Duration.ofSeconds(6));
+        for (int i = 0; i < 6; i++)
+            store.put(decision("poll" + i, "other" + i, T0.plusSeconds(20), T0.plusSeconds(80), null, null));
+        assertThat(store.findByGrantRef("original")).containsExactly(admission);
+        clock.advance(Duration.ofSeconds(56));
+        store.put(decision("later", "later", T0.plusSeconds(80), T0.plusSeconds(90), null, null));
+        assertThat(store.findByGrantRef("original")).isEmpty();
+    }
+
     private static DecisionStore.Decision portalAnchor(String id, String grant) {
         var base = decision(id, grant, T0.plusSeconds(5), T0.plusSeconds(60), null, null);
         return new DecisionStore.Decision(base.id(), ENGINE, ENGINE,
