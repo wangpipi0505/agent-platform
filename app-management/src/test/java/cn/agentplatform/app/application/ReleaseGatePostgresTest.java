@@ -79,6 +79,53 @@ class ReleaseGatePostgresTest {
                 Integer.class, tenant)).isEqualTo(1);
     }
 
+    @Test
+    void ungrantedBuilderCannotWriteAReleaseDecision() throws Exception {
+        var db = isolatedDatabase();
+        var gate = isolatedGate(db);
+        var builder = grant(db, "BUILDER");
+        assertRejected(() -> gate.decide(builder, new ReleaseGate.Scope("APP", "qualified-app"),
+                "ACCEPTED", Digest.sha256("local evidence"), Instant.now().plusSeconds(120)), 403,
+                "PLATFORM_CAPABILITY_DENIED");
+        assertThat(db.queryForObject("select count(*) from app.release_authorization where tenant_id=?",
+                Integer.class, builder.tenantId())).isZero();
+    }
+
+    @Test
+    void theNextPublicationIsBlockedImmediatelyAfterRevocation() throws Exception {
+        var db = isolatedDatabase();
+        var gate = isolatedGate(db);
+        var approver = grant(db, "ADMIN");
+        var scope = new ReleaseGate.Scope("APP", "qualified-app");
+        var digest = Digest.sha256("local evidence");
+        gate.decide(approver, scope, "ACCEPTED", digest, Instant.now().plusSeconds(120));
+        gate.requirePublication(approver, scope.id());
+        gate.decide(approver, scope, "REVOKED", digest, null);
+        assertRejected(() -> gate.requirePublication(approver, scope.id()), 409, "REVOKED");
+        assertThat(gate.inspect(approver, scope).reason()).isEqualTo("REVOKED");
+    }
+
+    private JdbcTemplate isolatedDatabase() {
+        var ds = new DriverManagerDataSource(TestDatabase.url(), TestDatabase.user(), TestDatabase.password());
+        Flyway.configure().dataSource(ds).schemas("app").defaultSchema("app")
+                .locations("classpath:db/migration").outOfOrder(true).load().migrate();
+        return new JdbcTemplate(ds);
+    }
+
+    private ReleaseGate isolatedGate(JdbcTemplate db) throws Exception {
+        var manifest = evidence.resolve("manifest.sha256");
+        Files.writeString(manifest, "local evidence");
+        return new ReleaseGate(db, new PlatformAccessService(db), new DataSourceTransactionManager(db.getDataSource()),
+                "DATA", manifest.toString(), "test-v1");
+    }
+
+    private static Actor grant(JdbcTemplate db, String role) {
+        var actor = new Actor(UUID.randomUUID().toString(), "actor", Set.of(role), Map.of());
+        db.update("insert into app.platform_user_role(tenant_id,subject,platform_role,granted_by) values (?,?,?,'test')",
+                actor.tenantId(), actor.principalId(), role);
+        return actor;
+    }
+
     private static void assertRejected(Runnable operation, int status, String detail) {
         assertThatThrownBy(operation::run).isInstanceOfSatisfying(PlatformException.class, error -> {
             assertThat(error.status()).isEqualTo(status);
