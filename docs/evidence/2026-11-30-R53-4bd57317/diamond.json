@@ -1,0 +1,134 @@
+[
+  {
+    "child": "task-8940e9c1a29e4c12ac6f",
+    "state": "SUCCEEDED",
+    "steps": [
+      {
+        "state": "SUCCEEDED"
+      },
+      {
+        "state": "SUCCEEDED"
+      },
+      {
+        "state": "SUCCEEDED"
+      },
+      {
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  {
+    "step": "join",
+    "state": "SUCCEEDED",
+    "dispatch": "DONE",
+    "generation": 1,
+    "run": "r_2ebbb5ab16ec4edd9cd961d500e1efbb",
+    "runState": "SUCCEEDED",
+    "stop": "FINAL_ANSWER",
+    "reason": null,
+    "modelCalls": 1,
+    "digest": "089f6733f5a5a5a1451117886583dcf8aad32b82e85b813e097a2f29d99fce5f",
+    "ref": "pg:run/r_2ebbb5ab16ec4edd9cd961d500e1efbb/output"
+  },
+  {
+    "step": "left",
+    "state": "SUCCEEDED",
+    "dispatch": "DONE",
+    "generation": 1,
+    "run": "r_8c0f06d778c64a4495c1a27d7e63ada5",
+    "runState": "SUCCEEDED",
+    "stop": "FINAL_ANSWER",
+    "reason": null,
+    "modelCalls": 1,
+    "digest": "3f6091a588639499d8cbe5e8a4e76e833d994aa46c11830fbcf705f419effef9",
+    "ref": "pg:run/r_8c0f06d778c64a4495c1a27d7e63ada5/output"
+  },
+  {
+    "step": "right",
+    "state": "SUCCEEDED",
+    "dispatch": "DONE",
+    "generation": 1,
+    "run": "r_8d9a594d97934534bd48702f230af487",
+    "runState": "SUCCEEDED",
+    "stop": "FINAL_ANSWER",
+    "reason": null,
+    "modelCalls": 1,
+    "digest": "31c8d131abea1ae26c78c8d3c023b223a0e401456cd3823f3b7bd7488fb7b724",
+    "ref": "pg:run/r_8d9a594d97934534bd48702f230af487/output"
+  },
+  {
+    "step": "root",
+    "state": "SUCCEEDED",
+    "dispatch": "DONE",
+    "generation": 1,
+    "run": "r_4666b163adae4f0784fb279b14a2a0e3",
+    "runState": "SUCCEEDED",
+    "stop": "FINAL_ANSWER",
+    "reason": null,
+    "modelCalls": 1,
+    "digest": "f79501612cf36512503885346d25f898d80afac3422de963003539d2e63dedf2",
+    "ref": "pg:run/r_4666b163adae4f0784fb279b14a2a0e3/output"
+  },
+  {
+    "seq": 1,
+    "type": "STEP_STARTED",
+    "step": "root",
+    "state": null
+  },
+  {
+    "seq": 2,
+    "type": "STEP_FINISHED",
+    "step": "root",
+    "state": "SUCCEEDED"
+  },
+  {
+    "seq": 3,
+    "type": "STEP_STARTED",
+    "step": "left",
+    "state": null
+  },
+  {
+    "seq": 4,
+    "type": "STEP_STARTED",
+    "step": "right",
+    "state": null
+  },
+  {
+    "seq": 5,
+    "type": "STEP_FINISHED",
+    "step": "left",
+    "state": "SUCCEEDED"
+  },
+  {
+    "seq": 6,
+    "type": "STEP_FINISHED",
+    "step": "right",
+    "state": "SUCCEEDED"
+  },
+  {
+    "seq": 7,
+    "type": "STEP_STARTED",
+    "step": "join",
+    "state": null
+  },
+  {
+    "seq": 8,
+    "type": "STEP_FINISHED",
+    "step": "join",
+    "state": "SUCCEEDED"
+  },
+  {
+    "seq": 9,
+    "type": "TASK_FINISHED",
+    "step": null,
+    "state": "SUCCEEDED"
+  },
+  {
+    "receipts": 1,
+    "error": null,
+    "childState": "SUCCEEDED",
+    "parentState": "SUCCEEDED",
+    "receiptMatches": true,
+    "digest": "88688a95a8d10b420e6abbd06be2f11d99e2e8968d663a99ea939048640265c1"
+  }
+]

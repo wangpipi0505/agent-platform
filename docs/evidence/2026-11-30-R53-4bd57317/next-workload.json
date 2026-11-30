@@ -1,0 +1,16 @@
+[
+  {
+    "http": 200,
+    "code": null,
+    "operation": "client"
+  },
+  {
+    "scope": "integration.origin.check"
+  },
+  {
+    "http": 200,
+    "code": null,
+    "operation": "authorize_workload",
+    "verified": true
+  }
+]

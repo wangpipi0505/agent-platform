@@ -1,0 +1,634 @@
+{
+  "mcp": [
+    {
+      "control": "initialize",
+      "http": 200,
+      "result": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {
+          "tools": {}
+        },
+        "serverInfo": {
+          "name": "r53-local-plus-one",
+          "version": "1"
+        }
+      }
+    },
+    {
+      "control": "tools/list",
+      "http": 200,
+      "result": {
+        "tools": [
+          {
+            "name": "plus_one",
+            "description": "Add one to an integer",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "n"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "control": "tools/call",
+      "http": 200,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "8"
+          }
+        ],
+        "isError": false
+      }
+    },
+    {
+      "http": 200,
+      "result": null,
+      "route": "/admin/mcp-connections",
+      "code": "OK",
+      "category": null
+    },
+    {
+      "http": 503,
+      "result": null,
+      "route": "/admin/mcp-connections/r53-mcp-43df8ed8/test",
+      "code": "IAM_AUTHORITY_UNAVAILABLE",
+      "category": null
+    },
+    {
+      "http": 200,
+      "result": null,
+      "route": "/admin/mcp-connections/r53-mcp-43df8ed8/discover",
+      "code": "OK",
+      "category": "UNREACHABLE"
+    },
+    {
+      "count": 0
+    }
+  ],
+  "manifestHistory": [
+    {
+      "method": "GET",
+      "path": "/admin/apps/r53-flow-a0f0e58a/manifests",
+      "http": 200,
+      "code": "OK",
+      "reason": null,
+      "trace": "4c93838f-eadb-4476-8596-e2f06fbb2a7b"
+    },
+    {},
+    {}
+  ],
+  "additional": [
+    {
+      "method": "POST",
+      "path": "/admin/apps/r53-bound-c1300b00/publish/precheck",
+      "http": 200,
+      "code": "OK",
+      "trace": "7683b4f0-18ea-421f-9429-0c231f8a3399"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/r53-bound-c1300b00/publish/commit",
+      "http": 200,
+      "code": "OK",
+      "trace": "59d8e806-fbff-4317-b1d8-eda2502c8638"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/r53-bound-c1300b00/publish/commit",
+      "http": 200,
+      "code": "OK",
+      "trace": "29b3ec2e-7cd4-4dd7-8d4e-815ec456c84e"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/r53-bound-c1300b00/versions/2",
+      "http": 200,
+      "code": "OK",
+      "trace": "a343b2bd-5004-44d1-adaa-9005b2a7d09c"
+    },
+    {
+      "test": "FT-AST-03",
+      "first": 2,
+      "replay": 2,
+      "candidate": "23eeba0f3cde20234e534e01cbaeb3cd34215eaf1956c97ae3c7c58dfce488e4",
+      "stored": "23eeba0f3cde20234e534e01cbaeb3cd34215eaf1956c97ae3c7c58dfce488e4"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/model-entries",
+      "http": 200,
+      "code": "OK",
+      "trace": "54f9144d-2d38-4111-913a-f9e5bd7d6702"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/model-entries",
+      "http": 403,
+      "code": "SYS-AUTH-403",
+      "trace": "c12a7217-88a1-49e4-9af0-49b905274885"
+    },
+    {
+      "test": "FT-MDL-03 original provider",
+      "entryCreated": false
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/r53-bound-c1300b00/copy",
+      "http": 200,
+      "code": "OK",
+      "trace": "45d60a98-c4c2-4d0f-a2b0-3ff1b2f8a77a"
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/apps/r53-share-b73269d7/config",
+      "http": 200,
+      "code": "OK",
+      "trace": "1ea3cada-4d25-4992-83b6-48902aebd8e9"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/evaluations",
+      "http": 200,
+      "code": "OK",
+      "trace": "4c3958c3-4eda-41a0-a349-081cae14f9f5"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/evaluations/er_c3d394b2-9880-4793-8e25-38532625d680/resume",
+      "http": 200,
+      "code": "OK",
+      "trace": "634084d9-11e5-48b2-90aa-5a466629670b"
+    },
+    {
+      "test": "FT-MEM-02 config"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/r53-share-b73269d7/publish/precheck",
+      "http": 200,
+      "code": "OK",
+      "trace": "2d6eec08-a2c5-4998-a653-1a6449072727"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/r53-share-b73269d7/publish/commit",
+      "http": 200,
+      "code": "OK",
+      "trace": "b54f45dd-2a19-4a9a-bb84-fb83cfe842d5"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/apps/r53-share-b73269d7/publish/commit",
+      "http": 200,
+      "code": "OK",
+      "trace": "0bd33d6b-635f-4039-b3e4-029250263cd1"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps/r53-share-b73269d7/versions/1",
+      "http": 200,
+      "code": "OK",
+      "trace": "7f054e4f-74a4-430d-9d9e-a1bb42759911"
+    },
+    {
+      "test": "FT-AST-03",
+      "first": 1,
+      "replay": 1,
+      "candidate": "6938d74a79ceb2ec9d98d0c6a2af4e7d70228b463a2b0fe8491e971988542e8d",
+      "stored": "6938d74a79ceb2ec9d98d0c6a2af4e7d70228b463a2b0fe8491e971988542e8d"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/apps/r53-share-b73269d7/memories",
+      "http": 403,
+      "code": "SCOPE_WRITE_DENIED",
+      "trace": "9c466e2c-734c-4877-a73b-ef72bece71db"
+    }
+  ],
+  "checks": [
+    {
+      "test": "FT-TSK-04",
+      "kind": "CONDITION",
+      "task": "task-6bcd0aaa19b34983a78d",
+      "validated": "VALID",
+      "confirmed": 200,
+      "execute": 200,
+      "child": "task-187b83fb8dc048e9b79a",
+      "state": "SUCCEEDED"
+    },
+    {
+      "test": "FT-TSK-04",
+      "kind": "AGENT",
+      "task": "task-560748c9f0104b7d9b13",
+      "validated": "VALID",
+      "confirmed": 200,
+      "execute": 200,
+      "child": "task-380062e3436e40b98786",
+      "state": "RUNNING"
+    },
+    {
+      "test": "FT-TSK-04",
+      "kind": "FLOW",
+      "task": "task-5dd5345e69d948b7af17",
+      "validated": "VALID",
+      "confirmed": 200,
+      "execute": 503
+    },
+    {
+      "test": "FT-TSK-04",
+      "kind": "SKILL",
+      "task": "task-7eecdd67ce2840b9b16d",
+      "validated": "VALID",
+      "confirmed": 200,
+      "execute": 200,
+      "child": "task-d17f4eee083a49b68ba3",
+      "state": "FAILED"
+    },
+    {
+      "test": "FT-TSK-04",
+      "kind": "INVALID",
+      "task": "task-92031d261f95486bbb69",
+      "validation": "INVALID",
+      "diagnostics": [
+        "KIND_INVALID"
+      ]
+    },
+    {
+      "test": "FT-PLN-02",
+      "task": "task-413664212b594668b2ec",
+      "caseId": "cycle",
+      "validation": "INVALID",
+      "diagnostics": [
+        "DEPENDENCY_CYCLE"
+      ],
+      "canConfirm": false,
+      "confirmation": "PLAN_NOT_VALID"
+    },
+    {
+      "test": "FT-PLN-02",
+      "task": "task-f055f4f9117e4e53b1fc",
+      "caseId": "unknown",
+      "validation": "INVALID",
+      "diagnostics": [
+        "DEPENDENCY_UNKNOWN"
+      ],
+      "canConfirm": false,
+      "confirmation": "PLAN_NOT_VALID"
+    },
+    {
+      "test": "FT-PLN-02",
+      "task": "task-8dc159eb81ce4d448781",
+      "caseId": "shape",
+      "validation": "INVALID",
+      "diagnostics": [
+        "TARGET_REF_SHAPE",
+        "INPUT_BINDINGS_REQUIRED"
+      ],
+      "canConfirm": false,
+      "confirmation": "PLAN_NOT_VALID"
+    },
+    {
+      "test": "FT-PLN-01",
+      "results": [
+        [
+          200,
+          "OK"
+        ],
+        [
+          409,
+          "PLAN_REVISION_CONFLICT"
+        ]
+      ]
+    },
+    {
+      "test": "FT-PLN-06",
+      "first": 200,
+      "second": 200,
+      "id": "task-d2ecd074b2e0466dab10",
+      "replay": "task-d2ecd074b2e0466dab10",
+      "firstSubtasks": 2,
+      "secondSubtasks": 2
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    },
+    {
+      "test": "role-routes"
+    }
+  ],
+  "sessions": [
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "label": "FT-SES-01 fixtures",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "FT-SES-01 owner and order",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "FT-SES-01 first page",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "FT-SES-01 exclusive cursor",
+      "pass": true
+    },
+    {
+      "http": 400,
+      "role": "USER",
+      "method": "GET",
+      "code": "SESSION_LIST_LIMIT_INVALID"
+    },
+    {
+      "label": "FT-SES-01 upper bound",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "label": "FT-SES-02 turn accepted",
+      "pass": true,
+      "sessionId": "s_a05c2519dcb6471bb06b913a85852911"
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "event list available",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "event list available",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "event list available",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "event list available",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "event list available",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "event list available",
+      "pass": true
+    },
+    {
+      "sessionId": "s_a05c2519dcb6471bb06b913a85852911"
+    },
+    {
+      "label": "FT-SES-02 events produced",
+      "pass": true
+    },
+    {
+      "http": 200,
+      "role": "USER",
+      "method": "GET",
+      "code": "OK"
+    },
+    {
+      "label": "FT-SES-03 exclusive cursor",
+      "pass": true
+    },
+    {
+      "label": "FT-SES-02 SSE and resume",
+      "pass": true,
+      "http": [
+        200,
+        200
+      ]
+    },
+    {
+      "label": "FT-SES-05 strict UTF-8 frames",
+      "pass": true
+    },
+    {
+      "http": 403,
+      "role": "USER",
+      "method": "GET",
+      "code": "SESSION_DIAGNOSTIC_VIEW_FORBIDDEN"
+    },
+    {
+      "label": "FT-SES-04 USER denial envelope",
+      "pass": true
+    }
+  ],
+  "planReplay": [
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "iteration": 1,
+      "taskId": "task-63ce065cc60b4216b91a",
+      "confirmSeq": 1,
+      "replaySeq": 1,
+      "match": true
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "iteration": 2,
+      "taskId": "task-9715fbdbf3c44d148acf",
+      "confirmSeq": 1,
+      "replaySeq": 1,
+      "match": true
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "http": 200,
+      "role": "ADMIN",
+      "method": "POST",
+      "code": "OK"
+    },
+    {
+      "iteration": 3,
+      "taskId": "task-37619616eec242a7bfef",
+      "confirmSeq": 1,
+      "replaySeq": 1,
+      "match": true
+    }
+  ]
+}

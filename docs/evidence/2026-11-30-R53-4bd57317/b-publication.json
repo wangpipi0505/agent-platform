@@ -1,0 +1,117 @@
+{
+  "evaluation": {
+    "id": "er_5ea2a9d4-4c3b-4655-bcc3-f39ac41ed875",
+    "status": "ACCEPTED",
+    "failureCode": null
+  },
+  "precheck": {
+    "passed": true,
+    "precheckId": "pc_a3922e5f-b79a-4f3f-abf4-9858f83adc92",
+    "evalReportId": "er_5ea2a9d4-4c3b-4655-bcc3-f39ac41ed875",
+    "candidateSha256": "7d495960d0810d2cb96a4652634fd53c55269c2ffd10c7a6c0be07b2e1e96e99",
+    "draftRev": 2,
+    "environmentEvidenceSha256": "a952dfd9ff968ce0bd836ae26692eb920fc75837e29e6acf1bb0a928b5f10819"
+  },
+  "modelRefs": [
+    {
+      "entry": 1,
+      "binding": {
+        "sha256": "b04638ca342d1bc8fa4a27c2dcb6e5046361ffa2011c93335cedf5041f528ac3",
+        "bindingId": 1
+      }
+    }
+  ],
+  "versionNo": 1,
+  "database": {
+    "runId": "r_b760c60907324e1dbc0a27761d2e242e",
+    "state": "SUCCEEDED",
+    "engineUsage": {
+      "totalTokens": 67,
+      "promptTokens": 52,
+      "completionTokens": 15
+    },
+    "versionNo": 1,
+    "sha": "7d495960d0810d2cb96a4652634fd53c55269c2ffd10c7a6c0be07b2e1e96e99",
+    "calls": [
+      {
+        "input": 52,
+        "output": 15,
+        "total": 67,
+        "reconciliation": "RECONCILED"
+      }
+    ]
+  },
+  "passed": true,
+  "steps": [
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "56ede49c-3d26-4d18-9fe9-2c2d43814dc4",
+      "method": "GET",
+      "path": "/auth/session"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "71008d3a-2ed5-417e-a57c-9594cc2eb7ba",
+      "method": "GET",
+      "path": "/admin/apps/r22e2-real-v2"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "530144cf-cfd4-4ffb-abb2-ed46363b9b4a",
+      "method": "POST",
+      "path": "/admin/evaluations"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "41a0b689-12a6-4271-805a-77eabc8be761",
+      "method": "POST",
+      "path": "/admin/evaluations/er_5ea2a9d4-4c3b-4655-bcc3-f39ac41ed875/resume"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "fd70d331-3586-4723-a75f-80426329d2e3",
+      "method": "POST",
+      "path": "/admin/evaluations/er_5ea2a9d4-4c3b-4655-bcc3-f39ac41ed875/resume"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "8be7e42f-bce4-42a4-985f-44ecefded6d5",
+      "method": "POST",
+      "path": "/admin/evaluations/er_5ea2a9d4-4c3b-4655-bcc3-f39ac41ed875/resume"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "ca1b9077-7f24-47ec-96d5-f698027610fb",
+      "method": "POST",
+      "path": "/admin/apps/r22e2-real-v2/publish/precheck"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "f684f079-eba1-439f-8611-409e0e7f9d86",
+      "method": "POST",
+      "path": "/admin/apps/r22e2-real-v2/publish/commit"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "0a910e32-1d8c-4b7e-9da7-a319472f6b45",
+      "method": "GET",
+      "path": "/admin/apps/r22e2-real-v2/versions/1"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "5905d634-e807-46fe-be0a-82e4373f0838",
+      "method": "POST",
+      "path": "/admin/apps/r22e2-real-v2/runs"
+    }
+  ]
+}

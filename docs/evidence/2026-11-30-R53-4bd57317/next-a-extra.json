@@ -1,0 +1,147 @@
+[
+  {
+    "test": "FT-TSK-04",
+    "kind": "CONDITION",
+    "task": "task-6bcd0aaa19b34983a78d",
+    "child": "task-187b83fb8dc048e9b79a",
+    "state": "SUCCEEDED",
+    "execute": 200,
+    "confirmed": 200,
+    "validated": "VALID"
+  },
+  {
+    "test": "FT-TSK-04",
+    "kind": "AGENT",
+    "task": "task-560748c9f0104b7d9b13",
+    "child": "task-380062e3436e40b98786",
+    "state": "RUNNING",
+    "execute": 200,
+    "confirmed": 200,
+    "validated": "VALID"
+  },
+  {
+    "test": "FT-TSK-04",
+    "kind": "FLOW",
+    "task": "task-5dd5345e69d948b7af17",
+    "execute": 503,
+    "confirmed": 200,
+    "validated": "VALID"
+  },
+  {
+    "test": "FT-TSK-04",
+    "kind": "SKILL",
+    "task": "task-7eecdd67ce2840b9b16d",
+    "child": "task-d17f4eee083a49b68ba3",
+    "state": "FAILED",
+    "execute": 200,
+    "confirmed": 200,
+    "validated": "VALID"
+  },
+  {
+    "test": "FT-TSK-04",
+    "kind": "INVALID",
+    "task": "task-92031d261f95486bbb69"
+  },
+  {
+    "test": "FT-PLN-02",
+    "task": "task-413664212b594668b2ec"
+  },
+  {
+    "test": "FT-PLN-02",
+    "task": "task-f055f4f9117e4e53b1fc"
+  },
+  {
+    "test": "FT-PLN-02",
+    "task": "task-8dc159eb81ce4d448781"
+  },
+  {
+    "test": "FT-PLN-01"
+  },
+  {
+    "test": "FT-PLN-06"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "path": "/auth/session",
+    "code": "OK",
+    "test": "role-routes"
+  },
+  {
+    "role": "ADMIN",
+    "http": 403,
+    "path": "/admin/platform-authorization/grants",
+    "code": "SYS-AUTH-403",
+    "test": "role-routes"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "path": "/admin/model-providers",
+    "code": "OK",
+    "test": "role-routes"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "path": "/admin/model-entries",
+    "code": "OK",
+    "test": "role-routes"
+  },
+  {
+    "role": "ADMIN",
+    "http": 403,
+    "path": "/v1/skills?kind=GUIDE",
+    "code": "SYS-AUTH-403",
+    "test": "role-routes"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "path": "/admin/apps/r22e2-real-v2",
+    "code": "OK",
+    "test": "role-routes"
+  },
+  {
+    "role": "USER",
+    "http": 200,
+    "path": "/auth/session",
+    "code": "OK",
+    "test": "role-routes"
+  },
+  {
+    "role": "USER",
+    "http": 403,
+    "path": "/admin/platform-authorization/grants",
+    "code": "SYS-AUTH-403",
+    "test": "role-routes"
+  },
+  {
+    "role": "USER",
+    "http": 403,
+    "path": "/admin/model-providers",
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "test": "role-routes"
+  },
+  {
+    "role": "USER",
+    "http": 403,
+    "path": "/admin/model-entries",
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "test": "role-routes"
+  },
+  {
+    "role": "USER",
+    "http": 403,
+    "path": "/v1/skills?kind=GUIDE",
+    "code": "SYS-AUTH-403",
+    "test": "role-routes"
+  },
+  {
+    "role": "USER",
+    "http": 200,
+    "path": "/admin/apps/r22e2-real-v2",
+    "code": "OK",
+    "test": "role-routes"
+  }
+]

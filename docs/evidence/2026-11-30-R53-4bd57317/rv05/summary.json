@@ -1,0 +1,90 @@
+{
+  "start": "2026-11-30T09:49:15+0800",
+  "elapsedSeconds": 7215.0476067100535,
+  "observations": 225,
+  "processes": {
+    "authority": {
+      "initialRssMiB": 456.21,
+      "finalRssMiB": 665.93,
+      "peakRssMiB": 665.93,
+      "secondHourSlopeMiBPerHour": 12.13,
+      "points": 25,
+      "pidStable": true,
+      "healthy": true
+    },
+    "gateway": {
+      "initialRssMiB": 566.3,
+      "finalRssMiB": 632.03,
+      "peakRssMiB": 916.47,
+      "secondHourSlopeMiBPerHour": 4.16,
+      "points": 25,
+      "pidStable": true,
+      "healthy": true
+    },
+    "engine": {
+      "initialRssMiB": 998.9,
+      "finalRssMiB": 907.31,
+      "peakRssMiB": 998.9,
+      "secondHourSlopeMiBPerHour": 56.74,
+      "points": 25,
+      "pidStable": true,
+      "healthy": true
+    },
+    "model": {
+      "initialRssMiB": 920.57,
+      "finalRssMiB": 968.56,
+      "peakRssMiB": 968.56,
+      "secondHourSlopeMiBPerHour": 8.52,
+      "points": 25,
+      "pidStable": true,
+      "healthy": true
+    },
+    "skill": {
+      "initialRssMiB": 694.98,
+      "finalRssMiB": 976.04,
+      "peakRssMiB": 977.46,
+      "secondHourSlopeMiBPerHour": 2.75,
+      "points": 25,
+      "pidStable": true,
+      "healthy": true
+    },
+    "app": {
+      "initialRssMiB": 764.91,
+      "finalRssMiB": 738.9,
+      "peakRssMiB": 764.91,
+      "secondHourSlopeMiBPerHour": 48.41,
+      "points": 25,
+      "pidStable": true,
+      "healthy": true
+    },
+    "monitor": {
+      "initialRssMiB": 560.08,
+      "finalRssMiB": 631.68,
+      "peakRssMiB": 631.68,
+      "secondHourSlopeMiBPerHour": 19.93,
+      "points": 25,
+      "pidStable": true,
+      "healthy": true
+    },
+    "frontend": {
+      "initialRssMiB": 3.52,
+      "finalRssMiB": 3.52,
+      "peakRssMiB": 3.52,
+      "secondHourSlopeMiBPerHour": 0.0,
+      "points": 25,
+      "pidStable": true,
+      "healthy": true
+    },
+    "pg": {
+      "initialRssMiB": 14.45,
+      "finalRssMiB": 14.45,
+      "peakRssMiB": 14.45,
+      "secondHourSlopeMiBPerHour": 0.0,
+      "points": 25,
+      "pidStable": true,
+      "healthy": true
+    }
+  },
+  "fullNmtFiles": 20,
+  "supplementalNmtFiles": 5
+}

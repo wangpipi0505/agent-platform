@@ -1,0 +1,34 @@
+{
+  "candidate": "4bd57317",
+  "upgrade": [
+    "Backup taken before 54582cd1, target 4bd57317, isolated restore and upgrade.",
+    "baseline app V129=0",
+    "INFO: Migrating schema \"app\" to version \"129 - candidate skill snapshot\" [out of order]",
+    "MIGRATION app executed=1 current=901",
+    "MIGRATION engine executed=0 current=901",
+    "MIGRATION skill executed=0 current=901",
+    "MIGRATION model executed=0 current=306",
+    "MIGRATION monitor executed=0 current=506",
+    "MIGRATION app executed=0 current=901",
+    "MIGRATION engine executed=0 current=901",
+    "MIGRATION skill executed=0 current=901",
+    "MIGRATION model executed=0 current=306",
+    "MIGRATION monitor executed=0 current=506",
+    "rollback logical=12270aa07c232158935c90704ad470fd655154d643227bc12eee84b023efa6fe history=6ce6c9679a49679ddb48e01c979d2f0ae4af43cc85c1b3129efc5da7e43851cc",
+    "rollback logical and five migration histories match baseline"
+  ],
+  "deployedConfig": [
+    "MIGRATION app executed=0 current=901",
+    "MIGRATION engine executed=0 current=901",
+    "MIGRATION skill executed=0 current=901",
+    "MIGRATION model executed=0 current=306",
+    "MIGRATION monitor executed=0 current=506",
+    "MIGRATION app executed=0 current=901",
+    "MIGRATION engine executed=0 current=901",
+    "MIGRATION skill executed=0 current=901",
+    "MIGRATION model executed=0 current=306",
+    "MIGRATION monitor executed=0 current=506",
+    "rollback logical=1d837e07c3dd4f3b4dd93365835d0074924c1502bdc517128ce909eacbff685a history=927d0719363982bbfeba1c6d057cbe184967e44381bb71204a854ae60d038a12",
+    "rollback logical and five migration histories match baseline"
+  ]
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "session": "s_a05c2519dcb6471bb06b913a85852911",
+    "opened": 50,
+    "attempted": 51,
+    "failures": [
+      {
+        "n": 51,
+        "http": 429,
+        "code": "SESSION_SSE_CONNECTION_LIMIT",
+        "trace": "d4a5f4e3-472c-4cee-ab6f-adce1a526748"
+      }
+    ],
+    "alreadyEnded": 0,
+    "closedAll": true,
+    "expected": true
+  }
+]

@@ -1,0 +1,264 @@
+[
+  {
+    "role": "ADMIN",
+    "endpoint": "manifest",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "http": 200,
+    "code": "OK",
+    "traceId": "dde6b894-8c5f-4f5e-81b0-9eda3c448ba2"
+  },
+  {
+    "role": "ADMIN",
+    "endpoint": "confirmations",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "endpoint": "plugins",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "endpoint": "mcp",
+    "http": 404,
+    "code": "MCP_CONNECTION_NOT_FOUND"
+  },
+  {
+    "role": "ADMIN",
+    "endpoint": "models",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "endpoint": "credentials",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "endpoint": "own-session-create",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "endpoint": "own-diagnostic",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "role": "USER",
+    "endpoint": "manifest",
+    "http": 403,
+    "code": "RESOURCE_MANIFEST_FORBIDDEN"
+  },
+  {
+    "http": 403,
+    "code": "CONFIRMATION_CENTER_FORBIDDEN",
+    "traceId": "5a108655-9331-461b-8c49-242694d25121"
+  },
+  {
+    "role": "USER",
+    "endpoint": "confirmations",
+    "http": 403,
+    "code": "CONFIRMATION_CENTER_FORBIDDEN"
+  },
+  {
+    "role": "USER",
+    "endpoint": "plugins",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "USER",
+    "endpoint": "mcp",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "USER",
+    "endpoint": "models",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "USER",
+    "endpoint": "credentials",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "http": 503,
+    "code": "IAM_AUTHORITY_UNAVAILABLE",
+    "traceId": "6fea631d-aeff-4325-bf71-23e8cfa1dc35"
+  },
+  {
+    "role": "USER",
+    "endpoint": "own-session-create",
+    "http": 503,
+    "code": "IAM_AUTHORITY_UNAVAILABLE"
+  },
+  {
+    "role": "BUILDER",
+    "endpoint": "manifest",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "http": 200,
+    "code": "OK",
+    "traceId": "fc244d73-5859-43c7-a920-cfd7527befde"
+  },
+  {
+    "role": "BUILDER",
+    "endpoint": "confirmations",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "role": "BUILDER",
+    "endpoint": "plugins",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "BUILDER",
+    "endpoint": "mcp",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "BUILDER",
+    "endpoint": "models",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "BUILDER",
+    "endpoint": "credentials",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "BUILDER",
+    "endpoint": "own-session-create",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "role": "BUILDER",
+    "endpoint": "own-diagnostic",
+    "http": 403,
+    "code": "SESSION_DIAGNOSTIC_VIEW_FORBIDDEN"
+  },
+  {
+    "role": "OPERATOR",
+    "endpoint": "manifest",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "http": 403,
+    "code": "CONFIRMATION_CENTER_FORBIDDEN",
+    "traceId": "192d5421-573a-4be7-b800-dd9d0e28989c"
+  },
+  {
+    "role": "OPERATOR",
+    "endpoint": "confirmations",
+    "http": 403,
+    "code": "CONFIRMATION_CENTER_FORBIDDEN"
+  },
+  {
+    "role": "OPERATOR",
+    "endpoint": "plugins",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "OPERATOR",
+    "endpoint": "mcp",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "OPERATOR",
+    "endpoint": "models",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "OPERATOR",
+    "endpoint": "credentials",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "OPERATOR",
+    "endpoint": "own-session-create",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "role": "OPERATOR",
+    "endpoint": "own-diagnostic",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "role": "SERVICE-integration",
+    "endpoint": "manifest",
+    "http": 403,
+    "code": "APP_BINDING_DENIED"
+  },
+  {
+    "http": 403,
+    "code": "SYS-AUTH-403",
+    "traceId": "cff67686-dec7-4f9e-ac81-42025d1b422e"
+  },
+  {
+    "role": "SERVICE-integration",
+    "endpoint": "confirmations",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "SERVICE-integration",
+    "endpoint": "plugins",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "SERVICE-integration",
+    "endpoint": "mcp",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "SERVICE-integration",
+    "endpoint": "models",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "SERVICE-integration",
+    "endpoint": "credentials",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "SERVICE-integration",
+    "endpoint": "own-session-create",
+    "http": 403,
+    "code": "APP_BINDING_DENIED"
+  },
+  {
+    "http": 403,
+    "code": "INTEGRATION_CLIENT_IDENTITY_REJECTED"
+  }
+]

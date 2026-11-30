@@ -1,0 +1,24 @@
+{
+  "commit": "4bd57317b8293698434c210dc870108376db6609",
+  "tag": "r53-e2-candidate-20261130-4bd57317",
+  "images": {
+    "agent-platform-v12/frontend:cand-20261130-4bd57317": "sha256:5f19a00e427110b7e82079b6f759ef4bc387108d7cb7f4c02ae66c1fd56e5e05",
+    "agent-platform-v12/platform-gateway:cand-20261130-4bd57317": "sha256:4adea061b856f26f000279af309bf9990f6c1d5865facb575db17b98fa8cf105",
+    "agent-platform-v12/app-management:cand-20261130-4bd57317": "sha256:4239ac41085b6a4e7fcf776f64c5d8a4167e4eebb7f5233d3bd46288ce54c77f",
+    "agent-platform-v12/engine-runtime:cand-20261130-4bd57317": "sha256:2758d28da55e1c13d33703c3c6a6f65b8e8d3690e1db1e69259403b42491ca7d",
+    "agent-platform-v12/skill-registry:cand-20261130-4bd57317": "sha256:ce5569d490ad2887563734ffeafa9a74b9dcfba51c109f9c19c7761b974d19fc",
+    "agent-platform-v12/model-gateway:cand-20261130-4bd57317": "sha256:229d6cde972295e81255dfd58e5d5d19e5061d35ad3c2f96f36f768abbae24de",
+    "agent-platform-v12/monitor:cand-20261130-4bd57317": "sha256:5f4aa8233cdd6f87f59fcadfc013b5db20451e1024251979c083ee09ee84edfd",
+    "agent-platform-v12/authority-service:cand-20261130-4bd57317": "sha256:87032d846f913ef34d7219ea2482f1b598d957eb089d75d01ff909655404f9d9"
+  },
+  "health": [
+    "/agent-platform-engine agent-platform-v12/engine-runtime:cand-20261130-4bd57317 healthy",
+    "/agent-platform-app agent-platform-v12/app-management:cand-20261130-4bd57317 healthy",
+    "/agent-platform-skill agent-platform-v12/skill-registry:cand-20261130-4bd57317 healthy",
+    "/agent-platform-authority agent-platform-v12/authority-service:cand-20261130-4bd57317 healthy",
+    "/agent-platform-model agent-platform-v12/model-gateway:cand-20261130-4bd57317 healthy",
+    "/agent-platform-monitor agent-platform-v12/monitor:cand-20261130-4bd57317 healthy",
+    "/agent-platform-gateway agent-platform-v12/platform-gateway:cand-20261130-4bd57317 healthy",
+    "/agent-platform-frontend agent-platform-v12/frontend:cand-20261130-4bd57317 healthy"
+  ]
+}

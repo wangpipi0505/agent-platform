@@ -1,0 +1,197 @@
+{
+  "candidate": "4bd57317",
+  "app": "r53-bound-c1300b00",
+  "skill": "um-request-readback@1",
+  "evaluation": "er_ced97962-6abc-4e03-98a0-338cf94c38e3",
+  "evaluationStatus": "ACCEPTED",
+  "evaluationCase": "public-arithmetic",
+  "expectedAndActual": 8,
+  "precheck": {
+    "passed": true,
+    "precheckId": "pc_e2a5f55b-2440-4236-b6da-942fcb500fc2",
+    "evalReportId": "er_ced97962-6abc-4e03-98a0-338cf94c38e3"
+  },
+  "commit": {
+    "path": "/admin/apps/r53-bound-c1300b00/publish/commit",
+    "http": 200,
+    "code": "OK",
+    "trace": "4a048a1b-bfd5-4ca6-b072-b9812f21f8ad",
+    "status": null,
+    "reason": null
+  },
+  "plan": {
+    "child": "task-7ab0c52a97ad4d0e8de7",
+    "parent": "task-2700229807a84503a630",
+    "confirmed": 1,
+    "concurrent": [
+      "task-7ab0c52a97ad4d0e8de7",
+      "task-7ab0c52a97ad4d0e8de7"
+    ],
+    "last": "task-7ab0c52a97ad4d0e8de7",
+    "oneChild": true,
+    "state": "FAILED",
+    "steps": [
+      {
+        "stepId": null,
+        "state": "SUCCEEDED",
+        "reasonCode": null,
+        "resultDigest": null
+      },
+      {
+        "stepId": null,
+        "state": "SKIPPED",
+        "reasonCode": null,
+        "resultDigest": null
+      },
+      {
+        "stepId": null,
+        "state": "FAILED",
+        "reasonCode": null,
+        "resultDigest": null
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step": "first",
+      "stepState": "SUCCEEDED",
+      "dispatch": "DONE",
+      "generation": 1,
+      "run": "r_6c7221296dc748c7835aaf4a1cfbd246",
+      "stop": "CONDITION_EVALUATED"
+    },
+    {
+      "step": "last",
+      "stepState": "SKIPPED",
+      "dispatch": "DONE",
+      "generation": 0,
+      "run": "r_30bc09df2ff4494b8f0cc843203e3646",
+      "stop": "PLAN_ABORTED"
+    },
+    {
+      "step": "readback",
+      "stepState": "FAILED",
+      "dispatch": "DONE",
+      "generation": 1,
+      "run": "r_50e40138e6ee493dbe3f7fe1941bd259",
+      "stop": "NODE_FAILED"
+    }
+  ],
+  "receipt": {
+    "child": "task-7ab0c52a97ad4d0e8de7",
+    "parent": "task-2700229807a84503a630",
+    "childState": "FAILED",
+    "parentState": "FAILED",
+    "childCount": 1,
+    "taskReceiptCount": 1,
+    "taskReceiptSha": null,
+    "toolCount": 1,
+    "skillFactCount": 1,
+    "facts": [
+      {
+        "call": 1,
+        "status": "FAILED",
+        "skill": 14,
+        "digest": "c98cd53d9a899530944a05a2e3473a8e480c310c56f1adf8811f106b962ad04a",
+        "args": "b91578d6cea364b5e69ea34b047f73f8c245a22f42ad32f0ad665ba84991f7b9",
+        "kind": "FORMAL",
+        "mock": false,
+        "callback": "DELIVERED",
+        "semantic": "NO_PERMISSION"
+      }
+    ]
+  },
+  "permittedHops": [
+    {
+      "caller": "engine",
+      "target": "engine",
+      "action": "tool.authority.read"
+    },
+    {
+      "caller": "engine",
+      "target": "engine",
+      "action": "tool.claim"
+    },
+    {
+      "caller": "engine",
+      "target": "skill",
+      "action": "skill.execute"
+    },
+    {
+      "caller": "engine",
+      "target": "skill",
+      "action": "skill.fact.read"
+    },
+    {
+      "caller": "skill",
+      "target": "engine",
+      "action": "tool.authority.read"
+    },
+    {
+      "caller": "skill",
+      "target": "engine",
+      "action": "tool.claim"
+    },
+    {
+      "caller": "skill",
+      "target": "skill",
+      "action": "skill.execute"
+    },
+    {
+      "caller": "skill",
+      "target": "skill",
+      "action": "skill.fact.read"
+    }
+  ],
+  "events": [
+    "STEP_STARTED|first|",
+    "STEP_FINISHED|first|SUCCEEDED",
+    "STEP_STARTED|readback|",
+    "STEP_FINISHED|readback|FAILED",
+    "TASK_FINISHED||FAILED"
+  ],
+  "authoring": [
+    {
+      "path": "/admin/skills/r53-public-document",
+      "http": 404,
+      "code": "SKILL_NOT_FOUND",
+      "trace": "cf91b966-a9a9-4915-9bb8-7268557c3898",
+      "status": null
+    },
+    {
+      "path": "/admin/skills",
+      "http": 200,
+      "code": "OK",
+      "trace": "505a448f-066f-4c86-bb9e-e2559e66b82d",
+      "status": "DRAFT"
+    },
+    {
+      "path": "/admin/skills/r53-public-document/versions",
+      "http": 200,
+      "code": "OK",
+      "trace": "86cf01b4-a480-468c-9900-af27737a8704",
+      "status": null
+    },
+    {
+      "path": "/admin/skills/r53-public-document/drafts/1/connection-test",
+      "http": 403,
+      "code": "SYS-AUTH-403",
+      "trace": "581261db-3090-49d4-83a2-fe1bbddd5530",
+      "status": null
+    },
+    {
+      "path": "/admin/skills/r53-public-document/drafts/1/acceptance",
+      "http": 403,
+      "code": "SYS-AUTH-403",
+      "trace": "0afc45d8-dd39-4b3d-9adc-b33c98b44544",
+      "status": null
+    },
+    {
+      "path": "/admin/skills/r53-public-document/versions/1/publish",
+      "http": 409,
+      "code": "CONNECTION_TEST_REQUIRED",
+      "trace": "9595344f-38c9-4613-8fc7-73779e19123a",
+      "status": null
+    }
+  ]
+}

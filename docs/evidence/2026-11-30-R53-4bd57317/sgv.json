@@ -1,0 +1,539 @@
+{
+  "sgv-fixed": [
+    {
+      "stage": "issue",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "health",
+      "http": 200,
+      "ready": "READY"
+    },
+    {
+      "stage": "text",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-d9a784d2601d4091b1d2",
+      "artifacts": 1
+    },
+    {
+      "stage": "text-download",
+      "http": 200,
+      "sha256": "ca9ec747618a87812d699b1bf5b586e2d15b38db08158fceb85b86da04a3dd1f",
+      "bytes": 919,
+      "matches": true
+    },
+    {
+      "stage": "parameter",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-bdb0fc500dd44468b3c8",
+      "artifacts": 1
+    },
+    {
+      "stage": "parameter-download",
+      "http": 200,
+      "sha256": "43dc0dcaa407323535f3f414e5fe9e37a388f4e553a3c78eea56ad66355993c9",
+      "bytes": 614,
+      "matches": true
+    },
+    {
+      "stage": "artifact",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-585c9b74099d4cc3b05e",
+      "artifacts": 1
+    },
+    {
+      "stage": "artifact-download",
+      "http": 200,
+      "sha256": "eaad32ef74822809930f9e31aafd8bfb340bc0bd071f64ca66ac5ccd2b7f168d",
+      "bytes": 648,
+      "matches": true
+    },
+    {
+      "stage": "cross-app",
+      "http": 403,
+      "code": "IAM_AUTHORITY_FORBIDDEN"
+    },
+    {
+      "stage": "revoke-test-credential",
+      "http": 200,
+      "code": "OK"
+    }
+  ],
+  "final-host": [
+    {
+      "stage": "issue",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "health",
+      "http": 200,
+      "ready": "READY"
+    },
+    {
+      "stage": "text",
+      "http": 200,
+      "state": "FAILED",
+      "resultState": "FAILED",
+      "code": null,
+      "task": "task-941cd0dd16694480bb1c",
+      "artifacts": 0
+    },
+    {
+      "stage": "parameter",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-353b7329d51d44eb8394",
+      "artifacts": 1
+    },
+    {
+      "stage": "parameter-download",
+      "http": 200,
+      "sha256": "8f6b94cd1ff84925bef127bf218c78b8c479d8f780804aefab1b9c66d2cc7326",
+      "bytes": 615,
+      "matches": true
+    },
+    {
+      "stage": "artifact",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-88ca2cfd821f4c3493d5",
+      "artifacts": 1
+    },
+    {
+      "stage": "artifact-download",
+      "http": 200,
+      "sha256": "d09df23ab067f2b9a539a0d0fe97f368e97f0e3f46b74a625cb6b119fb0075b5",
+      "bytes": 649,
+      "matches": true
+    },
+    {
+      "stage": "cross-app",
+      "http": 403,
+      "code": "IAM_AUTHORITY_FORBIDDEN"
+    },
+    {
+      "stage": "revoke-test-credential",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "after-revocation",
+      "http": 401,
+      "code": "INVALID_CREDENTIAL"
+    }
+  ],
+  "host-round2": [
+    {
+      "stage": "issue",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "health",
+      "http": 200,
+      "ready": "READY"
+    },
+    {
+      "stage": "text",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-5017aed4852c450e82eb",
+      "artifacts": 1
+    },
+    {
+      "stage": "text-download",
+      "http": 200,
+      "sha256": "2559b6514c3896d659a36e787b83be4d22473eda23c4625203a4f8d1794d5093",
+      "bytes": 615,
+      "matches": true
+    },
+    {
+      "stage": "parameter",
+      "http": 200,
+      "state": "FAILED",
+      "resultState": "FAILED",
+      "code": null,
+      "task": "task-f8260f8e094d4770a3e2",
+      "artifacts": 0
+    },
+    {
+      "stage": "artifact",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-78c0e328efa9467286dd",
+      "artifacts": 1
+    },
+    {
+      "stage": "artifact-download",
+      "http": 200,
+      "sha256": "9d8844de080666da16264aa2dc60418f82cd1235b3314efa9b54ba0436c277e0",
+      "bytes": 642,
+      "matches": true
+    },
+    {
+      "stage": "cross-app",
+      "http": 403,
+      "code": "IAM_AUTHORITY_FORBIDDEN"
+    },
+    {
+      "stage": "revoke-test-credential",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "after-revocation",
+      "http": 401,
+      "code": "INVALID_CREDENTIAL"
+    }
+  ],
+  "host-serial-3": [
+    {
+      "stage": "issue",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "health",
+      "http": 200,
+      "ready": "READY"
+    },
+    {
+      "stage": "text",
+      "http": 200,
+      "state": "FAILED",
+      "resultState": "FAILED",
+      "code": null,
+      "task": "task-5a2ddd02dd9b438a9834",
+      "artifacts": 0
+    },
+    {
+      "stage": "parameter",
+      "http": 200,
+      "state": "FAILED",
+      "resultState": "FAILED",
+      "code": null,
+      "task": "task-6ffceb9961854de3b436",
+      "artifacts": 0
+    },
+    {
+      "stage": "artifact",
+      "http": 200,
+      "state": "FAILED",
+      "resultState": "FAILED",
+      "code": null,
+      "task": "task-471273f8f39748ae9d79",
+      "artifacts": 0
+    },
+    {
+      "stage": "cross-app",
+      "http": 403,
+      "code": "IAM_AUTHORITY_FORBIDDEN"
+    },
+    {
+      "stage": "revoke-test-credential",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "after-revocation",
+      "http": 401,
+      "code": "INVALID_CREDENTIAL"
+    }
+  ],
+  "host-after-recovery": [
+    {
+      "stage": "issue",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "health",
+      "http": 200,
+      "ready": "READY"
+    },
+    {
+      "stage": "text",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-c94092a4a93c4d9a8ca9",
+      "artifacts": 1
+    },
+    {
+      "stage": "text-download",
+      "http": 200,
+      "sha256": "3e5049fdaa5d82f7a346a0a01da3826b839bb865009bd9eb2b6fad9ebc090d30",
+      "bytes": 1060,
+      "matches": true
+    },
+    {
+      "stage": "parameter",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-a74ae9f31d794b40ae95",
+      "artifacts": 1
+    },
+    {
+      "stage": "parameter-download",
+      "http": 200,
+      "sha256": "aba960d69c77157fb9559301efcc6db4bcf9b198e878d5facb36ead18b631906",
+      "bytes": 615,
+      "matches": true
+    },
+    {
+      "stage": "artifact",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-dfa14d2205ce4a5a990f",
+      "artifacts": 1
+    },
+    {
+      "stage": "artifact-download",
+      "http": 200,
+      "sha256": "14ad0f0d6eda88da70f81240da01da47ab0d31763f7e9525b818ab268dff9531",
+      "bytes": 641,
+      "matches": true
+    },
+    {
+      "stage": "cross-app",
+      "http": 403,
+      "code": "IAM_AUTHORITY_FORBIDDEN"
+    },
+    {
+      "stage": "revoke-test-credential",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "after-revocation",
+      "http": 401,
+      "code": "INVALID_CREDENTIAL"
+    }
+  ],
+  "earlierTerminalModelFacts": [
+    {
+      "task": "task-941cd0dd16694480bb1c",
+      "taskState": "FAILED",
+      "step": "FAILED",
+      "dispatch": "DONE",
+      "run": "r_df88a543857c4d8d858e3cc8fb650695",
+      "status": "FAILED",
+      "stop": "MODEL_RESULT_UNKNOWN",
+      "authority": null,
+      "invocation": "UNKNOWN",
+      "sdkAttempts": 1,
+      "responseStored": false,
+      "modelStatus": "FAILED",
+      "modelError": "SYS-MODEL-503",
+      "latencyMs": 20159,
+      "reconciliation": "UNAVAILABLE",
+      "noteCode": null
+    },
+    {
+      "task": "task-353b7329d51d44eb8394",
+      "taskState": "SUCCEEDED",
+      "step": "SUCCEEDED",
+      "dispatch": "DONE",
+      "run": "r_2d4a0bd7b7c4473ab15e8f620e365167",
+      "status": "SUCCEEDED",
+      "stop": "FINAL_ANSWER",
+      "authority": null,
+      "invocation": "SUCCEEDED",
+      "sdkAttempts": 1,
+      "responseStored": true,
+      "modelStatus": "SUCCEEDED",
+      "modelError": null,
+      "latencyMs": 10997,
+      "reconciliation": "RECONCILED",
+      "noteCode": null
+    },
+    {
+      "task": "task-88ca2cfd821f4c3493d5",
+      "taskState": "SUCCEEDED",
+      "step": "SUCCEEDED",
+      "dispatch": "DONE",
+      "run": "r_e8e832c4f0ed491caa81c9cee562a802",
+      "status": "SUCCEEDED",
+      "stop": "FINAL_ANSWER",
+      "authority": null,
+      "invocation": "SUCCEEDED",
+      "sdkAttempts": 1,
+      "responseStored": true,
+      "modelStatus": "SUCCEEDED",
+      "modelError": null,
+      "latencyMs": 12270,
+      "reconciliation": "RECONCILED",
+      "noteCode": null
+    },
+    {
+      "task": "task-5017aed4852c450e82eb",
+      "taskState": "SUCCEEDED",
+      "step": "SUCCEEDED",
+      "dispatch": "DONE",
+      "run": "r_dbff508c3cc3479ca8834066d7cb855c",
+      "status": "SUCCEEDED",
+      "stop": "FINAL_ANSWER",
+      "authority": null,
+      "invocation": "SUCCEEDED",
+      "sdkAttempts": 1,
+      "responseStored": true,
+      "modelStatus": "SUCCEEDED",
+      "modelError": null,
+      "latencyMs": 8624,
+      "reconciliation": "RECONCILED",
+      "noteCode": null
+    },
+    {
+      "task": "task-f8260f8e094d4770a3e2",
+      "taskState": "FAILED",
+      "step": "FAILED",
+      "dispatch": "DONE",
+      "run": "r_5a97a093fe06409ebf7eb590ac19438b",
+      "status": "FAILED",
+      "stop": "MODEL_RESULT_UNKNOWN",
+      "authority": null,
+      "invocation": "UNKNOWN",
+      "sdkAttempts": 1,
+      "responseStored": false,
+      "modelStatus": "FAILED",
+      "modelError": "SYS-MODEL-503",
+      "latencyMs": 14572,
+      "reconciliation": "UNAVAILABLE",
+      "noteCode": null
+    },
+    {
+      "task": "task-78c0e328efa9467286dd",
+      "taskState": "SUCCEEDED",
+      "step": "SUCCEEDED",
+      "dispatch": "DONE",
+      "run": "r_01ce304c4f5c4c6bbec15b39b43ee9d7",
+      "status": "SUCCEEDED",
+      "stop": "FINAL_ANSWER",
+      "authority": null,
+      "invocation": "SUCCEEDED",
+      "sdkAttempts": 1,
+      "responseStored": true,
+      "modelStatus": "SUCCEEDED",
+      "modelError": null,
+      "latencyMs": 10089,
+      "reconciliation": "RECONCILED",
+      "noteCode": null
+    },
+    {
+      "task": "task-5a2ddd02dd9b438a9834",
+      "taskState": "FAILED",
+      "step": "FAILED",
+      "dispatch": "DONE",
+      "run": "r_93e13271cb1a43f2a9bba54bce3b1990",
+      "status": "FAILED",
+      "stop": "MODEL_RESULT_UNKNOWN",
+      "authority": null,
+      "invocation": "UNKNOWN",
+      "sdkAttempts": 1,
+      "responseStored": false,
+      "modelStatus": "FAILED",
+      "modelError": "SYS-MODEL-503",
+      "latencyMs": 14416,
+      "reconciliation": "UNAVAILABLE",
+      "noteCode": null
+    },
+    {
+      "task": "task-6ffceb9961854de3b436",
+      "taskState": "FAILED",
+      "step": "FAILED",
+      "dispatch": "DONE",
+      "run": "r_6cba2e0da1a04197aeceb76836b65948",
+      "status": "FAILED",
+      "stop": "MODEL_RESULT_UNKNOWN",
+      "authority": null,
+      "invocation": "UNKNOWN",
+      "sdkAttempts": 1,
+      "responseStored": false,
+      "modelStatus": null,
+      "modelError": null,
+      "latencyMs": null,
+      "reconciliation": null,
+      "noteCode": null
+    },
+    {
+      "task": "task-471273f8f39748ae9d79",
+      "taskState": "FAILED",
+      "step": "FAILED",
+      "dispatch": "DONE",
+      "run": "r_93d4f5a7072946848de59d35c1ad1373",
+      "status": "FAILED",
+      "stop": "MODEL_RESULT_UNKNOWN",
+      "authority": null,
+      "invocation": "UNKNOWN",
+      "sdkAttempts": 1,
+      "responseStored": false,
+      "modelStatus": null,
+      "modelError": null,
+      "latencyMs": null,
+      "reconciliation": null,
+      "noteCode": null
+    }
+  ],
+  "deniedTasks": [
+    {
+      "task": "task-f90e06f46b414bd682f1",
+      "state": "FAILED",
+      "role": null,
+      "mode": "AGENT",
+      "entry": "entry",
+      "dispatch": "DONE",
+      "run": "RUNNING",
+      "ref": true,
+      "digest": true,
+      "reason": "AUTHORITY_DENIED"
+    },
+    {
+      "task": "task-6d86e3dd92cc41fbb279",
+      "state": "FAILED",
+      "role": null,
+      "mode": "AGENT",
+      "entry": "entry",
+      "dispatch": "DONE",
+      "run": "RUNNING",
+      "ref": true,
+      "digest": true,
+      "reason": "AUTHORITY_DENIED"
+    },
+    {
+      "task": "task-b6bb8207f0c8475bb26e",
+      "state": "FAILED",
+      "role": null,
+      "mode": "AGENT",
+      "entry": "entry",
+      "dispatch": "DONE",
+      "run": "RUNNING",
+      "ref": true,
+      "digest": true,
+      "reason": "AUTHORITY_DENIED"
+    }
+  ]
+}

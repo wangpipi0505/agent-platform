@@ -1,0 +1,142 @@
+[
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "POST",
+    "path": "/admin/apps",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "PUT",
+    "path": "/admin/flows/r53-flow-a0f0e58a",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "GET",
+    "path": "/admin/apps/r53-flow-a0f0e58a",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 409,
+    "method": "POST",
+    "path": "/admin/apps/r53-flow-a0f0e58a/publish/precheck",
+    "code": "EVALUATION_ENVIRONMENT_BLOCKED"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "POST",
+    "path": "/admin/evaluations",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "GET",
+    "path": "/admin/apps/r53-flow-a0f0e58a/manifest?allowMissing=true",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 400,
+    "method": "PUT",
+    "path": "/admin/apps/r53-flow-a0f0e58a/manifest",
+    "code": "MANIFEST_INVALID"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "PUT",
+    "path": "/admin/apps/r53-flow-a0f0e58a/manifest",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 409,
+    "method": "PUT",
+    "path": "/admin/apps/r53-flow-a0f0e58a/manifest",
+    "code": "MANIFEST_REVISION_CONFLICT"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "PUT",
+    "path": "/admin/apps/r53-flow-a0f0e58a/manifest",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "GET",
+    "path": "/admin/apps/r53-flow-a0f0e58a/manifests",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "POST",
+    "path": "/admin/skills",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "POST",
+    "path": "/admin/skills",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "GET",
+    "path": "/admin/skills?kind=GUIDE",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 403,
+    "method": "GET",
+    "path": "/v1/skills?kind=GUIDE",
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "GET",
+    "path": "/admin/model-providers",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "GET",
+    "path": "/admin/model-entries",
+    "code": "OK"
+  },
+  {
+    "role": "USER",
+    "http": 403,
+    "method": "GET",
+    "path": "/admin/model-providers",
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "POST",
+    "path": "/admin/model-providers/1/test",
+    "code": "OK"
+  },
+  {
+    "role": "ADMIN",
+    "http": 200,
+    "method": "POST",
+    "path": "/admin/model-entries/1/test",
+    "code": "OK"
+  }
+]

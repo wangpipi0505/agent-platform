@@ -1,0 +1,649 @@
+{
+  "matrix": [
+    {
+      "role": "admin",
+      "width": 1440,
+      "name": "console",
+      "readyMs": 907,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1440,
+      "name": "workspace",
+      "readyMs": 1307,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1440,
+      "name": "tasks",
+      "readyMs": 808,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1440,
+      "name": "plan",
+      "readyMs": 830,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1440,
+      "name": "memory",
+      "readyMs": 833,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1440,
+      "name": "confirmations",
+      "readyMs": 824,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1440,
+      "name": "assets",
+      "readyMs": 994,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1440,
+      "name": "authorization",
+      "readyMs": 949,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1024,
+      "name": "console",
+      "readyMs": 879,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1024,
+      "name": "workspace",
+      "readyMs": 1281,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1024,
+      "name": "tasks",
+      "readyMs": 846,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1024,
+      "name": "plan",
+      "readyMs": 875,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1024,
+      "name": "memory",
+      "readyMs": 845,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1024,
+      "name": "confirmations",
+      "readyMs": 848,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1024,
+      "name": "assets",
+      "readyMs": 1052,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 1024,
+      "name": "authorization",
+      "readyMs": 896,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 768,
+      "name": "console",
+      "readyMs": 883,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 768,
+      "name": "workspace",
+      "readyMs": 1279,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 768,
+      "name": "tasks",
+      "readyMs": 851,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 768,
+      "name": "plan",
+      "readyMs": 832,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 768,
+      "name": "memory",
+      "readyMs": 861,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 768,
+      "name": "confirmations",
+      "readyMs": 870,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 768,
+      "name": "assets",
+      "readyMs": 1013,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "width": 768,
+      "name": "authorization",
+      "readyMs": 893,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1440,
+      "name": "console",
+      "readyMs": 878,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1440,
+      "name": "workspace",
+      "readyMs": 1112,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1440,
+      "name": "tasks",
+      "readyMs": 843,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1440,
+      "name": "plan",
+      "readyMs": 858,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1440,
+      "name": "memory",
+      "readyMs": 814,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1440,
+      "name": "confirmations",
+      "readyMs": 843,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1440,
+      "name": "assets",
+      "readyMs": 825,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1440,
+      "name": "authorization",
+      "readyMs": 851,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1024,
+      "name": "console",
+      "readyMs": 879,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1024,
+      "name": "workspace",
+      "readyMs": 1096,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1024,
+      "name": "tasks",
+      "readyMs": 865,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1024,
+      "name": "plan",
+      "readyMs": 850,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1024,
+      "name": "memory",
+      "readyMs": 840,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1024,
+      "name": "confirmations",
+      "readyMs": 843,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1024,
+      "name": "assets",
+      "readyMs": 834,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 1024,
+      "name": "authorization",
+      "readyMs": 845,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 768,
+      "name": "console",
+      "readyMs": 893,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 768,
+      "name": "workspace",
+      "readyMs": 1058,
+      "expected": true,
+      "observed": true,
+      "denied": false,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 768,
+      "name": "tasks",
+      "readyMs": 810,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 768,
+      "name": "plan",
+      "readyMs": 846,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 768,
+      "name": "memory",
+      "readyMs": 884,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 768,
+      "name": "confirmations",
+      "readyMs": 854,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 768,
+      "name": "assets",
+      "readyMs": 846,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "role": "user",
+      "width": 768,
+      "name": "authorization",
+      "readyMs": 818,
+      "expected": false,
+      "observed": false,
+      "denied": true,
+      "overflow": false,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "scenarios": {
+    "s1": true,
+    "s2": true,
+    "visited": 48,
+    "failures": []
+  },
+  "actions": [
+    {
+      "key": "b",
+      "actions": [
+        "打开测试智能体工作区",
+        "打开运行记录"
+      ],
+      "steps": 2,
+      "hash": "#/apps/r22e2-real-v2/runs"
+    },
+    {
+      "key": "a",
+      "actions": [
+        "打开创建",
+        "输入名称",
+        "输入编码",
+        "选择内联提示词",
+        "保存并进入工作区"
+      ],
+      "steps": 5,
+      "hash": "#/apps"
+    },
+    {
+      "key": "c",
+      "actions": [
+        "打开注册",
+        "输入技能编码",
+        "输入技能名称",
+        "填写说明",
+        "进入接口契约"
+      ],
+      "steps": 5,
+      "hash": "#/skills"
+    },
+    {
+      "key": "a",
+      "actions": [
+        "打开创建",
+        "输入名称",
+        "输入编码",
+        "选择内联提示词",
+        "保存并进入工作区",
+        "从列表打开刚保存的智能体",
+        "运行发布预检"
+      ],
+      "steps": 7,
+      "hash": "#/apps/r53_ui_mx2n7qos"
+    },
+    {
+      "key": "c",
+      "actions": [
+        "打开注册",
+        "输入技能编码",
+        "输入技能名称",
+        "填写说明",
+        "进入接口契约",
+        "登记隔离测试用公共问候契约",
+        "进入输入输出",
+        "进入执行属性",
+        "进入权限守卫",
+        "进入检查注册",
+        "确认注册",
+        "查看已注册技能"
+      ],
+      "steps": 12,
+      "hash": "#/skills"
+    }
+  ],
+  "firstScreen": {
+    "elapsedMs": 416,
+    "view": "webapp",
+    "interactive": true
+  },
+  "spotChecks": [
+    {
+      "test": "FT-PLN-07",
+      "plan": false,
+      "task": false,
+      "confirmed": false,
+      "writeButtons": []
+    },
+    {
+      "test": "FT-WEB-05",
+      "role": "admin",
+      "below": [
+        {
+          "label": "Ctrl K",
+          "ratio": 4.39,
+          "required": 4.5
+        },
+        {
+          "label": "1",
+          "ratio": 4.1,
+          "required": 4.5
+        }
+      ]
+    },
+    {
+      "test": "FT-PLN-07",
+      "actor": "OPERATOR owner",
+      "plan": false,
+      "task": false,
+      "confirmed": false,
+      "writeButtons": []
+    },
+    {
+      "test": "PF-02b",
+      "actor": "OPERATOR"
+    }
+  ]
+}

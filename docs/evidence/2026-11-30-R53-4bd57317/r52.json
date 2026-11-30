@@ -1,0 +1,26 @@
+{
+  "exchanges": [
+    {
+      "sid": "s_9258807a670144d185051c1d5774f579",
+      "run": "r_cc71286a42794803b784652ea1d357c6",
+      "http": 200,
+      "trace": "34e8dedb-d69a-449b-bad0-172c00b598d4"
+    },
+    {
+      "sid": "s_9258807a670144d185051c1d5774f579",
+      "run": "r_cc71286a42794803b784652ea1d357c6",
+      "trace": "ed40a8b3-78ca-450e-8906-2443aeaf3d8b"
+    },
+    {
+      "http": 200,
+      "trace": "384030d7-80af-42b4-bd78-d5bfdb4fe010",
+      "sameSession": "s_9258807a670144d185051c1d5774f579",
+      "nextRun": "r_5d2eb61d8d6240ebad0006e347c67922",
+      "code": "OK"
+    }
+  ],
+  "stored": [
+    "1|r_cc71286a42794803b784652ea1d357c6|FAILED|SYS-MODEL-503|FAILED|||1|FAILED/SYS-MODEL-503|1",
+    "2|r_5d2eb61d8d6240ebad0006e347c67922|RUNNING||RUNNING|||0||0"
+  ]
+}

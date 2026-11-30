@@ -1,0 +1,268 @@
+{
+  "engineFull": {
+    "tests": 1229,
+    "failures": 1,
+    "errors": 65,
+    "skipped": 3
+  },
+  "engineErrors": [
+    "cn.agentplatform.engine.infra.ControlledDraftSkillTest.controlledDraftWriteRequiresRealApprovalAndKeepsExactAuthority",
+    "cn.agentplatform.engine.infra.EngineErrorSurfacePostgresTest.modelToolResultCarriesUserMessageForExplainableRejection",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.concurrentDuplicateAndReconstructedReceiverReplayOneResult",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.durableDispatchUnknownNeverResends",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.durableResponseRecoveryReusesSameAttempt",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.explicitTopLevelFieldsRejectNewRequestsWithoutEffects",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.explicitTopLevelFieldsRejectReplayWithoutChangingResult",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.genuinePublishedChatCreatesProtectedAgent",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.legalFlowStillCompletes",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.rejectsUnsupportedInputsAndReplaysOriginalRequest",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.reviewedPrivateTaskControlStillCompletes",
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest.topLevelHistoryMustRejectBeforeCreation",
+    "cn.agentplatform.engine.infra.InitialChatObservationPostgresTest.freshObserverReadsGenuinelyAdmittedChat",
+    "cn.agentplatform.engine.infra.InitialChatObservationPostgresTest.immutableStoreRejectsDedicatedRunTamper",
+    "cn.agentplatform.engine.infra.InitialChatObservationPostgresTest.reconnectAndFreshCurrentDenialPreserveDurableResult",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.activeDripHasTotalDeadline",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.cancellationAfterFirstChunkCannotPublishOrCommit",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.changedOriginalRawCannotBeReserializedAndSent",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.committedDispatchAckLossNeverResendsDuringRecovery",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.currentOutageAfterFirstChunkStopsExposure",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.currentOutageBeforeSendKeepsDurableUnknownMarker",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.dispatchGenerationLossBeforeSendCannotPublish",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.duplicateFinalNeverCommits",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.durableResponseRecoveryCommitsSameAttemptWithoutHttp",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.durationBudgetPreservesResponseAcrossRecovery",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.errorEventNeverCommits",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.explicitProviderUsageIsAccountedOnce",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.finalRevocationPreservesModelFactsWithoutEngineCommit",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.historicNullRawCannotBeReserializedAndSent",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.historyProfileRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.hugeRetryCountRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.initialInvalidOutputHonorsPassWithFlag",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.initialInvalidOutputHonorsTerminate",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.initialSchemaMismatchHonorsPassWithFlag",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.initialSchemaMismatchHonorsTerminate",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.invalidOnInvalidRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.invalidOutputDeclarationRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.invalidSchemaRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.invalidUtf8NeverCommits",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.leaseLossAfterFirstChunkStopsExposure",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.leaseLossAtOutcomeCommitRollsBackDerivedFailure",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.leaseLossBeforeSendCannotPublish",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.lostNodeLeaseCannotCommitInvalidOutcome",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.malformedEventNeverCommits",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.metaSchemaComparisonBudgetRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.missingFinalNeverCommits",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.modelCommitAckLossKeepsSendingSentWithoutEngineResend",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.nestedInvalidSchemaRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.observerFailureCancelsWithoutLogicalCommit",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.outputRetryProfileRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.overBudgetUsagePreservesResponseAcrossRecovery",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.oversizedLineFailsBeforeUnboundedAllocation",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.oversizedPersistedInitialScopeRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.preparationRecoveryMaySendExactlyOnce",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.realFreezeRollbackProvesNoSend",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.redirectIsNeverFollowed",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.revocationAfterFirstChunkStopsExposure",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.revocationBeforeSendKeepsDurableUnknownMarker",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.revokedCurrentCannotCommitInvalidOutcome",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.silentStreamHasIdleDeadline",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.toolsProfileRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.wrongTypedFormatRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest.wrongTypedFormatTypeRejectsBeforeDispatch",
+    "cn.agentplatform.engine.infra.InitialSenderIntegrationTest.ownedDriveCommitsInitialResultAfterRealMaterialPreparation",
+    "cn.agentplatform.engine.infra.InitialSenderIntegrationTest.ownedDriveCommitsSchemaConstrainedInitialResult",
+    "cn.agentplatform.engine.infra.RuntimeClientsPublishedHttpTest.headersThenUnfinishedBodyHasCompleteDeadlineAndClientCloses"
+  ],
+  "targeted": {
+    "tests": 29,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targetedRemaining": [
+    "cn.agentplatform.engine.infra.RuntimeClientsPublishedHttpTest.headersThenUnfinishedBodyHasCompleteDeadlineAndClientCloses"
+  ],
+  "fixtureRetests": {
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#concurrentDuplicateAndReconstructedReceiverReplayOneResult()": true,
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#durableDispatchUnknownNeverResends()": true,
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#durableResponseRecoveryReusesSameAttempt()": true,
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#explicitTopLevelFieldsRejectNewRequestsWithoutEffects()": true,
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#explicitTopLevelFieldsRejectReplayWithoutChangingResult()": true,
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#genuinePublishedChatCreatesProtectedAgent()": true,
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#legalFlowStillCompletes()": true,
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#rejectsUnsupportedInputsAndReplaysOriginalRequest()": true,
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#reviewedPrivateTaskControlStillCompletes()": true,
+    "cn.agentplatform.engine.infra.InitialChatAdmissionHttpPostgresTest#topLevelHistoryMustRejectBeforeCreation()": true,
+    "cn.agentplatform.engine.infra.InitialChatObservationPostgresTest#freshObserverReadsGenuinelyAdmittedChat()": true,
+    "cn.agentplatform.engine.infra.InitialChatObservationPostgresTest#immutableStoreRejectsDedicatedRunTamper()": true,
+    "cn.agentplatform.engine.infra.InitialChatObservationPostgresTest#reconnectAndFreshCurrentDenialPreserveDurableResult()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#activeDripHasTotalDeadline()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#cancellationAfterFirstChunkCannotPublishOrCommit()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#changedOriginalRawCannotBeReserializedAndSent()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#committedDispatchAckLossNeverResendsDuringRecovery()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#currentOutageAfterFirstChunkStopsExposure()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#currentOutageBeforeSendKeepsDurableUnknownMarker()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#dispatchGenerationLossBeforeSendCannotPublish()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#duplicateFinalNeverCommits()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#durableResponseRecoveryCommitsSameAttemptWithoutHttp()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#durationBudgetPreservesResponseAcrossRecovery()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#errorEventNeverCommits()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#explicitProviderUsageIsAccountedOnce()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#finalRevocationPreservesModelFactsWithoutEngineCommit()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#historicNullRawCannotBeReserializedAndSent()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#historyProfileRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#hugeRetryCountRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#initialInvalidOutputHonorsPassWithFlag()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#initialInvalidOutputHonorsTerminate()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#initialSchemaMismatchHonorsPassWithFlag()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#initialSchemaMismatchHonorsTerminate()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#invalidOnInvalidRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#invalidOutputDeclarationRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#invalidSchemaRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#invalidUtf8NeverCommits()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#leaseLossAfterFirstChunkStopsExposure()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#leaseLossAtOutcomeCommitRollsBackDerivedFailure()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#leaseLossBeforeSendCannotPublish()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#lostNodeLeaseCannotCommitInvalidOutcome()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#malformedEventNeverCommits()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#metaSchemaComparisonBudgetRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#missingFinalNeverCommits()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#modelCommitAckLossKeepsSendingSentWithoutEngineResend()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#nestedInvalidSchemaRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#observerFailureCancelsWithoutLogicalCommit()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#outputRetryProfileRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#overBudgetUsagePreservesResponseAcrossRecovery()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#oversizedLineFailsBeforeUnboundedAllocation()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#oversizedPersistedInitialScopeRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#preparationRecoveryMaySendExactlyOnce()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#realFreezeRollbackProvesNoSend()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#redirectIsNeverFollowed()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#revocationAfterFirstChunkStopsExposure()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#revocationBeforeSendKeepsDurableUnknownMarker()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#revokedCurrentCannotCommitInvalidOutcome()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#silentStreamHasIdleDeadline()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#toolsProfileRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#wrongTypedFormatRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderFactsPostgresTest#wrongTypedFormatTypeRejectsBeforeDispatch()": true,
+    "cn.agentplatform.engine.infra.InitialSenderIntegrationTest#ownedDriveCommitsInitialResultAfterRealMaterialPreparation()": true,
+    "cn.agentplatform.engine.infra.InitialSenderIntegrationTest#ownedDriveCommitsSchemaConstrainedInitialResult()": true
+  },
+  "skillAdapter": {
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "skillAdapterCases": [
+    {
+      "name": "configuredReturnSpecSeparatesSummaryStructuredAndCard",
+      "skipped": false
+    },
+    {
+      "name": "actualHttpExecutesOnceAndFactExistsBeforeCallback(String)[1]",
+      "skipped": false
+    },
+    {
+      "name": "actualHttpExecutesOnceAndFactExistsBeforeCallback(String)[2]",
+      "skipped": false
+    },
+    {
+      "name": "lastRealCannotReuseBroaderGuardedArgumentsAfterPermissionNarrows",
+      "skipped": false
+    },
+    {
+      "name": "controlledDraftWriteRequiresEngineProofAndRejectsEditedContract",
+      "skipped": false
+    },
+    {
+      "name": "unapprovedWriteNeverClaimsOrDispatches",
+      "skipped": false
+    },
+    {
+      "name": "noClaimNeverExecutes",
+      "skipped": false
+    },
+    {
+      "name": "arbitraryDraftFlagCannotBypassEngineAuthority",
+      "skipped": false
+    },
+    {
+      "name": "oldAcceptanceCannotApproveChangedDraft",
+      "skipped": false
+    },
+    {
+      "name": "invalidParametersHaveZeroExternalCalls",
+      "skipped": false
+    },
+    {
+      "name": "readonlyRetryRequiresExplicitNewEngineGeneration",
+      "skipped": false
+    },
+    {
+      "name": "controlledArtifactCopyRequiresAuthoritativeSourceBindingAndCurrentLease",
+      "skipped": false
+    },
+    {
+      "name": "readonlyConnectionUsesControlledRunBeforeAnyExternalCall",
+      "skipped": false
+    },
+    {
+      "name": "durableProofIsCanonicalAndDoesNotRedispatch",
+      "skipped": false
+    },
+    {
+      "name": "debugBodyCannotInventMockAndAuthoritySnapshotCannotBeOverridden",
+      "skipped": false
+    },
+    {
+      "name": "writeTimeoutStaysUnknownAndNeverResubmits",
+      "skipped": false
+    },
+    {
+      "name": "unpublishedDraftCanBeDeletedWithoutPublishedHistory",
+      "skipped": false
+    },
+    {
+      "name": "lastRealRequiresPersistedOwnUnchangedNonMockSource",
+      "skipped": false
+    },
+    {
+      "name": "unknownReconciliationOnlyQueriesAndUpdatesSameStatistic",
+      "skipped": false
+    },
+    {
+      "name": "callbackRetryNeverRepeatsExternalBusiness",
+      "skipped": false
+    },
+    {
+      "name": "automaticOutboxRecoversTransientCallbackWithoutRepeatingBusiness",
+      "skipped": false
+    },
+    {
+      "name": "largeHttpResultPersistsOnlyOpaqueReferencesInExecutionFact",
+      "skipped": true
+    },
+    {
+      "name": "deniedScopeHasZeroExternalCalls",
+      "skipped": false
+    },
+    {
+      "name": "formalAuthorityCannotBeSpoofedIntoMockByRequestBody",
+      "skipped": false
+    },
+    {
+      "name": "changedArgumentsCannotReuseCallIdentity",
+      "skipped": false
+    }
+  ],
+  "webDefault": [
+    "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯",
+    "Test Files  2 failed | 81 passed (83)",
+    "Tests  3 failed | 635 passed (638)"
+  ],
+  "webTwoWorkers": [
+    "Test Files  83 passed (83)",
+    "Tests  638 passed (638)"
+  ],
+  "webBuild": 3
+}
