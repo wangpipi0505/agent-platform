@@ -1478,5 +1478,19 @@
       "failures": 0,
       "status": "PASS"
     }
-  ]
+  ],
+  "samplePerLedger": {
+    "S1": {
+      "pass": 22,
+      "count": 22
+    },
+    "S3": {
+      "pass": 31,
+      "count": 31
+    },
+    "S8": {
+      "pass": 28,
+      "count": 28
+    }
+  }
 }
