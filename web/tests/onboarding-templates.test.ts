@@ -134,7 +134,7 @@ describe("页面接线与不伪造可用", () => {
     expect(router).toContain('access: "onboarding-templates"');
     // C0-1 裁剪（主方案 §2.1）：接入向导线挂起——代码保留、深链可打开，menu:false + suspended 标记
     expect(access).toContain(
-      '{ key: "onboarding-templates", path: "/onboarding/templates", title: "接入模板", area: "平台管理", read: "session", write: "admin", menu: false, suspended: true }',
+      '{ key: "onboarding-templates", path: "/onboarding/templates", title: "接入模板", area: "平台管理", read: "admin", write: "admin", menu: false, suspended: true }',
     );
   });
 

@@ -235,6 +235,15 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
             AuthorityProtocol.same("PORTAL", operation.path("origin_kind").textValue());
             AuthorityProtocol.same(PortalRuntimeRoutes.accessCall(call.resource()), call);
         }
+        boolean buildWrite = "app".equals(serviceId) && PlatformBuildRoutes.BUILD_WRITE.equals(template);
+        if (buildWrite || "platform-build-write".equals(call.resource().kind())) {
+            AuthorityProtocol.same(true, buildWrite);
+            AuthorityProtocol.same("POST", request.getMethod());
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same("gateway", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
+            AuthorityProtocol.same("platform-build-write", call.resource().kind());
+        }
         boolean runAudit = "engine".equals(serviceId) && PlatformBuildRoutes.RUN_AUDIT.equals(template);
         if ("platform-build".equals(call.resource().kind()) || requiresBuildLookup(request)
                 || PlatformBuildRoutes.SESSION.equals(template) || runAudit) {

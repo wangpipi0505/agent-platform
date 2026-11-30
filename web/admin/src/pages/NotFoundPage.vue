@@ -19,7 +19,7 @@ const denied = computed(() =>
           : "请检查链接是否完整，或返回工作台从菜单重新进入。"
       }}
     </p>
-    <el-button type="primary" @click="router.push('/apps')">返回工作台</el-button>
+    <el-button type="primary" @click="router.push('/')">返回工作台</el-button>
   </div>
 </template>
 <style scoped>

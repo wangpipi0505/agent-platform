@@ -294,7 +294,13 @@ function onEvaluationReport(value: any) {
   evaluation.value = value;
   evaluationNeedsCheck.value = true;
 }
+const canAuthorizeRelease = computed(() =>
+  auth.user?.capabilities?.includes("release.authorize")
+    ?? (import.meta.env.VITE_AUTH_MODE === "dev" && auth.roles.includes("ADMIN")),
+);
+
 async function commit() {
+  if (!canAuthorizeRelease.value) return;
   const demo = precheck.value?.publicationTarget === "NON_PRODUCTION" && precheck.value?.evaluationEnvironment === "DEMO";
   // F1-3：原生 confirm 清零，候选发布改走 DangerConfirm（文案按目标环境区分）。
   if (
@@ -431,6 +437,7 @@ onMounted(() => void load());
         <!-- F3-5 checklist 联动：manifest 校验不过 → 提交发布禁用 + tooltip 指明首条 issue；
              禁用按钮不派发鼠标事件，hover 说明包一层 span 承接。 -->
         <el-tooltip
+          v-if="canAuthorizeRelease"
           :disabled="!manifestBlocked"
           :content="manifestBlockHint || '提交发布'"
           placement="top"

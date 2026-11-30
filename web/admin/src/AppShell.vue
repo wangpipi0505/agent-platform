@@ -50,12 +50,17 @@ const visibleMenus = computed(() =>
       && (auth.user?.pages || item.key !== "capability-packages" || canReadCapabilityPackages(auth.roles)),
   ),
 );
-watch(() => [route.meta.access, auth.user?.pages] as const, ([key, pages]) => {
-  if (!pages || typeof key !== "string") return;
-  const decision = accessDecisionByKey(key);
-  if (!decision.allow && decision.reason === "role") {
-    void router.replace({ path: "/not-found", query: { denied: decision.entry?.title || "" } });
-  }
+const routeAccess = computed(() => {
+  const key = route.meta.access;
+  return typeof key === "string" ? accessDecisionByKey(key) : undefined;
+});
+const noConsolePages = computed(() =>
+  visibleMenus.value.length === 0 && routeAccess.value?.allow !== true,
+);
+watch([routeAccess, visibleMenus], ([decision, menus]) => {
+  if (decision?.reason !== "role" || menus.length === 0) return;
+  if (route.redirectedFrom?.path === "/") void router.replace(menus[0].path);
+  else void router.replace({ path: "/not-found", query: { denied: decision.entry?.title || "" } });
 }, { immediate: true });
 const groups = computed(() =>
   MENU_GROUP_ORDER.map((group) => ({
@@ -97,7 +102,7 @@ function toggleGroup(group: MenuGroup) {
 // —— 命令面板：Ctrl+K / ⌘K 唤起（过滤与跳转在 CommandPalette 内） ——
 const paletteOpen = ref(false);
 function onGlobalKey(event: KeyboardEvent) {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+  if (visibleMenus.value.length && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
     paletteOpen.value = !paletteOpen.value;
   }
@@ -191,7 +196,7 @@ function logout() {
       :class="{ 'icon-mode': iconMode && !mobile, 'drawer-open': drawerOpen }"
     >
       <div class="logo">◈ 智能体平台</div>
-      <small>构建与管理</small>
+      <small v-if="visibleMenus.length">构建与管理</small>
       <section v-for="section in groups" :key="section.group" class="nav-group">
         <button
           type="button"
@@ -241,7 +246,7 @@ function logout() {
       <header class="topbar">
         <!-- F4-4：<768 抽屉触发钮（仅窄屏渲染）；点击菜单项/scrim 关闭抽屉。 -->
         <el-button
-          v-if="mobile"
+          v-if="mobile && visibleMenus.length"
           text
           class="drawer-trigger"
           aria-label="打开导航菜单"
@@ -257,7 +262,7 @@ function logout() {
         </nav>
         <div :id="pageActionsTarget" class="page-actions-slot"></div>
         <div class="actions">
-          <el-button text class="palette-trigger" @click="paletteOpen = true">
+          <el-button v-if="visibleMenus.length" text class="palette-trigger" @click="paletteOpen = true">
             搜索<kbd class="kbd">Ctrl K</kbd>
           </el-button>
           <!-- F4-4 亮色切换（§7.3）：解析结果间翻转并持久覆盖，初始跟随系统。 -->
@@ -281,11 +286,16 @@ function logout() {
         </div>
       </header>
       <div class="content">
-        <RouterView />
+        <div v-if="noConsolePages" class="panel" data-testid="console-access-denied" role="status">
+          <div class="muted">403 · 无权访问</div>
+          <h1>当前账号无管理台权限</h1>
+          <p>请从助手端使用已授权的智能体。</p>
+        </div>
+        <RouterView v-else-if="routeAccess?.allow !== false" />
       </div>
     </main>
     <!-- F1-2 全局命令面板：Ctrl+K/⌘K 唤起，Esc 关闭 -->
-    <CommandPalette :open="paletteOpen" @close="paletteOpen = false" />
+    <CommandPalette v-if="visibleMenus.length" :open="paletteOpen" @close="paletteOpen = false" />
     <!-- F4-4 <768 抽屉遮罩：点击关闭抽屉（webapp 同款 scrim 机制） -->
     <div
       v-if="mobile && drawerOpen"

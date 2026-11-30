@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 /** Exact portal build requests and their owning services. */
 public final class PlatformBuildRoutes {
     public static final String SESSION = "/internal/platform-authorization/session";
+    public static final String BUILD_WRITE = "/internal/platform-authorization/build-write";
     public static final String RUN_AUDIT = "/internal/audit";
     public static final String AUDIT_TEMPLATE = "/admin/{kind:approvals|audit}";
     private static final String CODE = "[A-Za-z][A-Za-z0-9_-]{0,63}";
@@ -140,6 +141,30 @@ public final class PlatformBuildRoutes {
         String target = SESSION.equals(template) ? "app" : ruleFor(method, template).target();
         var route = routes.require("gateway", target, method, template);
         return new ServiceCall(route.target(), route.action(), resource(subject));
+    }
+
+    public static boolean isAuditedWrite(String method, String capability) {
+        return Set.of("POST", "PUT", "DELETE", "PATCH").contains(method)
+                && capability != null;
+    }
+
+    public static String auditedCapability(String method, String template) {
+        if (method == null || template == null) throw AuthorityProtocol.denied();
+        String capability = requiredCapability(method, template);
+        if (!isAuditedWrite(method, capability)) throw AuthorityProtocol.denied();
+        return capability;
+    }
+
+    public static ResourceBinding writeResource(SubjectKey subject, String method, String template) {
+        String capability = auditedCapability(method, template);
+        String identity = resource(subject).id();
+        return new ResourceBinding("platform-build-write", identity,
+                Digest.sha256(Json.canonical(List.of("platform-build-write.v1", identity, method, template, capability))));
+    }
+
+    public static ServiceCall writeCheck(ServiceRoutePolicy routes, SubjectKey subject, String method, String template) {
+        var route = routes.require("gateway", "app", "POST", BUILD_WRITE);
+        return new ServiceCall(route.target(), route.action(), writeResource(subject, method, template));
     }
 
     static ServiceCall sessionCall(ServiceRoutePolicy routes, String caller, SubjectKey subject) {

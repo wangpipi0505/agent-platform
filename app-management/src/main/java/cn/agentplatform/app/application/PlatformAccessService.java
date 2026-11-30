@@ -3,6 +3,8 @@ package cn.agentplatform.app.application;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.common.TraceContextFilter;
+import cn.agentplatform.common.authority.PlatformBuildRoutes;
 import cn.agentplatform.common.authority.PortalTaskRoutes;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ public class PlatformAccessService {
             from app.platform_user_role g
             left join app.role_capability c on c.role=g.platform_role and c.enabled
             left join app.capability_page p on p.capability=c.capability and p.enabled
+              and p.page_roles @> ARRAY[g.platform_role::text]
             where g.tenant_id=? and g.subject=? and g.status='ACTIVE'
               and (g.expires_at is null or g.expires_at>statement_timestamp())
             """;
@@ -94,6 +97,17 @@ public class PlatformAccessService {
         if (!scope(identity, capability).allows(appCode)) {
             throw new PlatformException(403, "PLATFORM_CAPABILITY_DENIED", "当前平台授权不允许此操作");
         }
+    }
+
+    public void requireBuildWrite(Actor identity, String method, String template) {
+        String capability = PlatformBuildRoutes.auditedCapability(method, template);
+        if (scope(identity, capability).all()) return;
+        db.update("""
+                insert into app.platform_access_denial(tenant_id,principal_id,capability,method,
+                    route_template,trace_id) values (?,?,?,?,?,?)
+                """, identity.tenantId(), identity.principalId(), capability, method, template,
+                TraceContextFilter.current());
+        throw new PlatformException(403, "PLATFORM_CAPABILITY_DENIED", "当前平台授权不允许此操作");
     }
 
     private List<AccessRow> access(Actor identity) {

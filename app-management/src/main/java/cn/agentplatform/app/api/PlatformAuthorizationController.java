@@ -44,6 +44,17 @@ public class PlatformAuthorizationController {
         return ApiResponse.ok(access.session(identity));
     }
 
+    public record BuildWrite(String method, String template) {}
+
+    @PostMapping(PlatformBuildRoutes.BUILD_WRITE)
+    public Object buildWrite(@RequestBody BuildWrite request) {
+        var actor = Actor.current();
+        var subject = new SubjectKey(actor.tenantId(), actor.principalId());
+        AuthorityContext.requireFor(actor, PlatformBuildRoutes.writeResource(subject, request.method(), request.template()));
+        access.requireBuildWrite(actor, request.method(), request.template());
+        return ApiResponse.ok(Map.of("tenantId", actor.tenantId(), "principalId", actor.principalId(), "allowed", true));
+    }
+
     @GetMapping(PortalRuntimeRoutes.ACCESS_PATH)
     public Object runtime() {
         var current = AuthorityContext.current();

@@ -163,8 +163,14 @@ public class GatewayController {
                 String capability = PlatformBuildRoutes.requiredCapability(req.getMethod(), buildTemplate);
                 if (capability != null) {
                     if (platformAccess == null) throw new PlatformException(503, "PLATFORM_ACCESS_UNAVAILABLE", "平台授权暂不可用");
-                    var lookup = PlatformBuildRoutes.call(serviceRoutes, "GET", PlatformBuildRoutes.SESSION, source.subject());
-                    platformAccess.require(client.exchange(source.sourceToken(), lookup), source.subject(), capability);
+                    if (PlatformBuildRoutes.isAuditedWrite(req.getMethod(), capability)) {
+                        var check = PlatformBuildRoutes.writeCheck(serviceRoutes, source.subject(), req.getMethod(), buildTemplate);
+                        platformAccess.requireBuildWrite(client.exchange(source.sourceToken(), check), source.subject(),
+                                req.getMethod(), buildTemplate);
+                    } else {
+                        var lookup = PlatformBuildRoutes.call(serviceRoutes, "GET", PlatformBuildRoutes.SESSION, source.subject());
+                        platformAccess.require(client.exchange(source.sourceToken(), lookup), source.subject(), capability);
+                    }
                 }
                 var ticket = client.exchange(source.sourceToken(), call);
                 forward(req, res, call.target(), ticket.value());

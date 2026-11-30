@@ -253,7 +253,7 @@ describe("只读红线与注册（静态断言）", () => {
     expect(entry).toBeDefined();
     expect(entry.route).toBe("/plans/:planId");
     expect(entry.area).toBe("任务与运行");
-    expect(entry.read).toBe("session");
+    expect(entry.read).toEqual(["builder", "operator"]);
     expect(entry.write).toBe("");
     expect(entry.menu).toBe(false);
     expect(menuEntries()).not.toContain(entry);

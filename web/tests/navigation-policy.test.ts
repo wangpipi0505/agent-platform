@@ -38,10 +38,11 @@ it("单一来源：20 个菜单入口与全部页面登记齐全且字段完整"
   for (const entry of pageAccess) {
     expect(entry.title.length, entry.key).toBeGreaterThan(0);
     expect(entry.area.length, entry.key).toBeGreaterThan(0);
-    expect(
-      ["session", "builder", "approve", "operator", "admin", "user"],
-      entry.key,
-    ).toContain(entry.read);
+    const roles = typeof entry.read === "string" ? [entry.read] : entry.read;
+    expect(roles, entry.key).not.toHaveLength(0);
+    for (const role of roles) {
+      expect(["builder", "approve", "operator", "admin", "user"], entry.key).toContain(role);
+    }
   }
   expect(pageByKey["apps"].menu).toBe(true);
   expect(pageByKey["run-detail"].menu).toBe(false);
@@ -63,9 +64,9 @@ it("C0-1 挂起线：Semantic*/onboarding 移出菜单但代码保留、深链�
 });
 
 it("保留旧页面的开发会话读门，授权管理仅对管理员开放", () => {
-  expect(PAGE_ACCESS_VERSION).toBe(1);
+  expect(PAGE_ACCESS_VERSION).toBe(2);
   for (const entry of pageAccess) {
-    expect(entry.read, entry.key).toBe(entry.key === "platform-authorizations" ? "admin" : "session");
+    expect(entry.read, entry.key).not.toBe("session");
   }
   const grants = pageByKey["platform-authorizations"];
   expect(navigationDecision(grants, { hasToken: true, roles: ["ADMIN"], pages: [] }).allow).toBe(false);
@@ -108,11 +109,11 @@ it("路由源码：全部页面登记access键，未知路径命中404而非重�
 
 it("导航决策：已验证主体放行，未验证拦截并给出入口原因", () => {
   const entry = pageByKey["apps"];
-  expect(navigationDecision(entry, { hasToken: true, roles: [] }).allow).toBe(true);
+  expect(navigationDecision(entry, { hasToken: true, roles: [] }).allow).toBe(false);
   const denied = navigationDecision(entry, { hasToken: false, roles: [] });
   expect(denied.allow).toBe(false);
   expect(denied.reason).toBe("session");
-  // 本轮读门均为session：角色拦截仅在写上下文使用，读不因缺角色拒绝
+  // 没有 pages 的旧会话按角色回退。
   expect(navigationDecision(entry, { hasToken: true, roles: ["EDITOR"] }).allow).toBe(true);
 });
 

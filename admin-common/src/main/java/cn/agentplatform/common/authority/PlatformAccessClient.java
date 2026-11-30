@@ -1,11 +1,13 @@
 package cn.agentplatform.common.authority;
 
+import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -50,6 +52,35 @@ public final class PlatformAccessClient {
 
     public void require(ServiceTicket ticket, SubjectKey subject, String capability) {
         requireCapability(session(ticket, subject), capability);
+    }
+
+    public void requireBuildWrite(ServiceTicket ticket, SubjectKey subject, String method, String template) {
+        try {
+            var envelope = app.post().uri(PlatformBuildRoutes.BUILD_WRITE)
+                    .headers(headers -> headers.setBearerAuth(ticket.value()))
+                    .body(java.util.Map.of("method", method, "template", template))
+                    .retrieve().body(JsonNode.class);
+            if (envelope != null && "OK".equals(envelope.path("code").asText())) {
+                var access = envelope.path("data");
+                if (access.path("allowed").asBoolean(false)
+                        && subject.tenantId().equals(access.path("tenantId").asText())
+                        && subject.principalId().equals(access.path("principalId").asText())) return;
+            }
+        } catch (RestClientResponseException failure) {
+            if (failure.getStatusCode().value() == 403 && platformDenial(failure.getResponseBodyAsString()))
+                throw new PlatformException(403, "PLATFORM_CAPABILITY_DENIED", "当前平台授权不允许此操作");
+        } catch (RestClientException failure) {
+            throw unavailable();
+        }
+        throw unavailable();
+    }
+
+    private static boolean platformDenial(String body) {
+        try {
+            return "PLATFORM_CAPABILITY_DENIED".equals(Json.read(body).path("code").asText());
+        } catch (RuntimeException invalid) {
+            return false;
+        }
     }
 
     public void requireApplicationView(ServiceTicket ticket, SubjectKey subject, String appCode) {

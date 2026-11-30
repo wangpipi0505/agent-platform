@@ -1,5 +1,17 @@
 [
  {
+  "method": "POST",
+  "template": "/internal/platform-authorization/build-write",
+  "caller": "gateway",
+  "target": "app",
+  "action": "platform.authorization.build-write",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+  "reason": "Verify and audit portal asset mutations with current grants"
+ },
+ {
   "method": "GET",
   "template": "/admin/release-gate",
   "caller": "gateway",

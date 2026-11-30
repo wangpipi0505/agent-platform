@@ -8,7 +8,7 @@ import {
 import NotFoundPage from "./pages/NotFoundPage.vue";
 
 const routes: RouteRecordRaw[] = [
-  { path: "/", redirect: "/apps" },
+  { path: "/", redirect: () => menuEntries().find(entry => accessDecisionByKey(entry.key).allow)?.path ?? "/apps" },
   {
     path: "/platform/authorizations",
     name: "platform-authorizations",

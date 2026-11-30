@@ -151,6 +151,7 @@ class GatewayIamPortalHttpTest {
         engine.createContext("/admin/evaluations", GatewayIamPortalHttpTest::respondAsMonitor);
         engine.createContext("/admin/apps/ops/publish/precheck", GatewayIamPortalHttpTest::respondAsPrecheck);
         engine.createContext("/internal/platform-authorization/session", GatewayIamPortalHttpTest::respondWithAccess);
+        engine.createContext("/internal/platform-authorization/build-write", GatewayIamPortalHttpTest::rejectAssetMutation);
         engine.createContext("/admin/platform-authorization/grants", GatewayIamPortalHttpTest::respondAsGrantService);
         engine.createContext("/admin/apps", request -> {
             try (request) {
@@ -368,6 +369,26 @@ class GatewayIamPortalHttpTest {
         assertThat(identity.path("capabilities").get(0).asText()).isEqualTo("agent.build");
         assertThat(identity.path("pages").get(0).asText()).isEqualTo("/apps");
         assertThat(response.body()).doesNotContain("access_token");
+    }
+
+    @Test
+    void sensitiveAssetWritesGetCurrentPolicyDecisionBeforeForwarding() throws Exception {
+        for (var path : List.of("/admin/skills", "/admin/model-providers")) {
+            var result = postEvaluation(path, iam.portal(), "{}");
+            assertThat(result.statusCode()).as(result.body()).isEqualTo(403);
+            assertThat(Json.read(result.body()).path("code").asText()).isEqualTo("PLATFORM_CAPABILITY_DENIED");
+        }
+    }
+
+    private static void rejectAssetMutation(com.sun.net.httpserver.HttpExchange request) throws java.io.IOException {
+        try (request; var authority = iam.client("app")) {
+            var details = Json.read(new String(request.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            var subject = new cn.agentplatform.common.authority.SubjectKey("tenant-a", "alice");
+            var call = cn.agentplatform.common.authority.PlatformBuildRoutes.writeCheck(
+                    new ServiceRoutePolicy(), subject, details.path("method").asText(), details.path("template").asText());
+            authority.authorize(request.getRequestHeaders().getFirst("Authorization").substring("Bearer ".length()), call);
+            reply(request, 403, ApiResponse.error(403, "PLATFORM_CAPABILITY_DENIED", "fixture"));
+        }
     }
 
     private static void respondWithAccess(com.sun.net.httpserver.HttpExchange request) throws java.io.IOException {

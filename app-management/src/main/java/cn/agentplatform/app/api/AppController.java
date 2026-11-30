@@ -177,6 +177,7 @@ public class AppController {
     public Object commit(@PathVariable String code, @RequestBody Map<String, Object> b) {
         require(PlatformAccessService.PUBLISH, code);
         if (iam()) {
+            access().require(Actor.current(), cn.agentplatform.app.application.ReleaseGate.CAPABILITY, code);
             EvaluationCandidateBinding.requirePublication(code, "gateway", "app",
                     EvaluationCandidateBinding.COMMIT_ACTION);
         }

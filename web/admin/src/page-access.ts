@@ -1,15 +1,4 @@
-/**
- * MNT-02子步1：路由访问策略单一来源——菜单、导航与路由 meta 均以本表为准。
- * 读写分离：read 是"打开页面"的条件（本轮统一为已验证主体，不以 can('edit') 替代读权限，
- * 读接口由后端独立鉴权）；write 只登记页内写操作所需的按钮上下文（证据=页面内
- * can()/v-permission 现有用法），同样不是授权依据——后端对每次操作独立鉴权。
- *
- * F1-2（主方案 §7.2）：PageRole 从 session/edit/approve/admin 扩展为六角色
- * session/builder/approve/operator/admin/user（保留 session 作为登录门）；既有 edit 值
- * 迁移为 builder（BUILDER=现 EDITOR 扩展）。本卡 read 条件保持 "session" 不变——按角色
- * 隐藏菜单的 enforcement 留待 B4-1 后端角色就绪（F4 联调期），本卡只交付类型/映射/分组结构。
- * 菜单五分组（前端稿 §3.1 角色导航树）：①智能体 ②任务与运行 ③构建资产 ④集成与治理 ⑤平台管理。
- */
+/** Single source for menu and route metadata. Verified pages override the legacy role fallback. */
 
 export type PageRole = "session" | "builder" | "approve" | "operator" | "admin" | "user";
 
@@ -28,7 +17,7 @@ export interface PageAccessEntry {
   /** 顶栏面包屑一级分组（F1-2 起为五分组之一，前端稿 §3.1）。 */
   area: MenuGroup;
   /** 打开页面的条件：session=任意已验证主体。 */
-  read: PageRole;
+  read: PageRole | readonly PageRole[];
   /** 页内写操作所需角色；空串=页面无统一写操作。 */
   write: PageRole | "";
   /** 是否进入左菜单。 */
@@ -41,65 +30,65 @@ export interface PageAccessEntry {
   suspended?: true;
 }
 
-export const PAGE_ACCESS_VERSION = 1;
+export const PAGE_ACCESS_VERSION = 2;
 
 export const pageAccess: PageAccessEntry[] = [
   // ① 智能体（前端稿 §3.1：列表+详情=智能体工作区）
-  { key: "apps", path: "/apps", title: "智能体管理", area: "智能体", read: "session", write: "builder", menu: true },
-  { key: "app-workspace", path: "/apps", route: "/apps/:code/:tabMatch(.*)*", title: "智能体工作区", area: "智能体", read: "session", write: "builder", menu: false },
+  { key: "apps", path: "/apps", title: "智能体管理", area: "智能体", read: "builder", write: "builder", menu: true },
+  { key: "app-workspace", path: "/apps", route: "/apps/:code/:tabMatch(.*)*", title: "智能体工作区", area: "智能体", read: "builder", write: "builder", menu: false },
   // F2-1：运行记录独立页（/apps/:code/records/:runId）——不与全局 run-detail（/runs/:runId，
   // 返回语境=运行监控）合并：本页保留「返回工作区运行记录锚点」面包屑，详情实现复用 RunDetail。
-  { key: "app-run-record", path: "/apps", route: "/apps/:code/records/:runId", title: "运行记录详情", area: "智能体", read: "session", write: "", menu: false },
+  { key: "app-run-record", path: "/apps", route: "/apps/:code/records/:runId", title: "运行记录详情", area: "智能体", read: "builder", write: "", menu: false },
   // ② 任务与运行
-  { key: "operations", path: "/operations", title: "运行中心", area: "任务与运行", read: "session", write: "admin", menu: true },
-  { key: "runs", path: "/runs", title: "运行监控", area: "任务与运行", read: "session", write: "", menu: true },
-  { key: "run-detail", path: "/runs", route: "/runs/:runId", title: "运行详情", area: "任务与运行", read: "session", write: "", menu: false },
+  { key: "operations", path: "/operations", title: "运行中心", area: "任务与运行", read: "operator", write: "admin", menu: true },
+  { key: "runs", path: "/runs", title: "运行监控", area: "任务与运行", read: ["builder", "operator"], write: "", menu: true },
+  { key: "run-detail", path: "/runs", route: "/runs/:runId", title: "运行详情", area: "任务与运行", read: ["builder", "operator"], write: "", menu: false },
   // F3-2：管理台只读计划详情（前端稿 §5.3）——追加式登记在既有任务与运行条目后、
   // 挂起线（C0-1 标记）之前；纯只读页无写操作（write 留空），不进菜单、深链可打开。
-  { key: "plan-detail", path: "/plans", route: "/plans/:planId", title: "计划详情", area: "任务与运行", read: "session", write: "", menu: false },
+  { key: "plan-detail", path: "/plans", route: "/plans/:planId", title: "计划详情", area: "任务与运行", read: ["builder", "operator"], write: "", menu: false },
   // F3-6：会话详情与步骤调用下钻——参数页（直链 /sessions/:sessionId），追加式登记；
   // 管理台入口=/tasks 或 /runs 下钻（USER 助手端入口属 F4 域）；纯只读（write 留空），
   // 不进菜单；会话/事件/调用/子代理的逐请求授权由服务端独立复核（前端不自判，红线8）。
-  { key: "session-detail", path: "/tasks", route: "/sessions/:sessionId", title: "会话详情", area: "任务与运行", read: "session", write: "", menu: false },
-  { key: "services", path: "/services", title: "服务管理", area: "任务与运行", read: "session", write: "admin", menu: true },
+  { key: "session-detail", path: "/tasks", route: "/sessions/:sessionId", title: "会话详情", area: "任务与运行", read: ["builder", "operator"], write: "", menu: false },
+  { key: "services", path: "/services", title: "服务管理", area: "任务与运行", read: "operator", write: "admin", menu: true },
   // F3-1：任务工作台（方案 §5.3 管理台侧=监控与运维；任务发起入口在助手端 F4-2，本页只读+处置）——
   // 追加式条目，既有行不重排；恢复/取消/对账处置按 §5.3 属授权 OPERATOR 语境，write 仅登记按钮上下文。
-  { key: "tasks", path: "/tasks", title: "任务工作台", area: "任务与运行", read: "session", write: "operator", menu: true },
+  { key: "tasks", path: "/tasks", title: "任务工作台", area: "任务与运行", read: "operator", write: "operator", menu: true },
   // ③ 构建资产（BUILDER/ADMIN：技能库/提示词模板；画布流程在工作区内，无独立菜单）
-  { key: "skills", path: "/skills", title: "技能库", area: "构建资产", read: "session", write: "builder", menu: true },
-  { key: "skill-detail", path: "/skills", route: "/skills/:code", title: "技能详情", area: "构建资产", read: "session", write: "builder", menu: false },
-  { key: "templates", path: "/model/prompt-templates", title: "提示词模板", area: "构建资产", read: "session", write: "builder", menu: true },
+  { key: "skills", path: "/skills", title: "技能库", area: "构建资产", read: "builder", write: "builder", menu: true },
+  { key: "skill-detail", path: "/skills", route: "/skills/:code", title: "技能详情", area: "构建资产", read: "builder", write: "builder", menu: false },
+  { key: "templates", path: "/model/prompt-templates", title: "提示词模板", area: "构建资产", read: "builder", write: "builder", menu: true },
   // F3-3：规则管理（前端稿 §3.1 构建资产·规则管理（新））——追加式条目，既有行不重排。
   // write=builder 与页内三字段草稿编辑/发布/启停（构建资产 BUILDER 语境）一致。
-  { key: "rules", path: "/assets/rules", title: "规则管理", area: "构建资产", read: "session", write: "builder", menu: true },
+  { key: "rules", path: "/assets/rules", title: "规则管理", area: "构建资产", read: "builder", write: "builder", menu: true },
   // ④ 集成与治理（F3-4：集成控制台 7 路由并一页——六面板共用页头智能体上下文选择器
   // （?app=），旧 6 条深链路由 redirect 到 ?panel= 锚点；write=admin 与页内 can('admin') 一致。
   // 语义绑定（挂起线）仍独立路由深链可达，不并入）
-  { key: "integration-console", path: "/integration/console", title: "集成控制台", area: "集成与治理", read: "session", write: "admin", menu: true },
+  { key: "integration-console", path: "/integration/console", title: "集成控制台", area: "集成与治理", read: "builder", write: "admin", menu: true },
   // F3-3 资产管理三页（前端稿 §3.1 集成与治理：插件与来源/MCP 连接/记忆管理（共享层，新））——
   // 追加式条目；write=admin 与页内启停/审批/登记（ADMIN 语境）一致，每组 ≤10 断言保持（1+3=4）。
-  { key: "plugins", path: "/assets/plugins", title: "插件与来源", area: "集成与治理", read: "session", write: "admin", menu: true },
-  { key: "mcp", path: "/assets/mcp", title: "MCP 连接", area: "集成与治理", read: "session", write: "admin", menu: true },
-  { key: "memories", path: "/assets/memories", title: "记忆管理", area: "集成与治理", read: "session", write: "admin", menu: true },
+  { key: "plugins", path: "/assets/plugins", title: "插件与来源", area: "集成与治理", read: "admin", write: "admin", menu: true },
+  { key: "mcp", path: "/assets/mcp", title: "MCP 连接", area: "集成与治理", read: "admin", write: "admin", menu: true },
+  { key: "memories", path: "/assets/memories", title: "记忆管理", area: "集成与治理", read: "admin", write: "admin", menu: true },
   // C0-1 裁剪：本体协同线（Semantic*/semantic-bindings）挂起（主方案 §2.1）——1109 无本体
   // 要求；代码保留、深链可打开，不进菜单。
-  { key: "integration-semantics", path: "/integration/semantic-bindings", title: "语义与目标", area: "集成与治理", read: "session", write: "builder", menu: false, suspended: true },
+  { key: "integration-semantics", path: "/integration/semantic-bindings", title: "语义与目标", area: "集成与治理", read: "builder", write: "builder", menu: false, suspended: true },
   // ⑤ 平台管理（ADMIN，OPERATOR 只读子集：模型/确认中心/统计/审计/系统）
-  { key: "capability-packages", path: "/capability-packages", title: "软件能力目录", area: "平台管理", read: "session", write: "", menu: true },
+  { key: "capability-packages", path: "/capability-packages", title: "软件能力目录", area: "平台管理", read: "admin", write: "", menu: true },
   // C0-1 裁剪：onboarding 接入向导线挂起（主方案 §2.1）——构建流程归入智能体工作区，
   // 向导组件挂起；代码保留、深链可打开，不进菜单。
-  { key: "onboarding-templates", path: "/onboarding/templates", title: "接入模板", area: "平台管理", read: "session", write: "admin", menu: false, suspended: true },
+  { key: "onboarding-templates", path: "/onboarding/templates", title: "接入模板", area: "平台管理", read: "admin", write: "admin", menu: false, suspended: true },
   // F3-4 模型管理 master-detail（前端稿 §5.8）：替代 providers+entries 两级跳转两条菜单；
   // write=admin 与页内 v-permission('admin') 一致（旧 providers 条目登记 builder 系历史口径，
   // 合并页以实际用法为准）。旧 /model/providers、/model/entries 路由 redirect 到本页。
-  { key: "model-management", path: "/model/management", title: "模型管理", area: "平台管理", read: "session", write: "admin", menu: true },
-  { key: "approvals", path: "/approvals", title: "确认中心", area: "平台管理", read: "session", write: "approve", menu: true },
-  { key: "statistics", path: "/statistics", title: "统计分析", area: "平台管理", read: "session", write: "", menu: true },
-  { key: "audit", path: "/audit", title: "审计记录", area: "平台管理", read: "session", write: "", menu: true },
+  { key: "model-management", path: "/model/management", title: "模型管理", area: "平台管理", read: "admin", write: "admin", menu: true },
+  { key: "approvals", path: "/approvals", title: "确认中心", area: "平台管理", read: ["builder", "operator"], write: "approve", menu: true },
+  { key: "statistics", path: "/statistics", title: "统计分析", area: "平台管理", read: "operator", write: "", menu: true },
+  { key: "audit", path: "/audit", title: "审计记录", area: "平台管理", read: "operator", write: "", menu: true },
   { key: "platform-authorizations", path: "/platform/authorizations", title: "用户与授权", area: "平台管理", read: "admin", write: "admin", menu: true },
-  { key: "system", path: "/system", title: "系统管理", area: "平台管理", read: "session", write: "admin", menu: true },
+  { key: "system", path: "/system", title: "系统管理", area: "平台管理", read: "admin", write: "admin", menu: true },
   // 评测中心：前端稿 §3.1 移入"内部工具"子组（属平台管理分组，独立子组随 F3 落地）
-  { key: "evaluations", path: "/evaluations", title: "评测中心", area: "平台管理", read: "session", write: "", menu: true },
+  { key: "evaluations", path: "/evaluations", title: "评测中心", area: "平台管理", read: "builder", write: "", menu: true },
 ];
 
 export const pageByKey: Record<string, PageAccessEntry> = Object.fromEntries(
@@ -138,11 +127,11 @@ export function roleAllows(read: PageRole, roles: readonly string[]): boolean {
 
 /**
  * 鉴权读取桥：由 PortalShell（应用壳）安装，读取活跃会话的已验证状态。
- * 默认放行——未安装桥时由 PortalShell 自身的 token 门承接（App 仅在已验证后渲染路由内容）。
+ * 未安装桥时由 PortalShell 等待验证会话。
  */
 type PageSession = { hasToken: boolean; roles: readonly string[]; pages?: readonly string[] };
 let authReader: () => PageSession = () => ({
-  hasToken: true,
+  hasToken: false,
   roles: [],
 });
 
@@ -157,10 +146,12 @@ export function navigationDecision(
 ): { allow: boolean; reason?: "session" | "role" } {
   if (!auth.hasToken) return { allow: false, reason: "session" };
   if (auth.pages) {
-    return auth.pages.includes(entry.path) || (entry.route && auth.pages.includes(entry.route))
+    // The matched Vue Router entry supplies the exact template for parameter routes.
+    return auth.pages.includes(entry.route ?? entry.path)
       ? { allow: true } : { allow: false, reason: "role" };
   }
-  return roleAllows(entry.read, auth.roles) ? { allow: true } : { allow: false, reason: "role" };
+  const allowed = typeof entry.read === "string" ? [entry.read] : entry.read;
+  return allowed.some(role => roleAllows(role, auth.roles)) ? { allow: true } : { allow: false, reason: "role" };
 }
 
 export function accessDecisionByKey(key: string): {
