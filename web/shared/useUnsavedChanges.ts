@@ -50,6 +50,10 @@ export function useUnsavedChanges(options: {
   // F1-3：原生 confirm 清零——离开确认改走 DangerConfirm（异步弹窗）；
   // 守卫返回 Promise，vue-router 等待用户决策后再放行/拦截。
   onBeforeRouteLeave(async () => {
+    if (security || !options.isDirty()) {
+      security = false;
+      return true;
+    }
     const confirmed = await confirmDanger({
       title: "未保存的更改",
       message: "有未保存的更改，离开将丢弃。确认离开？",

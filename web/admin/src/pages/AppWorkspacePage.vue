@@ -216,7 +216,8 @@ async function saveConfig(value?: any) {
       { draftRev: app.value.draftRev, config: value || JSON.parse(config.value) },
     );
     app.value = result;
-    configBaseline.value = JSON.stringify(app.value?.config ?? {});
+    config.value = JSON.stringify(app.value?.config ?? {}, null, 2);
+    configBaseline.value = config.value;
     precheckStale.value = true;
     success("配置已保存");
   });
@@ -393,7 +394,6 @@ async function saveMetadata() {
       bizCategory: app.value.bizCategory,
       tags: app.value.tags || [],
     });
-    configBaseline.value = JSON.stringify(app.value?.config ?? {});
     precheckStale.value = true;
     success("应用信息已保存");
   });
