@@ -1,0 +1,109 @@
+[
+  {
+    "role": "ADMIN",
+    "appCode": "r22e2-real-v2",
+    "runId": "r_a013865a92b8425c9d881ed591ae61e4",
+    "route": "status",
+    "http": 200,
+    "code": "OK",
+    "reason": "SYS-MODEL-503",
+    "status": "FAILED",
+    "types": null
+  },
+  {
+    "role": "USER",
+    "appCode": "r22e2-real-v2",
+    "runId": "r_a013865a92b8425c9d881ed591ae61e4",
+    "route": "status",
+    "http": 403,
+    "code": "SYS-AUTH-403",
+    "reason": null,
+    "status": null,
+    "types": null
+  },
+  {
+    "role": "ADMIN",
+    "appCode": "satellite-planning-assistant",
+    "runId": "r_a013865a92b8425c9d881ed591ae61e4",
+    "route": "status",
+    "http": 403,
+    "code": "SYS-AUTH-403",
+    "reason": null,
+    "status": null,
+    "types": null
+  },
+  {
+    "role": "ADMIN",
+    "appCode": "r22e2-real-v2",
+    "runId": "r_a013865a92b8425c9d881ed591ae61e4",
+    "route": "/events",
+    "http": 200,
+    "code": null,
+    "reason": null,
+    "status": null,
+    "types": [
+      "RUN_STARTED",
+      "RUN_FINISHED"
+    ]
+  },
+  {
+    "role": "USER",
+    "appCode": "r22e2-real-v2",
+    "runId": "r_a013865a92b8425c9d881ed591ae61e4",
+    "route": "/events",
+    "http": 403,
+    "code": "SYS-AUTH-403",
+    "reason": null,
+    "status": null,
+    "types": null
+  },
+  {
+    "role": "ADMIN",
+    "appCode": "satellite-planning-assistant",
+    "runId": "r_a013865a92b8425c9d881ed591ae61e4",
+    "route": "/events",
+    "http": 403,
+    "code": "SYS-AUTH-403",
+    "reason": null,
+    "status": null,
+    "types": null
+  },
+  {
+    "role": "ADMIN",
+    "appCode": "r22e2-real-v2",
+    "runId": "r_a013865a92b8425c9d881ed591ae61e4",
+    "route": "/semantic-results",
+    "http": 200,
+    "code": "OK",
+    "reason": null,
+    "status": null,
+    "types": null
+  },
+  {
+    "role": "USER",
+    "appCode": "r22e2-real-v2",
+    "runId": "r_a013865a92b8425c9d881ed591ae61e4",
+    "route": "/semantic-results",
+    "http": 403,
+    "code": "SYS-AUTH-403",
+    "reason": null,
+    "status": null,
+    "types": null
+  },
+  {
+    "role": "ADMIN",
+    "appCode": "satellite-planning-assistant",
+    "runId": "r_a013865a92b8425c9d881ed591ae61e4",
+    "route": "/semantic-results",
+    "http": 403,
+    "code": "SYS-AUTH-403",
+    "reason": null,
+    "status": null,
+    "types": null
+  },
+  {
+    "view": "run-records",
+    "http": 200,
+    "contains": true
+  }
+]

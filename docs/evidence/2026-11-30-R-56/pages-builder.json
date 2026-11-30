@@ -1,0 +1,35 @@
+{
+  "role": "BUILDER",
+  "http": 200,
+  "roles": [
+    "BUILDER"
+  ],
+  "capabilities": [
+    "integration.manage",
+    "agent.publish",
+    "agent.build",
+    "skill.manage",
+    "agent.plan.execute",
+    "agent.view",
+    "agent.plan.revise",
+    "runtime.operate",
+    "agent.plan.confirm"
+  ],
+  "pages": [
+    "/approvals",
+    "/apps",
+    "/apps/:code/:tabMatch(.*)*",
+    "/apps/:code/records/:runId",
+    "/assets/rules",
+    "/evaluations",
+    "/integration/console",
+    "/integration/semantic-bindings",
+    "/model/prompt-templates",
+    "/plans/:planId",
+    "/runs",
+    "/runs/:runId",
+    "/sessions/:sessionId",
+    "/skills",
+    "/skills/:code"
+  ]
+}

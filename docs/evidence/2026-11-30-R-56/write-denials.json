@@ -1,0 +1,90 @@
+[
+  {
+    "event": "api-denial",
+    "role": "BUILDER",
+    "method": "GET",
+    "path": "/admin/platform-authorization/users",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "OPERATOR",
+    "method": "GET",
+    "path": "/admin/skills",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "OPERATOR",
+    "method": "GET",
+    "path": "/admin/model-providers",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "OPERATOR",
+    "method": "POST",
+    "path": "/admin/skills",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "OPERATOR",
+    "method": "POST",
+    "path": "/admin/model-providers",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "BUILDER",
+    "method": "POST",
+    "path": "/admin/release-gate/decisions",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/model-providers",
+    "method": "POST",
+    "outcome": "DENIED",
+    "recorded": true
+  },
+  {
+    "event": "denial-audit",
+    "role": "USER",
+    "template": "/admin/model-providers",
+    "method": "POST",
+    "outcome": "DENIED",
+    "recorded": true
+  },
+  {
+    "event": "denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/skills",
+    "method": "POST",
+    "outcome": "DENIED",
+    "recorded": true
+  },
+  {
+    "event": "denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/model-providers",
+    "method": "POST",
+    "outcome": "DENIED",
+    "recorded": true
+  },
+  {
+    "event": "denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/release-gate/decisions",
+    "method": "POST",
+    "outcome": "DENIED",
+    "recorded": true
+  }
+]

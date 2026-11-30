@@ -1,0 +1,174 @@
+{
+  "calls": [
+    {
+      "path": "/admin/skills/um-request-readback/versions",
+      "http": 200,
+      "code": "OK",
+      "trace": "a93c160c-bb40-4f5a-9542-4a7d5ccb3cd3",
+      "status": null,
+      "reason": null
+    },
+    {
+      "path": "/admin/apps/r55-gate-651143c8",
+      "http": 404,
+      "code": "APP_NOT_FOUND",
+      "trace": "3b2674b0-ffc9-4eb9-acce-82cfcc8a7b94",
+      "status": null,
+      "reason": "应用不存在"
+    },
+    {
+      "path": "/admin/apps",
+      "http": 200,
+      "code": "OK",
+      "trace": "30c13237-9656-4d41-8d2c-f3a4cfdf61e2",
+      "status": "DRAFT",
+      "reason": null
+    },
+    {
+      "path": "/admin/flows/r55-gate-651143c8",
+      "http": 200,
+      "code": "OK",
+      "trace": "2cca0db8-ae51-4149-9ee3-60cc9710db39",
+      "status": "DRAFT",
+      "reason": null
+    },
+    {
+      "path": "/admin/apps/r55-gate-651143c8",
+      "http": 200,
+      "code": "OK",
+      "trace": "1eb9fbd4-723d-4d5b-81ce-a49961e85cc7",
+      "status": "DRAFT",
+      "reason": null
+    },
+    {
+      "path": "/admin/apps/r55-gate-651143c8/config",
+      "http": 200,
+      "code": "OK",
+      "trace": "7c332c37-7147-41c3-87f6-3cc6c5be94b7",
+      "status": "DRAFT",
+      "reason": null
+    },
+    {
+      "path": "/admin/apps/r55-gate-651143c8",
+      "http": 200,
+      "code": "OK",
+      "trace": "636d2348-f43a-408f-a479-0775689f5ce7",
+      "status": "DRAFT",
+      "reason": null
+    },
+    {
+      "path": "/admin/evaluations",
+      "http": 200,
+      "code": "OK",
+      "trace": "ff82e3a5-9485-4675-9f90-2d062d6a2cf6",
+      "status": "RUNNING",
+      "reason": null
+    },
+    {
+      "path": "/admin/evaluations/er_25976105-6695-4544-aae0-2b6225c244c9/resume",
+      "http": 200,
+      "code": "OK",
+      "trace": "61d66b8e-f62b-4a11-9391-995a19c1eb2d",
+      "status": "ACCEPTED",
+      "reason": null
+    },
+    {
+      "path": "/admin/apps/r55-gate-651143c8/publish/precheck",
+      "http": 200,
+      "code": "OK",
+      "trace": "17213a8a-d4d2-4e11-ad28-852277789640",
+      "status": null,
+      "reason": null
+    },
+    {
+      "path": "/admin/release-gate?scopeType=APP&scopeId=r55-gate-651143c8",
+      "http": 200,
+      "code": "OK",
+      "trace": "78167437-4de4-4453-90b0-de516d80b38d",
+      "status": null,
+      "reason": null
+    },
+    {
+      "path": "/admin/apps/r55-gate-651143c8/publish/commit",
+      "http": 409,
+      "code": "RELEASE_GATE_BLOCKED",
+      "trace": "c1656144-0a6c-44e0-9833-87f91c9a2fd6",
+      "status": null,
+      "reason": "NO_RECORD"
+    },
+    {
+      "path": "/admin/release-gate/decisions",
+      "http": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "trace": "342b467f-005d-4cb6-b5bb-6a8b862d72bf",
+      "status": null,
+      "reason": "当前平台授权不允许此操作"
+    },
+    {
+      "path": "/admin/release-gate/decisions",
+      "http": 200,
+      "code": "OK",
+      "trace": "99875e25-0cf4-4d1b-af92-ec1b4ffbc068",
+      "status": null,
+      "reason": null
+    },
+    {
+      "path": "/admin/release-gate?scopeType=APP&scopeId=r55-gate-651143c8",
+      "http": 200,
+      "code": "OK",
+      "trace": "64776a2b-53c7-457a-9194-6c70fd909f4f",
+      "status": null,
+      "reason": null
+    },
+    {
+      "path": "/admin/apps/r55-gate-651143c8/publish/commit",
+      "http": 200,
+      "code": "OK",
+      "trace": "fe1f1bef-d18f-491f-b9b4-aeeec0106187",
+      "status": null,
+      "reason": null
+    },
+    {
+      "path": "/admin/release-gate/decisions",
+      "http": 200,
+      "code": "OK",
+      "trace": "ea0471c6-6469-414a-9588-fcf9fcd97727",
+      "status": null,
+      "reason": null
+    },
+    {
+      "path": "/admin/apps/r55-gate-651143c8/publish/commit",
+      "http": 409,
+      "code": "RELEASE_GATE_BLOCKED",
+      "trace": "97b45321-c9b5-47fa-a6fb-9232ec185326",
+      "status": null,
+      "reason": "REVOKED"
+    }
+  ],
+  "audit": [
+    {
+      "event": "release-audit",
+      "scope": "r55-gate-651143c8",
+      "decision": "ACCEPTED",
+      "reason": "ACCEPTED",
+      "trace": true
+    },
+    {
+      "event": "release-audit",
+      "scope": "r55-gate-651143c8",
+      "decision": "REVOKED",
+      "reason": "REVOKED",
+      "trace": true
+    }
+  ],
+  "migrations": [
+    {
+      "migration": "130",
+      "success": true
+    },
+    {
+      "migration": "131",
+      "success": true
+    }
+  ]
+}

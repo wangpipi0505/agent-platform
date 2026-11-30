@@ -1,0 +1,71 @@
+{
+  "before": [
+    {
+      "role": "OPERATOR",
+      "path": "/admin/system/status",
+      "http": 403,
+      "code": "SYS-AUTH-403"
+    },
+    {
+      "role": "USER",
+      "path": "/admin/evaluations",
+      "http": 200,
+      "code": "OK"
+    }
+  ],
+  "after": [
+    {
+      "role": "ADMIN",
+      "path": "/auth/session",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "role": "ADMIN",
+      "path": "/admin/evaluations",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "role": "BUILDER",
+      "path": "/auth/session",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "role": "BUILDER",
+      "path": "/admin/evaluations",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "role": "USER",
+      "path": "/auth/session",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "role": "USER",
+      "path": "/admin/evaluations",
+      "http": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED"
+    },
+    {
+      "role": "OPERATOR",
+      "path": "/auth/session",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "role": "OPERATOR",
+      "path": "/admin/evaluations",
+      "http": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED"
+    },
+    {
+      "revision": "a3c1829c8367dc4b87f2717aa508db05bbfdcd48",
+      "image": "sha256:2ba0c5cc40a46c5a7e6915df76b24038dd4acd5798445df910c307b5385f13c5",
+      "namespace": "isolated"
+    }
+  ]
+}

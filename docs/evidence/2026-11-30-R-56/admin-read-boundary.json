@@ -1,0 +1,134 @@
+[
+  {
+    "role": "ADMIN",
+    "path": "/admin/operations/overview",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/operations/alerts",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/runs/page",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/services",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/config-releases",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/connection-profiles",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/integration-profiles",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/environment-bindings",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/capability-packages",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/onboarding-sessions",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/onboarding-sessions/templates",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/onboarding-templates",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/statistics",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/statistics/snapshots",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/system/status",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/model-health",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/platform-authorization/grants",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/skills",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/model-providers",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/system/status",
+    "http": 403,
+    "code": "SYS-AUTH-403"
+  },
+  {
+    "role": "USER",
+    "path": "/admin/evaluations",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "role": "USER",
+    "path": "/admin/model-providers",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  }
+]

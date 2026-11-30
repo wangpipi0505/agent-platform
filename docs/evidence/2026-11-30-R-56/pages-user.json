@@ -1,0 +1,14 @@
+{
+  "role": "USER",
+  "http": 200,
+  "roles": [
+    "USER"
+  ],
+  "capabilities": [
+    "agent.plan.execute",
+    "agent.view",
+    "agent.plan.revise",
+    "agent.plan.confirm"
+  ],
+  "pages": []
+}

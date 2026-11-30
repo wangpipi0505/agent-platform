@@ -1,0 +1,26 @@
+{
+  "targetedJava": 66,
+  "frontend": 641,
+  "frontendBuilds": 3,
+  "adminCommon": {
+    "cases": 411,
+    "baselineFailures": 4,
+    "baselineErrors": 1,
+    "currentFailures": 4,
+    "currentErrors": 1,
+    "delta": [],
+    "failingTests": [
+      "AuthorityPolicyTest.catalogCoversEveryActualControllerTemplateWithoutGrantingGatewayWildcards",
+      "AuthorityPolicyTest.catalogSeparatesActionsAndModesAndKeepsUnusedEntrypointsDisabled",
+      "LocalRunAdvanceAuthorityTest.localWrongSourceOrOriginIsRejectedBySignedTicketValidation",
+      "LocalRunAdvanceAuthorityTest.sameRootAppReadAndDebugGrantsCannotBecomeLocalMain",
+      "ServiceTokensDeploymentModeTest.actualIamOverridesJvmTestAndClosesAllLegacySignersBeforeListener"
+    ]
+  },
+  "matrixReplayedRows": 28,
+  "matrixAuditRowsStable": 46,
+  "rollbackRestoredPageRows": 10,
+  "rollbackRetainedDenialRows": 2,
+  "leaveGuardRed": 1,
+  "guardedNavigation": "covered by real browser"
+}

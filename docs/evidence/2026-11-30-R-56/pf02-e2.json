@@ -1,0 +1,103 @@
+{
+  "environment": "portal",
+  "firstScreenMs": 516.65,
+  "results": [
+    {
+      "key": "a",
+      "steps": 6,
+      "actions": [
+        {
+          "action": "打开创建",
+          "page": "#/apps"
+        },
+        {
+          "action": "填写名称",
+          "page": "#/apps"
+        },
+        {
+          "action": "填写编码",
+          "page": "#/apps"
+        },
+        {
+          "action": "选择内联提示词",
+          "page": "#/apps"
+        },
+        {
+          "action": "保存并进入预检",
+          "page": "#/apps"
+        },
+        {
+          "action": "运行发布预检",
+          "page": "#/apps/r54_app_mx36q23x/orchestration/publish"
+        }
+      ],
+      "target": "#/apps/r54_app_mx36q23x/orchestration/publish"
+    },
+    {
+      "key": "b",
+      "steps": 3,
+      "actions": [
+        {
+          "action": "打开目标智能体",
+          "page": "#/apps"
+        },
+        {
+          "action": "打开运行记录",
+          "page": "#/apps/r22e2-real-v2/runs"
+        },
+        {
+          "action": "打开失败运行",
+          "page": "#/apps/r22e2-real-v2/runs"
+        }
+      ],
+      "target": "#/apps/r22e2-real-v2/records/r_a013865a92b8425c9d881ed591ae61e4",
+      "reason": "SYS-MODEL-503",
+      "responses": [
+        {
+          "path": "/admin/runs/r_a013865a92b8425c9d881ed591ae61e4",
+          "code": 403
+        },
+        {
+          "path": "/v1/runs/r_a013865a92b8425c9d881ed591ae61e4",
+          "code": 200
+        }
+      ],
+      "breadcrumbReturn": "#/apps/r22e2-real-v2/runs"
+    },
+    {
+      "key": "c",
+      "steps": 7,
+      "actions": [
+        {
+          "action": "打开登记",
+          "page": "#/skills"
+        },
+        {
+          "action": "填写技能编码",
+          "page": "#/skills"
+        },
+        {
+          "action": "填写技能名称",
+          "page": "#/skills"
+        },
+        {
+          "action": "填写技能说明",
+          "page": "#/skills"
+        },
+        {
+          "action": "进入接口契约",
+          "page": "#/skills"
+        },
+        {
+          "action": "填写公开文档端点",
+          "page": "#/skills"
+        },
+        {
+          "action": "确认登记",
+          "page": "#/skills"
+        }
+      ],
+      "target": "#/skills/r54_skill_mx36q23x"
+    }
+  ]
+}

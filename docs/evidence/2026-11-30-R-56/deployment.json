@@ -1,0 +1,24 @@
+{
+  "revision": "7692d6f8a28e8d604bcd45607fe5fc652ebb8767",
+  "data": "Isolated E2 user-mgmt, PostgreSQL, Redis, configured DeepSeek",
+  "images": {
+    "agent-platform-v12/authority-service:cand-20261130-7692d6f8": "sha256:4639d7a3c5f96043da77ece23392cc3ef11055d74b5816337235cbd24e871270",
+    "agent-platform-v12/app-management:cand-20261130-7692d6f8": "sha256:63c041c72c8b0c4cda6b1295b35ead910e6648cfa7632cdd9319ac5bb926e8d5",
+    "agent-platform-v12/engine-runtime:cand-20261130-7692d6f8": "sha256:f53236dd335092187cff2be17078154a6e1fce37b96d174017aa5dbdbd2037a2",
+    "agent-platform-v12/skill-registry:cand-20261130-7692d6f8": "sha256:e2d674dc2be54aa628468d5813de89076889252cd2e5c2838eb4626188617ee9",
+    "agent-platform-v12/model-gateway:cand-20261130-7692d6f8": "sha256:6eaa83c877dd8f72aaa5271c7b5326c11b5d7339579c6f56a0dad6a6637507c4",
+    "agent-platform-v12/monitor:cand-20261130-7692d6f8": "sha256:7271d85a22f1436707684362955bbd9798cdcb4ac67d2982cc4d565cf54826bb",
+    "agent-platform-v12/platform-gateway:cand-20261130-7692d6f8": "sha256:8d02a9b7873e7388d562322c73e6e18540a493f8751c2ba2b009422c42c9696d",
+    "agent-platform-v12/frontend:cand-20261130-7692d6f8": "sha256:acdeb133b6890d7e2f5e9a778485127ae052d0c6db1a8e618d93ef06680fbe29"
+  },
+  "main": "cand-20261130-4bd57317",
+  "followupGateway": {
+    "revision": "a3c1829c8367dc4b87f2717aa508db05bbfdcd48",
+    "image": "sha256:2ba0c5cc40a46c5a7e6915df76b24038dd4acd5798445df910c307b5385f13c5",
+    "namespace": "isolated"
+  },
+  "followupConsole": {
+    "revision": "4cf996bf57f61840f66925ef6cf45e49097168fc",
+    "image": "sha256:7b60da2117382636cef387cf35544a7e9247d5e980a0d27af20f471568191326"
+  }
+}

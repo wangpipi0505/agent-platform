@@ -1,0 +1,26 @@
+{
+  "role": "OPERATOR",
+  "http": 200,
+  "roles": [
+    "OPERATOR"
+  ],
+  "capabilities": [
+    "audit.read",
+    "agent.view",
+    "runtime.operate",
+    "platform.admin",
+    "agent.plan.operate"
+  ],
+  "pages": [
+    "/approvals",
+    "/audit",
+    "/operations",
+    "/plans/:planId",
+    "/runs",
+    "/runs/:runId",
+    "/services",
+    "/sessions/:sessionId",
+    "/statistics",
+    "/tasks"
+  ]
+}

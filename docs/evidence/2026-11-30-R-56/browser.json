@@ -1,0 +1,743 @@
+{
+  "results": [
+    {
+      "kind": "menu",
+      "role": "ADMIN",
+      "width": 1440,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "ADMIN",
+      "width": 1024,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "ADMIN",
+      "width": 768,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/operations",
+      "target": "#/operations",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/operations/alerts",
+          "status": 403
+        },
+        {
+          "path": "/admin/operations/overview",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/runs",
+      "target": "#/runs",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/runs/page",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/services",
+      "target": "#/services",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/services",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/tasks",
+      "target": "#/tasks",
+      "pass": true,
+      "http": [
+        {
+          "path": "/v1/tasks/task-9f02c9e0d5aa4ee5b330",
+          "status": 403
+        },
+        {
+          "path": "/v1/tasks/task-c216476bdf4749d1b69d",
+          "status": 403
+        },
+        {
+          "path": "/v1/tasks/task-e0efa38cfeea4c7a8e77",
+          "status": 403
+        },
+        {
+          "path": "/v1/tasks/task-c6da2c6a224b418e9042",
+          "status": 403
+        },
+        {
+          "path": "/v1/tasks/task-7ff2e65a9145470aa9fd",
+          "status": 403
+        },
+        {
+          "path": "/v1/tasks/task-10357d06bdb84c13b4b0",
+          "status": 403
+        },
+        {
+          "path": "/v1/tasks/task-9c1708537e804f97b0a7",
+          "status": 403
+        },
+        {
+          "path": "/v1/tasks/task-15d94c0830d84362a23f",
+          "status": 403
+        },
+        {
+          "path": "/v1/tasks/task-f5342128ca1345509688",
+          "status": 403
+        },
+        {
+          "path": "/v1/tasks/task-b0787627c6a64f5a88b0",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/integration/console",
+      "target": "#/integration/console?app=r54_app_mx34fc4r",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/config-releases",
+          "status": 403
+        },
+        {
+          "path": "/admin/connection-profiles",
+          "status": 403
+        },
+        {
+          "path": "/admin/integration-profiles",
+          "status": 403
+        },
+        {
+          "path": "/admin/environment-bindings",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/assets/memories",
+      "target": "#/assets/memories",
+      "pass": true,
+      "http": [],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/integration/semantic-bindings",
+      "target": "#/integration/semantic-bindings",
+      "pass": true,
+      "http": [],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/capability-packages",
+      "target": "#/capability-packages",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/capability-packages",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/onboarding/templates",
+      "target": "#/onboarding/templates",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/onboarding-sessions",
+          "status": 403
+        },
+        {
+          "path": "/admin/onboarding-sessions/templates",
+          "status": 403
+        },
+        {
+          "path": "/admin/onboarding-templates",
+          "status": 403
+        },
+        {
+          "path": "/admin/capability-packages",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/approvals",
+      "target": "#/approvals",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/config-releases",
+          "status": 403
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 403
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 403
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 403
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/statistics",
+      "target": "#/statistics",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/statistics",
+          "status": 403
+        },
+        {
+          "path": "/admin/statistics/snapshots",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/system",
+      "target": "#/system",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/system/status",
+          "status": 403
+        },
+        {
+          "path": "/admin/model-health",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/runs/r_a013865a92b8425c9d881ed591ae61e4",
+      "target": "#/runs/r_a013865a92b8425c9d881ed591ae61e4",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/runs/r_a013865a92b8425c9d881ed591ae61e4",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/plans/p-74ecb11f4cad4e2e",
+      "target": "#/plans/p-74ecb11f4cad4e2e",
+      "pass": true,
+      "http": [],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/sessions/s_97cac04ca70b42ab9be3ec387ed1a200",
+      "target": "#/sessions/s_97cac04ca70b42ab9be3ec387ed1a200",
+      "pass": true,
+      "http": [
+        {
+          "path": "/v1/apps/satellite-planning-assistant/sessions/s_97cac04ca70b42ab9be3ec387ed1a200",
+          "status": 403
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "menu",
+      "role": "BUILDER",
+      "width": 1440,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "BUILDER",
+      "width": 1024,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "BUILDER",
+      "width": 768,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "deep-link",
+      "role": "BUILDER",
+      "route": "/platform/authorizations",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "BUILDER",
+      "route": "/operations",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "BUILDER",
+      "route": "/system",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "menu",
+      "role": "OPERATOR",
+      "width": 1440,
+      "observed": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "rootHash": "#/operations",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "OPERATOR",
+      "width": 1024,
+      "observed": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "rootHash": "#/operations",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "OPERATOR",
+      "width": 768,
+      "observed": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "rootHash": "#/operations",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "deep-link",
+      "role": "OPERATOR",
+      "route": "/skills",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "OPERATOR",
+      "route": "/model/management",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "OPERATOR",
+      "route": "/system",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "menu",
+      "role": "USER",
+      "width": 1440,
+      "observed": [],
+      "expected": [],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "USER",
+      "width": 1024,
+      "observed": [],
+      "expected": [],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "USER",
+      "width": 768,
+      "observed": [],
+      "expected": [],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "deep-link",
+      "role": "USER",
+      "route": "/apps",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "USER",
+      "route": "/runs",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "USER",
+      "route": "/tasks",
+      "pass": true,
+      "http": []
+    }
+  ],
+  "adminPagesWithDeniedData": 12,
+  "adminRoutesWithDeniedData": [
+    "/operations",
+    "/runs",
+    "/services",
+    "/tasks",
+    "/integration/console",
+    "/capability-packages",
+    "/onboarding/templates",
+    "/approvals",
+    "/statistics",
+    "/system",
+    "/runs/r_a013865a92b8425c9d881ed591ae61e4",
+    "/sessions/s_97cac04ca70b42ab9be3ec387ed1a200"
+  ],
+  "expectedMenus": {
+    "ADMIN": 20,
+    "BUILDER": 8,
+    "OPERATOR": 7,
+    "USER": 0
+  }
+}
