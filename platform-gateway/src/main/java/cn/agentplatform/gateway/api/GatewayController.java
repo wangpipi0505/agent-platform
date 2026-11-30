@@ -309,7 +309,14 @@ public class GatewayController {
     }
 
     private void evaluate(HttpServletRequest req, HttpServletResponse res, String template) throws IOException {
-        String source = GatewayIngressBoundary.claimEvaluation(req);
+        var verified = GatewayIngressBoundary.claimEvaluation(req);
+        String source = verified.sourceToken();
+        var client = authority.orElseThrow(() -> new PlatformException(
+                503, "DEPENDENCY_UNAVAILABLE", "门户评测授权服务暂不可用"));
+        if (platformAccess == null)
+            throw new PlatformException(503, "PLATFORM_ACCESS_UNAVAILABLE", "平台授权暂不可用");
+        var lookup = PlatformBuildRoutes.call(serviceRoutes, "GET", PlatformBuildRoutes.SESSION, verified.subject());
+        platformAccess.require(client.exchange(source, lookup), verified.subject(), "agent.build");
         var route = serviceRoutes.require("gateway", "monitor", req.getMethod(), template);
         if ("GET".equals(req.getMethod())) {
             var resource = EvaluationCandidateBinding.ROUTE.equals(template)

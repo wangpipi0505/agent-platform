@@ -65,6 +65,7 @@ class GatewayIamPortalHttpTest {
     private static final String TASK = "/v1/tasks/task-0123456789abcdef0123";
     private static final String RUN = "/v1/runs/r_0123456789abcdef0123456789abcdef";
     private static String base;
+    private static volatile boolean canBuild = true;
 
     @BeforeEach
     void resetTestGrants() {
@@ -399,7 +400,8 @@ class GatewayIamPortalHttpTest {
             String bearer = request.getRequestHeaders().getFirst("Authorization");
             var actor = authority.authorize(bearer.substring("Bearer ".length()), call).actor();
             var result = Map.of("tenantId", actor.tenantId(), "principalId", actor.principalId(),
-                    "roles", List.of("BUILDER"), "capabilities", List.of("agent.build", "agent.view"), "pages", List.of("/apps"),
+                    "roles", canBuild ? List.of("BUILDER") : List.of("USER"),
+                    "capabilities", canBuild ? List.of("agent.build", "agent.view") : List.of("agent.view"), "pages", List.of("/apps"),
                     "viewScope", Map.of("all", false, "codes", List.of("ops")));
             byte[] body = Json.write(ApiResponse.ok(result)).getBytes(StandardCharsets.UTF_8);
             request.getResponseHeaders().set("Content-Type", "application/json");
@@ -632,6 +634,18 @@ class GatewayIamPortalHttpTest {
                 .header("Authorization", "Bearer " + iam.portal())
                 .POST(HttpRequest.BodyPublishers.ofString("{}")));
         assertThat(write.statusCode()).as(write.body()).isEqualTo(403);
+    }
+
+    @Test
+    void evaluationListingRequiresCurrentBuildCapability() throws Exception {
+        canBuild = false;
+        try {
+            var result = get("/admin/evaluations", iam.portal());
+            assertThat(result.statusCode()).as(result.body()).isEqualTo(403);
+            assertThat(Json.read(result.body()).path("code").asText()).isEqualTo("PLATFORM_CAPABILITY_DENIED");
+        } finally {
+            canBuild = true;
+        }
     }
 
     @Test

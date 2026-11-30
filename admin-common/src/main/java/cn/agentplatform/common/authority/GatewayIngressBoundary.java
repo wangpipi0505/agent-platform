@@ -260,13 +260,13 @@ public final class GatewayIngressBoundary implements AsyncHandlerInterceptor {
         }
     }
 
-    public static String claimEvaluation(HttpServletRequest request) {
+    public static PortalRuntimeRequest claimEvaluation(HttpServletRequest request) {
         var captured = proof(request);
         synchronized (captured) {
             captured.check(request);
             if (!captured.ready || captured.purpose != Purpose.EVALUATION) throw denied();
             captured.claimed = true;
-            return captured.source;
+            return new PortalRuntimeRequest(captured);
         }
     }
 

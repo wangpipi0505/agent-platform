@@ -2,6 +2,7 @@ package cn.agentplatform.common.authority;
 
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.common.TraceContextFilter;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -58,6 +59,7 @@ public final class PlatformAccessClient {
         try {
             var envelope = app.post().uri(PlatformBuildRoutes.BUILD_WRITE)
                     .headers(headers -> headers.setBearerAuth(ticket.value()))
+                    .header(TraceContextFilter.HEADER, TraceContextFilter.current())
                     .body(java.util.Map.of("method", method, "template", template))
                     .retrieve().body(JsonNode.class);
             if (envelope != null && "OK".equals(envelope.path("code").asText())) {
