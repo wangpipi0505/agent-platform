@@ -68,6 +68,7 @@ public class TaskDispatcher {
 
   @org.springframework.scheduling.annotation.Scheduled(fixedDelayString = "${agent.task.dispatch.poll-millis:500}")
   public void pollEntries() {
+    closeDeniedIntegrationEntries();
     var entries = store.db().queryForList(
         "select d.task_id from engine.task_dispatch d join engine.task t on t.id=d.task_id"
             + " join engine.run r on r.id=d.run_id"
@@ -87,6 +88,42 @@ public class TaskDispatcher {
             .warn("Task dispatch retry taskId={} cause={}", taskId, failure.getClass().getSimpleName());
       }
     }
+  }
+
+  /** A final IAM refusal can close public task metadata without reading the protected model output. */
+  private void closeDeniedIntegrationEntries() {
+    store.atomic(() -> {
+      var rows = store.db().queryForList("""
+          select t.id,r.public_id,a.blocked_reason
+          from engine.task t join engine.task_step s on s.task_id=t.id
+          join engine.task_dispatch d on d.task_id=t.id and d.step_id=s.step_id and d.run_id=s.run_id
+          join engine.run r on r.id=s.run_id join engine.run_authority a on a.run_id=r.id
+          where t.mode='AGENT' and t.role is distinct from 'PLANNED_EXEC' and s.step_id='entry'
+            and t.state in ('QUEUED','RUNNING') and s.state in ('READY','RUNNING')
+            and d.state in ('PENDING','LEASED') and r.status in ('PENDING','RUNNING') and r.trigger_type='CHAT'
+            and a.source_kind='INTEGRATION' and a.root_kind='app-version'
+            and a.root_id=r.app_code || '@' || a.app_version_no and a.app_version_id=r.app_version_id
+            and t.config_release_id='appver-' || r.app_version_id and a.resource_digest=t.config_digest
+            and t.tenant_id=r.tenant_id and t.principal_id=r.principal_id and t.app_code=r.app_code
+            and a.tenant_id=t.tenant_id and a.principal_id=t.principal_id
+            and a.blocked_reason in ('AUTHORITY_DENIED','AUTHORITY_EXPIRED')
+            and (r.dispatch_until is null or r.dispatch_until<=clock_timestamp())
+            and not exists(select 1 from engine.node_instance n where n.run_id=r.id and n.lease_until>clock_timestamp())
+          order by t.id limit 32 for update of t,s,d,r,a skip locked
+          """);
+      for (var row : rows) {
+        long task = TraceStore.number(row, "id");
+        var reason = row.get("blocked_reason");
+        store.db().update("update engine.task_dispatch set state='DONE',updated_at=now() where task_id=? and step_id=?",
+                task, StepExecutionMapping.ENTRY);
+        store.db().update("update engine.task_step set state='FAILED',reason_code=?,state_version=state_version+1,"
+                + "updated_at=now() where task_id=? and step_id=?", reason, task, StepExecutionMapping.ENTRY);
+        store.db().update("update engine.task set state='FAILED',state_version=state_version+1,updated_at=now() where id=?", task);
+        appendTaskEvent(task, "STEP_FINISHED", Json.tree(Map.of("stepId", StepExecutionMapping.ENTRY, "state", "FAILED", "reasonCode", reason)));
+        appendTaskEvent(task, "TASK_FINISHED", Json.tree(Map.of("runId", row.get("public_id"), "state", "FAILED", "reasonCode", reason)));
+      }
+      return null;
+    });
   }
 
   private void settleEntry(long taskId) {

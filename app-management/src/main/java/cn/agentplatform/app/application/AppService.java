@@ -671,8 +671,10 @@ public class AppService {
                         code,
                         rev,
                         hash);
-        if (!rows.isEmpty())
+        if (!rows.isEmpty()) {
+            freezeSkillRefs(app, rev, hash);
             return objects(Json.read(rows.getFirst().get("model_refs").toString(), Object.class));
+        }
         var refs = freezeConfiguredModels(app);
         String stored =
                 db.queryForObject(
@@ -688,7 +690,31 @@ public class AppService {
                         rev,
                         hash,
                         Json.write(refs));
+        freezeSkillRefs(app, rev, hash);
         return objects(Json.read(stored, Object.class));
+    }
+
+    private void freezeSkillRefs(Map<String, Object> app, long rev, String hash) {
+        if (publication.skillRefs(object(app.get("config")), object(app.get("definition"))).isEmpty()) return;
+        var pins = publication.publicationSkills(app);
+        String stored = db.queryForObject("""
+                update app.candidate_model_snapshot set skill_refs=coalesce(skill_refs,?::jsonb)
+                where tenant_id=? and app_code=? and draft_rev=? and candidate_sha256=?
+                returning skill_refs::text
+                """, String.class, Json.write(pins), tenant(), app.get("code"), rev, hash);
+        if (!Json.canonical(pins).equals(Json.canonical(Json.read(stored, Object.class))))
+            throw error(409, "SKILL_SNAPSHOT_CHANGED", "注册记录与评测候选固定的技能版本不一致");
+    }
+
+    private List<Map<String, Object>> frozenSkillRefs(Map<String, Object> snapshot) {
+        if (publication.skillRefs(object(snapshot.get("config")), object(snapshot.get("definition"))).isEmpty())
+            return List.of();
+        var rows = db.queryForList("""
+                select skill_refs::text from app.candidate_model_snapshot
+                where tenant_id=? and app_code=? and draft_rev=? and candidate_sha256=? and skill_refs is not null
+                """, String.class, tenant(), snapshot.get("appCode"), snapshot.get("draftRev"), snapshot.get("candidateSha256"));
+        if (rows.size() != 1) throw error(409, "SKILL_SNAPSHOT_MISSING", "当前候选需要重新核验技能版本");
+        return objects(Json.read(rows.getFirst(), Object.class));
     }
 
     private List<Map<String, Object>> freezeConfiguredModels(Map<String, Object> app) {
@@ -796,8 +822,7 @@ public class AppService {
     private void attachModels(Map<String, Object> snapshot, List<Map<String, Object>> refs) {
         var dependencies = new LinkedHashMap<String, Object>(Map.of(
                         "skillRefs",
-                        publication.skillRefs(
-                                object(snapshot.get("config")), object(snapshot.get("definition"))),
+                        frozenSkillRefs(snapshot),
                         "modelRefs",
                         refs));
         var config = object(snapshot.get("config"));
@@ -892,7 +917,7 @@ public class AppService {
             if (config.get("modelBinding") instanceof Map<?, ?> binding) {
                 long id = number(object(binding), "modelEntryId");
                 var model = remote(modelUrl, "/internal/model-entries/" + id);
-                if (!publication.skillRefs(config, definition).isEmpty()
+                if (publication.skillRefs(config, definition).stream().anyMatch(skill -> !"PLAN".equals(skill.get("usage")))
                         && !((Collection<?>) model.getOrDefault("capabilities", List.of())).contains("tools"))
                     throw new IllegalArgumentException("模型不支持工具调用");
             }

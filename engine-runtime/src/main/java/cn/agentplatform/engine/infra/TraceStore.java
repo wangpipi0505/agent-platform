@@ -1774,21 +1774,13 @@ public class TraceStore {
                         "evalCandidate",
                         "controlledDraftId",
                         "debugControls")) if (snapshot.hasNonNull(field)) throw denied();
-        var config = snapshot.path("config");
-        for (String field :
-                List.of(
-                        "skillRefs",
-                        "promptRefs",
-                        "modelEntryId",
-                        "modelBinding",
-                        "tools",
-                        "frozenPrompts",
-                        "dataSources")) if (presentDependency(config.get(field))) throw denied();
-        for (String field : List.of("modelRefs", "skillRefs", "promptRefs", "ontology"))
-            if (presentDependency(snapshot.path("dependencyVersions").get(field))) throw denied();
+        GraphRules.requirePublishedFlow(snapshot);
+        boolean skill = cn.agentplatform.engine.domain.PlanSkill.derived(snapshot);
+        if (skill && (!"app-version".equals(view.binding().root().kind())
+                || !confirmedSkill(view.binding().runId(), snapshot.path("planSkillTarget").asText()))) throw denied();
         for (var node : flowNodes(view)) {
             var def = json(node.get("definition"));
-            if (!Set.of("START", "END", "CODE", "CONDITION").contains(def.path("type").asText())
+            if (!Set.of("START", "END", "CODE", "CONDITION").contains(def.path("type").asText()) && !(skill && "SKILL".equals(def.path("type").asText()))
                     || !def.path("type").asText().equals(node.get("node_type"))) throw denied();
             for (String field :
                     List.of("skillRef", "promptRef", "modelOverride", "tools", "dataSources"))
@@ -1796,7 +1788,7 @@ public class TraceStore {
         }
         var definitions = new LinkedHashMap<String, JsonNode>();
         for (var def : snapshot.path("definition").path("nodes")) {
-            if (!Set.of("START", "END", "CODE", "CONDITION").contains(def.path("type").asText())
+            if (!Set.of("START", "END", "CODE", "CONDITION").contains(def.path("type").asText()) && !(skill && "SKILL".equals(def.path("type").asText()))
                     || definitions.put(def.path("id").asText(), def) != null) throw denied();
         }
         if (definitions.size() != flowNodes(view).size()) throw denied();
@@ -1810,11 +1802,93 @@ public class TraceStore {
                         Long.class,
                         view.binding().runId())
                 .isEmpty()) throw denied();
-        if (!db.queryForList(
+        if (!skill && !db.queryForList(
                         "select id from engine.tool_call where run_id=? limit 1",
                         Long.class,
                         view.binding().runId())
                 .isEmpty()) throw denied();
+    }
+
+    private boolean confirmedSkill(long run, String target) {
+        return Boolean.TRUE.equals(db.queryForObject("""
+                select exists(select 1 from engine.task_step s join engine.task t on t.id=s.task_id
+                    join engine.plan_step p on p.step_id=s.step_id and p.plan_revision_id=t.selected_plan_revision_id
+                    join engine.run r on r.id=s.run_id join engine.task_dispatch d on d.task_id=s.task_id and d.step_id=s.step_id
+                    where r.id=? and d.run_id=r.id and t.role='PLANNED_EXEC' and t.purpose='EXECUTE'
+                    and t.app_code=r.app_code and t.principal_id=r.principal_id and t.tenant_id=r.tenant_id
+                    and t.config_release_id='appver-' || r.app_version_id and t.config_digest=r.snapshot->>'candidateSha256'
+                    and p.kind='SKILL' and p.target_ref=?)
+                """, Boolean.class, run, target));
+    }
+
+    public Map<String,Object> registerPlanSkill(RunDispatch dispatch, long nodeId, long attempt,
+            String owner, RetainedAuthorization proof) {
+        return protectedAtomic(proof, () -> {
+            var view = writable(dispatch.runId(), proof, nodeId, attempt, dispatch);
+            pureFlow(view);
+            var run = flowRun(view);
+            var snapshot = json(run.get("snapshot"));
+            var pin = cn.agentplatform.engine.domain.PlanSkill.pin(snapshot, snapshot.path("planSkillTarget").asText());
+            var node = node(view, nodeId);
+            if (!"SKILL".equals(node.get("node_type")) || !"invoke".equals(node.get("node_def_id"))
+                    || !"RUNNING".equals(node.get("status")) || !owner.equals(node.get("lease_owner"))) throw denied();
+            var args = json(run.get("inputs"));
+            String digest = Digest.sha256(Json.canonical(args));
+            long version = pin.path("skillVersionId").longValue();
+            String key = Digest.sha256(dispatch.runId() + ":" + nodeId + ":1:" + version);
+            String code = pin.path("code").textValue(), sha = pin.path("sha256").textValue();
+            var rows = db.queryForList("""
+                    insert into engine.tool_call(run_id,node_instance_id,call_seq,skill_version_id,args_digest,args_ref,
+                        idempotency_key,status,skill_code,args,attempt_id,skill_contract_sha256,binding_refs)
+                    values(?,?,1,?,?,?,?,'REGISTERED',?,?::jsonb,?,?,?::jsonb)
+                    on conflict(idempotency_key) do update set attempt_id=case when engine.tool_call.status='REGISTERED'
+                        then excluded.attempt_id else engine.tool_call.attempt_id end
+                    where engine.tool_call.run_id=excluded.run_id and engine.tool_call.node_instance_id=excluded.node_instance_id
+                        and engine.tool_call.args_digest=excluded.args_digest and engine.tool_call.skill_contract_sha256=excluded.skill_contract_sha256
+                    returning id,status,attempt_id
+                    """, dispatch.runId(), nodeId, version, digest, "pg:call/"+key+"/args", key, code, Json.write(args),
+                    attempt, sha, snapshot.path("config").has("bindingRefs") ? Json.write(snapshot.at("/config/bindingRefs")) : null);
+            if (rows.size()!=1) throw denied();
+            var call = new LinkedHashMap<String,Object>(rows.getFirst());
+            call.put("callId",call.remove("id"));
+            call.put("attemptId",call.remove("attempt_id"));
+            call.put("runId",view.binding().publicId());
+            call.put("nodeInstanceId",nodeId);
+            call.put("leaseOwner",owner);
+            call.put("skillVersionId",version);
+            call.put("skillCode",code);
+            call.put("skillContractSha256",sha);
+            call.put("argsDigest",digest);
+            call.put("arguments",args);
+            call.put("idempotencyKey",key);
+            requireDispatch(dispatch);
+            return call;
+        });
+    }
+
+    void lockSkillCallback(long run, long callId, Actor actor) {
+        db.queryForObject("select id from engine.run where id=? for update", Long.class, run);
+        db.queryForObject("select run_id from engine.run_authority where run_id=? for update", Long.class, run);
+        var bound = RunAuthorityStore.load(db, run, true);
+        var proof = AuthorityContext.current();
+        if (!"skill".equals(proof.caller()) || !"engine".equals(proof.call().target())
+                || !Set.of("tool.authority.read","tool.claim","tool.submit","tool.fact.record","tool.approval.read").contains(proof.call().action())
+                || !bound.root().equals(proof.call().resource()) || !bound.root().equals(proof.operation().resource())
+                || !"PORTAL".equals(proof.operation().originKind()) || !"app-version".equals(bound.root().kind())
+                || !bound.operationId().equals(proof.operation().operationId()) || !bound.delegation().equals(proof.delegation())
+                || bound.blockedReason()!=null || !bound.owner().equals(new SubjectKey(actor.tenantId(),actor.principalId()))
+                || bound.scopes().isEmpty()) throw denied();
+        for (var scope : bound.scopes()) MaterialAuthorization.require(scope, proof, clock);
+        if (!bound.snapshotSha().equals(MaterialScopeStore.payloadDigest(db,"run-snapshot",run))) throw denied();
+        var targets = db.queryForList("""
+                select 'skill:' || c.skill_code || '@' || (p->>'version') || '#' || c.skill_contract_sha256
+                from engine.tool_call c join engine.run r on r.id=c.run_id join engine.node_instance n on n.id=c.node_instance_id
+                cross join lateral jsonb_array_elements(r.snapshot#>'{dependencyVersions,skillRefs}') p
+                where c.id=? and c.run_id=? and n.run_id=r.id and n.node_type='SKILL' and n.node_def_id='invoke'
+                  and p->>'skillVersionId'=c.skill_version_id::text and p->>'code'=c.skill_code and p->>'sha256'=c.skill_contract_sha256
+                  and p->>'usage'='PLAN' and p->>'enabled'='true'
+                """, String.class, callId, run);
+        if (targets.size()!=1 || !confirmedSkill(run, targets.getFirst())) throw denied();
     }
 
     private static boolean presentDependency(JsonNode n) {

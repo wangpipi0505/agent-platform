@@ -14,6 +14,8 @@ public class SkillController {
     private final SkillGovernance governance;
     private final FixtureSkills fixtures;
     private OnboardingExecutionBindings onboardingBindings;
+    @org.springframework.beans.factory.annotation.Value("${agent.security.mode:}")
+    private String securityMode;
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     public void onboardingBindings(OnboardingExecutionBindings bindings){this.onboardingBindings=bindings;}
 
@@ -177,9 +179,33 @@ public class SkillController {
     @GetMapping("/internal/skills/{code}")
     public Object internal(
             @PathVariable String code, @RequestParam(required = false) Integer version,
-            @RequestParam(defaultValue = "false") boolean requireRegistered) {
+            @RequestParam(defaultValue = "false") boolean requireRegistered,
+            @RequestParam(defaultValue = "") String view) {
+        if ("publication".equals(view) && requireRegistered && version != null && version > 0) {
+            if ("iam".equals(securityMode)) {
+                var current = cn.agentplatform.common.authority.AuthorityContext.current();
+                var root = current.call().resource();
+                if (root == null || !Set.of("evaluation-candidate", "evaluation-publication").contains(root.kind()))
+                    throw new PlatformException(403, "AUTHORITY_RESOURCE_MISMATCH", "技能发布查询的授权范围不符");
+                cn.agentplatform.common.authority.EvaluationCandidateBinding.requirePortal(
+                        "app", "skill", "skill.metadata.read", root);
+            } else {
+                Actor.current().requireRole("SERVICE");
+            }
+            var versionInfo = catalog.registeredVersion(code, version);
+            var facts = new LinkedHashMap<String, Object>();
+            for (String key : List.of("code", "versionNo", "skillVersionId", "sha256", "registered", "status",
+                    "inputSchema", "outputSchema", "guard", "execution")) {
+                if (versionInfo.containsKey(key)) facts.put(key, versionInfo.get(key));
+            }
+            return ApiResponse.ok(facts);
+        }
         Actor.current().requireRole("SERVICE");
         return ApiResponse.ok(requireRegistered ? catalog.registeredVersion(code, version) : catalog.get(code, version));
+    }
+
+    public Object internal(String code, Integer version, boolean requireRegistered) {
+        return internal(code, version, requireRegistered, "");
     }
 
     public Object internal(String code, Integer version) {

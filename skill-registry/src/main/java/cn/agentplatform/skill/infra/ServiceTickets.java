@@ -106,10 +106,11 @@ public final class ServiceTickets {
     /** 容器装配入口：模式与 agent.services.* 都来自配置；签发器允许缺席（缺席即 AUTHORITY 下 500）。 */
     @Autowired
     public ServiceTickets(
-            @Value("${agent.skill.service-ticket-mode:LEGACY}") String mode,
+            @Value("${agent.skill.service-ticket-mode:}") String mode,
             ObjectProvider<ServiceTicketProvider> provider,
             Environment environment) {
-        this(mode, provider.getIfAvailable(), null, serviceBaseUrls(environment));
+        this(mode.isBlank() && "iam".equals(environment.getProperty("agent.security.mode")) ? AUTHORITY : mode,
+                provider.getIfAvailable(), null, serviceBaseUrls(environment));
     }
 
     /**

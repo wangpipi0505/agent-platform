@@ -85,8 +85,23 @@ public class PlannedExecution {
                     conditions.prepare(task, step, actor);
                     continue;
                 }
-                if ("SKILL".equals(kind))
-                    throw new PlatformException(409, "PLAN_SKILL_UNAVAILABLE", "计划未取得精确技能版本的受保护执行通道");
+                if ("SKILL".equals(kind)) {
+                    var inputs = TraceStore.json(step.get("input_bindings"));
+                    String target = step.get("target_ref").toString();
+                    if (task.get("tool_policy") != null) {
+                        var allowed = Tasks.allowedTaskTools(TraceStore.json(task.get("tool_policy")));
+                        String code = target.startsWith("skill:") ? target.substring(6).split("@", 2)[0] : "";
+                        if (allowed != null && !allowed.contains(code))
+                            throw new PlatformException(403, "TASK_TOOL_DENIED", "任务工具策略不允许该技能");
+                    }
+                    try {
+                        runs.createForPlanSkill(app, inputs, actor, target, run ->
+                                attach(task, stepId, kind, target, inputs, run));
+                    } catch (DuplicateAdmission raced) {
+                        // A concurrent replay committed the winning run in the same task transaction.
+                    }
+                    continue;
+                }
                 if (!Set.of("MODEL", "AGENT", "FLOW").contains(kind))
                     throw new PlatformException(409, "PLAN_STEP_UNSUPPORTED", "当前执行器不能执行该步骤类型");
                 var bindings = TraceStore.json(step.get("input_bindings"));
@@ -137,6 +152,11 @@ public class PlannedExecution {
     }
 
     static void verifyTarget(JsonNode snapshot, String kind, String target, String app) {
+        if ("SKILL".equals(kind)) {
+            cn.agentplatform.engine.domain.PlanSkill.pin(snapshot, target);
+            if (!target.equals(snapshot.path("planSkillTarget").asText())) throw cn.agentplatform.engine.infra.RunAuthorityStore.denied();
+            return;
+        }
         if ("AGENT".equals(kind)) {
             int version = snapshot.path("versionNo").asInt();
             if (!target.equals("agent:" + app) && !(version > 0 && target.equals("agent:" + app + "@" + version)))

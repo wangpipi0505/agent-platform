@@ -168,8 +168,24 @@ public class SkillExecution {
         }
     }
 
+    @org.springframework.beans.factory.annotation.Value("${agent.security.mode:}")
+    private String securityMode;
+
+    private boolean requireEngine(String action) {
+        if (!"iam".equals(securityMode)) {
+            Actor.current().requireRole("SERVICE");
+            return false;
+        }
+        var proof = cn.agentplatform.common.authority.AuthorityContext.current();
+        var root = proof.call().resource();
+        if (!cn.agentplatform.common.authority.IntegrationTaskRoutes.versionRoot(root))
+            throw error(403, "AUTHORITY_RESOURCE_MISMATCH", "技能运行需要精确应用发布版本");
+        cn.agentplatform.common.authority.EvaluationCandidateBinding.requirePortal("engine", "skill", action, root);
+        return true;
+    }
+
     public Map<String, Object> execute(String code, Map<String, Object> incoming) {
-        Actor.current().requireRole("SERVICE");
+        boolean delegated = requireEngine("skill.execute");
         long callId = number(incoming, "callId"),
                 versionId = number(incoming, "skillVersionId"),
                 attempt = number(incoming, "attemptId");
@@ -179,6 +195,15 @@ public class SkillExecution {
         var contract = catalog.versionId(versionId);
         final boolean producerDemoAtStart = producerDemoMode;
         var registration = clients.get(engineUrl + "/internal/tool-calls/" + callId);
+        if (delegated && (!text(incoming, "runId").equals(registration.path("runId").asText())
+                || versionId != registration.path("skill_version_id").asLong()
+                || attempt != registration.path("attempt_id").asLong()
+                || number(incoming, "nodeInstanceId") != registration.path("node_instance_id").asLong()
+                || !code.equals(registration.path("skill_code").asText())
+                || !digest.equals(registration.path("args_digest").asText())
+                || !Objects.equals(contract.get("sha256"), registration.path("skill_contract_sha256").textValue())
+                || !Digest.sha256(Json.canonical(contract.get("definition"))).equals(contract.get("sha256"))))
+            throw error(403, "AUTHORITY_RESOURCE_MISMATCH", "执行请求与原运行登记不符");
         if (registration.hasNonNull("bindingRefs") && !registration.path("bindingRefs").isArray())
             throw error(409, "CALL_REGISTRATION_MISMATCH", "引擎连接引用形状无效");
         boolean hasBindings = registration.path("bindingRefs").isArray() && !registration.path("bindingRefs").isEmpty()
@@ -989,10 +1014,18 @@ public class SkillExecution {
     }
 
     /** 恢复器只读取已落库证据；租户和原主体均由服务票据限定，读取绝不重发业务。 */
-    public Map<String, Object> proof(long callId) {        Actor.current().requireRole("SERVICE");
+    public Map<String, Object> proof(long callId) {
+        boolean delegated = requireEngine("skill.fact.read");
+        var registration = delegated ? clients.get(engineUrl + "/internal/tool-calls/" + callId) : null;
         var row = fact(callId);
         if (row == null) throw error(404, "FACT_NOT_FOUND", "执行事实不存在");
         var request = Json.read(row.get("request_snapshot").toString());
+        if (delegated && (!Objects.equals(row.get("run_id"), registration.path("runId").textValue())
+                || number(row, "skill_version_id") != registration.path("skill_version_id").asLong()
+                || request.path("nodeInstanceId").asLong() != registration.path("node_instance_id").asLong()
+                || !Objects.equals(row.get("args_digest"), registration.path("args_digest").textValue())
+                || !Objects.equals(row.get("skill_contract_sha256"), registration.path("skill_contract_sha256").textValue())))
+            throw error(403, "AUTHORITY_RESOURCE_MISMATCH", "回执与授权的引擎登记不符");
         var result = Json.read(row.get("result").toString());
         var proof = new LinkedHashMap<String, Object>();
         proof.put("factId", "sf:" + callId + ":" + row.get("attempt_id"));

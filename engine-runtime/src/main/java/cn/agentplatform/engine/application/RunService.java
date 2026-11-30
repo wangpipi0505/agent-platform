@@ -273,7 +273,17 @@ public class RunService {
                 code, req, trigger, actor, null, null, false, null, false, resolveConfig(code, req, actor));
     }
 
-    private record TaskEntry(java.util.function.LongConsumer attach, Set<String> allowedTools, String applicationType) {}
+    private record TaskEntry(java.util.function.LongConsumer attach, Set<String> allowedTools, String applicationType, String skillTarget) {
+        TaskEntry(java.util.function.LongConsumer attach, Set<String> allowedTools, String applicationType) {
+            this(attach, allowedTools, applicationType, null);
+        }
+    }
+
+    void createForPlanSkill(String code, JsonNode inputs, Actor actor, String target, java.util.function.LongConsumer attach) {
+        if (!iamEnabled()) throw new PlatformException(403, "PLAN_SKILL_AUTHORITY_REQUIRED", "独立技能需要当前委托授权");
+        createInternal(code, Json.tree(Map.of("inputs", inputs)), "TASK", actor, null, null,
+                false, null, false, null, new TaskEntry(attach, null, "FLOW", target));
+    }
 
     void createForTask(String code, JsonNode inputs, Set<String> allowedTools, Actor actor,
             java.util.function.LongConsumer attach) {
@@ -812,7 +822,7 @@ public class RunService {
                                                     + "/versions/"
                                                     + req.path("versionNo").asInt()
                                             : "/internal/apps/" + code + "/published";
-            JsonNode source =
+            JsonNode published =
                     trustedSnapshot != null
                             ? trustedSnapshot
                             : req.has("frozenCandidate") && trigger.equals("EVALUATION")
@@ -820,6 +830,9 @@ public class RunService {
                                     : protectedAdmission
                                             ? clients.published(code, opening)
                                             : clients.get("app", path, actor);
+            if (published.has("planSkillTarget")) throw RunAuthorityStore.denied();
+            JsonNode source = taskEntry != null && taskEntry.skillTarget() != null
+                    ? PlanSkill.project(published, taskEntry.skillTarget()) : published;
             if (taskEntry != null && !taskEntry.applicationType().equals(source.path("type").asText()))
                 throw new PlatformException(409, taskEntry.applicationType().equals("FLOW") ? "PLAN_FLOW_MISMATCH" : "CHAT_REQUIRED",
                         "步骤所需的应用类型与固定发布版本不符");
@@ -2576,6 +2589,35 @@ public class RunService {
         }
     }
 
+    private JsonNode executePlannedSkill(RunDispatch dispatch, long node, long attempt, String leaseOwner) {
+        long run = dispatch.runId();
+        var call = store.registerPlanSkill(dispatch, node, attempt, leaseOwner, runAuthority.currentRetained(run));
+        long callId = TraceStore.number(call, "callId");
+        String code = call.get("skillCode").toString();
+        try {
+            if ("REGISTERED".equals(call.get("status")))
+                clients.planSkill(runAuthority.currentRetained(run), code, callId, call);
+            var receipt = clients.planSkill(runAuthority.currentRetained(run), code, callId, null);
+            var canonical = (com.fasterxml.jackson.databind.node.ObjectNode) receipt.deepCopy();
+            var sha = canonical.remove("factSha256");
+            if (sha == null || !Digest.sha256(Json.canonical(canonical)).equals(sha.textValue())
+                    || callId != receipt.path("callId").asLong() || node != receipt.path("nodeInstanceId").asLong()
+                    || TraceStore.number(call,"attemptId") != receipt.path("attemptId").asLong()
+                    || TraceStore.number(call,"skillVersionId") != receipt.path("skillVersionId").asLong()
+                    || !call.get("runId").equals(receipt.path("runId").textValue())
+                    || !call.get("skillContractSha256").equals(receipt.path("skillContractSha256").textValue())
+                    || !call.get("argsDigest").equals(receipt.path("argsDigest").textValue())
+                    || receipt.path("isMock").asBoolean(true) || !"FORMAL".equals(receipt.path("callKind").asText()))
+                throw new RuntimeFault("SKILL_FACT_MISMATCH", "plan", "执行事实与计划登记不符");
+            if (!"SUCCEEDED".equals(receipt.path("status").asText()))
+                throw new RuntimeFault("SKILL_EXECUTION_FAILED", "plan", "技能事实未报告成功");
+            return receipt;
+        } catch (PlatformException error) {
+            throw new RuntimeFault(error.status()==403 ? "AUTHORITY_DENIED" : "SKILL_FACT_UNAVAILABLE",
+                    "plan", "技能执行或回读失败：" + error.code());
+        }
+    }
+
     private void driveOwnedFlow(long id) {
         var dispatch = scheduler.ownedDispatch(id);
         try {
@@ -2602,7 +2644,11 @@ public class RunService {
                     // Only execution faults enter business error policy. All transaction commits,
                     // proof/dispatch checks and infrastructure failures remain outside this catch.
                     try {
-                        output = flow.executeFlow(work, dispatch, proof);
+                        if ("SKILL".equals(node.get("node_type"))) {
+                            output = executePlannedSkill(dispatch, pending, attempt, leaseOwner);
+                        } else {
+                            output = flow.executeFlow(work, dispatch, proof);
+                        }
                     } catch (RuntimeFault fault) {
                         error = fault.error();
                     } catch (IllegalArgumentException failure) {

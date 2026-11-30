@@ -250,7 +250,10 @@ public class RunSnapshotService {
         boolean memberDeclared = false;
         Map<String, JsonNode> pinned = new HashMap<>();
         List<JsonNode> refs = new ArrayList<>();
-        config.path("skillRefs").forEach(refs::add);
+        // A plan-only skill is authorized on its own confirmed step. It is never a model tool.
+        config.path("skillRefs").forEach(ref -> {
+            if (!"PLAN".equals(ref.path("usage").asText())) refs.add(ref);
+        });
         for (JsonNode n : snapshot.path("definition").path("nodes"))
             if (n.has("skillRef")) refs.add(n.path("skillRef"));
         for (JsonNode ref : refs) {

@@ -57,7 +57,9 @@ public final class InitialChatRules {
         var config=snapshot.path("config");if(!config.isObject())throw denied();
         promptConfig(snapshot);
         if(config.has("promptRefs")&&!config.has("promptSource"))throw denied();
-        config.fieldNames().forEachRemaining(k->{if(!CONFIG.contains(k))throw denied();});
+        boolean independentSkills = config.path("skillRefs").isArray() && !config.path("skillRefs").isEmpty()
+                && GraphRules.planSkillsOnly(snapshot);
+        config.fieldNames().forEachRemaining(k->{if(!CONFIG.contains(k) && !(independentSkills && k.equals("skillRefs")))throw denied();});
         rejectExternal(config,0);rejectExternal(inputs,0);
         for(String k:List.of("prompt","systemPrompt"))if(config.has(k)&&!config.path(k).isTextual())throw denied();
         for(String k:List.of("params","sampling","output","context","timeout","budgets"))if(config.has(k)&&!config.path(k).isObject())throw denied();
@@ -84,7 +86,7 @@ public final class InitialChatRules {
         if (config.has("promptSource") && !template && !direct) throw promptMismatch();
         if (direct && !evaluation) requireCandidateDigest(snapshot);
         dependencies.fieldNames().forEachRemaining(k->{
-            if(k.equals("modelRefs"))return;
+            if(k.equals("modelRefs") || independentSkills && k.equals("skillRefs"))return;
             if(template&&k.equals("frozenPrompts"))return;
             if((template||direct||evaluation)&&k.equals("skillRefs")&&dependencies.path(k).isArray()&&dependencies.path(k).isEmpty())return;
             throw denied();

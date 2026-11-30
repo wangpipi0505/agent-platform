@@ -25,6 +25,19 @@ class AppPublicationGoalContractTest {
         assertThatThrownBy(() -> service.typeChecks(Map.of("goals", List.of(goal)), Map.of()))
                 .isInstanceOf(PlatformException.class).hasMessageContaining("goal@1.0");
     }
+    @Test void freezesRegisteredVersionAndRejectsConflictingDraftDigest() {
+        when(port.skillUrl()).thenReturn("test");
+        when(port.remote("test", "/internal/skills/verify?version=2&requireRegistered=true&view=publication"))
+                .thenReturn(Map.of("code","verify","versionNo",2,"skillVersionId",19,"registered",true,
+                        "status","PUBLISHED","sha256","1".repeat(64)));
+        var ref = new java.util.LinkedHashMap<String,Object>(Map.of("code","verify","version",2,"usage","PLAN"));
+        var app = Map.<String,Object>of("config",Map.of("skillRefs",List.of(ref)), "definition", Map.of());
+        assertThat(service.publicationSkills(app).getFirst()).containsEntry("skillVersionId",19L)
+                .containsEntry("sha256","1".repeat(64)).containsEntry("enabled",true);
+        ref.put("sha256","2".repeat(64));
+        assertThatThrownBy(() -> service.publicationSkills(app)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test void precheckRequiresEnabledReadonlySkill() {
         when(port.skillUrl()).thenReturn("http://not-called.invalid");
         when(port.remote(anyString(), eq("/internal/skills/verify"))).thenReturn(Map.of("status", "PUBLISHED", "versions",

@@ -153,7 +153,7 @@ public class AppPublicationService {
                                 "/internal/model-bindings/validate",
                                 AppService.object(ref.get("modelBindingRef")));
                         var entry = AppService.object(ref.get("entry"));
-                        if (!skillRefs(config, definition).isEmpty()
+                        if (skillRefs(config, definition).stream().anyMatch(skill -> !"PLAN".equals(skill.get("usage")))
                                 && !((Collection<?>) entry.getOrDefault("capabilities", List.of()))
                                         .contains("tools"))
                             throw new IllegalArgumentException("模型不支持工具调用");
@@ -719,9 +719,38 @@ public class AppPublicationService {
         return refs;
     }
 
+    List<Map<String, Object>> publicationSkills(Map<String, Object> app) {
+        var pinned = new ArrayList<Map<String, Object>>();
+        for (var ref : skillRefs(AppService.object(app.get("config")), AppService.object(app.get("definition")))) {
+            var version = resolveSkill(ref);
+            var id = Json.tree(version.get("skillVersionId"));
+            var sha = Objects.toString(version.get("sha256"), "");
+            if (!id.isIntegralNumber() || !id.canConvertToLong() || id.longValue() < 1 || !sha.matches("[a-f0-9]{64}"))
+                throw new IllegalArgumentException("技能注册记录缺少精确版本标识或摘要");
+            var pin = new LinkedHashMap<String, Object>(ref);
+            for (var field : Map.of("skillVersionId", (Object) id.longValue(), "sha256", sha).entrySet()) {
+                if (pin.containsKey(field.getKey()) && !Objects.toString(pin.get(field.getKey()), "").equals(field.getValue().toString()))
+                    throw new IllegalArgumentException("草稿技能标识或摘要与注册记录不符");
+                pin.put(field.getKey(), field.getValue());
+            }
+            pin.putIfAbsent("enabled", true);
+            pinned.add(pin);
+        }
+        return pinned;
+    }
+
     private Map<String, Object> resolveSkill(Map<String, Object> ref) {
         String code = AppService.text(ref, "code");
         long version = AppService.number(ref, "version");
+        if ("PLAN".equals(ref.get("usage"))) {
+            cn.agentplatform.common.authority.MetadataSelectors.code(code);
+            var selected = port.remote(port.skillUrl(), "/internal/skills/" + code + "?version=" + version
+                    + "&requireRegistered=true&view=publication");
+            if (!code.equals(selected.get("code")) || version != AppService.number(selected, "versionNo")
+                    || !Boolean.TRUE.equals(selected.get("registered")) || !"PUBLISHED".equals(selected.get("status")))
+                throw new IllegalArgumentException("技能注册记录与计划指定版本不符");
+            return selected;
+        }
         var skill = port.remote(port.skillUrl(), "/internal/skills/" + code);
         if ("DISABLED".equals(skill.get("status")))
             throw new IllegalArgumentException("技能已停用: " + code);

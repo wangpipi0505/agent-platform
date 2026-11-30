@@ -11,6 +11,8 @@ import java.util.*;
 @Service
 public class ToolCalls {
     private final TraceStore store;
+    @org.springframework.beans.factory.annotation.Value("${agent.security.mode:}")
+    private String securityMode;
     private HighRiskApprovals highRisk;
 
     public ToolCalls(TraceStore s) {
@@ -330,7 +332,10 @@ public class ToolCalls {
         var authority = ownership.getFirst();
         // R4: every grant, fact, and cancellation shares run → node → call lock order.
         // A prior SELECT under READ COMMITTED alone cannot fence a concurrent cancel.
-        store.lockRun(TraceStore.number(authority, "run_id"));
+        long run = TraceStore.number(authority, "run_id");
+        if (store.protectedRun(run)) store.lockSkillCallback(run, id, actor);
+        else if ("iam".equals(securityMode)) throw RunAuthorityStore.denied();
+        else store.lockRun(run);
         store.db()
                 .queryForMap(
                         "select id from engine.node_instance where id=? for update",

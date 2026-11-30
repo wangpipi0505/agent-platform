@@ -1244,9 +1244,11 @@ public class Tasks {
   private void addEntryFailure(Map<String, Object> view, Map<String, Object> task, Actor actor) {
     if (!"FAILED".equals(task.get("state"))) return;
     var reasons = store.db().queryForList("""
-        select r.stop_reason from engine.task_step s join engine.run r on r.id=s.run_id
+        select case when s.reason_code in ('AUTHORITY_DENIED','AUTHORITY_EXPIRED') then s.reason_code else r.stop_reason end
+        from engine.task_step s join engine.run r on r.id=s.run_id
         where s.task_id=? and s.step_id=? and r.tenant_id=? and r.principal_id=? and r.app_code=?
-          and r.status='FAILED' and r.stop_reason in ('SYS-MODEL-503','SYS-MODEL-504','MODEL_RESULT_UNKNOWN')
+          and ((s.state='FAILED' and s.reason_code in ('AUTHORITY_DENIED','AUTHORITY_EXPIRED'))
+              or (r.status='FAILED' and r.stop_reason in ('SYS-MODEL-503','SYS-MODEL-504','MODEL_RESULT_UNKNOWN')))
         """, String.class, task.get("id"), StepExecutionMapping.ENTRY, actor.tenantId(),
         task.get("principal_id"), task.get("app_code"));
     if (!reasons.isEmpty()) {

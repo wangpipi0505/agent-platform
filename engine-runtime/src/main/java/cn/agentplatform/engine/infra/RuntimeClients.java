@@ -616,6 +616,43 @@ public class RuntimeClients implements AutoCloseable {
     @Value("${agent.services.model:http://127.0.0.1:18084}")
     String model;
 
+    public JsonNode planSkill(RetainedAuthorization proof, String code, long callId, Object body) {
+        if (!iam || callId < 1) throw RunAuthorityStore.denied();
+        proof.requireVerified();
+        var current = proof.current();
+        if (!"engine".equals(current.caller()) || !"run.advance".equals(current.call().action())
+                || !"PORTAL".equals(current.operation().originKind()) || !IntegrationTaskRoutes.versionRoot(current.call().resource()))
+            throw RunAuthorityStore.denied();
+        MetadataSelectors.code(code);
+        boolean read = body == null;
+        String path = read ? "/internal/skill-facts/" + callId : "/internal/skills/" + code + "/execute";
+        var ticket = authority.forward(current, new ServiceCall("skill", read ? "skill.fact.read" : "skill.execute",
+                current.call().resource()));
+        var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(skill).resolve(path))
+                .timeout(java.time.Duration.ofSeconds(30)).header("Authorization", "Bearer " + ticket.value())
+                .header("Content-Type", "application/json").header(TraceContextFilter.HEADER, TraceContextFilter.current());
+        if (read) request.GET(); else request.POST(java.net.http.HttpRequest.BodyPublishers.ofString(Json.write(body)));
+        proof.requireVerified();
+        try {
+            var response = skillHttp.send(request.build(), java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+            try (var stream = response.body()) {
+                if (response.statusCode() != 200) throw new PlatformException(response.statusCode(),
+                        "SKILL_SERVICE_FAILED", "技能服务返回 HTTP " + response.statusCode());
+                byte[] bytes = stream.readNBytes(2097153);
+                if (bytes.length > 2097152) throw unavailable();
+                return unwrap(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw unavailable();
+        } catch (java.io.IOException unavailable) {
+            throw unavailable();
+        }
+    }
+
+    private final java.net.http.HttpClient skillHttp = java.net.http.HttpClient.newBuilder()
+            .connectTimeout(java.time.Duration.ofSeconds(3)).followRedirects(java.net.http.HttpClient.Redirect.NEVER).build();
+
     public JsonNode get(String service, String path, Actor actor) {
         legacy(service);
         return unwrap(

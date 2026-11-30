@@ -153,6 +153,29 @@ public final class GraphRules {
         a.remove(n);
     }
     private static boolean dependency(JsonNode value){return value!=null&&!value.isMissingNode()&&!value.isNull()&&(!value.isContainerNode()||!value.isEmpty());}
+    static boolean planSkillsOnly(JsonNode snapshot) {
+        var declared = snapshot.path("config").path("skillRefs");
+        var pinned = snapshot.path("dependencyVersions").path("skillRefs");
+        if (!dependency(declared) && !dependency(pinned)) return true;
+        if (!declared.isArray() || !pinned.isArray() || declared.size() != pinned.size()) return false;
+        var codes = new HashSet<String>();
+        for (int index = 0; index < declared.size(); index++) {
+            var ref = declared.get(index);
+            var pin = pinned.get(index);
+            if (!"PLAN".equals(ref.path("usage").asText()) || !ref.path("usage").equals(pin.path("usage"))
+                    || !ref.path("code").asText("").matches("[A-Za-z][A-Za-z0-9_-]{0,63}")
+                    || !codes.add(ref.path("code").asText()) || !ref.path("code").equals(pin.path("code"))
+                    || !ref.path("version").isIntegralNumber() || !ref.path("version").canConvertToInt()
+                    || ref.path("version").asInt() < 1 || !ref.path("version").equals(pin.path("version"))
+                    || ref.has("enabled") && !ref.path("enabled").isBoolean()
+                    || !pin.path("enabled").isBoolean() || ref.path("enabled").asBoolean(true) != pin.path("enabled").asBoolean()
+                    || !pin.path("skillVersionId").isIntegralNumber() || !pin.path("skillVersionId").canConvertToLong()
+                    || pin.path("skillVersionId").asLong() < 1 || !pin.path("sha256").asText("").matches("[a-f0-9]{64}"))
+                return false;
+        }
+        return true;
+    }
+
     public static void requirePublishedFlow(JsonNode snapshot) {
         var graph = snapshot.path("definition");
         if (!"FLOW".equals(snapshot.path("type").asText())
@@ -175,7 +198,6 @@ public final class GraphRules {
             if (snapshot.hasNonNull(key)) throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","运行授权或材料范围不匹配");
         for (String key :
                 List.of(
-                        "skillRefs",
                         "promptRefs",
                         "modelEntryId",
                         "modelBinding",
@@ -185,11 +207,15 @@ public final class GraphRules {
             if (dependency(snapshot.path("config").path(key))) throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","运行授权或材料范围不匹配");
         // The owned worker has the same finite dependency gate. Reject its unsupported inputs
         // before prepareSnapshot can resolve any external reference or admission can write PENDING.
-        for (String key : List.of("modelRefs", "skillRefs", "promptRefs", "ontology"))
+        if (!planSkillsOnly(snapshot))
+            throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","计划技能与发布快照不匹配");
+        for (String key : List.of("modelRefs", "promptRefs", "ontology"))
             if (dependency(snapshot.path("dependencyVersions").path(key)))
                 throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","运行授权或材料范围不匹配");
+        boolean planSkill = PlanSkill.derived(snapshot);
         for (var node : graph.path("nodes")) {
-            if (!Set.of("START", "END", "CODE", "CONDITION").contains(node.path("type").asText()))
+            if (!(planSkill && "SKILL".equals(node.path("type").asText()))
+                    && !Set.of("START", "END", "CODE", "CONDITION").contains(node.path("type").asText()))
                 throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","运行授权或材料范围不匹配");
             for (String key :
                     List.of("skillRef", "promptRef", "modelOverride", "tools", "dataSources"))

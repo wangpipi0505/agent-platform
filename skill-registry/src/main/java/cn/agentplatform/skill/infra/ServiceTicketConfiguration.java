@@ -8,7 +8,7 @@ import cn.agentplatform.common.authority.ServiceTicketProvider;
 import cn.agentplatform.common.authority.WorkloadCredentialResolver;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -21,7 +21,8 @@ import java.time.Clock;
  * LEGACY 不创建 IAM 网络资源；AUTHORITY 缺可信部署配置或凭据时启动失败，不能退回自签。
  */
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnProperty(prefix = "agent.skill", name = "service-ticket-mode", havingValue = "AUTHORITY")
+@ConditionalOnExpression("'${agent.skill.service-ticket-mode:}'.equalsIgnoreCase('AUTHORITY')"
+        + " or ('${agent.skill.service-ticket-mode:}'.isEmpty() and '${agent.security.mode:}'.equals('iam'))")
 public class ServiceTicketConfiguration {
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean(CurrentAuthorityClient.class)
