@@ -19,14 +19,17 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public final class SemanticResultController {
     private final TraceStore store;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private cn.agentplatform.engine.infra.PortalChatRunReads portalReads;
 
     public SemanticResultController(TraceStore store) {
         this.store = store;
     }
 
     @GetMapping("/v1/runs/{id}/semantic-results")
-    public Object semanticResults(@PathVariable String id) {
-        var items = store.semanticResults(id, Actor.current());
+    public Object semanticResults(@PathVariable String id, @RequestParam(required = false) String appCode) {
+        var actor = Actor.current();
+        var items = portalReads == null ? store.semanticResults(id, actor) : portalReads.semanticResults(id, appCode, actor);
         var results = new ArrayList<Map<String, Object>>();
         var rejected = new ArrayList<Map<String, Object>>();
         for (var item : items) {

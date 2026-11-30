@@ -128,10 +128,9 @@ function create() {
 
 async function saveSkill(value: any) {
   await operation(async () => {
-    await api("/admin/skills", "POST", value);
-    createOpen.value = false;
+    const saved = await api<{ code: string }>("/admin/skills", "POST", value);
     success("已保存");
-    await load();
+    openImported(saved.code);
   });
 }
 

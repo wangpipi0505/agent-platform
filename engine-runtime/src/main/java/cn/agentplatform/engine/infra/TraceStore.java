@@ -100,7 +100,10 @@ public class TraceStore {
      * （回执本体 + 本次 callId/runId + {@code valid}），不外泄 attempt/节点主键、凭据或管理路径。
      */
     public List<Map<String, Object>> semanticResults(String runPublicId, Actor actor) {
-        long run = ((Number) run(runPublicId, actor).get("id")).longValue();
+        return semanticResults(number(run(runPublicId, actor), "id"));
+    }
+
+    List<Map<String, Object>> semanticResults(long run) {
         var rows =
                 db.queryForList(
                         "select n.payload from engine.attempt_note n join engine.node_instance i"

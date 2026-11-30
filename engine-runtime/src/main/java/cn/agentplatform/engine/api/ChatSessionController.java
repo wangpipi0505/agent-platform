@@ -6,6 +6,7 @@ import cn.agentplatform.engine.application.*;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import org.springframework.web.bind.annotation.*;
+import java.util.Map;
 
 @RestController
 public class ChatSessionController {
@@ -39,13 +40,23 @@ public class ChatSessionController {
     }
 
     /** S2-1（接口稿 §5.1）：本人会话列表——mine=true 首期固定，跨用户查询不开放。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private cn.agentplatform.engine.infra.PortalChatRunReads portalRunReads;
+
     @GetMapping("/v1/apps/{code}/sessions")
     public Object list(
             @PathVariable String code,
             @RequestParam(required = false) String mine,
             @RequestParam(required = false) String limit,
-            @RequestParam(required = false) String before) {
-        return ApiResponse.ok(sessions.list(code, mine, limit, before, Actor.current()));
+            @RequestParam(required = false) String before,
+            @RequestParam(required = false) String view) {
+        var actor = Actor.current();
+        if ("run-records".equals(view)) {
+            if (portalRunReads == null || !"true".equals(mine))
+                throw new cn.agentplatform.common.PlatformException(403, "SYS-AUTH-403", "当前授权不允许访问运行记录");
+            return ApiResponse.ok(Map.of("runs", portalRunReads.recent(code, actor)));
+        }
+        return ApiResponse.ok(sessions.list(code, mine, limit, before, actor));
     }
 
     /** H1-9（接口稿 §5.1）：事件增量——afterSeq 排他游标+limit（默认200上限1000）+surfaceOnly 视图门。 */

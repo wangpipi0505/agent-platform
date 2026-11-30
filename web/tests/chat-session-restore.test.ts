@@ -44,9 +44,9 @@ function mountChat() {
       return { sessionId: 's_original', appCode: 'app', versionNo: 3, maxTurns: 40, nextTurn: 3,
         turns: [{ run_public_id: 'r_previous' }, { run_public_id: 'r_original' }] };
     if (path === '/v1/apps/app/input-schema?versionNo=3') return { type: 'CHAT', inputs: [] };
-    if (path === '/v1/runs/r_previous')
+    if (path === '/v1/runs/r_previous?appCode=app')
       return { runId: 'r_previous', status: 'FAILED', inputs: { message: '上一轮问题' }, output: {}, error: { message: '原轮次失败原因' } };
-    if (path === '/v1/runs/r_original' && method === 'GET')
+    if (path === '/v1/runs/r_original?appCode=app' && method === 'GET')
       return { runId: 'r_original', status: 'RUNNING', inputs: { message: '尚在回答的问题' }, output: {}, fileRefs: [] };
     if (path === '/v1/runs/r_original/cancel' && method === 'POST') {
       if (denyCancel) throw Object.assign(new Error('当前身份无权停止'), { status: 403 });
@@ -102,7 +102,7 @@ it('刷新恢复固定版本和原未完成run，继续观察终态而不创建�
   expect(call.state.messages.at(-1)?.text).toBe('');
   expect(call.requests.every(request => request.method === 'GET')).toBe(true);
   await call.observations[0].open('0', () => {});
-  expect(call.streams).toEqual(['/v1/runs/r_original/events']);
+  expect(call.streams).toEqual(['/v1/runs/r_original/events?appCode=app']);
   const final = { runId: 'r_original', status: 'SUCCEEDED', output: { text: '原运行的最终回答' }, fileRefs: [] };
   call.observations[0].onStatus(final); call.finish(final); await flush();
   expect(call.state.messages.at(-1)?.text).toBe('原运行的最终回答');

@@ -26,7 +26,7 @@ const key = ref(0);
     <span class="crumb-sep" aria-hidden="true">/</span>
     <strong class="font-mono">{{ runId }}</strong>
   </nav>
-  <RunDetail :key="runId + ':' + key" :run-id="runId" />
+  <RunDetail :key="runId + ':' + key" :run-id="runId" :app-code="code" />
 </template>
 
 <style scoped>

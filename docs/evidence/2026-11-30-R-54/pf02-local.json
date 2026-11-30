@@ -1,0 +1,71 @@
+{
+  "environment": "browser fixture",
+  "results": [
+    {
+      "key": "a",
+      "steps": 6,
+      "actions": [
+        {
+          "action": "打开创建",
+          "page": "#/apps"
+        },
+        {
+          "action": "填写名称",
+          "page": "#/apps"
+        },
+        {
+          "action": "填写编码",
+          "page": "#/apps"
+        },
+        {
+          "action": "选择内联提示词",
+          "page": "#/apps"
+        },
+        {
+          "action": "保存并进入预检",
+          "page": "#/apps"
+        },
+        {
+          "action": "运行发布预检",
+          "page": "#/apps/r54_app_mx2yubaj/orchestration/publish"
+        }
+      ],
+      "target": "#/apps/r54_app_mx2yubaj/orchestration/publish"
+    },
+    {
+      "key": "c",
+      "steps": 7,
+      "actions": [
+        {
+          "action": "打开登记",
+          "page": "#/skills"
+        },
+        {
+          "action": "填写技能编码",
+          "page": "#/skills"
+        },
+        {
+          "action": "填写技能名称",
+          "page": "#/skills"
+        },
+        {
+          "action": "填写技能说明",
+          "page": "#/skills"
+        },
+        {
+          "action": "进入接口契约",
+          "page": "#/skills"
+        },
+        {
+          "action": "填写公开文档端点",
+          "page": "#/skills"
+        },
+        {
+          "action": "确认登记",
+          "page": "#/skills"
+        }
+      ],
+      "target": "#/skills/r54_skill_mx2yubaj"
+    }
+  ]
+}

@@ -63,6 +63,7 @@ class GatewayIamPortalHttpTest {
     private static final String CANDIDATE_SHA = Digest.sha256("r37-evaluation-candidate");
     private static final String SESSION = "/v1/apps/ops/sessions/s_0123456789abcdef0123456789abcdef";
     private static final String TASK = "/v1/tasks/task-0123456789abcdef0123";
+    private static final String RUN = "/v1/runs/r_0123456789abcdef0123456789abcdef";
     private static String base;
 
     @BeforeEach
@@ -77,7 +78,7 @@ class GatewayIamPortalHttpTest {
                 Map.of("region", Set.of("A"), "dataLabels", Set.of("confidential"))));
         engine = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         engine.createContext("/v1/apps/ops/", GatewayIamPortalHttpTest::respondAsEngine);
-        for (var query : List.of("/v1/tasks", "/admin/confirmation-center/counts", "/v1/deploy/resource-manifest")) {
+        for (var query : List.of("/v1/tasks", "/admin/confirmation-center/counts", "/v1/deploy/resource-manifest", RUN)) {
             engine.createContext(query, request -> {
                 try (request; var authority = iam.client("engine")) {
                     var uri = request.getRequestURI();
@@ -481,9 +482,9 @@ class GatewayIamPortalHttpTest {
         for (var registration : List.of(source, ingress)) {
             assertThat(registration.getUrlPatterns())
                     .contains("/admin/*", "/auth/session", "/v1/apps/*", "/v1/tasks/*",
-                            "/v1/deploy/resource-manifest");
+                            "/v1/deploy/resource-manifest", "/v1/runs/*");
             assertThat(registration.getUrlPatterns())
-                    .doesNotContain("/v1/deploy/*", "/v1/runs/*", "/v1/sessions/*");
+                    .doesNotContain("/v1/deploy/*", "/v1/sessions/*");
         }
     }
 
@@ -519,6 +520,21 @@ class GatewayIamPortalHttpTest {
     }
 
     @Test
+    void portalRunReadRoutesReachEngineUsingTheSelectedApplicationAndHeaderTicket() throws Exception {
+        for (var suffix : List.of("", "/events", "/semantic-results")) {
+            var path = RUN + suffix + "?appCode=ops";
+            var response = get(path, iam.portal());
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+            assertThat(Json.read(response.body()).at("/data/path").asText()).isEqualTo(path);
+        }
+        var duplicate = get(RUN + "?appCode=ops&appCode=another", iam.portal());
+        assertThat(duplicate.statusCode()).isEqualTo(403);
+        var misplaced = get(RUN + "?appCode=ops&access_token=fixture", null);
+        assertThat(misplaced.statusCode()).isEqualTo(400);
+        assertThat(Json.read(misplaced.body()).path("code").asText()).isEqualTo("PORTAL_TICKET_SOURCE_INVALID");
+    }
+
+    @Test
     void registeredTaskRoutesReceiveTheBoundOwnerTicketOverHttp() throws Exception {
         var detail = get(TASK, iam.portal());
         assertThat(detail.statusCode()).as(detail.body()).isEqualTo(200);
@@ -541,7 +557,7 @@ class GatewayIamPortalHttpTest {
     /** R-34 负向：非用户面前缀不因形状卡入票源判定——/v1/runs 带查询串票据走安全链语义（无票 401）。 */
     @Test
     void queryStringTicketIsNotPortalRejectedOutsideTheV1AppsUserPlane() throws Exception {
-        var response = get("/v1/runs/r_0123456789abcdef0123456789abcdef?access_token=leaked", null);
+        var response = get(RUN + "/approvals?access_token=leaked", null);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(401);
         assertThat(response.body()).contains("SYS-AUTH-401");
     }

@@ -14,7 +14,12 @@ import { confirmDanger } from '../../shared/components/DangerConfirm';
 import { reasonCodeText } from '../../shared/reason-code-text';
 const authority=ref(emptyAuthority());
 let authoritySequence=0;
-const props = defineProps<{ runId: string; nodeId?: string }>();
+const props = defineProps<{ runId: string; nodeId?: string; appCode?: string }>();
+const scopedRead = ref(false);
+
+function ownedReadPath(id: string, suffix = "") {
+  return '/v1/runs/' + encodeURIComponent(id) + suffix + '?appCode=' + encodeURIComponent(props.appCode || "");
+}
 // 无router的既有嵌入用法可显式传 nodeId；缺失时回退到已解析路由query。
 const api = useApi();
 import {
@@ -144,14 +149,14 @@ const outputText = computed(() => {
 });
 // AP-S07：诊断与工具调用来自后端持久化记录，不在前端二次推断。
 const diag = computed(() => asUnknownRecord(value.value.diagnostics));
-const diagError = computed(() => diag.value.error ?? null);
+const diagError = computed(() => diag.value.error ?? (scopedRead.value ? value.value.error : null));
 const diagCalls = computed(() => toArrayOrEmpty(asRecordField(diag.value, "toolCalls")));
 const diagAttempts = computed(() => toArrayOrEmpty(asRecordField(diag.value, "attempts")));
 const diagTimeline = computed(() => toArrayOrEmpty(asRecordField(diag.value, "timeline")));
 const diagCounts = computed(() => asUnknownRecord(asRecordField(diag.value, "counts")));
 // ONB/INT 深面字段统一收窄为展示视图（模板不再对 unknown 取属性）。
 const diagErrorView = computed(() => {
-  const record = asUnknownRecord(diag.value.error);
+  const record = asUnknownRecord(diagError.value);
   if (!Object.keys(record).length) return null;
   const text = (key: string) => (typeof record[key] === "string" ? record[key] : "");
   return {
@@ -241,11 +246,19 @@ let controller: AbortController;
 let timer: ReturnType<typeof setTimeout>;
 async function refresh() {
   const observedId=props.runId,ticket=++authoritySequence;
-  const result = await api("/admin/runs/" + encodeURIComponent(observedId), 'GET', undefined, undefined, decodeRunStatus);
+  let result;
+  try {
+    const path = scopedRead.value ? ownedReadPath(observedId) : "/admin/runs/" + encodeURIComponent(observedId);
+    result = await api(path, 'GET', undefined, undefined, decodeRunStatus);
+  } catch (problem) {
+    if (!props.appCode || scopedRead.value || ![400, 403, 404].includes(Number(record(problem)?.status))) throw problem;
+    result = await api(ownedReadPath(observedId), 'GET', undefined, undefined, decodeRunStatus);
+    if (current() && props.runId === observedId && ticket === authoritySequence) scopedRead.value = true;
+  }
   if(!current()||props.runId!==observedId||ticket!==authoritySequence)return;
   value.value = result;
   authority.value=readRunAuthority(observedId,result,undefined);
-  try{const semantic=await api('/v1/runs/'+encodeURIComponent(observedId)+'/semantic-results');
+  try{const semantic=await api(scopedRead.value ? ownedReadPath(observedId, '/semantic-results') : '/v1/runs/'+encodeURIComponent(observedId)+'/semantic-results');
     if(current()&&ticket===authoritySequence&&props.runId===observedId)authority.value=readRunAuthority(observedId,result,semantic);
   }catch(problem){if(current()&&ticket===authoritySequence){authority.value=emptyAuthority();authority.value.error=problem instanceof Error?problem.message:'语义回执读取失败';}}
   applyDeepLink();
@@ -262,7 +275,7 @@ async function connect() {
     if (import.meta.env.VITE_MOCK === 'true') return;
     controller = new AbortController();
     await streamEvents(
-      "/admin/runs/" + encodeURIComponent(observedId) + "/events",
+      scopedRead.value ? ownedReadPath(observedId, "/events") : "/admin/runs/" + encodeURIComponent(observedId) + "/events",
       () => useAuth().token,
       value.value.eventsWatermark,
       () => {if(current()&&props.runId===observedId&&!blocked.value)void refresh().catch(observationError);},
@@ -306,7 +319,7 @@ async function cancel() {
   }
 }
 watch(()=>auth.generation,()=>{authoritySequence++;authority.value=emptyAuthority();value.value=emptyRunStatus();controller?.abort();clearTimeout(timer);},{flush:'sync'});
-watch(()=>props.runId,()=>{authoritySequence++;authority.value=emptyAuthority();value.value=emptyRunStatus();diagnosticAnchored=false;inspectorOpen.value=[];controller?.abort();clearTimeout(timer);void connect();},{flush:'sync'});
+watch([()=>props.runId,()=>props.appCode],()=>{scopedRead.value=false;authoritySequence++;authority.value=emptyAuthority();value.value=emptyRunStatus();diagnosticAnchored=false;inspectorOpen.value=[];controller?.abort();clearTimeout(timer);void connect();},{flush:'sync'});
 onMounted(connect);
 onBeforeUnmount(() => {
   stopped = true;
@@ -324,7 +337,7 @@ onBeforeUnmount(() => {
         <span :class="['status', value.status]">{{ value.status }}</span>
       </div>
       <el-button
-        v-if="value.status && !terminal(value.status)"
+        v-if="!scopedRead && value.status && !terminal(value.status)"
         type="danger"
         plain
         @click="cancel"

@@ -10,16 +10,19 @@ const items = ref<any[]>([]);
 
 async function load() {
   if (!props.appCode) return;
+  const app = props.appCode;
+  const code = encodeURIComponent(app);
   await operation(async () => {
-    items.value = (
-      await api<any[]>(
-        `/admin/runs?appCode=${encodeURIComponent(props.appCode)}`,
-      )
-    ).filter(
-      (run) =>
-        run.appCode === props.appCode &&
-        !["DEBUG", "EVALUATION"].includes(run.triggerType),
-    );
+    let records;
+    try {
+      records = (await api<any[]>(`/admin/runs?appCode=${code}`)).filter(
+        run => run.appCode === app && !["DEBUG", "EVALUATION"].includes(run.triggerType),
+      );
+    } catch (problem) {
+      if (!(problem instanceof Error) || !("status" in problem) || problem.status !== 403) throw problem;
+      records = (await api<{ runs: any[] }>(`/v1/apps/${code}/sessions?mine=true&view=run-records`)).runs;
+    }
+    if (props.appCode === app) items.value = records;
   });
 }
 watch(() => props.appCode, () => void load());

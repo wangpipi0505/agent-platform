@@ -66,10 +66,10 @@ async function save() {
         throw new Error("请选择已发布的模板和精确版本");
       body.promptTemplateRef = { code: promptTemplateRef.code, version: promptTemplateRef.version };
     }
-    await api("/admin/apps", "POST", body);
+    const saved = await api<{ code: string }>("/admin/apps", "POST", body);
     createOpen.value = false;
     success("已保存");
-    await load();
+    await router.push('/apps/' + encodeURIComponent(saved.code) + '/orchestration/publish');
   });
 }
 

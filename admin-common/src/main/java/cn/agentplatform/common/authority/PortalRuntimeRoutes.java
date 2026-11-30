@@ -23,6 +23,8 @@ public final class PortalRuntimeRoutes {
     private static final String MEMORY_ID = "[A-Za-z0-9_-]{1,128}";
     private static final Pattern MEMORY_PATH = Pattern.compile("/v1/apps/(" + CODE + ")/memories/(" + MEMORY_ID + ")");
     private static final Set<String> QUERY_PATHS = Set.of("/v1/tasks", "/admin/confirmation-center/counts", RESOURCE_MANIFEST);
+    private static final String RUN = "/v1/runs/{id}";
+    private static final Pattern RUN_READ = Pattern.compile("/v1/runs/(r_[a-f0-9]{32})(/events|/semantic-results)?");
     private static final Pattern PUBLISHED_RUN = Pattern.compile("/admin/apps/(" + CODE + ")/runs");
     private static final Pattern COLLECTION =
             Pattern.compile("/v1/apps/(" + CODE + ")/(sessions|tasks|memories)");
@@ -31,6 +33,7 @@ public final class PortalRuntimeRoutes {
     private static final Set<String> TEMPLATES = Set.of(
             "/v1/apps/{code}/sessions", "/v1/apps/{code}/tasks", "/v1/apps/{code}/memories",
             SESSION, SESSION + "/turns", SESSION + "/events", SESSION + "/events/stream", MEMORY,
+            RUN, RUN + "/events", RUN + "/semantic-results",
             "/v1/tasks", "/admin/confirmation-center/counts", RESOURCE_MANIFEST);
 
     private PortalRuntimeRoutes() {}
@@ -49,7 +52,7 @@ public final class PortalRuntimeRoutes {
     }
 
     public static boolean query(String method, String path) {
-        return "GET".equals(method) && QUERY_PATHS.contains(path);
+        return "GET".equals(method) && (QUERY_PATHS.contains(path) || RUN_READ.matcher(path).matches());
     }
 
     public static ServiceCall call(ServiceRoutePolicy routes, String method, String path) {
@@ -60,6 +63,14 @@ public final class PortalRuntimeRoutes {
         if (query(method, path)) {
             if (appCodes != null && appCodes.length != 1) throw AuthorityProtocol.denied();
             String app = appCodes == null ? "" : appCodes[0];
+            var run = RUN_READ.matcher(path);
+            if (run.matches()) {
+                if (app.isEmpty()) throw AuthorityProtocol.denied();
+                MetadataSelectors.code(app);
+                var resource = runReadResource(app, run.group(1));
+                var route = routes.require("gateway", "engine", method, RUN + (run.group(2) == null ? "" : run.group(2)));
+                return new ServiceCall(route.target(), route.action(), resource);
+            }
             if (RESOURCE_MANIFEST.equals(path) || !app.isEmpty()) MetadataSelectors.code(app);
             var route = routes.require("gateway", "engine", method, path);
             String selector = path + ":" + app;
@@ -82,6 +93,13 @@ public final class PortalRuntimeRoutes {
             throw AuthorityProtocol.denied();
         var route = routes.require("gateway", "engine", method, "/v1/apps/{code}/" + match.group(2));
         return new ServiceCall(route.target(), route.action(), appResource(match.group(1)));
+    }
+
+    public static ResourceBinding runReadResource(String app, String run) {
+        MetadataSelectors.code(app);
+        if (run == null || !run.matches("r_[a-f0-9]{32}")) throw AuthorityProtocol.denied();
+        String selector = app + "@" + run;
+        return new ResourceBinding(QUERY_KIND, selector, Digest.sha256("portal-run-read.v1:" + selector));
     }
 
     private static boolean detailMethod(String method, String suffix) {

@@ -39,10 +39,14 @@ const runId = ref("");
 const connection = ref('正在处理 ▍');
 const authority=ref(emptyAuthority()),authorityStatus=ref('');
 let authorityGeneration=0;
+function runReadPath(id: string, suffix = "") {
+  return '/v1/runs/' + encodeURIComponent(id) + suffix + '?appCode=' + encodeURIComponent(props.appCode);
+}
+
 async function authorityFor(api:ReturnType<typeof useApi>,base:string,id:string,snapshot:unknown){
   const ticket=++authorityGeneration,session=auth.snapshot();
   authority.value=readRunAuthority(id,snapshot,undefined);authorityStatus.value=String(record(snapshot)?.status??'');
-  try{const semantic=await api(base+'/v1/runs/'+encodeURIComponent(id)+'/semantic-results');
+  try{const semantic=await api(base+runReadPath(id,'/semantic-results'));
     if(!disposed&&session.current()&&runId.value===id&&ticket===authorityGeneration)authority.value=readRunAuthority(id,snapshot,semantic);
   }catch(problem){if(!disposed&&session.current()&&runId.value===id&&ticket===authorityGeneration){authority.value=emptyAuthority();authority.value.error=problem instanceof Error?problem.message:'语义回执读取失败';}}
 }
@@ -102,7 +106,7 @@ async function initialize() {
         if (typeof turn.run_public_id !== 'string' || !turn.run_public_id)
           throw Error('会话有已受理但尚未关联运行的轮次，请保留会话标识并核对原请求，不要重新发送。');
         const r = await api(
-          base + "/v1/runs/" + encodeURIComponent(turn.run_public_id),
+          base + runReadPath(turn.run_public_id),
         );
         if (r.runId !== turn.run_public_id) throw Error('会话运行回执不一致，请在运行中心核对原记录。');
         if (r.inputs?.message)
@@ -224,12 +228,12 @@ async function followRun(api: ReturnType<typeof useApi>, base: string, observedI
       signal,
       open: async (cursor, emit) => {
         await refreshTicket();
-        return streamEvents(base + '/v1/runs/' + encodeURIComponent(observedId) + '/events',
+        return streamEvents(base + runReadPath(observedId, '/events'),
           () => auth.token, cursor, emit, signal, () => { auth.invalidate(); });
       },
       readStatus: async () => {
         await refreshTicket();
-        return api(base + '/v1/runs/' + encodeURIComponent(observedId), 'GET', undefined, signal, decodeRunStatus);
+        return api(base + runReadPath(observedId), 'GET', undefined, signal, decodeRunStatus);
       },
       onConnection: state => { connection.value = state === 'reconnecting'
         ? '连接恢复中，正在核对运行状态；临时片段可能缺失。'

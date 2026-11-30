@@ -20,6 +20,8 @@ public class RunController {
     private final ApprovalService approvals;
     private PortalRunEventsService portalEvents;
     private RunWakeService wakes;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PortalChatRunReads portalReads;
 
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     public void portalEvents(PortalRunEventsService service){portalEvents=service;}
@@ -92,6 +94,11 @@ public class RunController {
             jakarta.servlet.http.HttpServletRequest request,
             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
         if (!service.iamEnabled()) return ApiResponse.ok(service.status(id, Actor.current()));
+        if ("/v1/runs/{id}".equals(request.getAttribute(
+                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE))) {
+            if (portalReads == null) throw new PlatformException(403, "SYS-AUTH-403", "当前授权不允许访问此运行");
+            return ApiResponse.ok(portalReads.status(id, request.getParameter("appCode"), Actor.current()));
+        }
         Object actual = request.getAttribute(
                 org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE);
         if (!(actual instanceof org.springframework.web.method.HandlerMethod handler)
@@ -219,6 +226,23 @@ public class RunController {
             @RequestParam(value = "Last-Event-ID", required = false) Long queryCursor) {
         if(service!=null&&service.iamEnabled()){
             var attributes=org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            if (attributes instanceof org.springframework.web.context.request.ServletRequestAttributes portal
+                    && "/v1/runs/{id}/events".equals(portal.getRequest().getAttribute(
+                            org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE))) {
+                if (portalReads == null || portal.getResponse() == null)
+                    throw new PlatformException(403, "SYS-AUTH-403", "当前授权不允许访问此运行");
+                long after = portalReads.cursor(cursor, queryCursor);
+                var frames = portalReads.events(id, portal.getRequest().getParameter("appCode"), Actor.current(), after);
+                portal.getResponse().setContentType("text/event-stream;charset=UTF-8");
+                portal.getResponse().setHeader("Cache-Control", "no-store");
+                try {
+                    var output = portal.getResponse().getOutputStream();
+                    for (var frame : frames) send(output, frame.seq(), frame.type(), Json.write(frame.payload()));
+                } catch (java.io.IOException failure) {
+                    throw new java.io.UncheckedIOException(failure);
+                }
+                return null;
+            }
             if(portalEvents==null||!(attributes instanceof org.springframework.web.context.request.ServletRequestAttributes servlet)||servlet.getResponse()==null)
                 throw new PlatformException(403,"IAM_EVENTS_UNAVAILABLE","运行事件观察尚未装配");
             try{portalEvents.open(id,servlet.getRequest(),servlet.getResponse());}

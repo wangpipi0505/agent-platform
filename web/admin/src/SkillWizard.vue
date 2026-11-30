@@ -39,47 +39,65 @@ const steps = [
   "检查注册",
 ];
 const error = ref("");
+function validate(stage: number) {
+  if (
+    stage === 0 &&
+    (!/^[a-z][a-z0-9_]{1,63}$/.test(value.value.code) || !value.value.name)
+  )
+    throw new Error("请填写名称及合法编码（小写字母开头，2–64 位）");
+  if (stage === 1 && value.value.type === "PROCESS") {
+    let parsed: any;
+    try {
+      parsed = JSON.parse(processJson.value);
+    } catch (e: any) {
+      throw new Error("process 子契约必须是合法 JSON 对象");
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      throw new Error("字段 process 必须是 JSON 对象（command/workDirRoot/timeoutMs 等）");
+    value.value.process = parsed;
+  } else if (stage === 1) {
+    if (!/^https?:\/\//.test(value.value.endpoint))
+      throw new Error("请填写 http/https 服务地址");
+    if (value.value.type === "MCP" &&
+        (typeof value.value.toolName !== "string" || !value.value.toolName.trim()))
+      throw new Error("请填写远端准确工具名（区分大小写）");
+  }
+  if (stage === 2) {
+    value.value.inputSchema = JSON.parse(input.value);
+    value.value.outputSchema = JSON.parse(output.value);
+  }
+  if (stage === 4)
+    value.value.guard = {
+      roles: roles.value
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
+      attributes: JSON.parse(attributes.value),
+    };
+}
+
 function next() {
   error.value = "";
   try {
-    if (
-      step.value === 0 &&
-      (!/^[a-z][a-z0-9_]{1,63}$/.test(value.value.code) || !value.value.name)
-    )
-      throw new Error("请填写名称及合法编码（小写字母开头，2–64 位）");
-    if (step.value === 1 && value.value.type === "PROCESS") {
-      let parsed: any;
-      try {
-        parsed = JSON.parse(processJson.value);
-      } catch (e: any) {
-        throw new Error("process 子契约必须是合法 JSON 对象");
-      }
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-        throw new Error("字段 process 必须是 JSON 对象（command/workDirRoot/timeoutMs 等）");
-      value.value.process = parsed;
-    } else if (step.value === 1) {
-      if (!/^https?:\/\//.test(value.value.endpoint))
-        throw new Error("请填写 http/https 服务地址");
-      if (value.value.type === "MCP" &&
-          (typeof value.value.toolName !== "string" || !value.value.toolName.trim()))
-        throw new Error("请填写远端准确工具名（区分大小写）");
-    }
-    if (step.value === 2) {
-      value.value.inputSchema = JSON.parse(input.value);
-      value.value.outputSchema = JSON.parse(output.value);
-    }
-    if (step.value === 4)
-      value.value.guard = {
-        roles: roles.value
-          .split(",")
-          .map((x) => x.trim())
-          .filter(Boolean),
-        attributes: JSON.parse(attributes.value),
-      };
+    validate(step.value);
     step.value++;
   } catch (e: any) {
     error.value = e.message;
   }
+}
+
+function submit() {
+  error.value = "";
+  for (const stage of [0, 1, 2, 4]) {
+    try {
+      validate(stage);
+    } catch (e: any) {
+      step.value = stage;
+      error.value = e.message;
+      return;
+    }
+  }
+  emit("save", value.value);
 }
 </script>
 <template>
@@ -205,8 +223,8 @@ function next() {
   >
   <div class="row">
     <el-button :disabled="step === 0" @click="step--">上一步</el-button
-    ><el-button v-if="step < 5" type="primary" @click="next">下一步</el-button
-    ><el-button v-else type="primary" @click="emit('save', value)"
+    ><el-button v-if="step < 5" :type="step === 0 ? 'primary' : 'default'" @click="next">{{ step === 1 ? "检查高级设置" : "下一步" }}</el-button
+    ><el-button v-if="step > 0" type="primary" @click="submit"
       >确认注册</el-button
     >
   </div>
