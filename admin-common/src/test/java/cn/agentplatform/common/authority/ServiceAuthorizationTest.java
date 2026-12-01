@@ -26,6 +26,17 @@ import static org.assertj.core.api.Assertions.*;
 
 class ServiceAuthorizationTest {
     @Test
+    void integrationExperienceUsesThePathApplicationInsteadOfTheQuery() {
+        var request = new org.springframework.mock.web.MockHttpServletRequest("GET", "/admin/apps/sample/experiences");
+        var route = ConsoleReadRoutes.match("GET", request.getRequestURI());
+        org.assertj.core.api.Assertions.assertThat(ConsoleReadRoutes.application(route, request)).isEqualTo("sample");
+        request.setParameter("appCode", "other");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ConsoleReadRoutes.application(route, request))
+                .isInstanceOf(cn.agentplatform.common.PlatformException.class);
+        org.assertj.core.api.Assertions.assertThat(ConsoleReadRoutes.match("POST", request.getRequestURI())).isNull();
+    }
+
+    @Test
     void selectsTheServiceTrustChainForExactPortalDelegates() {
         var routes = new ServiceRoutePolicy();
         var authority = org.mockito.Mockito.mock(CurrentAuthorityClient.class);

@@ -14,6 +14,7 @@ public final class ConsoleReadRoutes {
     public static final String KIND = "platform-console-read";
     private static final String CODE = "[A-Za-z][A-Za-z0-9_-]{0,63}";
     private static final String ID = "[A-Za-z0-9][A-Za-z0-9_-]{0,127}";
+    private static final String EXPERIENCES = "/admin/apps/{code}/experiences";
     private static final String NUMBER = "[1-9][0-9]{0,18}";
     private static final String RUNTIME = "runtime.operate";
     private static final String INTEGRATION = "integration.manage";
@@ -49,6 +50,8 @@ public final class ConsoleReadRoutes {
             tenant("app", "/admin/connection-profiles", INTEGRATION, "/integration/console"),
             tenant("app", "/admin/integration-profiles", INTEGRATION, "/integration/console"),
             tenant("app", "/admin/environment-bindings", INTEGRATION, "/integration/console"),
+            match("app", EXPERIENCES, "/admin/apps/" + CODE + "/experiences", INTEGRATION, true,
+                    "/integration/console"),
             match("app", "/admin/config-releases", "/admin/config-releases", INTEGRATION, true,
                     "/integration/console", "/approvals"),
             match("app", "/admin/config-releases/{releaseId}", "/admin/config-releases/" + ID, INTEGRATION, false,
@@ -84,6 +87,11 @@ public final class ConsoleReadRoutes {
 
     public static String application(Route route, HttpServletRequest request) {
         var values = request.getParameterValues("appCode");
+        if (EXPERIENCES.equals(route.template())) {
+            String app = request.getRequestURI().split("/", 5)[3];
+            if (values != null && (values.length != 1 || !app.equals(values[0]))) throw AuthorityProtocol.denied();
+            return app;
+        }
         if (!route.applicationScoped() || values == null) return null;
         if (values.length != 1 || !values[0].matches(CODE)) throw AuthorityProtocol.denied();
         return values[0];
