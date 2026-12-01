@@ -14,9 +14,7 @@ import org.junit.jupiter.api.Test;
  *
  * <ul>
  *   <li>{@code GET /admin/runs/page} 由网关代用户调用，必须是 delegated + caller=gateway；
- *   <li>{@code GET /internal/operations/overview} 目前没有服务调用方（运维总览走 monitor 的
- *       {@code /admin/operations/overview}），必须是 disabled + caller=null——登记为可见但零授权，
- *       将来接入方确定后再改为 delegated，并同步改这条测试。
+ *   <li>{@code GET /internal/operations/overview} 只允许 monitor 持委派票读取运维总览。
  * </ul>
  */
 class EngineConsoleCatalogTest {
@@ -35,17 +33,17 @@ class EngineConsoleCatalogTest {
     }
 
     @Test
-    void operationsOverviewIsRegisteredAsDisabledWithoutCaller() {
+    void operationsOverviewIsDelegatedOnlyToMonitor() {
         List<ServiceRoutePolicy.Route> rows = rows("/internal/operations/overview");
 
         assertThat(rows).hasSize(1);
         ServiceRoutePolicy.Route row = rows.get(0);
         assertThat(row.method()).isEqualTo("GET");
         assertThat(row.target()).isEqualTo("engine");
-        assertThat(row.mode()).isEqualTo("disabled");
-        assertThat(row.caller()).isNull();
+        assertThat(row.mode()).isEqualTo("delegated");
+        assertThat(row.caller()).isEqualTo("monitor");
         assertThat(row.integrationAllowed()).isFalse();
-        assertThat(row.reason()).isNotBlank();
+        assertThat(row.action()).isEqualTo("operations.overview");
     }
 
     private static List<ServiceRoutePolicy.Route> rows(String template) {
