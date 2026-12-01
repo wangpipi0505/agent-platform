@@ -14,7 +14,7 @@
  * 页面 `if ("error" in done)` 语义不变）；api 层抛错在此统一降形。
  * VITE_MOCK=true 时经 useApi 的 mock 传输层仍走演示路由（mock-transport /v1/tasks*）。
  */
-import { useApi } from "./api";
+import { useApi, useAuth } from "./api";
 
 export type TaskMode = "PLAN" | "AGENT";
 export type TaskState =
@@ -153,7 +153,7 @@ function normalizeTask(view: any): TaskRow {
 }
 
 /** 任务列表（真实端点）：首页大页取回后逐行补详情（availableActions/recovery/steps 服务端计算面在详情端点）。 */
-export async function listTasks(query: { state?: string; appCode?: string; pageSize?: number } = {}): Promise<TaskRow[]> {
+export async function listTasks(query: { state?: string; appCode?: string; pageSize?: number; consoleRead?: boolean } = {}): Promise<TaskRow[]> {
   const api = useApi();
   const params = new URLSearchParams({ page: "1", pageSize: String(query.pageSize ?? 50) });
   if (query.state) params.set("state", query.state);
@@ -161,9 +161,14 @@ export async function listTasks(query: { state?: string; appCode?: string; pageS
   const page = await api<any>(`/v1/tasks?${params.toString()}`);
   const rows: any[] = Array.isArray(page?.tasks) ? page.tasks : Array.isArray(page) ? page : [];
   // 行内嵌任务树与状态×操作矩阵的字段在详情端点（接口稿 §5.2）；列表行补详情（并发受限）。
+  const principal = query.consoleRead ? useAuth().user?.principalId : undefined;
   const hydrated = await Promise.all(
     rows.map(async (row) => {
-      const detail = await guard(() => taskDetail(String(row.taskId)));
+      const owner = String(row.principalId ?? row.principal_id ?? "");
+      const read = query.consoleRead && principal !== owner
+        ? () => consoleTaskDetail(String(row.taskId), String(row.appCode ?? row.app_code ?? ""))
+        : () => taskDetail(String(row.taskId));
+      const detail = await guard(read);
       return "error" in detail ? normalizeTask(row) : detail;
     }),
   );
@@ -174,6 +179,13 @@ export async function listTasks(query: { state?: string; appCode?: string; pageS
 export async function taskDetail(taskId: string): Promise<TaskRow> {
   const api = useApi();
   return normalizeTask(await api<any>(`/v1/tasks/${encodeURIComponent(taskId)}`));
+}
+
+export async function consoleTaskDetail(taskId: string, appCode: string): Promise<TaskRow> {
+  const api = useApi();
+  const path = "/admin/console/tasks/" + encodeURIComponent(taskId);
+  const query = appCode ? "?appCode=" + encodeURIComponent(appCode) : "";
+  return normalizeTask(await api<any>(path + query));
 }
 
 /** 任务详情 + 未决调用（工作台展开）：pendingCalls 由步骤调用列表聚合（真实端点按步骤分页）。 */

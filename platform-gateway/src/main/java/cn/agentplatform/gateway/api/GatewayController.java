@@ -5,6 +5,7 @@ import cn.agentplatform.common.authority.AuthorityProperties;
 import cn.agentplatform.common.authority.CurrentAuthorityClient;
 import cn.agentplatform.common.authority.EvaluationCandidateBinding;
 import cn.agentplatform.common.authority.GatewayIngressBoundary;
+import cn.agentplatform.common.authority.ConsoleReadRoutes;
 import cn.agentplatform.common.authority.PlatformBuildRoutes;
 import cn.agentplatform.common.authority.PlatformAccessClient;
 import cn.agentplatform.common.authority.IntegrationRuntimeRoutes;
@@ -148,6 +149,23 @@ public class GatewayController {
             String evaluationTemplate = EvaluationCandidateBinding.portalTemplate(req.getMethod(), req.getRequestURI());
             if (evaluationTemplate != null) {
                 evaluate(req, res, evaluationTemplate);
+                return;
+            }
+            var consoleRead = ConsoleReadRoutes.match(req.getMethod(), req.getRequestURI());
+            if (consoleRead != null) {
+                var source = GatewayIngressBoundary.claimRuntime(req);
+                var client = authority.orElseThrow(() -> new PlatformException(
+                        503, "DEPENDENCY_UNAVAILABLE", "门户只读授权服务暂不可用"));
+                if (platformAccess == null)
+                    throw new PlatformException(503, "PLATFORM_ACCESS_UNAVAILABLE", "平台授权暂不可用");
+                var call = ConsoleReadRoutes.call(serviceRoutes, source.subject(), consoleRead, req);
+                String appCode = ConsoleReadRoutes.application(consoleRead, req);
+                var check = ConsoleReadRoutes.accessCall(serviceRoutes, source.subject(), consoleRead, appCode);
+                platformAccess.requireConsoleRead(client.exchange(source.sourceToken(), check), source.subject(),
+                        consoleRead.template(), appCode);
+                var ticket = client.exchange(source.sourceToken(), call);
+                res.setHeader("Cache-Control", "no-store");
+                forward(req, res, call.target(), ticket.value());
                 return;
             }
             String buildTemplate = PlatformBuildRoutes.template(req.getMethod(), req.getRequestURI());

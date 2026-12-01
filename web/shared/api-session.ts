@@ -29,6 +29,7 @@ export interface DemoSnapshot {
   title?: string;
   state?: string;
   principalId?: string;
+  turnCount?: number;
   linkedTaskId?: string;
   eventWatermark: number;
   messages: { seq: number; role: string; text: string; occurredAt?: string }[];
@@ -169,6 +170,19 @@ export async function sessionSnapshot(
       Number(e?.status ?? 404),
       String(e?.message ?? "会话不存在或路径归属不匹配"),
     );
+  }
+}
+
+export async function consoleSession(sessionId: string, appCode?: string): Promise<DemoSnapshot | DemoReject> {
+  const api = useApi();
+  try {
+    const path = "/admin/console/sessions/" + encodeURIComponent(sessionId);
+    const query = appCode ? "?appCode=" + encodeURIComponent(appCode) : "";
+    const view = await api<{ sessionId: string; appCode: string; principalId: string; turnCount: number }>(path + query);
+    return { ...view, eventWatermark: 0, messages: [] };
+  } catch (e: any) {
+    return reject(String(e?.code ?? "SESSION_NOT_FOUND"), Number(e?.status ?? 404),
+      String(e?.message ?? "会话不存在或不可见"));
   }
 }
 

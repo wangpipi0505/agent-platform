@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useApi } from '../../shared/api'
+import { useApi, useAuth } from '../../shared/api'
 
 const api = useApi()
+const auth = useAuth()
+const consoleRead = Array.isArray(auth.user?.pages)
 const data = ref<any>()
 const error = ref('')
 const busy = ref(false)
@@ -77,7 +79,7 @@ async function loadHealth(refresh = false, force = false) {
   healthBusy.value = true
   healthError.value = ''
   try {
-    const query = `?refresh=${refresh}${force ? '&force=true' : ''}`
+    const query = consoleRead ? '' : `?refresh=${refresh}${force ? '&force=true' : ''}`
     health.value = await api(`/admin/model-health${query}`)
   } catch (failure: any) {
     healthError.value = failure?.message || '模型深度健康读取失败'
@@ -126,6 +128,7 @@ onMounted(() => {
           <strong>模型深度健康</strong>
           <span class="pill deep-pill">{{ health ? healthLabel(health.status) : '读取中' }}</span>
           <el-button
+            v-if="!consoleRead"
             class="deep-action"
             size="small"
             :loading="healthBusy"

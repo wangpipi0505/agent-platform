@@ -66,6 +66,7 @@ function mountTasks(options: { confirmResult?: boolean } = {}) {
     // 子组件（DataPage/EmptyState/ErrorBanner/PageHeader）：本组测 setup 逻辑，渲染桩。
     if (id.endsWith('.vue')) return { default: { render: () => null } };
     if (id.includes('DangerConfirm')) return { confirmDanger };
+    if (id.endsWith('/shared/api')) return { useAuth: () => ({ user: undefined }) };
     if (id.includes('usePageOperation')) return { usePageTitle: () => {} };
     if (id.includes('useLiveList')) return { useLiveList };
     if (id.includes('api-task')) return apiTaskStub;

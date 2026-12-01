@@ -7,6 +7,8 @@ import { usePageTitle } from "../usePageOperation";
 
 const route = useRoute();
 const runId = computed(() => String(route.params.runId || ""));
+const diagnostic = import.meta.env.VITE_AUTH_MODE === "portal" && import.meta.env.VITE_MOCK !== "true";
+const appCode = computed(() => typeof route.query.appCode === "string" ? route.query.appCode : undefined);
 usePageTitle(() => "运行详情");
 const key = ref(0);
 </script>
@@ -30,5 +32,5 @@ const key = ref(0);
     subtitle="运行状态、节点、制品与时间线。"
     @refresh="key++"
   />
-  <RunDetail :key="runId + ':' + key" :run-id="runId" />
+  <RunDetail :key="runId + ':' + key" :run-id="runId" :diagnostic="diagnostic" :app-code="appCode" />
 </template>

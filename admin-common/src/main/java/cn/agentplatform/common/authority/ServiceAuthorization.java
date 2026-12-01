@@ -57,6 +57,8 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
     public boolean delegatedPortalRequest(HttpServletRequest request) {
         String method = request.getMethod();
         String path = request.getRequestURI();
+        var consoleRead = ConsoleReadRoutes.match(method, path);
+        if (consoleRead != null && serviceId.equals(consoleRead.target())) return true;
         return switch (serviceId) {
             case "app" -> PlatformBuildRoutes.serves(serviceId, method, path) || IntegrationRuntimeRoutes.metadata(method, path);
             case "engine" -> PortalRuntimeRoutes.publishedRunApp(method, path) != null
@@ -98,6 +100,12 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
     }
 
     private Actor buildActor(HttpServletRequest request, VerifiedAuthority current) {
+        if (ConsoleReadRoutes.KIND.equals(current.call().resource().kind())) {
+            // These exact GET handlers still use their legacy admin reader checks.
+            // The verified gateway authorizes the read; the role is scoped to this MVC dispatch.
+            var actor = current.actor();
+            return new Actor(actor.tenantId(), actor.principalId(), Set.of("ADMIN"), actor.attributes());
+        }
         if (!requiresBuildLookup(request)) return null;
         if (buildAccess == null) throw AuthorityProtocol.denied();
         var actor = current.actor();
@@ -234,6 +242,34 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
             AuthorityProtocol.same("delegated", mode);
             AuthorityProtocol.same("PORTAL", operation.path("origin_kind").textValue());
             AuthorityProtocol.same(PortalRuntimeRoutes.accessCall(call.resource()), call);
+        }
+        var consoleRead = ConsoleReadRoutes.match(request.getMethod(), request.getRequestURI());
+        boolean consoleTarget = consoleRead != null && serviceId.equals(consoleRead.target());
+        boolean consoleUpstream = ConsoleReadRoutes.upstreamTemplate(serviceId, request.getMethod(), Objects.toString(template, ""))
+                && ConsoleReadRoutes.KIND.equals(call.resource().kind());
+        if (consoleUpstream) {
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same("monitor", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
+            var subject = new SubjectKey(jwt.getClaimAsString("tenant_id"), jwt.getSubject());
+            ConsoleReadRoutes.requireUpstreamResource(subject, call.resource(), serviceId, request.getMethod(), Objects.toString(template, ""));
+        } else if (consoleTarget || ConsoleReadRoutes.KIND.equals(call.resource().kind())) {
+            AuthorityProtocol.same(true, consoleTarget);
+            AuthorityProtocol.same(template, consoleRead.template());
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same("gateway", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
+            var subject = new SubjectKey(jwt.getClaimAsString("tenant_id"), jwt.getSubject());
+            AuthorityProtocol.same(ConsoleReadRoutes.call(routes, subject, consoleRead, request), call);
+        }
+        boolean consoleAccess = "app".equals(serviceId) && ConsoleReadRoutes.ACCESS.equals(template);
+        if (consoleAccess || "platform-console-access".equals(call.resource().kind())) {
+            AuthorityProtocol.same(true, consoleAccess);
+            AuthorityProtocol.same("POST", request.getMethod());
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same("gateway", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
+            AuthorityProtocol.same("platform-console-access", call.resource().kind());
         }
         boolean buildWrite = "app".equals(serviceId) && PlatformBuildRoutes.BUILD_WRITE.equals(template);
         if (buildWrite || "platform-build-write".equals(call.resource().kind())) {

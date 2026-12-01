@@ -6,6 +6,7 @@ import cn.agentplatform.app.infra.PlatformUserDirectory;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.ApiResponse;
 import cn.agentplatform.common.authority.AuthorityContext;
+import cn.agentplatform.common.authority.ConsoleReadRoutes;
 import cn.agentplatform.common.authority.PlatformBuildRoutes;
 import cn.agentplatform.common.authority.PortalTaskRoutes;
 import cn.agentplatform.common.authority.PortalRuntimeRoutes;
@@ -52,6 +53,18 @@ public class PlatformAuthorizationController {
         var subject = new SubjectKey(actor.tenantId(), actor.principalId());
         AuthorityContext.requireFor(actor, PlatformBuildRoutes.writeResource(subject, request.method(), request.template()));
         access.requireBuildWrite(actor, request.method(), request.template());
+        return ApiResponse.ok(Map.of("tenantId", actor.tenantId(), "principalId", actor.principalId(), "allowed", true));
+    }
+
+    public record ConsoleRead(String template, String appCode) {}
+
+    @PostMapping(ConsoleReadRoutes.ACCESS)
+    public Object consoleRead(@RequestBody ConsoleRead request) {
+        var actor = Actor.current();
+        var subject = new SubjectKey(actor.tenantId(), actor.principalId());
+        var route = ConsoleReadRoutes.requireTemplate(request.template());
+        AuthorityContext.requireFor(actor, ConsoleReadRoutes.accessResource(subject, route, request.appCode()));
+        access.requireConsoleRead(actor, route, request.appCode());
         return ApiResponse.ok(Map.of("tenantId", actor.tenantId(), "principalId", actor.principalId(), "allowed", true));
     }
 

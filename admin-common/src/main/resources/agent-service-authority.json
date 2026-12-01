@@ -2725,14 +2725,14 @@
  {
   "method": "GET",
   "template": "/internal/operations/overview",
-  "caller": null,
+  "caller": "monitor",
   "target": "engine",
   "action": "operations.overview",
-  "mode": "disabled",
+  "mode": "delegated",
   "integrationAllowed": false,
   "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/RunController.java:524",
-  "callerSource": "",
-  "reason": "无服务调用方：运维总览由 monitor 的 /admin/operations/overview 提供，engine 侧该只读统计暂无调用者；先登记为 disabled（覆盖校验通过、零授权），接入方确定后再改为对应 caller 与 delegated"
+  "callerSource": "monitor/src/main/java/cn/agentplatform/monitor/application/OperationsService.java:244",
+  "reason": ""
  },
  {
   "method": "POST",
@@ -4281,5 +4281,53 @@
   "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/McpConnectionController.java",
   "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:86",
   "reason": "A3-6 MCP 连接档案（ADMIN，接口稿 §5.6）：登记/配置变更(revision+1)/测试/发现/目录差异/审核七条路径经网关登记，修订绑定与批次串行发布由 skill 服务校验"
+ },
+ {
+  "method": "POST",
+  "template": "/internal/platform-authorization/console-read",
+  "caller": "gateway",
+  "target": "app",
+  "action": "platform.console.authorize",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java:60",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:153",
+  "reason": ""
+ },
+ {
+  "method": "GET",
+  "template": "/admin/console/runs/{id}",
+  "caller": "gateway",
+  "target": "engine",
+  "action": "console.runs.read",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/ConsoleRuntimeController.java:26",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:153",
+  "reason": ""
+ },
+ {
+  "method": "GET",
+  "template": "/admin/console/tasks/{id}",
+  "caller": "gateway",
+  "target": "engine",
+  "action": "console.tasks.read",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/ConsoleRuntimeController.java:32",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:153",
+  "reason": ""
+ },
+ {
+  "method": "GET",
+  "template": "/admin/console/sessions/{id}",
+  "caller": "gateway",
+  "target": "engine",
+  "action": "console.sessions.read",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/ConsoleRuntimeController.java:40",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:153",
+  "reason": ""
  }
 ]

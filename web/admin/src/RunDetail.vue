@@ -14,7 +14,7 @@ import { confirmDanger } from '../../shared/components/DangerConfirm';
 import { reasonCodeText } from '../../shared/reason-code-text';
 const authority=ref(emptyAuthority());
 let authoritySequence=0;
-const props = defineProps<{ runId: string; nodeId?: string; appCode?: string }>();
+const props = defineProps<{ runId: string; nodeId?: string; appCode?: string; diagnostic?: boolean }>();
 const scopedRead = ref(false);
 
 function ownedReadPath(id: string, suffix = "") {
@@ -248,15 +248,22 @@ async function refresh() {
   const observedId=props.runId,ticket=++authoritySequence;
   let result;
   try {
-    const path = scopedRead.value ? ownedReadPath(observedId) : "/admin/runs/" + encodeURIComponent(observedId);
+    const path = props.diagnostic
+      ? "/admin/console/runs/" + encodeURIComponent(observedId)
+        + (props.appCode ? "?appCode=" + encodeURIComponent(props.appCode) : "")
+      : scopedRead.value ? ownedReadPath(observedId) : "/admin/runs/" + encodeURIComponent(observedId);
     result = await api(path, 'GET', undefined, undefined, decodeRunStatus);
   } catch (problem) {
-    if (!props.appCode || scopedRead.value || ![400, 403, 404].includes(Number(record(problem)?.status))) throw problem;
+    if (props.diagnostic || !props.appCode || scopedRead.value || ![400, 403, 404].includes(Number(record(problem)?.status))) throw problem;
     result = await api(ownedReadPath(observedId), 'GET', undefined, undefined, decodeRunStatus);
     if (current() && props.runId === observedId && ticket === authoritySequence) scopedRead.value = true;
   }
   if(!current()||props.runId!==observedId||ticket!==authoritySequence)return;
   value.value = result;
+  if (props.diagnostic) {
+    anchorDiagnostics();
+    return;
+  }
   authority.value=readRunAuthority(observedId,result,undefined);
   try{const semantic=await api(scopedRead.value ? ownedReadPath(observedId, '/semantic-results') : '/v1/runs/'+encodeURIComponent(observedId)+'/semantic-results');
     if(current()&&ticket===authoritySequence&&props.runId===observedId)authority.value=readRunAuthority(observedId,result,semantic);
@@ -272,7 +279,7 @@ async function connect() {
     if (!current()||props.runId!==observedId||blocked.value||terminal(value.value.status)) return;
     // 演示模式没有真实 SSE：mock 只接管普通 fetch，直连 /events 会得到 500；
     // 交给下面的重连定时器轮询 refresh()，与真实环境的状态收敛语义一致。
-    if (import.meta.env.VITE_MOCK === 'true') return;
+    if (props.diagnostic || import.meta.env.VITE_MOCK === 'true') return;
     controller = new AbortController();
     await streamEvents(
       scopedRead.value ? ownedReadPath(observedId, "/events") : "/admin/runs/" + encodeURIComponent(observedId) + "/events",
@@ -337,7 +344,7 @@ onBeforeUnmount(() => {
         <span :class="['status', value.status]">{{ value.status }}</span>
       </div>
       <el-button
-        v-if="!scopedRead && value.status && !terminal(value.status)"
+        v-if="!diagnostic && !scopedRead && value.status && !terminal(value.status)"
         type="danger"
         plain
         @click="cancel"

@@ -1,6 +1,7 @@
 package cn.agentplatform.monitor.application;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.monitor.infra.ConsoleReadSources;
 import cn.agentplatform.monitor.domain.OperationsRules;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -29,6 +30,8 @@ public class OperationsService {
     private final JdbcTemplate db;
     private final TransactionTemplate tx;
     private final RestClient http;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ConsoleReadSources consoleReadSources;
     private final String engineUrl;
     private final List<Check> checks;
     private final int snapshotRetentionDays;
@@ -236,10 +239,13 @@ public class OperationsService {
 
     private Map<String, Object> engineOverview(int windowMinutes, Actor actor) {
         try {
+            String path = "/internal/operations/overview";
+            String token = consoleReadSources == null ? ServiceTokens.issue(actor)
+                    : consoleReadSources.token("engine", "GET", path);
             Map<?, ?> body =
                     http.get()
-                            .uri(engineUrl + "/internal/operations/overview?windowMinutes=" + windowMinutes)
-                            .header("Authorization", "Bearer " + ServiceTokens.issue(actor))
+                            .uri(engineUrl + path + "?windowMinutes=" + windowMinutes)
+                            .header("Authorization", "Bearer " + token)
                             .header(TraceContextFilter.HEADER, TraceContextFilter.current())
                             .retrieve()
                             .body(Map.class);

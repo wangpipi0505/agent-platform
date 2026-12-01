@@ -1,6 +1,7 @@
 package cn.agentplatform.monitor.application;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.monitor.infra.ConsoleReadSources;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -25,6 +26,8 @@ public class StatisticsService {
     private final TransactionTemplate tx;
     private final String engineUrl, modelUrl;
     private final RestClient http;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ConsoleReadSources consoleReadSources;
 
     public StatisticsService(
             JdbcTemplate db,
@@ -257,6 +260,13 @@ public class StatisticsService {
 
     private Map<String, Object> source(String method, String url, Map<String, Object> body) {
         try {
+            String token;
+            if (consoleReadSources == null || url.startsWith(engineUrl + "/internal/statistics/runs/")) {
+                token = ServiceTokens.issue(Actor.current());
+            } else {
+                token = consoleReadSources.token(method.equals("GET") ? "engine" : "model", method,
+                        method.equals("GET") ? "/internal/statistics" : "/internal/statistics/query");
+            }
             RestClient.RequestHeadersSpec<?> request;
             if (method.equals("GET"))
                 request =
@@ -264,14 +274,14 @@ public class StatisticsService {
                                 .uri(url)
                                 .header(
                                         "Authorization",
-                                        "Bearer " + ServiceTokens.issue(Actor.current()));
+                                        "Bearer " + token);
             else
                 request =
                         http.post()
                                 .uri(url)
                                 .header(
                                         "Authorization",
-                                        "Bearer " + ServiceTokens.issue(Actor.current()))
+                                        "Bearer " + token)
                                 .body(body);
             return request.exchange(
                     (req, res) -> {

@@ -5,6 +5,7 @@ import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.TraceContextFilter;
 import cn.agentplatform.common.authority.PlatformBuildRoutes;
+import cn.agentplatform.common.authority.ConsoleReadRoutes;
 import cn.agentplatform.common.authority.PortalTaskRoutes;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -102,6 +103,18 @@ public class PlatformAccessService {
     public void requireBuildWrite(Actor identity, String method, String template) {
         String capability = PlatformBuildRoutes.auditedCapability(method, template);
         if (scope(identity, capability).all()) return;
+        deny(identity, capability, method, template);
+    }
+
+    public void requireConsoleRead(Actor identity, ConsoleReadRoutes.Route route, String appCode) {
+        for (var row : access(identity)) {
+            if (row.page() != null && route.pages().contains(row.page())
+                    && (row.applications().isEmpty() || appCode != null && row.applications().contains(appCode))) return;
+        }
+        deny(identity, route.capability(), "GET", route.template());
+    }
+
+    private void deny(Actor identity, String capability, String method, String template) {
         db.update("""
                 insert into app.platform_access_denial(tenant_id,principal_id,capability,method,
                     route_template,trace_id) values (?,?,?,?,?,?)

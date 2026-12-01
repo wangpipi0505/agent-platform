@@ -64,6 +64,7 @@ function mountSession(sessionId: string) {
     if (id.includes('vue-router')) return { useRoute: () => route };
     // 子组件（PageHeader/EmptyState/ErrorBanner）：本组测 setup 逻辑，渲染桩。
     if (id.endsWith('.vue')) return { default: { render: () => null } };
+    if (id.endsWith('/shared/api')) return { useAuth: () => ({ user: undefined }) };
     if (id.includes('usePageOperation')) return { usePageTitle: () => {} };
     if (id.includes('api-session')) return apiSessionStub;
     // R-3：纯函数模块用真实实现（无外部依赖）。

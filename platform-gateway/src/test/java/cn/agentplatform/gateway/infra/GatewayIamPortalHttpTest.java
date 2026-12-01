@@ -5,6 +5,8 @@ import cn.agentplatform.common.Digest;
 import cn.agentplatform.common.ApiResponse;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.authority.CoverageGate;
+import cn.agentplatform.common.authority.ConsoleReadRoutes;
+import cn.agentplatform.common.authority.SubjectKey;
 import cn.agentplatform.common.authority.CurrentAuthorityClient;
 import cn.agentplatform.common.authority.LoopbackAuthority;
 import cn.agentplatform.common.authority.MetadataSelectors;
@@ -154,6 +156,33 @@ class GatewayIamPortalHttpTest {
         engine.createContext("/internal/platform-authorization/session", GatewayIamPortalHttpTest::respondWithAccess);
         engine.createContext("/internal/platform-authorization/build-write", GatewayIamPortalHttpTest::rejectAssetMutation);
         engine.createContext("/admin/platform-authorization/grants", GatewayIamPortalHttpTest::respondAsGrantService);
+        engine.createContext(ConsoleReadRoutes.ACCESS, request -> {
+            try (request; var authority = iam.client("app")) {
+                var data = Json.read(new String(request.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                var route = ConsoleReadRoutes.requireTemplate(data.path("template").asText());
+                var appCode = data.path("appCode").textValue();
+                var subject = new SubjectKey("tenant-a", "alice");
+                var call = ConsoleReadRoutes.accessCall(new ServiceRoutePolicy(), subject, route, appCode);
+                authority.authorize(request.getRequestHeaders().getFirst("Authorization").substring(7), call);
+                if (!"ops".equals(appCode)) {
+                    reply(request, 403, ApiResponse.error(403, "PLATFORM_CAPABILITY_DENIED", "outside scope"));
+                    return;
+                }
+                reply(request, 200, ApiResponse.ok(Map.of("tenantId", subject.tenantId(),
+                        "principalId", subject.principalId(), "allowed", true)));
+            }
+        });
+        engine.createContext("/admin/runs/page", request -> {
+            try (request; var authority = iam.client("engine")) {
+                var servlet = new MockHttpServletRequest("GET", "/admin/runs/page");
+                servlet.setQueryString(request.getRequestURI().getRawQuery());
+                servlet.setParameter("appCode", "ops");
+                var route = ConsoleReadRoutes.match(servlet.getMethod(), servlet.getRequestURI());
+                var call = ConsoleReadRoutes.call(new ServiceRoutePolicy(), new SubjectKey("tenant-a", "alice"), route, servlet);
+                authority.authorize(request.getRequestHeaders().getFirst("Authorization").substring(7), call);
+                reply(request, 200, ApiResponse.ok(Map.of("items", List.of())));
+            }
+        });
         engine.createContext("/admin/apps", request -> {
             try (request) {
                 request.sendResponseHeaders(403, -1);
@@ -634,6 +663,17 @@ class GatewayIamPortalHttpTest {
                 .header("Authorization", "Bearer " + iam.portal())
                 .POST(HttpRequest.BodyPublishers.ofString("{}")));
         assertThat(write.statusCode()).as(write.body()).isEqualTo(403);
+    }
+
+    @Test
+    void exactConsoleReadHasItsOwnLiveCheckAndRejectsMixedApplicationScopes() throws Exception {
+        var token = iam.portal();
+        var accepted = get("/admin/runs/page?appCode=ops", token);
+        assertThat(accepted.statusCode()).as(accepted.body()).isEqualTo(200);
+        var denied = get("/admin/runs/page?appCode=other", token);
+        assertThat(denied.statusCode()).as(denied.body()).isEqualTo(403);
+        assertThat(Json.read(denied.body()).path("code").asText()).isEqualTo("PLATFORM_CAPABILITY_DENIED");
+        assertThat(get("/admin/runs/page?appCode=ops&appCode=other", token).statusCode()).isEqualTo(403);
     }
 
     @Test

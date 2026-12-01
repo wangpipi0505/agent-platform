@@ -1,6 +1,7 @@
 package cn.agentplatform.app.application;
 
 import cn.agentplatform.common.Actor;
+import cn.agentplatform.common.authority.ConsoleReadRoutes;
 import java.util.Map;
 import java.util.Set;
 import org.flywaydb.core.Flyway;
@@ -77,6 +78,28 @@ class PlatformPageMatrixPostgresTest {
                 where tenant_id=? and principal_id=? and method='POST' and outcome='DENIED'
                 """, String.class, TENANT, "OPERATOR"))
                 .containsExactlyInAnyOrder("/admin/skills", "/admin/model-providers");
+    }
+
+    @Test
+    void consoleReadsUseTheSameGrantForPageAndApplicationAndAuditDenial() {
+        db.update("""
+                insert into app.platform_user_role(tenant_id,subject,platform_role,app_scope,granted_by)
+                values (?,'reader','USER','[]','fixture'),
+                       (?,'reader','BUILDER','["public-example"]','fixture'),
+                       ('other-tenant','reader','ADMIN','[]','fixture')
+                """, TENANT, TENANT);
+        var actor = new Actor(TENANT, "reader", Set.of("ADMIN"), Map.of());
+        var runs = ConsoleReadRoutes.match("GET", "/admin/runs/page");
+        access.requireConsoleRead(actor, runs, "public-example");
+        assertThatThrownBy(() -> access.requireConsoleRead(actor, runs, null)).hasMessageContaining("平台授权");
+        assertThatThrownBy(() -> access.requireConsoleRead(actor, runs, "private-app")).hasMessageContaining("平台授权");
+        var system = ConsoleReadRoutes.match("GET", "/admin/system/status");
+        assertThatThrownBy(() -> access.requireConsoleRead(actor, system, null)).hasMessageContaining("平台授权");
+        assertThat(db.queryForList("""
+                select route_template from app.platform_access_denial
+                where tenant_id=? and principal_id='reader' and method='GET'
+                """, String.class, TENANT)).containsExactlyInAnyOrder(
+                "/admin/runs/page", "/admin/runs/page", "/admin/system/status");
     }
 
     private static PlatformAccessService.SessionAccess session(String principal) {

@@ -8,9 +8,10 @@ import { confirmDanger } from "../../../shared/components/DangerConfirm";
 import PageHeader from "../PageHeader.vue";
 import { usePageTitle } from "../usePageOperation";
 import { useLiveList } from "../../../shared/hooks/useLiveList";
+import { useAuth } from "../../../shared/api";
 import { reasonCodeText } from "../../../shared/reason-code-text";
 import {
-  callActions, cancelTask, listTaskDetail, listTasks, reconcileTaskCall, resumeTask,
+  callActions, cancelTask, consoleTaskDetail, listTaskDetail, listTasks, reconcileTaskCall, resumeTask,
   type DemoPendingCall, type ApiFailure, type TaskRow, type DemoTaskRecovery,
 } from "../../../shared/api-task";
 
@@ -28,7 +29,9 @@ type TaskDetail = Awaited<ReturnType<typeof listTaskDetail>>;
 
 // 数据面：api-task 真实列表（GET /v1/tasks，行内补详情投影）供 fetcher 闭包调用；
 // useLiveList 负责创建即拉取 + 固定间隔轮询 + 出错保留上次数据（F2-3 交付的 hook 原样复用）。
-const { rows, loading: busy, error, refresh: reload } = useLiveList<TaskRow>(async () => listTasks());
+const auth = useAuth();
+const consoleRead = Array.isArray(auth.user?.pages);
+const { rows, loading: busy, error, refresh: reload } = useLiveList<TaskRow>(async () => listTasks({ consoleRead }));
 
 // —— 状态管道 chips（方案 §5.3：状态管道即筛选）：13 态全量按任务生命周期排序，点击过滤。
 const pipeline = [
@@ -92,7 +95,9 @@ async function toggle(task: TaskRow) {
   }
   expanded.add(task.taskId);
   if (!details.has(task.taskId)) {
-    const detail = await listTaskDetail(task.taskId);
+    const detail = consoleRead && task.principalId !== auth.user?.principalId
+      ? { ...await consoleTaskDetail(task.taskId, task.appCode), pendingCalls: [] }
+      : await listTaskDetail(task.taskId);
     if (detail) details.set(task.taskId, detail);
   }
 }

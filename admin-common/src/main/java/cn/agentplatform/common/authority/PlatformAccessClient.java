@@ -56,11 +56,23 @@ public final class PlatformAccessClient {
     }
 
     public void requireBuildWrite(ServiceTicket ticket, SubjectKey subject, String method, String template) {
+        requireDecision(PlatformBuildRoutes.BUILD_WRITE, ticket, subject,
+                java.util.Map.of("method", method, "template", template));
+    }
+
+    public void requireConsoleRead(ServiceTicket ticket, SubjectKey subject, String template, String appCode) {
+        var body = new java.util.LinkedHashMap<String, String>();
+        body.put("template", template);
+        if (appCode != null) body.put("appCode", appCode);
+        requireDecision(ConsoleReadRoutes.ACCESS, ticket, subject, body);
+    }
+
+    private void requireDecision(String path, ServiceTicket ticket, SubjectKey subject, java.util.Map<String, String> body) {
         try {
-            var envelope = app.post().uri(PlatformBuildRoutes.BUILD_WRITE)
+            var envelope = app.post().uri(path)
                     .headers(headers -> headers.setBearerAuth(ticket.value()))
                     .header(TraceContextFilter.HEADER, TraceContextFilter.current())
-                    .body(java.util.Map.of("method", method, "template", template))
+                    .body(body)
                     .retrieve().body(JsonNode.class);
             if (envelope != null && "OK".equals(envelope.path("code").asText())) {
                 var access = envelope.path("data");

@@ -5,8 +5,10 @@ import PageHeader from "../PageHeader.vue";
 import EmptyState from "../../../shared/components/EmptyState.vue";
 import ErrorBanner from "../../../shared/components/ErrorBanner.vue";
 import { usePageTitle } from "../usePageOperation";
+import { useAuth } from "../../../shared/api";
 import {
   callAnchor,
+  consoleSession,
   sessionCalls,
   sessionEvents,
   sessionSnapshot,
@@ -43,6 +45,8 @@ import { reasonCodeText } from "../../../shared/reason-code-text";
 usePageTitle(() => "会话详情");
 
 const route = useRoute();
+const auth = useAuth();
+const consoleRead = Array.isArray(auth.user?.pages);
 const sessionId = computed(() => String(route.params.sessionId || ""));
 
 const perspective = ref<DemoRole>("OPERATOR");
@@ -76,7 +80,24 @@ async function refresh() {
     snap.value = null;
     return;
   }
-  const snapshot = await sessionSnapshot("", id, perspective.value);
+  const app = typeof route.query.appCode === "string" ? route.query.appCode : undefined;
+  const overview = consoleRead ? await consoleSession(id, app) : null;
+  if (overview && "httpStatus" in overview) {
+    reject.value = overview;
+    snap.value = null;
+    return;
+  }
+  if (overview && overview.principalId !== auth.user?.principalId) {
+    snap.value = overview;
+    stream.value = [];
+    calls.value = [];
+    children.value = [];
+    linkedTaskId.value = "";
+    recoveryProjection.value = null;
+    revalidateAnchor();
+    return;
+  }
+  const snapshot = await sessionSnapshot(overview?.appCode ?? app ?? "", id, perspective.value);
   if ("httpStatus" in snapshot) {
     reject.value = snapshot;
     snap.value = null;
@@ -373,6 +394,7 @@ void refresh();
         <dl class="summary-grid">
           <div><dt>会话</dt><dd><code class="mono">{{ snap.sessionId }}</code></dd></div>
           <div><dt>智能体</dt><dd>{{ snap.appCode }}</dd></div>
+          <div v-if="snap.turnCount !== undefined"><dt>轮次数</dt><dd>{{ snap.turnCount }}</dd></div>
           <div><dt>标题</dt><dd>{{ snap.title }}</dd></div>
           <div><dt>状态</dt><dd>{{ snap.state }}</dd></div>
           <div><dt>事件水位</dt><dd class="mono">{{ snap.eventWatermark }}</dd></div>
