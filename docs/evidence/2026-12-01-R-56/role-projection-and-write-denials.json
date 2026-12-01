@@ -1,0 +1,225 @@
+[
+  {
+    "event": "role-grant",
+    "role": "BUILDER",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "event": "role-grant",
+    "role": "OPERATOR",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "event": "role-grant",
+    "role": "USER",
+    "http": 200,
+    "code": "OK"
+  },
+  {
+    "event": "session",
+    "role": "ADMIN",
+    "http": 200,
+    "roles": [
+      "ADMIN"
+    ],
+    "capabilities": [
+      "platform.admin",
+      "auth.grant",
+      "runtime.operate",
+      "agent.plan.revise",
+      "model.manage",
+      "release.authorize",
+      "agent.build",
+      "skill.manage",
+      "agent.plan.execute",
+      "audit.read",
+      "plugin.manage",
+      "agent.publish",
+      "integration.manage",
+      "agent.view",
+      "agent.plan.confirm"
+    ],
+    "pages": [
+      "/approvals",
+      "/apps",
+      "/apps/:code/:tabMatch(.*)*",
+      "/apps/:code/records/:runId",
+      "/assets/mcp",
+      "/assets/memories",
+      "/assets/plugins",
+      "/assets/rules",
+      "/audit",
+      "/capability-packages",
+      "/evaluations",
+      "/integration/console",
+      "/integration/semantic-bindings",
+      "/model/management",
+      "/model/prompt-templates",
+      "/onboarding/templates",
+      "/operations",
+      "/plans/:planId",
+      "/platform/authorizations",
+      "/runs",
+      "/runs/:runId",
+      "/services",
+      "/sessions/:sessionId",
+      "/skills",
+      "/skills/:code",
+      "/statistics",
+      "/system",
+      "/tasks"
+    ]
+  },
+  {
+    "event": "session",
+    "role": "BUILDER",
+    "http": 200,
+    "roles": [
+      "BUILDER"
+    ],
+    "capabilities": [
+      "agent.plan.execute",
+      "skill.manage",
+      "agent.build",
+      "agent.publish",
+      "integration.manage",
+      "agent.plan.confirm",
+      "runtime.operate",
+      "agent.plan.revise",
+      "agent.view"
+    ],
+    "pages": [
+      "/approvals",
+      "/apps",
+      "/apps/:code/:tabMatch(.*)*",
+      "/apps/:code/records/:runId",
+      "/assets/rules",
+      "/evaluations",
+      "/integration/console",
+      "/integration/semantic-bindings",
+      "/model/prompt-templates",
+      "/plans/:planId",
+      "/runs",
+      "/runs/:runId",
+      "/sessions/:sessionId",
+      "/skills",
+      "/skills/:code"
+    ]
+  },
+  {
+    "event": "session",
+    "role": "OPERATOR",
+    "http": 200,
+    "roles": [
+      "OPERATOR"
+    ],
+    "capabilities": [
+      "audit.read",
+      "agent.plan.operate",
+      "platform.admin",
+      "runtime.operate",
+      "agent.view"
+    ],
+    "pages": [
+      "/approvals",
+      "/audit",
+      "/operations",
+      "/plans/:planId",
+      "/runs",
+      "/runs/:runId",
+      "/services",
+      "/sessions/:sessionId",
+      "/statistics",
+      "/tasks"
+    ]
+  },
+  {
+    "event": "session",
+    "role": "USER",
+    "http": 200,
+    "roles": [
+      "USER"
+    ],
+    "capabilities": [
+      "agent.plan.execute",
+      "agent.plan.confirm",
+      "agent.plan.revise",
+      "agent.view"
+    ],
+    "pages": []
+  },
+  {
+    "event": "api-denial",
+    "role": "BUILDER",
+    "method": "GET",
+    "path": "/admin/platform-authorization/users",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "OPERATOR",
+    "method": "GET",
+    "path": "/admin/skills",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "OPERATOR",
+    "method": "GET",
+    "path": "/admin/model-providers",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "OPERATOR",
+    "method": "POST",
+    "path": "/admin/skills",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "OPERATOR",
+    "method": "POST",
+    "path": "/admin/model-providers",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "api-denial",
+    "role": "BUILDER",
+    "method": "POST",
+    "path": "/admin/release-gate/decisions",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED"
+  },
+  {
+    "event": "denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/skills",
+    "method": "POST",
+    "outcome": "DENIED",
+    "recorded": true
+  },
+  {
+    "event": "denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/model-providers",
+    "method": "POST",
+    "outcome": "DENIED",
+    "recorded": true
+  },
+  {
+    "event": "denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/release-gate/decisions",
+    "method": "POST",
+    "outcome": "DENIED",
+    "recorded": true
+  }
+]

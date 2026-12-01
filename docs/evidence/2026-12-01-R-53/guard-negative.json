@@ -1,0 +1,206 @@
+{
+  "failureFacts": [
+    {
+      "event": "step",
+      "child": "task-3deafa20cd224ddabbbb",
+      "childState": "FAILED",
+      "step": "first",
+      "stepState": "SUCCEEDED",
+      "reason": null,
+      "dispatch": "DONE",
+      "generation": 1,
+      "run": "r_78f02d2e62b34e60bb75a9b7712e2194",
+      "runState": "SUCCEEDED",
+      "stop": "CONDITION_EVALUATED",
+      "authorityStop": null,
+      "callId": null,
+      "toolState": null,
+      "skillVersionId": null,
+      "contractSha256": null,
+      "factState": null,
+      "factError": null,
+      "callKind": null,
+      "isMock": null,
+      "callback": null,
+      "result": null,
+      "output": null,
+      "sourceEvidence": null
+    },
+    {
+      "event": "step",
+      "child": "task-3deafa20cd224ddabbbb",
+      "childState": "FAILED",
+      "step": "last",
+      "stepState": "SKIPPED",
+      "reason": "PLAN_ABORTED",
+      "dispatch": "DONE",
+      "generation": 0,
+      "run": "r_9628168c219249ea9a2314e1e88a0ed8",
+      "runState": "CANCELLED",
+      "stop": "PLAN_ABORTED",
+      "authorityStop": null,
+      "callId": null,
+      "toolState": null,
+      "skillVersionId": null,
+      "contractSha256": null,
+      "factState": null,
+      "factError": null,
+      "callKind": null,
+      "isMock": null,
+      "callback": null,
+      "result": null,
+      "output": null,
+      "sourceEvidence": null
+    },
+    {
+      "event": "step",
+      "child": "task-3deafa20cd224ddabbbb",
+      "childState": "FAILED",
+      "step": "readback",
+      "stepState": "FAILED",
+      "reason": "NODE_FAILED",
+      "dispatch": "DONE",
+      "generation": 1,
+      "run": "r_fb0ef0f427254460962dcaf2666142fc",
+      "runState": "FAILED",
+      "stop": "NODE_FAILED",
+      "authorityStop": null,
+      "callId": 1,
+      "toolState": "FAILED",
+      "skillVersionId": 15,
+      "contractSha256": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4",
+      "factState": "FAILED",
+      "factError": "NO_PERMISSION",
+      "callKind": "FORMAL",
+      "isMock": false,
+      "callback": "DELIVERED",
+      "result": null,
+      "output": null,
+      "sourceEvidence": {
+        "runId": "r_fb0ef0f427254460962dcaf2666142fc",
+        "callId": 1,
+        "producer": "skill",
+        "tenantId": "demo",
+        "attemptId": 11,
+        "principalId": "admin",
+        "executionPath": "HTTP",
+        "externalTruth": "NOT_ASSESSED",
+        "schemaVersion": 1,
+        "skillVersionId": 15,
+        "producerEnvironment": "REAL"
+      }
+    },
+    {
+      "event": "task-event",
+      "seq": 1,
+      "type": "STEP_STARTED",
+      "step": "first",
+      "state": null
+    },
+    {
+      "event": "task-event",
+      "seq": 2,
+      "type": "STEP_FINISHED",
+      "step": "first",
+      "state": "SUCCEEDED"
+    },
+    {
+      "event": "task-event",
+      "seq": 3,
+      "type": "STEP_STARTED",
+      "step": "readback",
+      "state": null
+    },
+    {
+      "event": "task-event",
+      "seq": 4,
+      "type": "STEP_FINISHED",
+      "step": "readback",
+      "state": "FAILED"
+    },
+    {
+      "event": "task-event",
+      "seq": 5,
+      "type": "TASK_FINISHED",
+      "step": null,
+      "state": "FAILED"
+    },
+    {
+      "event": "single-execution",
+      "children": 1,
+      "receipts": 1
+    },
+    {
+      "event": "execution-count",
+      "facts": 1
+    },
+    {
+      "event": "version",
+      "app": "r53-e2-receipt-f09ecca1",
+      "appVersion": 1,
+      "skills": [
+        {
+          "code": "r53-public-doc-e2",
+          "guard": {
+            "roles": [],
+            "attributes": {
+              "bizSystemCode": [
+                "agent-platform"
+              ]
+            }
+          },
+          "usage": "PLAN",
+          "enabled": true,
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "policy": [
+    {
+      "runtime": "r_fb0ef0f427254460962dcaf2666142fc",
+      "code": null,
+      "errorStage": null,
+      "semantic": "NO_PERMISSION",
+      "reason": "技能权限或授权范围不足",
+      "ceilingRoles": [],
+      "attributeNames": [
+        "userId",
+        "bizSystemCode"
+      ],
+      "businessApplication": [
+        "agent-platform"
+      ],
+      "requestScope": null,
+      "guardScope": [
+        "agent-platform"
+      ],
+      "guarded": {
+        "requestId": "public-ea71b20e28944f95"
+      },
+      "stepKeys": [
+        "name",
+        "tags",
+        "type",
+        "config",
+        "domain",
+        "appCode",
+        "runtime",
+        "draftRev",
+        "versionId",
+        "versionNo",
+        "definition",
+        "bizCategory",
+        "description",
+        "appVersionId",
+        "appVersionKey",
+        "candidateSha256",
+        "planSkillTarget",
+        "publicationTarget",
+        "dependencyVersions",
+        "interpreterVersion",
+        "publicationEvidence"
+      ]
+    }
+  ]
+}

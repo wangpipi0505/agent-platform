@@ -1,0 +1,279 @@
+{
+  "receipt": [
+    {
+      "event": "step",
+      "child": "task-b0a6427a6ee64e06857e",
+      "childState": "SUCCEEDED",
+      "step": "first",
+      "stepState": "SUCCEEDED",
+      "reason": null,
+      "dispatch": "DONE",
+      "generation": 1,
+      "run": "r_c7276273ad6f4b7b8ba2a449a183c9fb",
+      "runState": "SUCCEEDED",
+      "stop": "CONDITION_EVALUATED",
+      "authorityStop": null,
+      "callId": null,
+      "toolState": null,
+      "skillVersionId": null,
+      "contractSha256": null,
+      "factState": null,
+      "factError": null,
+      "callKind": null,
+      "isMock": null,
+      "callback": null,
+      "result": null,
+      "output": null,
+      "sourceEvidence": null
+    },
+    {
+      "event": "step",
+      "child": "task-b0a6427a6ee64e06857e",
+      "childState": "SUCCEEDED",
+      "step": "last",
+      "stepState": "SUCCEEDED",
+      "reason": null,
+      "dispatch": "DONE",
+      "generation": 1,
+      "run": "r_45ea5336fb3947d1a403224c2ea2f9d7",
+      "runState": "SUCCEEDED",
+      "stop": "CONDITION_EVALUATED",
+      "authorityStop": null,
+      "callId": null,
+      "toolState": null,
+      "skillVersionId": null,
+      "contractSha256": null,
+      "factState": null,
+      "factError": null,
+      "callKind": null,
+      "isMock": null,
+      "callback": null,
+      "result": null,
+      "output": null,
+      "sourceEvidence": null
+    },
+    {
+      "event": "step",
+      "child": "task-b0a6427a6ee64e06857e",
+      "childState": "SUCCEEDED",
+      "step": "readback",
+      "stepState": "SUCCEEDED",
+      "reason": null,
+      "dispatch": "DONE",
+      "generation": 1,
+      "run": "r_7db2bc40e7f341aa8d5b224df88a9e6b",
+      "runState": "SUCCEEDED",
+      "stop": "FINAL_ANSWER",
+      "authorityStop": null,
+      "callId": 2,
+      "toolState": "SUCCEEDED",
+      "skillVersionId": 15,
+      "contractSha256": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4",
+      "factState": "SUCCEEDED",
+      "factError": null,
+      "callKind": "FORMAL",
+      "isMock": false,
+      "callback": "DELIVERED",
+      "result": null,
+      "output": null,
+      "sourceEvidence": {
+        "runId": "r_7db2bc40e7f341aa8d5b224df88a9e6b",
+        "callId": 2,
+        "producer": "skill",
+        "tenantId": "demo",
+        "attemptId": 13,
+        "principalId": "admin",
+        "executionPath": "HTTP",
+        "externalTruth": "NOT_ASSESSED",
+        "schemaVersion": 1,
+        "skillVersionId": 15,
+        "producerEnvironment": "REAL"
+      }
+    },
+    {
+      "event": "task-event",
+      "seq": 1,
+      "type": "STEP_STARTED",
+      "step": "first",
+      "state": null
+    },
+    {
+      "event": "task-event",
+      "seq": 2,
+      "type": "STEP_FINISHED",
+      "step": "first",
+      "state": "SUCCEEDED"
+    },
+    {
+      "event": "task-event",
+      "seq": 3,
+      "type": "STEP_STARTED",
+      "step": "readback",
+      "state": null
+    },
+    {
+      "event": "task-event",
+      "seq": 4,
+      "type": "STEP_FINISHED",
+      "step": "readback",
+      "state": "SUCCEEDED"
+    },
+    {
+      "event": "task-event",
+      "seq": 5,
+      "type": "STEP_STARTED",
+      "step": "last",
+      "state": null
+    },
+    {
+      "event": "task-event",
+      "seq": 6,
+      "type": "STEP_FINISHED",
+      "step": "last",
+      "state": "SUCCEEDED"
+    },
+    {
+      "event": "task-event",
+      "seq": 7,
+      "type": "TASK_FINISHED",
+      "step": null,
+      "state": "SUCCEEDED"
+    },
+    {
+      "event": "single-execution",
+      "children": 1,
+      "receipts": 1
+    },
+    {
+      "event": "execution-count",
+      "facts": 1
+    },
+    {
+      "event": "version",
+      "app": "r53-e2-receipt-f09ecca1",
+      "appVersion": 1,
+      "skills": [
+        {
+          "code": "r53-public-doc-e2",
+          "guard": {
+            "roles": [],
+            "attributes": {
+              "bizSystemCode": [
+                "agent-platform"
+              ]
+            }
+          },
+          "usage": "PLAN",
+          "enabled": true,
+          "version": 1
+        }
+      ],
+      "dependencies": {
+        "modelRefs": [],
+        "skillRefs": [
+          {
+            "code": "r53-public-doc-e2",
+            "guard": {
+              "roles": [],
+              "attributes": {
+                "bizSystemCode": [
+                  "agent-platform"
+                ]
+              }
+            },
+            "usage": "PLAN",
+            "sha256": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4",
+            "enabled": true,
+            "version": 1,
+            "skillVersionId": 15
+          }
+        ]
+      }
+    },
+    {
+      "event": "real-document-read",
+      "proof": {
+        "document": "public-e2-sample",
+        "bytes": 54,
+        "sha256": "5050be4dcc62d7943337b541f05f6b66e5348e4b01dfd9af64039fd89d0a635c"
+      },
+      "queryKeys": [
+        "bizSystemCode",
+        "requestId"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "event": "digest-proof",
+      "task": "task-b0a6427a6ee64e06857e",
+      "taskResultDigest": "5e3bad5df0b47cba6e97284540a208c0c28f15d30a5453a271478a84b0b0dd8c",
+      "receiptDigest": "5e3bad5df0b47cba6e97284540a208c0c28f15d30a5453a271478a84b0b0dd8c",
+      "readbackStepDigest": "3a6f51ca9ac9bb5edc1d027606ba9d0e9e2efb7a9ab3b36934f79e5a4005cb31",
+      "receiptMatchesTask": true,
+      "callId": 2,
+      "documentSha256": "5050be4dcc62d7943337b541f05f6b66e5348e4b01dfd9af64039fd89d0a635c",
+      "documentBytes": 54,
+      "validation": {
+        "mode": "OK",
+        "estimatedWork": 176
+      },
+      "engineOutputKeys": [
+        "runId",
+        "callId",
+        "factId",
+        "isMock",
+        "result",
+        "status",
+        "callKind",
+        "attemptId",
+        "argsDigest",
+        "durationMs",
+        "factSha256",
+        "nodeInstanceId",
+        "skillVersionId",
+        "skillContractSha256"
+      ]
+    },
+    {
+      "event": "owner-result-receipt",
+      "http": 200,
+      "trace": "bda41cba-dd6d-486a-b734-b199677450f2",
+      "keys": [
+        "artifacts",
+        "result",
+        "resultSummary",
+        "state",
+        "taskId"
+      ],
+      "resultDigest": null
+    },
+    {
+      "event": "isolated-app-gate-revoked",
+      "http": 200,
+      "trace": "4817f4eb-95dc-4af9-9c2f-dc5f7270d029"
+    },
+    {
+      "event": "authority-permit",
+      "action": "skill.execute",
+      "entries": 12
+    },
+    {
+      "event": "authority-permit",
+      "action": "skill.fact.read",
+      "entries": 12
+    }
+  ],
+  "replay": {
+    "child": "task-b0a6427a6ee64e06857e",
+    "parent": "task-fcc790c457a84e088324",
+    "confirmed": 1,
+    "concurrent": [
+      "task-b0a6427a6ee64e06857e",
+      "task-b0a6427a6ee64e06857e"
+    ],
+    "last": "task-b0a6427a6ee64e06857e",
+    "oneChild": true,
+    "state": "SUCCEEDED"
+  }
+}

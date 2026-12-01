@@ -1,0 +1,15 @@
+{
+  "isolatedRemoved": true,
+  "temporaryPortalSessionsRevoked": 4,
+  "temporaryDirectoryKeysRevoked": 3,
+  "mainHealthy": [
+    "/agent-platform-engine agent-platform-v12/engine-runtime:cand-20261130-4bd57317 running healthy",
+    "/agent-platform-app agent-platform-v12/app-management:cand-20261130-4bd57317 running healthy",
+    "/agent-platform-skill agent-platform-v12/skill-registry:cand-20261130-4bd57317 running healthy",
+    "/agent-platform-authority agent-platform-v12/authority-service:cand-20261130-4bd57317 running healthy",
+    "/agent-platform-model agent-platform-v12/model-gateway:cand-20261130-4bd57317 running healthy",
+    "/agent-platform-monitor agent-platform-v12/monitor:cand-20261130-4bd57317 running healthy",
+    "/agent-platform-gateway agent-platform-v12/platform-gateway:cand-20261130-4bd57317 running healthy",
+    "/agent-platform-frontend agent-platform-v12/frontend:cand-20261130-4bd57317 running healthy"
+  ]
+}

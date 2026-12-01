@@ -1,0 +1,155 @@
+{
+  "catalogFixture": [
+    {
+      "event": "catalog-draft",
+      "code": "r53-public-doc-e2",
+      "versionId": 15,
+      "sha256": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4"
+    },
+    {
+      "event": "isolated-catalog-fixture",
+      "status": "PUBLISHED",
+      "versionId": 15,
+      "sha256": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4"
+    }
+  ],
+  "publication": [
+    {
+      "event": "http",
+      "path": "/admin/skills/r53-public-doc-e2/versions",
+      "http": 200,
+      "code": "OK",
+      "trace": "df28d996-27c0-426c-897b-c436055e8a34",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps",
+      "http": 200,
+      "code": "OK",
+      "trace": "72f557fd-5446-4bab-bda7-d0d5d8059a74",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/flows/r53-e2-receipt-f09ecca1",
+      "http": 200,
+      "code": "OK",
+      "trace": "7f7797ba-fb65-4a87-8699-d786563e025a",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-f09ecca1",
+      "http": 200,
+      "code": "OK",
+      "trace": "05297c0d-0d75-4c7d-b3f9-2ab970a0be13",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-f09ecca1/config",
+      "http": 200,
+      "code": "OK",
+      "trace": "290b09ac-5dba-419b-acae-d5e040281a57",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-f09ecca1",
+      "http": 200,
+      "code": "OK",
+      "trace": "5aba6fdb-d046-4acd-ae43-20c228a0ef2c",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/evaluations",
+      "http": 200,
+      "code": "OK",
+      "trace": "435c23f2-c601-454e-9531-21f8ea51dc50",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/evaluations/er_b967ec20-debd-473f-a5fa-7b901e287df5/resume",
+      "http": 200,
+      "code": "OK",
+      "trace": "7e61b343-d6b2-4169-b37a-3d3799182166",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-f09ecca1/publish/precheck",
+      "http": 200,
+      "code": "OK",
+      "trace": "e1c7befc-5459-4773-bd8d-47f7bd507908",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/release-gate/decisions",
+      "http": 200,
+      "code": "OK",
+      "trace": "ccb43bb1-67dc-4a8e-96a7-773f986262b0",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/release-gate?scopeType=APP&scopeId=r53-e2-receipt-f09ecca1",
+      "http": 200,
+      "code": "OK",
+      "trace": "ead1afc1-0e6c-4539-bb57-26c6374842fa",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-f09ecca1/publish/commit",
+      "http": 200,
+      "code": "OK",
+      "trace": "9863cdf6-d8c3-4714-9cc0-e585480ab6af",
+      "reason": null
+    },
+    {
+      "event": "application-release",
+      "purpose": "isolated E2 development regression",
+      "app": "r53-e2-receipt-f09ecca1",
+      "evaluation": "er_b967ec20-debd-473f-a5fa-7b901e287df5",
+      "precheck": "pc_eba49527-7517-4fa9-a220-a7e87c433258",
+      "candidateSha256": "a3b6b92b044adc1e8deb25d8e224493e5e26247979effb82775521980ab04348",
+      "skillVersionId": 15,
+      "skillContractSha256": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4",
+      "publicDocumentSha256": "5050be4dcc62d7943337b541f05f6b66e5348e4b01dfd9af64039fd89d0a635c",
+      "version": 1,
+      "skill": "r53-public-doc-e2",
+      "digest": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4",
+      "versionId": 15,
+      "published": 1,
+      "evaluationStatus": "ACCEPTED",
+      "precheckPassed": true,
+      "evidenceManifestSha256": "51afaa017752c73115acf70c65e84fba3bdd48c12d4649bc83c8ea3cb7f63505",
+      "decisionId": 1
+    },
+    {
+      "event": "application-snapshot",
+      "app": "r53-e2-receipt-f09ecca1",
+      "versionNo": 1,
+      "skillSnapshot": [
+        {
+          "code": "r53-public-doc-e2",
+          "guard": {
+            "roles": [],
+            "attributes": {
+              "bizSystemCode": [
+                "agent-platform"
+              ]
+            }
+          },
+          "usage": "PLAN",
+          "enabled": true,
+          "version": 1
+        }
+      ]
+    }
+  ]
+}

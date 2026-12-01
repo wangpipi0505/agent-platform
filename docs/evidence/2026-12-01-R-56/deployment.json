@@ -1,0 +1,26 @@
+{
+  "images": {
+    "agent-platform-v12/authority-service:cand-20261201-16210402": "sha256:e30767436eeaa9e3b0f2e20e0efb85588b8faa38e496de958d29200827cdc825",
+    "agent-platform-v12/app-management:cand-20261201-16210402": "sha256:bf8c8aa23caf39ff8c69ee1511bccf6a005cf96c7a49c608da9368c38ecad848",
+    "agent-platform-v12/engine-runtime:cand-20261201-16210402": "sha256:4bc82233bdc28c85859b36e4be3af2891c73ba7598f223274d313e54a77cd400",
+    "agent-platform-v12/skill-registry:cand-20261201-16210402": "sha256:63e9f771f1750d0bc09bb8d1fe72db971b665eaf0e714785af7c60557bc990b2",
+    "agent-platform-v12/model-gateway:cand-20261201-16210402": "sha256:0d2854a53530032b2565dc174d514592c2e9726a036d2a3d12104cbc6d010c85",
+    "agent-platform-v12/monitor:cand-20261201-16210402": "sha256:618b8f3c454fca78b77a2deb92054ac0e7bf1906bc08c9e458ccdc55ce3a9a96",
+    "agent-platform-v12/platform-gateway:cand-20261201-16210402": "sha256:339d48a924859640bf7f7bee7f1057002800aba8b0c87fc0bda040f30314b2e6",
+    "agent-platform-v12/frontend:cand-20261201-16210402": "sha256:2555ef67321751f5924f08a719aa00860932129855b83e19b8cfd22bd6daf87a"
+  },
+  "overlay": [
+    {
+      "service": "app",
+      "revision": "26a499f676a11ed52bbd703fc73057a89c283226",
+      "image": "sha256:ae604271c87e0a75129a1f96767a8a36bd3df2a29dd591e574b58320ce68fb4c"
+    },
+    {
+      "service": "gateway",
+      "revision": "26a499f676a11ed52bbd703fc73057a89c283226",
+      "image": "sha256:26ed6dae4b6c01c2c0959d6bcd54ad45867fc629aad5a6935c38d455003d6609"
+    }
+  ],
+  "isolated": "tenant demo, real user-mgmt, authority-service, PostgreSQL, existing DeepSeek",
+  "mainSource": "4bd57317"
+}

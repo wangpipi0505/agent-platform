@@ -1,0 +1,229 @@
+[
+  {
+    "role": "USER",
+    "path": "/v1/apps/r22e2-real-v2/tasks",
+    "method": "POST",
+    "http": 200,
+    "code": "OK",
+    "trace": "b24cb57f-ec3c-462d-8653-a759fe61b7ed",
+    "keys": null
+  },
+  {
+    "role": "USER",
+    "path": "/v1/tasks/task-77fc15a3058b45359cdb/plans",
+    "method": "POST",
+    "http": 200,
+    "code": "OK",
+    "trace": "dd900b4c-7499-42d8-b925-6b4adb817260",
+    "keys": null
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/console/runs/r_fe6c9911a03b44dd8b00147ea6a00dcb?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "code": "OK",
+    "trace": "171fd377-a24d-4943-bf51-9cab126c6cb1",
+    "keys": [
+      "appCode",
+      "diagnostics",
+      "endedAt",
+      "eventsWatermark",
+      "runId",
+      "startedAt",
+      "status",
+      "stopReason",
+      "triggerType"
+    ]
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/console/runs/r_fe6c9911a03b44dd8b00147ea6a00dcb?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "code": "OK",
+    "trace": "aadc7e7c-4637-43f6-bd60-f01918239060",
+    "keys": [
+      "appCode",
+      "diagnostics",
+      "endedAt",
+      "eventsWatermark",
+      "runId",
+      "startedAt",
+      "status",
+      "stopReason",
+      "triggerType"
+    ]
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/console/runs/r_fe6c9911a03b44dd8b00147ea6a00dcb?appCode=satellite-planning-assistant",
+    "method": "GET",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "4d096b99-2125-4380-b453-0a4b50acc46a",
+    "keys": null
+  },
+  {
+    "role": "USER",
+    "path": "/admin/console/runs/r_fe6c9911a03b44dd8b00147ea6a00dcb",
+    "method": "GET",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "1cc3f8d3-29dd-4b5e-979e-ace7fb7f1898",
+    "keys": null
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/console/tasks/task-77fc15a3058b45359cdb?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "code": "OK",
+    "trace": "121bdfed-7eaa-45c0-9eeb-680e5a76d51c",
+    "keys": [
+      "appCode",
+      "availableActions",
+      "createdAt",
+      "mode",
+      "principalId",
+      "purpose",
+      "state",
+      "stateVersion",
+      "steps",
+      "subtasks",
+      "taskId"
+    ]
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/console/tasks/task-77fc15a3058b45359cdb?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "code": "OK",
+    "trace": "39b676ea-5507-40c0-8ee1-1e5331b83580",
+    "keys": [
+      "appCode",
+      "availableActions",
+      "createdAt",
+      "mode",
+      "principalId",
+      "purpose",
+      "state",
+      "stateVersion",
+      "steps",
+      "subtasks",
+      "taskId"
+    ]
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/console/tasks/task-77fc15a3058b45359cdb?appCode=satellite-planning-assistant",
+    "method": "GET",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "d51a50bc-b60d-410a-a310-9e1d9c54008f",
+    "keys": null
+  },
+  {
+    "role": "USER",
+    "path": "/admin/console/tasks/task-77fc15a3058b45359cdb",
+    "method": "GET",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "e5968397-da4d-4c9c-8772-5f82170a3453",
+    "keys": null
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/console/sessions/s_08c064e736e2421cb53c508ffdd78c5c?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "code": "OK",
+    "trace": "c141221c-eac7-4187-a7f3-cc4e22f648cd",
+    "keys": [
+      "appCode",
+      "createdAt",
+      "principalId",
+      "sessionId",
+      "turnCount"
+    ]
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/console/sessions/s_08c064e736e2421cb53c508ffdd78c5c?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "code": "OK",
+    "trace": "ec1c649b-37e7-4967-be13-8f11a554eeee",
+    "keys": [
+      "appCode",
+      "createdAt",
+      "principalId",
+      "sessionId",
+      "turnCount"
+    ]
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/console/sessions/s_08c064e736e2421cb53c508ffdd78c5c?appCode=satellite-planning-assistant",
+    "method": "GET",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "84be776a-80fa-4c8f-897b-81861fa7ff0a",
+    "keys": null
+  },
+  {
+    "role": "USER",
+    "path": "/admin/console/sessions/s_08c064e736e2421cb53c508ffdd78c5c",
+    "method": "GET",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "b28d09e1-6f3b-48d9-8a82-1ece8e4c83cd",
+    "keys": null
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/console/tasks/task-77fc15a3058b45359cdb",
+    "method": "GET",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "dc9d450f-8b00-4da4-9413-faec56e44058",
+    "keys": null
+  },
+  {
+    "role": "ADMIN",
+    "path": "/v1/tasks/task-77fc15a3058b45359cdb",
+    "method": "GET",
+    "http": 403,
+    "code": "TASK_OWNER_DENIED",
+    "trace": "2f5a0701-06c5-43e8-9d32-1eeb86194bd2",
+    "keys": null
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/v1/apps/r22e2-real-v2/sessions/s_08c064e736e2421cb53c508ffdd78c5c",
+    "method": "GET",
+    "http": 403,
+    "code": "SYS-AUTH-403",
+    "trace": "357eb23c-00ce-481a-9e75-af3f508526a2",
+    "keys": null
+  },
+  {
+    "role": "USER",
+    "path": "/v1/tasks/task-77fc15a3058b45359cdb",
+    "method": "GET",
+    "http": 200,
+    "code": "OK",
+    "trace": "87f284cb-3fe9-41e2-80ad-dfca8d2aa4ff",
+    "keys": null
+  },
+  {
+    "role": "ADMIN",
+    "path": "/v1/apps/r22e2-real-v2/sessions/s_08c064e736e2421cb53c508ffdd78c5c",
+    "method": "GET",
+    "http": 200,
+    "code": "OK",
+    "trace": "9379fe7e-7848-42b3-9d0e-6fcb5c7fe13b",
+    "keys": null
+  }
+]
