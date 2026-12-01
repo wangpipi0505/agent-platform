@@ -1,0 +1,19 @@
+2026-12-01T17:38:27+0800
+/agent-platform-gateway agent-platform-v12/platform-gateway:cand-20261130-4bd57317 healthy
+/agent-platform-app agent-platform-v12/app-management:cand-20261130-4bd57317 healthy
+/agent-platform-engine agent-platform-v12/engine-runtime:cand-20261130-4bd57317 healthy
+/agent-platform-skill agent-platform-v12/skill-registry:cand-20261130-4bd57317 healthy
+/agent-platform-model agent-platform-v12/model-gateway:cand-20261130-4bd57317 healthy
+/agent-platform-monitor agent-platform-v12/monitor:cand-20261130-4bd57317 healthy
+/agent-platform-authority agent-platform-v12/authority-service:cand-20261130-4bd57317 healthy
+/agent-platform-frontend agent-platform-v12/frontend:cand-20261130-4bd57317 healthy
+Filesystem              1024-blocks     Used Available Capacity Mounted on
+/dev/mapper/centos-home   164210340 30812648 133397692      19% /home
+/dev/mapper/centos-root    52403200 34533004  17870196      66% /
+app|129|901|t
+engine|240|901|t
+skill|322|901|t
+model|306|306|t
+monitor|506|506|t
+Main login/auth upstream listener: release mode DEFAULT startup flag configured True
+new rollout directory clean

@@ -1,0 +1,33 @@
+{
+  "app": "r22e2-real-v2",
+  "GET /auth/session": {
+    "http": 200,
+    "code": "OK",
+    "trace": "008f66c0-4ee9-4e34-a38c-82b467cf56f0"
+  },
+  "principal": "admin",
+  "POST /v1/apps/r22e2-real-v2/sessions": {
+    "http": 200,
+    "code": "OK",
+    "trace": "2a0ba6a1-ad65-4c2e-b992-58e5ab7aacb9"
+  },
+  "POST /v1/apps/r22e2-real-v2/sessions/s_b1ef674056c74fe59fb348dd643efa71/turns": {
+    "http": 200,
+    "code": "OK",
+    "trace": "d04e7eaf-a383-4d2b-8670-8cf0b605a5f8"
+  },
+  "runId": "r_ae88fb578fcc4398bc8cbe030036c67b",
+  "status": "SUCCEEDED",
+  "replyCharacters": 32,
+  "replyExact": true,
+  "replySha256": "cd6c1f7d1dc6717d6371d2647910ca71ba3bf0b611083d322466b8843b4285b6",
+  "outputKeys": [
+    "actualModel",
+    "admission",
+    "sourceEvidence",
+    "text",
+    "toolCalls",
+    "usage"
+  ],
+  "probeTicketRevokeHttp": 200
+}

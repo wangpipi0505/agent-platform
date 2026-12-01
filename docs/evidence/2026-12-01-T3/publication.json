@@ -1,0 +1,147 @@
+{
+  "catalogFixture": [
+    {
+      "event": "catalog-draft",
+      "code": "r53-public-doc-e2",
+      "versionId": 15,
+      "sha256": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4"
+    },
+    {
+      "event": "isolated-catalog-fixture",
+      "status": "PUBLISHED",
+      "versionId": 15,
+      "sha256": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4"
+    }
+  ],
+  "publication": [
+    {
+      "event": "http",
+      "path": "/admin/skills/r53-public-doc-e2/versions",
+      "http": 200,
+      "code": "OK",
+      "trace": "bb6b018c-65c7-4879-9ff9-3d250474c516",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps",
+      "http": 200,
+      "code": "OK",
+      "trace": "bf07b301-66e4-49f0-aaa1-95c86d0f772e",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/flows/r53-e2-receipt-2232cf3e",
+      "http": 200,
+      "code": "OK",
+      "trace": "05f41f33-6dda-46a6-b759-7ba9cb8d13b8",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-2232cf3e",
+      "http": 200,
+      "code": "OK",
+      "trace": "4d57295b-2340-4fbd-88cd-ea83e9b0973a",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-2232cf3e/config",
+      "http": 200,
+      "code": "OK",
+      "trace": "471d02f7-5af2-4dec-a700-0af044774ea5",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-2232cf3e",
+      "http": 200,
+      "code": "OK",
+      "trace": "673eb645-0813-4d87-be6c-096b208203e6",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/evaluations",
+      "http": 200,
+      "code": "OK",
+      "trace": "b946e156-0ee8-4f1e-8706-44dd305ca776",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-2232cf3e/publish/precheck",
+      "http": 200,
+      "code": "OK",
+      "trace": "8203ad40-6277-4622-8b1e-6c31e93c99c5",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/release-gate/decisions",
+      "http": 200,
+      "code": "OK",
+      "trace": "984076e9-f001-479e-974b-ec7fa844df2e",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/release-gate?scopeType=APP&scopeId=r53-e2-receipt-2232cf3e",
+      "http": 200,
+      "code": "OK",
+      "trace": "8bd772ec-b748-4688-b3f2-c0c9fe3695b4",
+      "reason": null
+    },
+    {
+      "event": "http",
+      "path": "/admin/apps/r53-e2-receipt-2232cf3e/publish/commit",
+      "http": 200,
+      "code": "OK",
+      "trace": "25edba5e-ee8e-41a5-82c1-23119d38cff4",
+      "reason": null
+    },
+    {
+      "event": "application-release",
+      "purpose": "isolated E2 development regression",
+      "app": "r53-e2-receipt-2232cf3e",
+      "evaluation": "er_dd0a8171-6009-46e1-a67e-c1c3f3bee12e",
+      "precheck": "pc_b5654c50-4511-47d7-849b-e786c2078aea",
+      "candidateSha256": "c2f9c56217b26b939b4d8067e0dd4bb5f0fd0d80fc580ef048c3cbd2dbd5ee92",
+      "skillVersionId": 15,
+      "skillContractSha256": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4",
+      "publicDocumentSha256": "5050be4dcc62d7943337b541f05f6b66e5348e4b01dfd9af64039fd89d0a635c",
+      "version": 1,
+      "skill": "r53-public-doc-e2",
+      "digest": "386c3686a758fb10e48b428010def4725a1087dcaaa4b91194942d6c546dc8b4",
+      "versionId": 15,
+      "published": 1,
+      "evaluationStatus": "ACCEPTED",
+      "precheckPassed": true,
+      "evidenceManifestSha256": "72388cd33aafaae87887a342a0239d2eb0111ea8836e27755b72ea2a6e357987",
+      "decisionId": 1
+    },
+    {
+      "event": "application-snapshot",
+      "app": "r53-e2-receipt-2232cf3e",
+      "versionNo": 1,
+      "skillSnapshot": [
+        {
+          "code": "r53-public-doc-e2",
+          "guard": {
+            "roles": [],
+            "attributes": {
+              "bizSystemCode": [
+                "agent-platform"
+              ]
+            }
+          },
+          "usage": "PLAN",
+          "enabled": true,
+          "version": 1
+        }
+      ]
+    }
+  ]
+}

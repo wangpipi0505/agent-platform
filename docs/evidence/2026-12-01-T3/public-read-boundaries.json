@@ -1,0 +1,563 @@
+[
+  {
+    "role": "ADMIN",
+    "path": "/admin/operations/overview",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/operations/alerts",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/runs/page",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/services",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/config-releases?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/connection-profiles",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/integration-profiles",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/environment-bindings",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/capability-packages",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/onboarding-sessions",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/onboarding-sessions/templates",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/onboarding-templates",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/statistics",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/statistics/snapshots",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/system/status",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/model-health",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/model-providers/fixture",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/skills/fixture",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/operations/overview",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/services",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/statistics",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/runs/page",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/config-releases?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/system/status",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/model-health",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "OPERATOR",
+    "path": "/admin/connection-profiles",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/runs/page",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/integration-profiles",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/config-releases?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/services",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/capability-packages",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "USER",
+    "path": "/admin/runs/page",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "USER",
+    "path": "/admin/onboarding-templates",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "USER",
+    "path": "/admin/config-releases?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "USER",
+    "path": "/admin/operations/overview",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/system/status",
+    "method": "POST",
+    "http": 403,
+    "expected": 403,
+    "code": "SYS-AUTH-403",
+    "trace": null
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/runs/page",
+    "method": "POST",
+    "http": 403,
+    "expected": 403,
+    "code": "SYS-AUTH-403",
+    "trace": null
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/model-health",
+    "method": "POST",
+    "http": 403,
+    "expected": 403,
+    "code": "SYS-AUTH-403",
+    "trace": null
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/model-health?refresh=true",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "SYS-AUTH-403",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/platform-authorization/grants",
+    "method": "PUT",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/runs/page?appCode=r22e2-real-v2",
+    "method": "GET",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/runs/page?appCode=satellite-planning-assistant",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/runs/page",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "BUILDER",
+    "path": "/admin/runs/page?appCode=r22e2-real-v2&appCode=satellite-planning-assistant",
+    "method": "GET",
+    "http": 403,
+    "expected": 403,
+    "code": "SYS-AUTH-403",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "role": "ADMIN",
+    "path": "/admin/platform-authorization/grants",
+    "method": "PUT",
+    "http": 200,
+    "expected": 200,
+    "code": "OK",
+    "trace": "r56-read-20261201"
+  },
+  {
+    "checks": 46,
+    "passed": 46
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/system/status",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/model-health",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/connection-profiles",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/services",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/capability-packages",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/runs/page",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/runs/page",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "USER",
+    "template": "/admin/runs/page",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/onboarding-templates",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/onboarding-templates",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "USER",
+    "template": "/admin/onboarding-templates",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/config-releases",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/config-releases",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "USER",
+    "template": "/admin/config-releases",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/operations/overview",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "OPERATOR",
+    "template": "/admin/operations/overview",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "USER",
+    "template": "/admin/operations/overview",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/runs/page",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  },
+  {
+    "event": "read-denial-audit",
+    "role": "BUILDER",
+    "template": "/admin/runs/page",
+    "method": "GET",
+    "outcome": "DENIED",
+    "tracePresent": true
+  }
+]

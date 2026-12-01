@@ -1,0 +1,33 @@
+2026-12-01T17:48:20+0800
+gateway agent-platform-v12/platform-gateway:cand-20261201-edaced1b sha256:bc0202c12a721d847c4a9d4f35c1f1c0b8077c0ad45a7b5504568498b7be0960 config-sha256=bbcc1b02cd74eee165a6858f69d08352531a5fc3c0a6eed35cc7ece0ec649069 healthy
+app agent-platform-v12/app-management:cand-20261201-edaced1b sha256:60cb6512fce2513886205b9c319e18a0155d0d246abe30db51a0b9fa878311ed config-sha256=8cfd1b19e904badb1385442996701931e016f1ed3f90b3f0b6053c34b0fd0fd9 healthy
+engine agent-platform-v12/engine-runtime:cand-20261201-edaced1b sha256:28265160d5c1b9c91d297d5020ee3c4204c53a8673c9c27354a7ed21c4523633 config-sha256=8528c67d63db200d9c85884aa6fcc5e6c3237a88ee9a0872bfaeb86b64de63b2 healthy
+skill agent-platform-v12/skill-registry:cand-20261201-edaced1b sha256:5837c587f00c846a9c1da88309dff734931139bf4db7c9d892c0347dfeba3630 config-sha256=70a755629cc9cd0f2ba7cf82ff78c5aebdb0d5f5107bf738caac4e76c9efb426 healthy
+model agent-platform-v12/model-gateway:cand-20261201-edaced1b sha256:ba40b9c46beff76f5fdb44696de62e397252f7768626b48abda95c240d2c057b config-sha256=490aa74ff0e5bc8dfaa874c9df27c4cd0bedbcdd52e174544b1051f4c13b84bb healthy
+monitor agent-platform-v12/monitor:cand-20261201-edaced1b sha256:856dc7436370cb0d7b5799dabef0909497c10f89a3265ee01675417f7b4b7584 config-sha256=b2d1be45afd4bfd8ab3ed84fa4785ae79c4209cb8616cafff012e1fa98611173 healthy
+authority agent-platform-v12/authority-service:cand-20261201-edaced1b sha256:6d1155cde1484e89f548c1eede222ca8a100391dfdde2b4ef7c3718da979bfd4 config-sha256=73fd6f920171ace07de348e7adc9ed1305f1910fa438a94550ee67f15dd5d14f healthy
+frontend agent-platform-v12/frontend:cand-20261201-edaced1b sha256:8ed1674a42dce289da13be3db50a0aa2ecd52d8ee31bce05b034f9ff9bfa1cc8 config-sha256=4dbef6b30c00ef02d08f1b4ebbc3c246bac3e8c289b0bd487d86fb6e382c17f1 healthy
+app 131|901|t
+engine 240|901|t
+skill 322|901|t
+model 306|306|t
+monitor 506|506|t
+healthz 200
+console/ 200
+assistant.js 979c64dc3649bd9f24fa7ca147fe21493a112acd17bd6459298cc04ba3417ce3
+console/index.html 7ee3e06c9706c9b052a450f991c38f0f4aff31ecd13d1343394ecdbe8b2a764d
+w/index.html c53303753a6d99ff2016078a2a124e6b1eeed3b3f2ec6f96e0fa715763fd90b3
+embed/manifest.txt 1f501f4f3aae147b8e30199696a51b6827b500fe1bbfbea3a87e7f5cb019a574
+w/assets/index-DFJsT2Ul.js eea9ac7635ba4c9fea8729699fca7c195740891cfb1edac353c686457280e7f3
+w/assets/mock-transport-BElXWTSs.js ca731cb6e375353ad6baa8fd6b599659326d6dab7d1b2f133b5765a6ef47908e
+[(18180, 'up'), (18181, 'up'), (18182, 'up'), (18183, 'up'), (18184, 'up'), (18185, 'up')]
+profile|demo-integration-governance|user-governance-assistant|APPROVED
+profile|demo-integration-r22e2|r22e2-real-v2|APPROVED
+profile|demo-integration-satellite|satellite-planning-assistant|APPROVED
+credential|1|satellite-planning-assistant|ACTIVE
+credential|2|user-governance-assistant|ACTIVE
+credential|3|r22e2-real-v2|ACTIVE
+app|r22e2-real-v2|PUBLISHED|1|7d495960d0810d2cb96a4652634fd53c55269c2ffd10c7a6c0be07b2e1e96e99
+app|satellite-planning-assistant|PUBLISHED|2|1b16043e34ab0e56cea3fe32a9b1bb97ce4b6e42a8ebb8142976ed71f9dc94a0
+app|user-governance-assistant|PUBLISHED|1|2f53531358932d45f7affd57473d0b0575d0e4144268a46b154b9f7bf270ab4c
+017277169f152076c1e8f490156c4a492736eba218fc4a3904b36a1133bf2fbf  compose-test.yaml

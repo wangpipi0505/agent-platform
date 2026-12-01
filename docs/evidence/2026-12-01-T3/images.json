@@ -1,0 +1,57 @@
+{
+  "source": "edaced1b7c0bfcea989efa8b198967989dd4ed87",
+  "tag": "e2-candidate-20261201-edaced1b",
+  "remoteAtFreeze": "edaced1b7c0bfcea989efa8b198967989dd4ed87",
+  "remoteTag": "edaced1b7c0bfcea989efa8b198967989dd4ed87  refs/tags/e2-candidate-20261201-edaced1b",
+  "archiveSha256": "c0a96b82a7f0102c91fc35fe405b25df93d3ce2b5cb8268a6026b7178c9fadf9",
+  "images": [
+    {
+      "image": "agent-platform-v12/engine-runtime:cand-20261201-edaced1b",
+      "configId": "sha256:28265160d5c1b9c91d297d5020ee3c4204c53a8673c9c27354a7ed21c4523633",
+      "created": "2026-12-01T09:42:24.382348691Z",
+      "revision": "edaced1b7c0bfcea989efa8b198967989dd4ed87"
+    },
+    {
+      "image": "agent-platform-v12/skill-registry:cand-20261201-edaced1b",
+      "configId": "sha256:5837c587f00c846a9c1da88309dff734931139bf4db7c9d892c0347dfeba3630",
+      "created": "2026-12-01T09:42:33.233685111Z",
+      "revision": "edaced1b7c0bfcea989efa8b198967989dd4ed87"
+    },
+    {
+      "image": "agent-platform-v12/model-gateway:cand-20261201-edaced1b",
+      "configId": "sha256:ba40b9c46beff76f5fdb44696de62e397252f7768626b48abda95c240d2c057b",
+      "created": "2026-12-01T09:42:40.756317227Z",
+      "revision": "edaced1b7c0bfcea989efa8b198967989dd4ed87"
+    },
+    {
+      "image": "agent-platform-v12/monitor:cand-20261201-edaced1b",
+      "configId": "sha256:856dc7436370cb0d7b5799dabef0909497c10f89a3265ee01675417f7b4b7584",
+      "created": "2026-12-01T09:42:46.304934367Z",
+      "revision": "edaced1b7c0bfcea989efa8b198967989dd4ed87"
+    },
+    {
+      "image": "agent-platform-v12/authority-service:cand-20261201-edaced1b",
+      "configId": "sha256:6d1155cde1484e89f548c1eede222ca8a100391dfdde2b4ef7c3718da979bfd4",
+      "created": "2026-12-01T09:42:50.626670595Z",
+      "revision": "edaced1b7c0bfcea989efa8b198967989dd4ed87"
+    },
+    {
+      "image": "agent-platform-v12/frontend:cand-20261201-edaced1b",
+      "configId": "sha256:8ed1674a42dce289da13be3db50a0aa2ecd52d8ee31bce05b034f9ff9bfa1cc8",
+      "created": "2026-12-01T09:42:01.234171028Z",
+      "revision": "edaced1b7c0bfcea989efa8b198967989dd4ed87"
+    },
+    {
+      "image": "agent-platform-v12/platform-gateway:cand-20261201-edaced1b",
+      "configId": "sha256:bc0202c12a721d847c4a9d4f35c1f1c0b8077c0ad45a7b5504568498b7be0960",
+      "created": "2026-12-01T09:42:13.355674482Z",
+      "revision": "edaced1b7c0bfcea989efa8b198967989dd4ed87"
+    },
+    {
+      "image": "agent-platform-v12/app-management:cand-20261201-edaced1b",
+      "configId": "sha256:60cb6512fce2513886205b9c319e18a0155d0d246abe30db51a0b9fa878311ed",
+      "created": "2026-12-01T09:42:18.385404025Z",
+      "revision": "edaced1b7c0bfcea989efa8b198967989dd4ed87"
+    }
+  ]
+}

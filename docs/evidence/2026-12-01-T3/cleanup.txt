@@ -1,0 +1,17 @@
+Isolated portal session revoked: ADMIN 200
+Isolated portal session revoked: USER 200
+Isolated portal session revoked: BUILDER 200
+Isolated portal session revoked: OPERATOR 200
+Revoked temporary directory key: USER 50
+Revoked temporary directory key: BUILDER 51
+Revoked temporary directory key: OPERATOR 52
+Isolated services, database, and directory keys cleaned
+R56/R53 isolated namespace and temporary credentials cleanup verified
+/agent-platform-engine agent-platform-v12/engine-runtime:cand-20261201-edaced1b running healthy
+/agent-platform-app agent-platform-v12/app-management:cand-20261201-edaced1b running healthy
+/agent-platform-skill agent-platform-v12/skill-registry:cand-20261201-edaced1b running healthy
+/agent-platform-authority agent-platform-v12/authority-service:cand-20261201-edaced1b running healthy
+/agent-platform-model agent-platform-v12/model-gateway:cand-20261201-edaced1b running healthy
+/agent-platform-monitor agent-platform-v12/monitor:cand-20261201-edaced1b running healthy
+/agent-platform-gateway agent-platform-v12/platform-gateway:cand-20261201-edaced1b running healthy
+/agent-platform-frontend agent-platform-v12/frontend:cand-20261201-edaced1b running healthy

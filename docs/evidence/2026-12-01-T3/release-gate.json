@@ -1,0 +1,146 @@
+[
+  {
+    "path": "/admin/skills/r53-public-doc-e2/versions",
+    "http": 200,
+    "code": "OK",
+    "trace": "448df967-6cf8-47a2-97ec-08af05a70a50",
+    "status": null,
+    "reason": null
+  },
+  {
+    "path": "/admin/apps/r55-gate-203dcd09",
+    "http": 404,
+    "code": "APP_NOT_FOUND",
+    "trace": "96380ee0-f963-4653-9df0-2ac289393be9",
+    "status": null,
+    "reason": "应用不存在"
+  },
+  {
+    "path": "/admin/apps",
+    "http": 200,
+    "code": "OK",
+    "trace": "e2f59b0f-b4e8-48af-9195-ddf85b070e35",
+    "status": "DRAFT",
+    "reason": null
+  },
+  {
+    "path": "/admin/flows/r55-gate-203dcd09",
+    "http": 200,
+    "code": "OK",
+    "trace": "f3728492-ef66-4780-b3d1-55eb3e7eedbe",
+    "status": "DRAFT",
+    "reason": null
+  },
+  {
+    "path": "/admin/apps/r55-gate-203dcd09",
+    "http": 200,
+    "code": "OK",
+    "trace": "997d76fe-993b-4866-96c2-ce551b52a281",
+    "status": "DRAFT",
+    "reason": null
+  },
+  {
+    "path": "/admin/apps/r55-gate-203dcd09/config",
+    "http": 200,
+    "code": "OK",
+    "trace": "232a4815-bb9c-4da0-942e-00f41afd58e4",
+    "status": "DRAFT",
+    "reason": null
+  },
+  {
+    "path": "/admin/apps/r55-gate-203dcd09",
+    "http": 200,
+    "code": "OK",
+    "trace": "5ea9563c-df22-401e-9aab-07aceb54b0e9",
+    "status": "DRAFT",
+    "reason": null
+  },
+  {
+    "path": "/admin/evaluations",
+    "http": 200,
+    "code": "OK",
+    "trace": "d8d6acb8-5d05-4fe0-a046-5dbdd5ad5f6d",
+    "status": "RUNNING",
+    "reason": null
+  },
+  {
+    "path": "/admin/evaluations/er_4101619b-0217-4a39-b9b9-d4456e2d3788/resume",
+    "http": 200,
+    "code": "OK",
+    "trace": "733a1811-bd13-449e-b3dd-8882f28a2380",
+    "status": "ACCEPTED",
+    "reason": null
+  },
+  {
+    "path": "/admin/apps/r55-gate-203dcd09/publish/precheck",
+    "http": 200,
+    "code": "OK",
+    "trace": "ed926722-f049-407e-a7f3-e9106646bfac",
+    "status": null,
+    "reason": null
+  },
+  {
+    "path": "/admin/release-gate?scopeType=APP&scopeId=r55-gate-203dcd09",
+    "http": 200,
+    "code": "OK",
+    "trace": "06a4506b-7a34-40b9-beb9-12a9e0c24f1e",
+    "status": null,
+    "reason": null
+  },
+  {
+    "path": "/admin/apps/r55-gate-203dcd09/publish/commit",
+    "http": 409,
+    "code": "RELEASE_GATE_BLOCKED",
+    "trace": "82377349-184f-4d11-baf8-254b7bc79e80",
+    "status": null,
+    "reason": "NO_RECORD"
+  },
+  {
+    "path": "/admin/release-gate/decisions",
+    "http": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "trace": "84e48561-e7fd-4db6-b709-aab5aa9568d9",
+    "status": null,
+    "reason": "当前平台授权不允许此操作"
+  },
+  {
+    "path": "/admin/release-gate/decisions",
+    "http": 200,
+    "code": "OK",
+    "trace": "c9295cf9-3e5e-46b0-acb1-1f15b96123d5",
+    "status": null,
+    "reason": null
+  },
+  {
+    "path": "/admin/release-gate?scopeType=APP&scopeId=r55-gate-203dcd09",
+    "http": 200,
+    "code": "OK",
+    "trace": "6a3bdd3f-4c89-4363-be5d-4ad72419bf23",
+    "status": null,
+    "reason": null
+  },
+  {
+    "path": "/admin/apps/r55-gate-203dcd09/publish/commit",
+    "http": 200,
+    "code": "OK",
+    "trace": "ea56aae1-56a7-491b-9f8a-0bb779ecdcb3",
+    "status": null,
+    "reason": null
+  },
+  {
+    "path": "/admin/release-gate/decisions",
+    "http": 200,
+    "code": "OK",
+    "trace": "ad7a0754-729e-4ae9-9612-585216fd82d0",
+    "status": null,
+    "reason": null
+  },
+  {
+    "path": "/admin/apps/r55-gate-203dcd09/publish/commit",
+    "http": 409,
+    "code": "RELEASE_GATE_BLOCKED",
+    "trace": "e97488db-37e5-4a18-9bae-a26142c44bea",
+    "status": null,
+    "reason": "REVOKED"
+  }
+]

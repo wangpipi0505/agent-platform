@@ -1,0 +1,1077 @@
+{
+  "adminResponses": 65,
+  "results": [
+    {
+      "kind": "menu",
+      "role": "ADMIN",
+      "width": 1440,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/classifications",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/apps",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/confirmation-center/counts",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "ADMIN",
+      "width": 1024,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/classifications",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/apps",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/confirmation-center/counts",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "ADMIN",
+      "width": 768,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/mcp",
+        "/assets/memories",
+        "/assets/plugins",
+        "/assets/rules",
+        "/audit",
+        "/capability-packages",
+        "/evaluations",
+        "/integration/console",
+        "/model/management",
+        "/model/prompt-templates",
+        "/operations",
+        "/platform/authorizations",
+        "/runs",
+        "/services",
+        "/skills",
+        "/statistics",
+        "/system",
+        "/tasks"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/classifications",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/apps",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/confirmation-center/counts",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/operations",
+      "target": "#/operations",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/operations/alerts",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/operations/overview",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/runs",
+      "target": "#/runs",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/runs/page",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/services",
+      "target": "#/services",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/services",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/tasks",
+      "target": "#/tasks",
+      "pass": true,
+      "http": [
+        {
+          "path": "/v1/tasks",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/tasks/task-5ff5f8b156b44e318829",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/tasks/task-f6e82a5561674010b4c8",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/tasks/task-f1efcbc51998496b96be",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/console/tasks/task-87a677c4e78540fbb426",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/console/tasks/task-996b05b2d2a2419db971",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/tasks/task-878560dbc991417a8a4b",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/console/tasks/task-562e0eed75c7451895a8",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/console/tasks/task-ddf39d2c652849ed8ba4",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/tasks/task-e63c411eba484602bc8c",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/tasks/task-0dd6ca0404a34dd5a833",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/tasks/task-9ba48826229f414c9991",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/integration/console?app=r22e2-real-v2",
+      "target": "#/integration/console?app=r22e2-real-v2",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/apps",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/integration-profiles",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/connection-profiles",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/environment-bindings",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/apps/r22e2-real-v2/experiences",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/assets/memories",
+      "target": "#/assets/memories",
+      "pass": true,
+      "http": [
+        {
+          "path": "/v1/apps/satellite-planning-assistant/memories",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/apps/satellite-planning-assistant/memories",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/integration/semantic-bindings",
+      "target": "#/integration/semantic-bindings",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/apps",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/apps/r55-gate-203dcd09",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/semantic-catalog",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/r53-public-doc-e2",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/planning-space-target-query",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/planning-space-plan",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/satellite-planning-guide",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/planning-task-submit",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/um-account-create",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/um-approval-decide",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/um-request-prepare",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/um-permissions-pull",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/um-identity-resolve",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/um-request-submit",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/um-request-readback",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/capability-packages",
+      "target": "#/capability-packages",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/skills/um-role-assign",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/capability-packages",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/onboarding/templates",
+      "target": "#/onboarding/templates",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/onboarding-sessions/templates",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/onboarding-templates",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/onboarding-sessions",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/capability-packages",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/onboarding-templates",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/approvals",
+      "target": "#/approvals",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/apps",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/config-releases",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/tasks",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/v1/apps/satellite-planning-assistant/memories",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/statistics",
+      "target": "#/statistics",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/statistics/snapshots",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/statistics",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/system",
+      "target": "#/system",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/model-health",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/system/status",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/model-providers/fixture",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/skills/fixture",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/runs/r_e9a9f2752d33412b86a8425f1dc3e3d3?appCode=r22e2-real-v2",
+      "target": "#/runs/r_e9a9f2752d33412b86a8425f1dc3e3d3?appCode=r22e2-real-v2",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/console/runs/r_e9a9f2752d33412b86a8425f1dc3e3d3",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/plans/r56-30d46eb4?taskId=task-f6e82a5561674010b4c8&revision=1&appCode=r22e2-real-v2",
+      "target": "#/plans/r56-30d46eb4?taskId=task-f6e82a5561674010b4c8&revision=1&appCode=r22e2-real-v2",
+      "pass": true,
+      "http": [
+        {
+          "path": "/v1/tasks/task-f6e82a5561674010b4c8/plans/r56-30d46eb4/revisions/1",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "admin-page",
+      "role": "ADMIN",
+      "route": "/sessions/s_1ada9a077aaa427fb5c6d952b1385132?appCode=r22e2-real-v2",
+      "target": "#/sessions/s_1ada9a077aaa427fb5c6d952b1385132?appCode=r22e2-real-v2",
+      "pass": true,
+      "http": [
+        {
+          "path": "/admin/console/sessions/s_1ada9a077aaa427fb5c6d952b1385132",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/confirmation-center/counts",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "kind": "menu",
+      "role": "BUILDER",
+      "width": 1440,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/classifications",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/apps",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/confirmation-center/counts",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "BUILDER",
+      "width": 1024,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/classifications",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/apps",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/confirmation-center/counts",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "BUILDER",
+      "width": 768,
+      "observed": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "expected": [
+        "/approvals",
+        "/apps",
+        "/assets/rules",
+        "/evaluations",
+        "/integration/console",
+        "/model/prompt-templates",
+        "/runs",
+        "/skills"
+      ],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/classifications",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/apps",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/admin/confirmation-center/counts",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "deep-link",
+      "role": "BUILDER",
+      "route": "/platform/authorizations",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "BUILDER",
+      "route": "/operations",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "BUILDER",
+      "route": "/system",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "menu",
+      "role": "OPERATOR",
+      "width": 1440,
+      "observed": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "rootHash": "#/operations",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "OPERATOR",
+      "width": 1024,
+      "observed": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "rootHash": "#/operations",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "OPERATOR",
+      "width": 768,
+      "observed": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "expected": [
+        "/approvals",
+        "/audit",
+        "/operations",
+        "/runs",
+        "/services",
+        "/statistics",
+        "/tasks"
+      ],
+      "rootHash": "#/operations",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "deep-link",
+      "role": "OPERATOR",
+      "route": "/skills",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "OPERATOR",
+      "route": "/model/management",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "OPERATOR",
+      "route": "/system",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "menu",
+      "role": "USER",
+      "width": 1440,
+      "observed": [],
+      "expected": [],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "USER",
+      "width": 1024,
+      "observed": [],
+      "expected": [],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "menu",
+      "role": "USER",
+      "width": 768,
+      "observed": [],
+      "expected": [],
+      "rootHash": "#/apps",
+      "overflow": false,
+      "http": [
+        {
+          "path": "/auth/session",
+          "status": 200,
+          "method": "GET"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "kind": "deep-link",
+      "role": "USER",
+      "route": "/apps",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "USER",
+      "route": "/runs",
+      "pass": true,
+      "http": []
+    },
+    {
+      "kind": "deep-link",
+      "role": "USER",
+      "route": "/tasks",
+      "pass": true,
+      "http": []
+    }
+  ]
+}
