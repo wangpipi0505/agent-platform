@@ -669,7 +669,15 @@ public class ModelCalls {
         }
     }
 
+    public Map<String, Object> callPromptDraft(JsonNode request, Actor actor) {
+        return call(request, actor, null, true);
+    }
+
     public Map<String, Object> call(JsonNode req, Actor actor, Consumer<String> chunks) {
+        return call(req, actor, chunks, false);
+    }
+
+    private Map<String, Object> call(JsonNode req, Actor actor, Consumer<String> chunks, boolean promptDraft) {
         if (chunks != null) requireLegacyStreamAllowed();
         if (!capacity.tryAcquire())
             throw new PlatformException(429, "SYS-MODEL-429", "模型调用繁忙，请稍后重试");
@@ -743,6 +751,9 @@ public class ModelCalls {
                     .set("requiredLabels", Json.tree(needed));
             var prompt = toPrompt(req, entry.get("modelName").toString(), maxOutput, chunks != null);
             var options = (OpenAiChatOptions) prompt.getOptions();
+            if (promptDraft && "deepseek-flash".equals(entry.get("modelName"))) {
+                options.setReasoningEffort("none");
+            }
             String base = entry.get("baseUrl").toString().replaceAll("/+$", "");
             var factory = new SimpleClientHttpRequestFactory();
             factory.setConnectTimeout(Duration.ofSeconds(5));

@@ -22,13 +22,13 @@ class PromptDraftGeneratorTest {
     @Test
     void usesTheConfiguredModelAndOnlySendsPublicDescriptionAsUserData() {
         when(store.entry(7, actor, false)).thenReturn(Map.of("maxOutputTokens", 1100));
-        when(calls.call(any(), eq(actor), isNull())).thenReturn(Map.of("text",
+        when(calls.callPromptDraft(any(), eq(actor))).thenReturn(Map.of("text",
                 "{\"name\":\"设备报修助手\",\"content\":\"核对设备编号并说明下一步。\"}"));
         var generator = new PromptDraftGenerator(store, calls, 7);
         assertThat(generator.generate("设备报修软件负责登记故障和查询进度", "public", actor).content())
                 .isEqualTo("核对设备编号并说明下一步。");
         var request = ArgumentCaptor.forClass(JsonNode.class);
-        verify(calls).call(request.capture(), eq(actor), isNull());
+        verify(calls).callPromptDraft(request.capture(), eq(actor));
         var input = request.getValue();
         assertThat(input.path("modelEntryId").asLong()).isEqualTo(7);
         assertThat(input.path("requiredLabels").get(0).asText()).isEqualTo("public");
@@ -37,6 +37,17 @@ class PromptDraftGeneratorTest {
                 .isEqualTo("设备报修软件负责登记故障和查询进度");
         assertThat(input.path("toolDefinitions").isMissingNode()).isTrue();
         assertThat(input.path("params").path("maxOutputTokens").asInt()).isEqualTo(1100);
+    }
+
+    @Test
+    void limitsReasoningAndDraftOutputToABoundedBudgetWithinTheConfiguredEntry() {
+        when(store.entry(7, actor, false)).thenReturn(Map.of("maxOutputTokens", 100000));
+        when(calls.callPromptDraft(any(), eq(actor))).thenReturn(Map.of("text",
+                "{\"name\":\"摘要助手\",\"content\":\"根据材料概括要点。\"}"));
+        new PromptDraftGenerator(store, calls, 7).generate("材料摘要", "public", actor);
+        var request = ArgumentCaptor.forClass(JsonNode.class);
+        verify(calls).callPromptDraft(request.capture(), eq(actor));
+        assertThat(request.getValue().path("params").path("maxOutputTokens").asInt()).isEqualTo(8192);
     }
 
     @Test
