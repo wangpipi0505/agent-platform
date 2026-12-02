@@ -1,0 +1,25 @@
+{
+  "rejectedNonPublic": {
+    "status": 400,
+    "code": "PROMPT_DRAFT_CLASSIFICATION_REQUIRED"
+  },
+  "drafts": [
+    {
+      "scenario": "repair",
+      "name": "校内设备报修助手",
+      "bodyLength": 389,
+      "sha256": "af606ed8141f016c89e4714b7f1434f138338937a25961e21b144564d40d7dd1",
+      "http": 200
+    },
+    {
+      "scenario": "contracts",
+      "name": "合同台账履约核对助手",
+      "bodyLength": 494,
+      "sha256": "8a03b9f2c56ecc40010fce5e36ed651b1caadb8808bf5bc8a53edce75e6badde",
+      "http": 200
+    }
+  ],
+  "publicConfirmationReset": true,
+  "noTemplateSaved": true,
+  "logout": 204
+}
