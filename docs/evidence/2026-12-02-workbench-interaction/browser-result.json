@@ -1,0 +1,39 @@
+{
+  "loginHttp": 204,
+  "logoutHttp": 204,
+  "appError": {
+    "messageAboveOverlay": true,
+    "retainedDialog": true,
+    "overlayZIndex": 2007,
+    "messageZIndex": 2011
+  },
+  "templateError": {
+    "messageAboveOverlay": true,
+    "retainedDialog": true,
+    "overlayZIndex": 2014,
+    "messageZIndex": 2015
+  },
+  "appWidths": {
+    "nameWidth": 200,
+    "actionWidth": 200
+  },
+  "templateWidths": {
+    "nameWidth": 200,
+    "actionWidth": 140
+  },
+  "skillWidths": {
+    "nameWidth": 200,
+    "actionWidth": 140
+  },
+  "modelWidths": {
+    "nameWidth": 200,
+    "actionWidth": 180
+  },
+  "narrowWidths": {
+    "nameWidth": 200,
+    "actionWidth": 200
+  },
+  "businessActionsInPage": true,
+  "narrowActionsFit": true,
+  "listEmptyStatePreserved": true
+}
