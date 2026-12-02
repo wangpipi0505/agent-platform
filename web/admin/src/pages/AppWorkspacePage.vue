@@ -417,7 +417,7 @@ onMounted(() => void load());
   <!-- F2-1 工作区壳层（前端稿 §5.2/§7.1）：顶部智能体头（名称/编码/状态/版本摘要/主要动作）
        + 左锚点导航 + 右内容区。锚点=既有面板分区（复用现有 API 与组件，不重写面板内部），
        key 即路由 tabMatch，点击切换定位、当前锚点高亮。 -->
-  <div v-if="app" class="workspace">
+  <div v-if="refreshKey" class="workspace">
     <header class="agent-head">
       <div class="agent-id">
         <span class="agent-name">{{ app.name }}</span>
