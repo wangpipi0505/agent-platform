@@ -1,0 +1,247 @@
+{
+  "first": [
+    {
+      "stage": "issue",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "health",
+      "http": 200,
+      "ready": "READY"
+    },
+    {
+      "stage": "text",
+      "http": 200,
+      "state": "FAILED",
+      "resultState": "FAILED",
+      "code": null,
+      "task": "task-cfbe6f844ec544008111",
+      "artifacts": 0
+    },
+    {
+      "stage": "parameter",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-ec64afdca6ae48e691b0",
+      "artifacts": 1
+    },
+    {
+      "stage": "parameter-download",
+      "http": 200,
+      "sha256": "e76f6efcdafce31ab606dc809df15b62e23931f4ddbad7a0a10c33247e674a3c",
+      "bytes": 613,
+      "matches": true
+    },
+    {
+      "stage": "artifact",
+      "http": 200,
+      "state": "SUCCEEDED",
+      "resultState": "SUCCEEDED",
+      "code": null,
+      "task": "task-5253f9a5256546c8abb2",
+      "artifacts": 1
+    },
+    {
+      "stage": "artifact-download",
+      "http": 200,
+      "sha256": "11517ed205716eb94752b76088c8cfebc5197b9d03c5f37f628c1ef493ffeb81",
+      "bytes": 640,
+      "matches": true
+    },
+    {
+      "stage": "cross-app",
+      "http": 403,
+      "code": "IAM_AUTHORITY_FORBIDDEN"
+    },
+    {
+      "stage": "revoke-test-credential",
+      "http": 200,
+      "code": "OK"
+    }
+  ],
+  "repeat": [
+    {
+      "stage": "issue",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "health",
+      "http": 200,
+      "ready": "READY"
+    },
+    {
+      "stage": "text",
+      "http": 200,
+      "state": "FAILED",
+      "resultState": "FAILED",
+      "code": null,
+      "task": "task-802caa615c68470da9b9",
+      "requestId": "r53-273baab2caf344cba610c624e812c411",
+      "artifacts": 0
+    },
+    {
+      "stage": "parameter",
+      "http": 200,
+      "state": "FAILED",
+      "resultState": "FAILED",
+      "code": null,
+      "task": "task-f377d2ebef6345498af5",
+      "requestId": "r53-ccb5ac0fb39f4e33a3cb60da1d017c6d",
+      "artifacts": 0
+    },
+    {
+      "stage": "artifact",
+      "http": 200,
+      "state": "FAILED",
+      "resultState": "FAILED",
+      "code": null,
+      "task": "task-ae909fd5bd634e819544",
+      "requestId": "r53-84651961ba2e4702b33a4d25490ad520",
+      "artifacts": 0
+    },
+    {
+      "stage": "cross-app",
+      "http": 403,
+      "code": "IAM_AUTHORITY_FORBIDDEN"
+    },
+    {
+      "stage": "revoke-test-credential",
+      "http": 200,
+      "code": "OK"
+    },
+    {
+      "stage": "after-revocation",
+      "http": 403,
+      "code": null
+    }
+  ],
+  "taskFacts": [
+    {
+      "event": "sgv-task",
+      "task": "task-cfbe6f844ec544008111",
+      "state": "FAILED",
+      "requestId": "integration-7e79a53d28e9e0681dd474bb0b41121c022abfcf0c9def239eedfc83748ab70f",
+      "runId": "r_d71f07609f2e46f9b2ebbf1d445c0b20",
+      "runState": "FAILED",
+      "runReason": "MODEL_RESULT_UNKNOWN",
+      "authorityReason": null,
+      "dispatch": "DONE",
+      "model": [
+        {
+          "state": "FAILED",
+          "code": "SYS-MODEL-503"
+        }
+      ]
+    },
+    {
+      "event": "sgv-task",
+      "task": "task-ec64afdca6ae48e691b0",
+      "state": "SUCCEEDED",
+      "requestId": "integration-ea748f44a2f15b8fc4fe9f51700b06991cb58f4de1a5ef74ca9fe4ee9d3acf63",
+      "runId": "r_9edc1dd774174bf496a2a7dbd400d8ae",
+      "runState": "SUCCEEDED",
+      "runReason": "FINAL_ANSWER",
+      "authorityReason": null,
+      "dispatch": "DONE",
+      "model": [
+        {
+          "state": "SUCCEEDED",
+          "code": null
+        }
+      ]
+    },
+    {
+      "event": "sgv-task",
+      "task": "task-5253f9a5256546c8abb2",
+      "state": "SUCCEEDED",
+      "requestId": "integration-a1b0181a78b116d14d363dace5feefaf6637e41d19b1975d8ee05bfc83047c65",
+      "runId": "r_9c6361f0bf3b44caaed0f9bb80066ee9",
+      "runState": "SUCCEEDED",
+      "runReason": "FINAL_ANSWER",
+      "authorityReason": null,
+      "dispatch": "DONE",
+      "model": [
+        {
+          "state": "SUCCEEDED",
+          "code": null
+        }
+      ]
+    },
+    {
+      "event": "sgv-task",
+      "task": "task-802caa615c68470da9b9",
+      "state": "FAILED",
+      "requestId": "integration-954ddab9d6e3bb3171986eda658eefc38ce1d81d955103d136ab88ef288facba",
+      "runId": "r_c0e057f9cee54d9f97d320beac4e2b0d",
+      "runState": "FAILED",
+      "runReason": "MODEL_RESULT_UNKNOWN",
+      "authorityReason": null,
+      "dispatch": "DONE",
+      "model": [
+        {
+          "state": "FAILED",
+          "code": "SYS-MODEL-503"
+        }
+      ]
+    },
+    {
+      "event": "sgv-task",
+      "task": "task-f377d2ebef6345498af5",
+      "state": "FAILED",
+      "requestId": "integration-6dbbe15773052b82dbbd27588298fd8b6675187676661faed911f46975a8c27b",
+      "runId": "r_034529bb91fc4aae8d1ea311cd622c3a",
+      "runState": "FAILED",
+      "runReason": "MODEL_RESULT_UNKNOWN",
+      "authorityReason": null,
+      "dispatch": "DONE",
+      "model": [
+        {
+          "state": "FAILED",
+          "code": "SYS-MODEL-503"
+        }
+      ]
+    },
+    {
+      "event": "sgv-task",
+      "task": "task-ae909fd5bd634e819544",
+      "state": "FAILED",
+      "requestId": "integration-918e3b2edcf86ee0b911064a7c08e7e7817acb21dd840d22d80ac58a9fc892b2",
+      "runId": "r_72478030e2cc499f9b2c1aa0ee2a8e3a",
+      "runState": "FAILED",
+      "runReason": "MODEL_RESULT_UNKNOWN",
+      "authorityReason": null,
+      "dispatch": "DONE",
+      "model": null
+    }
+  ],
+  "failedModelCalls": [
+    {
+      "run": "r_d71f07609f2e46f9b2ebbf1d445c0b20",
+      "provider": "deepseek",
+      "entry": "deepseek-flash",
+      "callState": "FAILED",
+      "durationMs": 14487,
+      "attempt": 1,
+      "modelCode": "SYS-MODEL-503",
+      "snapshotFields": [],
+      "startedAt": "2026-12-02T06:23:34.143424+00:00",
+      "endedAt": "2026-12-02T06:23:47.816532+00:00"
+    },
+    {
+      "run": "r_c0e057f9cee54d9f97d320beac4e2b0d",
+      "provider": "deepseek",
+      "entry": "deepseek-flash",
+      "callState": "FAILED",
+      "durationMs": 14634,
+      "attempt": 1,
+      "modelCode": "SYS-MODEL-503",
+      "snapshotFields": [],
+      "startedAt": "2026-12-02T06:24:52.782507+00:00",
+      "endedAt": "2026-12-02T06:25:06.676781+00:00"
+    }
+  ]
+}

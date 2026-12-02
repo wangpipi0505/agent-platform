@@ -1,0 +1,232 @@
+{
+  "steps": [
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "b30fef92-994b-4a9f-94ac-0f23fc0dcde8",
+      "method": "GET",
+      "path": "/auth/session"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "d0ce2ff1-b253-4956-8816-f832895bb772",
+      "method": "GET",
+      "path": "/admin/apps/r22e2-real-v2"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "03a4afa5-0216-4730-ba8b-ed5095ec9e09",
+      "method": "PUT",
+      "path": "/admin/apps/r22e2-real-v2/config"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "d492c39c-4e43-4f6c-8188-81aefc6f068d",
+      "method": "GET",
+      "path": "/admin/apps/r22e2-real-v2"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "f31f74fd-ce07-467a-ad89-219a578be554",
+      "method": "POST",
+      "path": "/admin/skills"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "10c94d69-7d67-4066-a9cf-62f962975026",
+      "method": "GET",
+      "path": "/admin/apps/r22e2-real-v2/manifest?allowMissing=true"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "d193cfb7-f374-40b2-843b-b80e54851cd5",
+      "method": "PUT",
+      "path": "/admin/apps/r22e2-real-v2/manifest"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "85f61755-0c7f-4253-98ca-b2671f4e9e47",
+      "method": "GET",
+      "path": "/admin/apps/r22e2-real-v2/manifest"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "82911f1a-9b60-4dc5-a7e5-903927bbf69a",
+      "method": "GET",
+      "path": "/admin/apps/r22e2-real-v2"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "a56daf42-7463-46d4-af43-88a036caf066",
+      "method": "POST",
+      "path": "/admin/evaluations"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "6bf9c9c2-a10a-40f8-a29d-40f3e88d56d0",
+      "method": "POST",
+      "path": "/admin/evaluations/er_aea2e20d-1453-4448-ae55-56629a9c8816/resume"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "86a947ec-8e70-48cd-a959-1348fc2f32bd",
+      "method": "POST",
+      "path": "/admin/evaluations/er_aea2e20d-1453-4448-ae55-56629a9c8816/resume"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "8dd622a6-d4ec-4d45-885b-42bcf2048576",
+      "method": "POST",
+      "path": "/admin/evaluations/er_aea2e20d-1453-4448-ae55-56629a9c8816/resume"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "2f55ded0-288e-4d5c-bbac-35f9c4d8978d",
+      "method": "GET",
+      "path": "/admin/evaluations/er_aea2e20d-1453-4448-ae55-56629a9c8816"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "86b3aa28-6134-4621-9d60-ff3adc0286b4",
+      "method": "POST",
+      "path": "/admin/apps/r22e2-real-v2/publish/precheck"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "2669cf4c-7378-4897-847c-8cb36e2c7f67",
+      "method": "POST",
+      "path": "/admin/release-gate/decisions"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "19e62086-983c-490f-bb56-e24a30194b1e",
+      "method": "POST",
+      "path": "/admin/apps/r22e2-real-v2/publish/commit"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "80e45c30-d38a-4c68-9148-0179717d8b70",
+      "method": "POST",
+      "path": "/admin/release-gate/decisions"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "1d4ffd03-4813-410a-b58b-1de2123f2824",
+      "method": "GET",
+      "path": "/admin/apps/r22e2-real-v2/versions/2"
+    },
+    {
+      "http": 200,
+      "code": "OK",
+      "traceId": "af39e873-a6b1-452b-aefc-4c7f536a6ac1",
+      "method": "POST",
+      "path": "/admin/apps/r22e2-real-v2/runs"
+    }
+  ],
+  "identity": {
+    "principalId": "admin",
+    "roles": [
+      "ADMIN"
+    ],
+    "tenantId": "demo"
+  },
+  "manifestInvalid": {
+    "http": 400,
+    "code": "MANIFEST_INVALID",
+    "message": "manifest 校验未通过: /model 缺少必填对象: model; /skills 缺少必填对象: skills; /contextPolicy 缺少必填对象: contextPolicy; /permission 缺少必填对象: permission; /metadata/name metadata.name 必须是不超过 128 字的非空字符串",
+    "traceId": "6c17cd54-eea2-4389-accc-3a7560177844"
+  },
+  "manifestSections": [
+    "appCode",
+    "createdAt",
+    "createdBy",
+    "deduplicated",
+    "digest",
+    "manifest",
+    "revision",
+    "validation"
+  ],
+  "precheckBeforeEvaluation": {
+    "http": 409,
+    "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+    "traceId": "2c83d5a8-5da1-4ba5-bd6e-4bdf7671c423",
+    "details": null,
+    "message": "演示或未知来源评测不能用于当前发布目标；请重新评测，普通豁免无效"
+  },
+  "evaluation": {
+    "id": "er_aea2e20d-1453-4448-ae55-56629a9c8816",
+    "status": "ACCEPTED",
+    "failureCode": null
+  },
+  "directPrompt": {
+    "expectedSha256": "324cc5b7e7b260890e7f09373c51359d53b015b951d255faa272bc7197354053",
+    "readback": {
+      "promptSha256": "324cc5b7e7b260890e7f09373c51359d53b015b951d255faa272bc7197354053",
+      "source": "DIRECT"
+    },
+    "matches": true
+  },
+  "precheck": {
+    "passed": true,
+    "precheckId": "pc_4a5b3985-2d7f-47f1-9a35-251354eb8751",
+    "evalReportId": "er_aea2e20d-1453-4448-ae55-56629a9c8816",
+    "candidateSha256": "9dc36e1dfede0ffdb9fb16fb8ef9c3e01244d3011a948a8ee2604038c589f334",
+    "draftRev": 3,
+    "environmentEvidenceSha256": "b8007a6a2f4bdc1a8590a7939d87efadf55d4081260a76826e55931f5914e35f"
+  },
+  "beforeDecision": {
+    "http": 409,
+    "code": "RELEASE_GATE_BLOCKED",
+    "reason": "NO_RECORD",
+    "traceId": "d0c1f517-ee65-4b72-a366-b10bc7156766"
+  },
+  "isolatedDecision": 1,
+  "versionNo": 2,
+  "modelRefs": [
+    {
+      "entry": 1,
+      "binding": {
+        "sha256": "b04638ca342d1bc8fa4a27c2dcb6e5046361ffa2011c93335cedf5041f528ac3",
+        "bindingId": 1
+      }
+    }
+  ],
+  "database": {
+    "runId": "r_05d50cfdd0d7450f81fd885ac15ec1e0",
+    "state": "SUCCEEDED",
+    "engineUsage": {
+      "totalTokens": 112,
+      "promptTokens": 53,
+      "completionTokens": 59
+    },
+    "versionNo": 2,
+    "sha": "9dc36e1dfede0ffdb9fb16fb8ef9c3e01244d3011a948a8ee2604038c589f334",
+    "calls": [
+      {
+        "input": 53,
+        "output": 59,
+        "total": 112,
+        "reconciliation": "RECONCILED"
+      }
+    ]
+  },
+  "passed": true
+}

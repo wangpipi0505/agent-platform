@@ -1,0 +1,28 @@
+2026-12-02T14:13:42+0800
+Main container configuration has no E1 service name or management-port dependency
+e1-frontend
+e1-gateway
+e1-app
+e1-engine
+e1-skill
+e1-model
+e1-monitor
+/e1-frontend exited
+/e1-gateway exited
+/e1-app exited
+/e1-engine exited
+/e1-skill exited
+/e1-model exited
+/e1-monitor exited
+agent-platform-gateway healthy
+agent-platform-app healthy
+agent-platform-engine healthy
+agent-platform-skill healthy
+agent-platform-model healthy
+agent-platform-monitor healthy
+agent-platform-authority healthy
+agent-platform-frontend healthy
+healthz 200
+console/ 200
+[(18180, 'up'), (18181, 'up'), (18182, 'up'), (18183, 'up'), (18184, 'up'), (18185, 'up')]
+2026-12-02T14:13:48+0800

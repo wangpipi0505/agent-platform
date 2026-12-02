@@ -1,0 +1,136 @@
+{
+  "chat": [
+    {
+      "http": [
+        {
+          "role": "USER",
+          "method": "GET",
+          "path": "/auth/session",
+          "http": 200,
+          "code": "OK",
+          "trace": "33a8d915-9011-4830-a544-b5731e111d3e"
+        },
+        {
+          "role": "USER",
+          "method": "GET",
+          "path": "/v1/apps/r22e2-real-v2/sessions?mine=true&limit=10",
+          "http": 200,
+          "code": "OK",
+          "trace": "8fdca172-03d6-4c6b-913e-f0cce037f8a6"
+        },
+        {
+          "role": "USER",
+          "method": "POST",
+          "path": "/v1/apps/r22e2-real-v2/sessions",
+          "http": 200,
+          "code": "OK",
+          "trace": "175c9ca9-77bf-45d5-a3d0-4f26eaf768a6"
+        },
+        {
+          "role": "ADMIN",
+          "method": "GET",
+          "path": "/v1/apps/r22e2-real-v2/sessions/s_72343c3654ac4649b699de36b0524f7d",
+          "http": 403,
+          "code": "SYS-AUTH-403",
+          "trace": "b275060c-4bba-4636-b390-6629e0e98d56"
+        },
+        {
+          "role": "OPERATOR",
+          "method": "GET",
+          "path": "/v1/apps/r22e2-real-v2/sessions/s_72343c3654ac4649b699de36b0524f7d",
+          "http": 403,
+          "code": "SYS-AUTH-403",
+          "trace": "d75a8d8b-2747-4295-8531-1e16567afef3"
+        },
+        {
+          "role": "USER",
+          "method": "POST",
+          "path": "/v1/apps/r22e2-real-v2/sessions/s_72343c3654ac4649b699de36b0524f7d/turns",
+          "http": 200,
+          "code": "OK",
+          "trace": "4623269e-1e89-40d0-8483-414fb4fa5b10"
+        },
+        {
+          "role": "USER",
+          "method": "POST",
+          "path": "/v1/apps/r22e2-real-v2/sessions/s_72343c3654ac4649b699de36b0524f7d/turns",
+          "http": 200,
+          "code": "OK",
+          "trace": "f207e51d-f6c0-4e8b-9217-2e5e9725cb3c"
+        },
+        {
+          "role": "USER",
+          "method": "POST",
+          "path": "/v1/apps/r22e2-real-v2/sessions/s_72343c3654ac4649b699de36b0524f7d/turns",
+          "http": 200,
+          "code": "OK",
+          "trace": "e15df6e6-419a-4ecc-993d-fe9c46d64e1d"
+        },
+        {
+          "role": "USER",
+          "method": "POST",
+          "path": "/v1/apps/r22e2-real-v2/sessions/s_72343c3654ac4649b699de36b0524f7d/turns",
+          "http": 200,
+          "code": "OK",
+          "trace": "fb8f03de-43e9-43e9-a637-51c0985c544b"
+        }
+      ],
+      "runs": [
+        {
+          "runId": "r_24fef35e566644da8e1e61f16627fcbc",
+          "initial": [
+            1,
+            2
+          ],
+          "resumed": [
+            3,
+            4
+          ],
+          "final": "SUCCEEDED",
+          "expectedCharacter": "甲"
+        },
+        {
+          "runId": "r_8e9e446a856f4a7dae4b56e62491a80f",
+          "initial": [
+            5,
+            6
+          ],
+          "resumed": [
+            7,
+            8
+          ],
+          "final": "SUCCEEDED",
+          "expectedCharacter": "乙"
+        },
+        {
+          "runId": "r_180acb41c4ab4ee0b204c9af1da5cc90",
+          "initial": [
+            9,
+            10
+          ],
+          "resumed": [
+            11,
+            12
+          ],
+          "final": "SUCCEEDED",
+          "expectedCharacter": "丙"
+        }
+      ],
+      "passed": true,
+      "sessionId": "s_72343c3654ac4649b699de36b0524f7d"
+    },
+    {
+      "event": "owner-denials",
+      "total": 2,
+      "traced": 2
+    }
+  ],
+  "plan": {
+    "event": "plan-child",
+    "child": "task-b0d565766c054ec7bb07",
+    "state": "SUCCEEDED",
+    "steps": 1,
+    "doneDispatches": 1,
+    "receipts": 1
+  }
+}
