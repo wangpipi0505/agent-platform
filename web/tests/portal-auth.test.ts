@@ -140,6 +140,84 @@ it('late provider and late session cannot replace a later connected identity',as
  const second=createPortalSession(auth,{getAccessToken:async()=> 'older',onSessionChanged:()=>()=>{}},{mode:'portal',transport:()=>sessionReply.promise});
  const late=second.connect();await Promise.resolve();await portal.connect();sessionReply.resolve(reply(session(['ADMIN'])));await late;expect(auth.token).toBe('new');expect(auth.roles).toEqual(['EDITOR']);second.dispose();portal.dispose();
 });
+it('keeps a browser session and its request scope through successive online checks', async () => {
+  vi.useFakeTimers();
+  const auth = useAuth();
+  const getAccessToken = vi.fn(async () => 'browser-ticket');
+  const transport = vi.fn(async () => reply(session(['ADMIN'])));
+  const portal = createPortalSession(auth, { getAccessToken, onSessionChanged: () => () => {} },
+    { mode: 'portal', renewBrowserSession: true, transport });
+  try {
+    await portal.connect();
+    const originalScope = auth.snapshot();
+    await vi.advanceTimersByTimeAsync(125_000);
+    expect(getAccessToken).toHaveBeenCalledTimes(3);
+    expect(transport).toHaveBeenCalledTimes(3);
+    expect(auth.token).toBe('browser-ticket');
+    expect(originalScope.current()).toBe(true);
+  } finally {
+    portal.dispose();
+  }
+});
+
+it('keeps the verified browser credential deadline when a new check reaches that deadline', async () => {
+  vi.useFakeTimers();
+  const auth = useAuth();
+  const credentialExpires = Date.now() + 97_000;
+  const transport = vi.fn(async () => reply({
+    ...session(['ADMIN']),
+    expiresAt: new Date(Math.min(Date.now() + 60_000, credentialExpires)).toISOString(),
+  }));
+  const portal = createPortalSession(auth, { getAccessToken: async () => 'browser-ticket', onSessionChanged: () => () => {} },
+    { mode: 'portal', renewBrowserSession: true, transport });
+  try {
+    await portal.connect();
+    await vi.advanceTimersByTimeAsync(95_000);
+    expect(auth.token).toBe('browser-ticket');
+    expect(transport).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(2_001);
+    expect(auth.connection).toBe('expired');
+    expect(auth.token).toBe('');
+  } finally {
+    portal.dispose();
+  }
+});
+
+it.each([401, 403])('ends the browser session when online revalidation returns %s', async status => {
+  vi.useFakeTimers();
+  const auth = useAuth();
+  const transport = vi.fn(async () => reply(null, status)).mockResolvedValueOnce(reply(session(['ADMIN'])));
+  const portal = createPortalSession(auth, { getAccessToken: async () => 'browser-ticket', onSessionChanged: () => () => {} },
+    { mode: 'portal', renewBrowserSession: true, transport });
+  try {
+    await portal.connect();
+    const originalScope = auth.snapshot();
+    await vi.advanceTimersByTimeAsync(46_000);
+    expect(auth.connection).toBe(status === 401 ? 'unauthenticated' : 'forbidden');
+    expect(auth.token).toBe('');
+    expect(originalScope.current()).toBe(false);
+  } finally {
+    portal.dispose();
+  }
+});
+
+it('aborts the old request scope when revalidation changes the permissions', async () => {
+  vi.useFakeTimers();
+  const auth = useAuth();
+  const transport = vi.fn(async () => reply(session(['USER']))).mockResolvedValueOnce(reply(session(['ADMIN'])));
+  const portal = createPortalSession(auth, { getAccessToken: async () => 'browser-ticket', onSessionChanged: () => () => {} },
+    { mode: 'portal', renewBrowserSession: true, transport });
+  try {
+    await portal.connect();
+    const originalScope = auth.snapshot();
+    await vi.advanceTimersByTimeAsync(46_000);
+    expect(auth.connection).toBe('authenticated');
+    expect(auth.roles).toEqual(['USER']);
+    expect(originalScope.signal.aborted).toBe(true);
+  } finally {
+    portal.dispose();
+  }
+});
 it('D4b lifecycle expiry waits for manual reconnect and logout unsubscribes before disposal',async()=>{
  vi.useFakeTimers();const auth=useAuth(),unsubscribe=vi.fn(),getAccessToken=vi.fn(async()=> 'token');let changed!:()=>void;
  const portal=createPortalSession(auth,{getAccessToken,onSessionChanged:fn=>{changed=fn;return unsubscribe;}},{mode:'portal',transport:async()=>reply(session())});

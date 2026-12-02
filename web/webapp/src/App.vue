@@ -20,7 +20,7 @@ const portalMode = import.meta.env.VITE_AUTH_MODE === 'portal';
 const browserLogin = portalMode && !provider && browserPortalEnabled(httpsPort);
 const secureUrl = portalMode && !provider && httpsPort ? browserSecureUrl(location.href, httpsPort) : undefined;
 const portal = provider || portalMode
-  ? createPortalSession(auth, browserLogin ? browserPortal : provider, {mode: 'portal'}) : undefined;
+  ? createPortalSession(auth, browserLogin ? browserPortal : provider, {mode: 'portal', renewBrowserSession: browserLogin}) : undefined;
 onMounted(() => {
   if (secureUrl) { location.replace(secureUrl.href); return; }
   if (portal) void portal.connect();

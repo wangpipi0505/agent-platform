@@ -20,7 +20,7 @@ const httpsPort = import.meta.env.VITE_BROWSER_LOGIN_HTTPS_PORT as string | unde
 const browserLogin = props.mode === 'portal' && !props.provider && !mock && browserPortalEnabled(httpsPort);
 const secureUrl = props.mode === 'portal' && !props.provider && !mock && httpsPort
   ? browserSecureUrl(location.href, httpsPort) : undefined;
-const portal = createPortalSession(auth, browserLogin ? browserPortal : props.provider, { mode: props.mode, transport });
+const portal = createPortalSession(auth, browserLogin ? browserPortal : props.provider, { mode: props.mode, transport, renewBrowserSession: browserLogin });
 if (browserLogin) provide('platform-browser-logout', logoutBrowser);
 onMounted(()=>{
   if (props.configurationError) return;

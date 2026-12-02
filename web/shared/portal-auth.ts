@@ -1,4 +1,4 @@
-import {createApi, checkScope, type PortalIdentity, type useAuth} from './api';
+import {createApi, checkScope, type PortalIdentity, type SessionScope, type useAuth} from './api';
 import {watch} from 'vue';
 export interface PortalTokenProvider {
   getAccessToken(): Promise<string>;
@@ -45,7 +45,21 @@ function devIdentity(data:any):PortalIdentity {
   return identity({tenantId:user.tenantId,principalId:user.principalId,roles:user.roles,
     expiresAt:new Date(Date.now()+expiresIn*1000).toISOString()});
 }
-export function createPortalSession(auth:ReturnType<typeof useAuth>,provider:PortalTokenProvider|undefined,options:{mode:'portal'|'dev';transport?:typeof fetch}) {
+const browserRecheckLeadMs = 15_000;
+const browserRetryMs = 3_000;
+
+function accessKey(session: PortalIdentity): string {
+  return JSON.stringify([
+    session.tenantId, session.principalId, [...session.roles].sort(),
+    session.capabilities?.slice().sort(), session.pages?.slice().sort(),
+  ]);
+}
+
+export function createPortalSession(auth:ReturnType<typeof useAuth>,provider:PortalTokenProvider|undefined,options:{
+  mode:'portal'|'dev';transport?:typeof fetch;renewBrowserSession?:boolean;
+}) {
+  type Snapshot = ReturnType<typeof auth.snapshot>;
+  let renewal: ReturnType<typeof setTimeout> | undefined;
   let disposed=false,paused=false,subscribing=false,subscriptionEpoch=0,unsubscribe:(()=>void)|undefined;
   function dropSubscription(){
     // Invalidate queued callbacks before invoking an external cleanup which may
@@ -55,6 +69,7 @@ export function createPortalSession(auth:ReturnType<typeof useAuth>,provider:Por
     try{cleanup?.();}catch{/* A failed host cleanup must not revive its old callback. */}
   }
   const stopWatching=watch(()=>auth.connection,state=>{
+    if (state !== 'authenticated') clearTimeout(renewal);
     if(['signed-out','unauthenticated','expired'].includes(state)){paused=true;dropSubscription();}
   },{flush:'sync',immediate:true});
   function ensureSubscription(){
@@ -74,6 +89,46 @@ export function createPortalSession(auth:ReturnType<typeof useAuth>,provider:Por
       ready=true;
     }catch(error){subscriptionEpoch++;throw error;}
     finally{subscribing=false;}
+  }
+  async function readSession(token: string, scope: SessionScope): Promise<PortalIdentity> {
+    return identity(await createApi(() => token, options.transport, undefined, scope)('/auth/session'));
+  }
+  function scheduleRenewal(scope: Snapshot, token: string, session: PortalIdentity) {
+    if (!options.renewBrowserSession || options.mode !== 'portal') return;
+    clearTimeout(renewal);
+    const delay = Date.parse(session.expiresAt) - Date.now() - browserRecheckLeadMs;
+    if (delay > 0) renewal = setTimeout(() => void renew(scope, token), delay);
+  }
+  async function renew(scope: Snapshot, originalToken: string, retried = false) {
+    if (!scope.current() || !provider) return;
+    const previous: PortalIdentity = auth.user;
+    try {
+      const token = await provider.getAccessToken();
+      checkScope(scope);
+      if (token !== originalToken) {
+        await reconnect(true);
+        return;
+      }
+      const session = await readSession(token, scope);
+      checkScope(scope);
+      if (accessKey(previous) !== accessKey(session)) {
+        auth.invalidate(scope.generation, 'connecting', '正在更新工作台权限…');
+        scope = auth.snapshot();
+      }
+      // A fresh online check can renew the read grant, never extend the cookie or login ticket.
+      if (auth.install(scope.generation, token, session) && session.expiresAt !== previous.expiresAt) {
+        scheduleRenewal(scope, token, session);
+      }
+    } catch (error) {
+      if (!scope.current()) return;
+      const status = (error as { status?: number } | null)?.status;
+      if (status === 401 || status === 403) {
+        auth.invalidate(scope.generation, status === 401 ? 'unauthenticated' : 'forbidden',
+          status === 401 ? '会话已失效，请重新登录' : '当前账号无权访问工作台，请联系管理员');
+      } else if (!retried && Date.parse(previous.expiresAt) - Date.now() > browserRetryMs) {
+        renewal = setTimeout(() => void renew(scope, originalToken, true), browserRetryMs);
+      }
+    }
   }
   async function reconnect(manual:boolean) {
     if(disposed||(!manual&&(paused||!['connecting','authenticated'].includes(auth.connection))))return;
@@ -99,8 +154,9 @@ export function createPortalSession(auth:ReturnType<typeof useAuth>,provider:Por
       } else token=await provider!.getAccessToken();
       checkScope(scope);
       if(typeof token!=='string'||!token.trim())throw Error('门户未提供有效访问票据，请重新连接');
-      const session=asserted??identity(await createApi(()=>token,options.transport,undefined,scope)('/auth/session'));
-      checkScope(scope);auth.install(scope.generation,token,session);
+      const session = asserted ?? await readSession(token, scope);
+      checkScope(scope);
+      if (auth.install(scope.generation, token, session)) scheduleRenewal(scope, token, session);
     } catch(e:any) {
       if(!scope.current()||disposed||e.name==='AbortError')return;
       auth.connection=e.status===401?'unauthenticated':e.status===403?'forbidden':e.status===503?'unavailable':'error';
@@ -109,7 +165,7 @@ export function createPortalSession(auth:ReturnType<typeof useAuth>,provider:Por
   }
   return {connect:()=>reconnect(true),dispose(){
     if(disposed)return;
-    disposed=true;paused=true;stopWatching();dropSubscription();
+    disposed=true;paused=true;clearTimeout(renewal);stopWatching();dropSubscription();
     auth.invalidate(auth.generation,'signed-out','已退出，请重新连接');
   }};
 }
