@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { ref, computed, watch, onBeforeUnmount } from "vue";
 import SkillBusinessFields from "./SkillBusinessFields.vue";
 import SchemaInputs from "../../shared/SchemaInputs.vue";
@@ -284,7 +285,7 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
       </p>
     </aside>
     <section class="resource-main">
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <ErrorMessage :error="error" />
       <template v-if="kind === 'template'">
         <el-tabs v-model="activeSection">
           <el-tab-pane label="模板内容" name="content">
@@ -378,7 +379,7 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
                   重启服务（待配置）
                 </el-button>
               </div>
-              <p v-if="probeError" class="error" role="alert">{{ probeError }}</p>
+              <ErrorMessage :error="probeError" />
               <p class="muted">
                 探测只发 HEAD，不跟随重定向、不读取响应体；最近一次检查时间来自本次页面探测，不伪装成历史监控。
               </p>

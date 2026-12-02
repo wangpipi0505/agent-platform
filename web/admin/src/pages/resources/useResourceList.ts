@@ -47,6 +47,7 @@ export function useResourceList(
   const { auth, api, busy, error, trace, operation, success } =
     usePageOperation();
   const items = ref<any[]>([]);
+  const loadFailed = ref(false);
   const filter = reactive({
     keyword: "",
     code: "",
@@ -97,19 +98,25 @@ export function useResourceList(
       const query = options.serverFiltered
         ? applicationQuery(filter)
         : "";
-      const body = await api<any>(
-        `${endpointFor(kind)}${query ? `?${query}` : ""}`,
-      );
-      if (!Array.isArray(body) && !Array.isArray(body?.items))
-        throw new Error("服务返回的列表格式不正确，请检查接口契约后重试");
-      let rows = Array.isArray(body) ? body : body.items;
-      if (options.providerScoped)
-        rows = rows.filter(
-          (row: Record<string, unknown>) =>
-            !providerScoped.value ||
-            String(row.providerId) === providerId.value,
+      loadFailed.value = false;
+      try {
+        const body = await api<any>(
+          `${endpointFor(kind)}${query ? `?${query}` : ""}`,
         );
-      items.value = rows;
+        if (!Array.isArray(body) && !Array.isArray(body?.items))
+          throw new Error("服务返回的列表格式不正确，请检查接口契约后重试");
+        let rows = Array.isArray(body) ? body : body.items;
+        if (options.providerScoped)
+          rows = rows.filter(
+            (row: Record<string, unknown>) =>
+              !providerScoped.value ||
+              String(row.providerId) === providerId.value,
+          );
+        items.value = rows;
+      } catch (error) {
+        loadFailed.value = !(error instanceof Error && error.name === "AbortError");
+        throw error;
+      }
     });
   }
 
@@ -136,6 +143,7 @@ export function useResourceList(
     operation,
     success,
     items,
+    loadFailed,
     filter,
     page,
     pageSize,

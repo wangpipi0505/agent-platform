@@ -5,6 +5,7 @@ import {reactive as reactiveAttempts} from 'vue';
 const unconfirmedCreations=reactiveAttempts(new Map<string,string>());
 </script>
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import {computed,ref,watch,onBeforeUnmount} from 'vue';
 import {useApi,useAuth} from '../../shared/api';
 import EvaluationInputs from './EvaluationInputs.vue';
@@ -79,9 +80,9 @@ onBeforeUnmount(()=>{alive=false;generation++;controller.abort();observer.abort(
   <section class="panel"><h2>2. 运行候选评测</h2><p class="muted">评测冻结当前候选和用例。离开页面仅停止观察，任务仍可继续。</p>
     <template v-if="candidate"><EvaluationInputs :key="appCode" ref="inputs" :app-code="appCode"/><el-button type="primary" :loading="creating" :disabled="creating||choosing||running||unknownCreate" v-permission="'edit'" @click="create">执行候选评测</el-button></template><p v-else class="muted">先运行发布预检，再选择当前候选的用例或已有报告。</p>
     <details class="existing-reports" :open="unknownCreate"><summary>找回已受理报告</summary><p v-if="!candidate" class="muted">请先预检，以匹配当前应用、修订与候选摘要。</p><el-select v-model="selected" aria-label="已受理评测报告" placeholder="选择当前候选的报告" :disabled="listLoading||choosing||creating||!candidate" @change="choose"><el-option v-for="r in matching" :key="r.evalReportId||r.id" :value="r.evalReportId||r.id" :label="r.datasetVersion+' · '+evaluationLabel(r)+(r.createdBy===auth.user?.principalId?' · 我发起的':' · 仅查看')"/></el-select><el-button :loading="listLoading" :disabled="creating" @click="list">刷新报告列表</el-button><p v-if="candidate&&!matching.length&&!listLoading" class="muted">当前候选没有可选择的已受理报告。</p></details>
-    <p v-if="choosing" class="muted" role="status">正在载入所选报告，请稍候…</p><div v-if="unknownCreate" class="error" role="alert">尚未确认创建结果。请刷新已受理报告列表找回，页面不会自动重建报告。</div><div v-if="error" class="error" role="alert">{{error}}</div>
+    <p v-if="choosing" class="muted" role="status">正在载入所选报告，请稍候…</p><div v-if="unknownCreate" class="error" role="alert">尚未确认创建结果。请刷新已受理报告列表找回，页面不会自动重建报告。</div><ErrorMessage :error="error" />
   </section>
-  <section v-if="candidate?.evaluationBinding" class="panel"><h2>本次预检采用的评测证据</h2><p>{{evaluationEvidenceLabel(candidate.evaluationBinding)}}</p><p class="muted">报告 {{candidate.evaluationBinding.evalReportId}}；语义复用仍保留原候选身份，当前预检单独绑定此证据。</p><el-button :loading="bindingLoading" :disabled="creating||choosing" @click="readBoundReport">查看已绑定的原报告</el-button><p v-if="bindingError" class="error" role="alert">{{bindingError}}</p><EvaluationReport v-if="boundReport" :report="boundReport" :binding="candidate.evaluationBinding"/></section>
+  <section v-if="candidate?.evaluationBinding" class="panel"><h2>本次预检采用的评测证据</h2><p>{{evaluationEvidenceLabel(candidate.evaluationBinding)}}</p><p class="muted">报告 {{candidate.evaluationBinding.evalReportId}}；语义复用仍保留原候选身份，当前预检单独绑定此证据。</p><el-button :loading="bindingLoading" :disabled="creating||choosing" @click="readBoundReport">查看已绑定的原报告</el-button><ErrorMessage :error="bindingError" /><EvaluationReport v-if="boundReport" :report="boundReport" :binding="candidate.evaluationBinding"/></section>
   <section v-if="report" class="panel"><EvaluationReport :report="report"/><p v-if="notice" class="muted" role="status">{{notice.message}}</p><el-button v-if="notice?.retryable&&canResume()" :disabled="creating" @click="retry">{{report.status==='ERROR'?'重试此报告':'重新连接报告'}}</el-button><el-button v-if="report.status==='ACCEPTED'" v-permission="'edit'" @click="emit('bind')">重新预检并绑定报告</el-button></section>
 </template>
 <style scoped>.existing-reports{margin-top:1rem}.existing-reports .el-select{width:min(440px,100%);margin:.75rem .5rem .75rem 0}.panel>.el-button{margin-top:.75rem}@media(max-width:600px){.panel>.el-button{min-height:44px}}</style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "./components/ErrorMessage.vue";
 import { ref, watch, onBeforeUnmount, onMounted } from "vue";
 import { useAuth, useApi } from "./api";
 import { safeMarkdown, finalAnswer } from "./content";
@@ -342,7 +343,7 @@ onBeforeUnmount(() => {
       </article>
       <span v-if="busy" class="muted" role="status">{{ connection }}</span>
     </div>
-    <div v-if="error" class="error" role="alert">{{ error }}</div>
+    <ErrorMessage :error="error" />
     <InlineApprovals
       v-if="awaitingApproval && runId"
       ref="approvalPanel"

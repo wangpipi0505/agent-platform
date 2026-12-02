@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "./components/ErrorMessage.vue";
 import { ref, onBeforeUnmount } from "vue";
 import { useAuth } from "./api";
 import { downloadArtifact } from "./artifact";
@@ -31,6 +32,6 @@ async function download(file: any) {
         {{ file.bytes }} 字节</span
       ><el-button :loading="busy" @click="download(file)">下载附件</el-button>
     </div>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <ErrorMessage :error="error" />
   </section>
 </template>

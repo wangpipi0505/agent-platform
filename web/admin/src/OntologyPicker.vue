@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, onMounted, ref, watch } from 'vue'
 import { useApi } from '../../shared/api'
 
@@ -34,7 +35,7 @@ onMounted(async () => {
     <el-select v-model="selectedId" clearable filterable :loading="loading" placeholder="选择本体及正式版本" aria-label="选择本体正式版本" @change="select">
       <el-option v-for="choice in choices" :key="choice.releaseRef.releaseId" :value="choice.releaseRef.releaseId" :label="`${choice.name || choice.releaseRef.spaceCode} · ${choice.releaseRef.version}`" />
     </el-select>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <ErrorMessage :error="error" />
     <div v-if="selected" class="ontology-info">
       <strong>{{ selected.name || selected.releaseRef.spaceCode }}</strong>
       <span>正式版本 {{ selected.releaseRef.version }} · {{ selected.releaseRef.releaseId }}</span>

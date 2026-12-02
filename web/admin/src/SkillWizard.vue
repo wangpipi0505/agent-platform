@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, ref, watch } from "vue";
 import SkillBusinessFields from "./SkillBusinessFields.vue";
 import OpenApiImport from "./OpenApiImport.vue";
@@ -219,7 +220,7 @@ function submit() {
       />
       <pre>{{ JSON.stringify(value, null, 2) }}</pre>
     </template>
-    <p v-if="error" class="error">{{ error }}</p></el-form
+    <ErrorMessage :error="error" /></el-form
   >
   <div class="row">
     <el-button :disabled="step === 0" @click="step--">上一步</el-button

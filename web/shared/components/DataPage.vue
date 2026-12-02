@@ -3,8 +3,8 @@ import { computed } from "vue";
 
 // F1-3（台账 §7.5 / 方案 §7.1 表格页四段高度模型）：
 //   DataPage = flex column, height:100%
-//   ├ 页头     auto（#header 插槽，样板页放 PageHeader——保持顶栏 actions 迁移与壳层联动）
-//   ├ 筛选区   auto（#filters 基础筛选常显 + #chips 已生效筛选 chip 回显 + #error 吸顶错误条）
+//   ├ 页头     auto（#header 插槽，样板页放 PageHeader——同步页名与刷新）
+//   ├ 筛选区   auto（#filters 基础筛选常显 + #chips 已生效筛选 chip 回显 + #error 操作错误提示）
 //   ├ 表格区   flex:1; min-height:0（唯一滚动点——页面放 el-table height="100%" 表体滚动表头固定；
 //   │          非表格内容页面自行挂 .page-scroll，本组件不加第二层滚动，遵守"禁三级滚动容器"）
 //   └ 分页/汇总 auto（钉底，20/50/100 单一规格，方案 §4 DataPage 行）
@@ -49,7 +49,7 @@ function onSizeChange(value: number) {
     <div class="data-page-head">
       <!-- 页头段：样板页放 PageHeader（title/subtitle/actions/refresh），本组件不复制其壳层联动逻辑 -->
       <slot name="header" />
-      <!-- 吸顶错误条（方案 §4 ErrorBanner：页头下方 sticky，长页滚动仍可见） -->
+      <!-- 错误提示通过 Message 显示，不占列表高度。 -->
       <slot name="error" />
     </div>
     <div v-if="$slots.filters || $slots.chips" class="data-page-filters">

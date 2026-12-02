@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 /**
  * SEM-08/09 接入向导·成功判据步骤。
  * 只允许从“同发布配置中的只读验证技能”里选，并用受控三算子声明判据；
@@ -177,7 +178,7 @@ function submit() {
       <el-form-item label="等待/未达成时的下一步">
         <el-input v-model="form.nextStep" maxlength="256" placeholder="例如稍后重新读回退款状态" />
       </el-form-item>
-      <el-alert v-if="error" type="error" :closable="false" :title="error" />
+      <ErrorMessage :error="error" />
       <el-button type="primary" :disabled="props.disabled" @click="submit">加入成功判据</el-button>
     </el-form>
     <el-alert

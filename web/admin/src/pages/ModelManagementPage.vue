@@ -158,18 +158,15 @@ onMounted(load);
     subtitle="供应商与模型条目合并管理：左侧选供应商，右侧维护条目并测试连通，不再两级跳转。"
     :busy="busy"
     @refresh="load"
-  >
-    <!-- UI-03：主操作经PageHeader actions插槽迁入AppShell顶栏挂载点。 -->
-    <template #actions>
-      <el-button type="primary" v-permission="'admin'" @click="createEntry()">添加模型条目</el-button>
-      <el-button v-permission="'admin'" @click="createProvider()">添加供应商</el-button>
-    </template>
-  </PageHeader>
+  />
   <PageError :error="error" :trace="trace" />
 
   <div class="master-detail">
     <aside class="master panel" aria-label="供应商列表">
-      <div class="row"><span class="muted">供应商 {{ providers.length }}</span></div>
+      <div class="list-toolbar">
+        <span class="muted">供应商 {{ providers.length }}</span>
+        <el-button v-permission="'admin'" @click="createProvider()">添加供应商</el-button>
+      </div>
       <el-skeleton v-if="busy && !providers.length" :rows="4" animated />
       <el-empty
         v-else-if="!providers.length"
@@ -218,6 +215,7 @@ onMounted(load);
             <p class="muted">{{ selectedProvider.baseUrl }} · 条目 {{ providerEntries.length }}</p>
           </div>
           <div class="actions">
+            <el-button type="primary" v-permission="'admin'" @click="createEntry()">添加模型条目</el-button>
             <el-button :disabled="busy" v-permission="'admin'" @click="testProvider(selectedProvider)">连通测试</el-button>
             <el-button :disabled="busy" @click="detail = selectedProvider">供应商详情</el-button>
           </div>
@@ -225,13 +223,13 @@ onMounted(load);
         <el-skeleton v-if="busy && !entries.length" :rows="4" animated />
         <el-empty
           v-else-if="!providerEntries.length"
-          description="该供应商暂无模型条目；从顶栏「添加模型条目」配置。"
+          description="该供应商暂无模型条目。"
         />
         <el-table v-else :data="providerEntries" stripe>
-          <el-table-column label="名称 / 模型" min-width="220">
+          <el-table-column label="名称 / 模型" width="200" class-name="resource-identity-column">
             <template #default="{ row }">
-              <strong>{{ row.displayName || row.modelName }}</strong>
-              <div class="muted">{{ row.modelName }}</div>
+              <strong class="resource-identity" :title="row.displayName || row.modelName">{{ row.displayName || row.modelName }}</strong>
+              <div class="muted resource-identity" :title="row.modelName">{{ row.modelName }}</div>
             </template>
           </el-table-column>
           <el-table-column label="状态" width="90">
@@ -248,10 +246,12 @@ onMounted(load);
           <el-table-column label="更新于" width="150">
             <template #default="{ row }">{{ displayTime(row.updatedAt || row.createdAt) }}</template>
           </el-table-column>
-          <el-table-column label="操作" fixed="right" width="150">
+          <el-table-column label="操作" fixed="right" width="180">
             <template #default="{ row }">
-              <el-button text v-permission="'admin'" @click="testEntry(row)">自检</el-button>
-              <el-button text @click="detail = row">查看详情</el-button>
+              <div class="table-row-actions">
+                <el-button text v-permission="'admin'" @click="testEntry(row)">自检</el-button>
+                <el-button text @click="detail = row">查看详情</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>

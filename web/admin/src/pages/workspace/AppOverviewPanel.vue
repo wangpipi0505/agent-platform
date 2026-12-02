@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 import BusinessCategorySelect from "../../BusinessCategorySelect.vue";
 import { computed, onMounted, ref } from "vue";
 import ApplicationHistory from "../../ApplicationHistory.vue";
@@ -173,7 +174,7 @@ async function versionAction(versionNo:number,action:'restore'|'activate') {
           >
         </el-collapse-item>
       </el-collapse>
-      <h2>版本记录</h2><p v-if="versionError" class="error" role="alert">{{versionError}}</p>
+      <h2>版本记录</h2><ErrorMessage :error="versionError" />
       <el-table :data="versions">
         <el-table-column prop="versionNo" label="版本" />
         <el-table-column prop="candidateSha256" label="候选摘要" />

@@ -87,8 +87,8 @@ describe("组件接线（源码断言）", () => {
   );
 
   it("④诊断失败/部分失败可恢复不静默：错误保留+重试入口+原文不清", () => {
-    expect(step).toContain("诊断失败：");
-    expect(step).toContain("修正后重试；也可退回 OpenAPI 专业导入入口");
+    expect(step).toContain("诊断失败。");
+    expect(step).toContain("修正后重试，也可退回 OpenAPI 专业导入入口");
     expect(step).toContain('重试');
     // 部分失败醒目警示而非静默
     expect(step).toContain("存在不支持的操作");

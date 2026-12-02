@@ -16,6 +16,7 @@ const {
   busy,
   error,
   trace,
+  loadFailed,
   operation,
   success,
   filter,
@@ -64,29 +65,25 @@ async function testProvider(row: any) {
     subtitle="登记模型端点、凭据引用与数据分类。"
     :busy="busy"
     @refresh="load"
-  >
-    <!-- UI-03：主操作经PageHeader actions插槽迁入AppShell顶栏挂载点。 -->
-    <template #actions>
-      <el-button type="primary" v-permission="'admin'" @click="create()"
-        >添加供应商</el-button
-      >
-    </template>
-  </PageHeader>
+  />
   <PageError :error="error" :trace="trace" />
-  <div class="row">
-    <div class="muted">共 {{ filtered.length }} 条记录</div>
-  </div>
   <div class="panel">
     <div class="filters">
       <el-input v-model="filter.keyword" clearable placeholder="搜索供应商名称或编码" />
       <el-input v-model="filter.status" clearable placeholder="状态" />
     </div>
+    <div class="list-toolbar">
+      <span class="muted">共 {{ filtered.length }} 条记录</span>
+      <el-button type="primary" v-permission="'admin'" @click="create()"
+        >添加供应商</el-button
+      >
+    </div>
     <el-skeleton v-if="busy" :rows="5" animated />
     <el-table v-else :data="paginated" stripe>
-      <el-table-column label="名称 / 编码" min-width="200">
+      <el-table-column label="名称 / 编码" width="200" class-name="resource-identity-column">
         <template #default="{ row }">
-          <strong>{{ row.name }}</strong>
-          <div class="muted">
+          <strong class="resource-identity" :title="row.name">{{ row.name }}</strong>
+          <div class="muted resource-identity" :title="row.code">
             {{ row.code }}
             <!-- AP-S06：fixture 演示数据带可区分标识，不与“可用”状态混同。 -->
             <el-tag
@@ -118,25 +115,27 @@ async function testProvider(row: any) {
           displayTime(row.updatedAt || row.createdAt)
         }}</template>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="200">
+      <el-table-column label="操作" fixed="right" width="240">
         <template #default="{ row }">
-          <el-button
-            text
-            @click="router.push(`/model/providers/${row.id}/entries`)"
-            >模型条目</el-button
-          >
-          <el-button
-            text
-            v-permission="'admin'"
-            @click="testProvider(row)"
-            >测试连接</el-button
-          >
-          <el-button text @click="detail = row">查看详情</el-button>
+          <div class="table-row-actions">
+            <el-button
+              text
+              @click="router.push(`/model/providers/${row.id}/entries`)"
+              >模型条目</el-button
+            >
+            <el-button
+              text
+              v-permission="'admin'"
+              @click="testProvider(row)"
+              >测试连接</el-button
+            >
+            <el-button text @click="detail = row">查看详情</el-button>
+          </div>
         </template>
       </el-table-column>
       <template #empty>
         <el-empty
-          :description="error ? '服务暂不可用，请刷新重试' : '暂无供应商；添加后配置模型条目。'"
+          :description="loadFailed ? '服务暂不可用，请刷新重试' : '暂无供应商；添加后配置模型条目。'"
         />
       </template>
     </el-table>

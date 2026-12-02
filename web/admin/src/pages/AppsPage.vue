@@ -22,6 +22,7 @@ const {
   busy,
   error,
   trace,
+  loadFailed,
   operation,
   success,
   filter,
@@ -80,6 +81,7 @@ function startCopy(row: any) {
 }
 async function copyApplication() {
   if (copying.value || !auth.can("edit")) return;
+  copyError.value = "";
   let body: { code: string; name: string };
   try {
     body = copyApplicationBody(copyForm.value);
@@ -88,7 +90,6 @@ async function copyApplication() {
     return;
   }
   copying.value = true;
-  copyError.value = "";
   try {
     const result = await api<any>(
       `/admin/apps/${encodeURIComponent(copySource.value)}/copy`,
@@ -113,18 +114,8 @@ watch(filter, () => (detail.value = undefined), { deep: true });
     subtitle="连接业务能力，持续验证每一次运行。"
     :busy="busy"
     @refresh="load"
-  >
-    <!-- UI-04：主操作经PageHeader actions插槽迁入AppShell顶栏挂载点。 -->
-    <template #actions>
-      <el-button type="primary" v-permission="'edit'" @click="create()"
-        >创建智能体</el-button
-      >
-    </template>
-  </PageHeader>
+  />
   <PageError :error="error" :trace="trace" />
-  <div class="row">
-    <div class="muted">共 {{ filtered.length }} 条记录</div>
-  </div>
   <div class="panel">
     <div class="filters">
       <el-input v-model="filter.keyword" clearable placeholder="搜索名称或运行编码" />
@@ -146,13 +137,19 @@ watch(filter, () => (detail.value = undefined), { deep: true });
         />
       </el-select>
     </div>
+    <div class="list-toolbar">
+      <span class="muted">共 {{ filtered.length }} 条记录</span>
+      <el-button type="primary" v-permission="'edit'" @click="create()"
+        >创建智能体</el-button
+      >
+    </div>
     <el-skeleton v-if="busy" :rows="5" animated />
     <el-table v-else :data="paginated" stripe>
-      <el-table-column label="名称 / 编码" min-width="200">
+      <el-table-column label="名称 / 编码" width="200" class-name="resource-identity-column">
         <template #default="{ row }">
           <RouterLink :to='{ name: "app-workspace", params: { code: row.code } }'>
-            <strong>{{ row.name }}</strong>
-            <div class="muted">{{ row.code }}</div>
+            <strong class="resource-identity" :title="row.name">{{ row.name }}</strong>
+            <div class="muted resource-identity" :title="row.code">{{ row.code }}</div>
           </RouterLink>
         </template>
       </el-table-column>
@@ -182,21 +179,23 @@ watch(filter, () => (detail.value = undefined), { deep: true });
           displayTime(row.updatedAt || row.startedAt || row.createdAt)
         }}</template>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="150">
+      <el-table-column label="操作" fixed="right" width="200">
         <template #default="{ row }">
-          <el-button text @click="router.push(`/apps/${row.code}/run`)"
-            >运行</el-button
-          >
-          <el-button text v-permission="'edit'" @click="startCopy(row)"
-            >复制</el-button
-          >
-          <el-button text @click="detail = row">查看详情</el-button>
+          <div class="table-row-actions">
+            <el-button text @click="router.push(`/apps/${row.code}/run`)"
+              >运行</el-button
+            >
+            <el-button text v-permission="'edit'" @click="startCopy(row)"
+              >复制</el-button
+            >
+            <el-button text @click="detail = row">查看详情</el-button>
+          </div>
         </template>
       </el-table-column>
       <template #empty>
         <el-empty
           :description="
-            error
+            loadFailed
               ? '服务暂不可用，请刷新重试'
               : Object.values(filter).some((value) => String(value).trim())
                 ? '没有匹配的智能体，请调整筛选'

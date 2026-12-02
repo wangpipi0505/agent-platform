@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "./components/ErrorMessage.vue";
 import { onMounted, ref } from "vue";
 import { getBrowserChallenge, loginBrowser, type BrowserChallenge } from "./browser-portal";
 
@@ -52,7 +53,7 @@ onMounted(refreshChallenge);
         </button>
       </span>
     </label>
-    <p v-if="message" class="error" role="alert">{{ message }}</p>
+    <ErrorMessage :error="message" />
     <el-button v-if="!challenge && message" native-type="button" @click="refreshChallenge">重试</el-button>
     <el-button v-else type="primary" native-type="submit" :disabled="!challenge" :loading="pending">登录</el-button>
   </form>

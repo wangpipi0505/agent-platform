@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 /** ONB-02：前置连接档案与规格诊断步骤。只读探测真实解析（复用技能导入预览接口），
  * 逐操作展示支持子集与拒绝原因（来自服务端，不写死统计）；失败/部分失败可恢复不静默；
  * 模板提交入口属 ONB 服务端后续子步，沿用硬禁用+登记策略。 */
@@ -108,10 +109,8 @@ const selectedUsable = computed(() =>
         <el-button size="small" :loading="connectionsBusy" @click="loadConnections">
           刷新档案
         </el-button>
-        <p v-if="connectionsError" class="error-text" role="alert">
-          连接档案读取失败：{{ connectionsError }}
-          <el-button text @click="loadConnections">重试</el-button>
-        </p>
+        <ErrorMessage :error="connectionsError && '连接档案读取失败。' + connectionsError" />
+        <el-button v-if="connectionsError" text @click="loadConnections">重试</el-button>
         <el-empty
           v-else-if="!connections.length && !connectionsBusy"
           description="暂无已批准的连接档案；未批准连接不会出现在模板可选范围。"
@@ -151,9 +150,7 @@ const selectedUsable = computed(() =>
         </el-button>
         <span class="muted">诊断失败或部分失败可随时重试；原文保留在本页，不自动提交。</span>
       </div>
-      <p v-if="diagnoseError" class="error-text" role="alert">
-        诊断失败：{{ diagnoseError }}（原文已保留，修正后重试；也可退回 OpenAPI 专业导入入口。）
-      </p>
+      <ErrorMessage :error="diagnoseError && '诊断失败。' + diagnoseError + '。原文已保留。修正后重试，也可退回 OpenAPI 专业导入入口。'" />
       <template v-if="preview">
         <p class="muted" role="status">
           规格摘要 <code>{{ preview.documentSha256.slice(0, 16) }}…</code> ·

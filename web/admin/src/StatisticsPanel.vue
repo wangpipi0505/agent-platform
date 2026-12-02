@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useAuth, useApi } from '../../shared/api';
 import { defaultStatisticsWindow, statisticsQuery, rebuildBody, tokenLabel, statisticsPages, percentage, milliseconds } from '../../shared/statistics-lifecycle';
@@ -68,7 +69,7 @@ defineExpose({refresh:()=>query()});
       <el-form-item label="运行用途"><el-select v-model="filters.callKind" clearable placeholder="全部用途"><el-option label="正式" value="FORMAL"/><el-option label="调试" value="DEBUG"/><el-option label="评测" value="EVALUATION"/></el-select></el-form-item>
       <div class="actions"><el-button type="primary" native-type="submit" :loading="busy" :disabled="rebuilding">查询统计</el-button><el-button :loading="rebuilding" :disabled="busy||rebuilding" @click="rebuild">重建并保存快照</el-button></div>
     </el-form><p class="muted">按运行开始时间筛选，最长 366 天。数据较多时请缩短时间或增加筛选。</p></div>
-    <div v-if="error" class="error" role="alert">{{error}}<p>调整筛选或稍后重试。</p></div>
+    <ErrorMessage :error="error && error + '。调整筛选或稍后重试。'" />
     <el-skeleton v-if="busy" class="panel" :rows="6" animated />
     <template v-else-if="report">
       <div class="panel"><div class="row"><h2>运行分组</h2><span class="muted">共 {{report.groupsTotal}} 个分组 · 第 {{report.page}} 页</span></div>
@@ -87,7 +88,7 @@ defineExpose({refresh:()=>query()});
       <div class="panel"><h2>失败样本</h2><FailureSamples :failures="report.failures||[]" /></div>
       <div class="panel"><details><summary>统计口径与来源时刻{{snapshotId?' · 快照 '+snapshotId:''}}</summary><p>窗口 {{report.filters?.from}} 至 {{report.filters?.to}}（UTC，左闭右开），按运行开始时间选取。各来源分别读取一致快照，不代表跨服务同一时刻。</p><el-descriptions :column="1" border><el-descriptions-item label="一致性">{{report.consistency}}</el-descriptions-item><el-descriptions-item v-for="(time,source) in report.sourceSnapshots" :key="source" :label="String(source)">{{time}}</el-descriptions-item><el-descriptions-item label="计数粒度">运行 / 逻辑技能调用 / 模型实际发送 / 已完成确认事件</el-descriptions-item></el-descriptions><p class="muted">Mock 独立计数，不计真实技能成功率与耗时。模型用量未齐全时显示“待计量”。运行耗时包含等待；技能耗时为实际业务执行时间。当前页数据不作为全量总计。</p></details></div>
     </template>
-    <div class="panel"><div class="row"><h2>已保存快照</h2><el-button text @click="listSnapshots">刷新列表</el-button></div><div v-if="snapshotError" class="error" role="alert">{{snapshotError}}</div><el-table :data="snapshots" empty-text="尚无快照，查询范围确定后可重建保存"><el-table-column prop="createdAt" label="保存时间 UTC" min-width="190"/><el-table-column label="范围" min-width="220"><template #default="{row}">{{row.filters?.appCode||'全部应用'}} · {{row.filters?.callKind||'全部用途'}}<div class="muted">{{row.filters?.from}} → {{row.filters?.to}}</div></template></el-table-column><el-table-column label="状态" width="100"><template #default="{row}">{{row.active?'当前快照':'历史快照'}}</template></el-table-column><el-table-column label="操作" width="110"><template #default="{row}"><el-button link type="primary" :disabled="busy||rebuilding" @click="readSnapshot(row.snapshotId)">读取快照</el-button></template></el-table-column></el-table></div>
+    <div class="panel"><div class="row"><h2>已保存快照</h2><el-button text @click="listSnapshots">刷新列表</el-button></div><ErrorMessage :error="snapshotError" /><el-table :data="snapshots" empty-text="尚无快照，查询范围确定后可重建保存"><el-table-column prop="createdAt" label="保存时间 UTC" min-width="190"/><el-table-column label="范围" min-width="220"><template #default="{row}">{{row.filters?.appCode||'全部应用'}} · {{row.filters?.callKind||'全部用途'}}<div class="muted">{{row.filters?.from}} → {{row.filters?.to}}</div></template></el-table-column><el-table-column label="状态" width="100"><template #default="{row}">{{row.active?'当前快照':'历史快照'}}</template></el-table-column><el-table-column label="操作" width="110"><template #default="{row}"><el-button link type="primary" :disabled="busy||rebuilding" @click="readSnapshot(row.snapshotId)">读取快照</el-button></template></el-table-column></el-table></div>
   </template>
 </template>
 <style scoped>

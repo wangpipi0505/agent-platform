@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 /**
  * 问答型智能体的运行界面：左侧对话、右侧说明。
  * 本机 mock 下由 /admin/apps/:code/demo-chat 生成固定回复并落一条运行记录，
@@ -249,7 +250,7 @@ function onKeydown(event: KeyboardEvent) {
         <RouterLink v-if="turn.runId" class="meta" :to="`/runs/${turn.runId}`">运行 {{ turn.runId }} · {{ statusText(turn.result?.status) }}</RouterLink>
       </div>
     </div>
-    <p v-if="error" class="error-text" role="alert">{{ error }}</p>
+    <ErrorMessage :error="error" />
     <section class="skill-composer" aria-label="技能参数执行">
       <div class="skill-picker">
         <label for="available-skill">可用技能 / 工具</label>
@@ -258,7 +259,7 @@ function onKeydown(event: KeyboardEvent) {
         </el-select>
         <el-button size="small" :disabled="busy || toolsLoading || versionsLoading" @click="loadAvailableTools(true)">刷新目录</el-button>
       </div>
-      <p v-if="toolsError" class="error-text" role="alert">{{ toolsError }}，可点击“刷新目录”重试。</p>
+      <ErrorMessage v-if="toolsError" :error="toolsError && toolsError + '，可点击刷新目录重试。'" />
       <p v-else-if="!toolsLoading && !availableTools.length" class="muted">{{ published() ? '此运行版本没有可用技能，请选择其他发布版本，或在配置中绑定技能后重新发布。' : '当前应用尚未绑定可用技能，请在对话配置中选择技能并保存。' }}</p>
       <template v-if="selectedTool">
         <div class="row"><strong>{{ selectedTool.name }} · v{{ selectedTool.version }}</strong><el-button text size="small" :disabled="busy || toolsLoading" @click="restoreToolTemplate">重新载入模板</el-button></div>

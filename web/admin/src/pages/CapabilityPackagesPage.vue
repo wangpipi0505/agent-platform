@@ -160,7 +160,6 @@ onMounted(load);
     </template>
     <el-dialog v-model="registerOpen" class="capability-register-dialog" title="登记能力包声明" width="min(760px, calc(100vw - 2rem))" :close-on-click-modal="!busy" :close-on-press-escape="!busy" :show-close="!busy">
       <p>粘贴完整 CapabilityPackage 声明。登记仅保存声明，不代表绑定、运行或发布成功。</p>
-      <PageError :error="error" :trace="trace" />
       <el-input v-model="declarationText" type="textarea" :rows="15" aria-label="完整能力包声明 JSON" :disabled="busy" />
       <template #footer><el-button :disabled="busy" @click="registerOpen = false">取消</el-button><el-button type="primary" :loading="busy" @click="register">登记声明</el-button></template>
     </el-dialog>

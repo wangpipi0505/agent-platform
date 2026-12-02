@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../shared/components/ErrorMessage.vue";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { useApi, useAuth } from "../../../shared/api";
@@ -152,11 +153,7 @@ onMounted(load);
       </el-select>
     </div>
 
-    <div v-if="error" class="error" role="alert">
-      {{ error }}
-      <p v-if="trace">追踪号：{{ trace }}（服务日志按此号关联）</p>
-      <p>数据未加载时页面不会显示零值或虚构健康状态。</p>
-    </div>
+    <ErrorMessage :error="error" :trace="trace" />
 
     <el-skeleton v-if="busy && !overview" class="panel" :rows="8" animated />
 

@@ -4,7 +4,7 @@ import { useApi, useAuth } from "../../shared/api";
 import { pageChrome } from "./page-chrome";
 
 /** Page-level request state. It is intentionally local so one page cannot
- * clear another page's error banner after a route change. */
+ * clear another page's operation error after a route change. */
 export function usePageOperation() {
   const auth = useAuth();
   const api = useApi();

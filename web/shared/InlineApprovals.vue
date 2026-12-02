@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "./components/ErrorMessage.vue";
 import { ref, watch } from "vue";
 import { useApi } from "./api";
 import { approvePayload } from "./approval";
@@ -65,7 +66,7 @@ defineExpose({ refresh });
       <h2>需要你的确认</h2>
       <el-button @click="refresh" :loading="busy">刷新确认</el-button>
     </div>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <ErrorMessage v-if="error" :error="error" />
     <p v-else-if="!rows.length" class="muted">没有当前身份可处理的确认。</p>
     <article
       v-for="row in rows"

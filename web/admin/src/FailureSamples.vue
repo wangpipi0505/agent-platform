@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { ref } from 'vue';
 import { useApi } from '../../shared/api';
 import { failureTarget } from '../../shared/statistics-lifecycle';
@@ -24,9 +25,9 @@ async function open(href:string) {
       <el-button v-for="link in row.sampleLinks || []" :key="link.runId" link type="primary" @click="open(link.href)">{{link.runId}}</el-button>
     </template></el-table-column>
   </el-table>
-  <div v-if="error && !opened" class="error" role="alert">{{error}}</div>
+  <ErrorMessage :error="error" />
   <el-dialog v-model="opened" class="statistics-failure-dialog" title="运行故障" width="min(850px, 94vw)">
-    <el-skeleton v-if="busy" :rows="4" animated /><div v-else-if="error" class="error" role="alert">{{error}}</div>
+    <el-skeleton v-if="busy" :rows="4" animated />
     <template v-else-if="metadata"><el-descriptions :column="2" border>
       <el-descriptions-item v-for="(label,key) in {runId:'运行编码',appCode:'应用',status:'状态',errorSemantic:'失败原因',stopReason:'停止原因',message:'说明',startedAt:'开始时间',endedAt:'结束时间'}" :key="key" :label="label">{{metadata[key] ?? '—'}}</el-descriptions-item>
     </el-descriptions><p class="muted">仅显示故障元数据。失败技能调用共 {{metadata.failedSkillCallsTotal ?? 0}} 条，最多显示 {{metadata.sampleLimit ?? 100}} 条。</p>

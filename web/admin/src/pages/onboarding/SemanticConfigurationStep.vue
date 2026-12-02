@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 /** 可嵌入原向导/集成页；实际草稿是唯一配置权威，每次保存携带服务端draftRev。 */
 import { computed, ref, watch } from 'vue';
 import { useApi, useAuth } from '../../../../shared/api';
@@ -221,7 +222,7 @@ watch([
   <section>
     <p v-if="app">应用 {{ app.code }} · 草稿修订 {{ app.draftRev }}</p>
     <el-button :loading="busy" @click="load">刷新正式选择集与应用草稿</el-button>
-    <el-alert v-if="error" type="error" :closable="false" :title="error" />
+    <ErrorMessage :error="error" />
     <el-alert v-if="notice" type="success" :closable="false" :title="notice" />
     <el-alert v-for="item in catalog?.errors??[]" :key="item.releaseId" type="warning" :closable="false" :title="`${item.releaseId}：${item.message}`" />
     <el-empty v-if="catalog&&!catalog.releases.length" description="当前主体没有可用正式版本，请先登记受权消费身份并在本体工作台发布" />

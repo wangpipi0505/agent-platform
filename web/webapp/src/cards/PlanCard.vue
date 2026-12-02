@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../shared/components/ErrorMessage.vue";
 /**
  * F4-3 计划卡：步骤+依赖+确认状态徽章；确认/执行按钮按服务端字段 canConfirm/canExecute
  * 渲染（前端不自判，红线8；前端稿 §5.4 按钮状态机矩阵由 plan-buttons 纯函数承载）。
@@ -184,12 +185,10 @@ async function execute() {
       </el-tooltip>
     </div>
     <p v-if="notice" class="ok-note" role="status">{{ notice }}</p>
-    <p v-if="error" class="err" role="alert">
-      {{ error }}
-      <el-button v-if="buttons?.confirm.visible && !buttons.confirm.disabled" size="small" link type="primary" @click="confirmSelected">
-        重新确认所选版本
-      </el-button>
-    </p>
+    <ErrorMessage :error="error" />
+    <el-button v-if="error && buttons?.confirm.visible && !buttons.confirm.disabled" size="small" link type="primary" @click="confirmSelected">
+      重新确认所选版本
+    </el-button>
   </section>
   <p v-else class="muted card-hint">计划加载中或该任务无计划。</p>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { ref, onMounted, watch } from "vue";
 import { readDraft, writeDraft } from "../../shared/drafts";
 import { createApi, useApi, useAuth } from "../../shared/api";
@@ -100,7 +101,7 @@ function clearPromptSha(reference: { sha256?: unknown }) {
     <p class="muted">
       绑定模型、提示词、技能与本体。已有配置会完整保留，发布时检查引用版本。
     </p>
-    <p v-if="error" class="error">配置选项加载失败：{{ error }}</p>
+    <ErrorMessage :error="error && '配置选项加载失败。' + error" />
     <el-form label-position="left" label-width="8rem"
       ><el-form-item label="推理模型"
         ><el-select

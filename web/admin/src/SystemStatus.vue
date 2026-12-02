@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, onMounted, ref } from 'vue'
 import { useApi, useAuth } from '../../shared/api'
 
@@ -104,7 +105,7 @@ onMounted(() => {
       <el-button :loading="busy" @click="load">重新检查</el-button>
     </div>
 
-    <div v-if="error" class="error" role="alert">{{ error }}</div>
+    <ErrorMessage v-if="error" :error="error" />
     <template v-else-if="data">
       <div class="overview" :class="{ bad: !data.ok }">
         <strong>{{ data.ok ? '全部就绪' : '存在不可用项' }}</strong>
@@ -135,7 +136,7 @@ onMounted(() => {
             @click="loadHealth(true, true)"
           >重新探测</el-button>
         </div>
-        <div v-if="healthError" class="deep-error" role="alert">{{ healthError }}</div>
+        <ErrorMessage v-if="healthError" :error="healthError" />
         <template v-else-if="health">
           <p class="deep-summary">
             共 {{ health.counts?.total ?? 0 }} 个启用条目：健康 {{ health.counts?.healthy ?? 0 }}，

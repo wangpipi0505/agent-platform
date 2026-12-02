@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useAuth, login } from "../../shared/api";
 import { truncateTitle } from "../../shared/api-session";
@@ -145,7 +146,7 @@ onBeforeUnmount(stopMedia);
         <el-button v-if="auth.token" :aria-pressed="surface === 'task'" @click="surface = 'task'">执行任务</el-button>
         <strong>{{ code }} · 业务对话</strong><span class="muted">智能体平台</span>
         <el-button v-if="auth.token && browserLogin" text :loading="signingOut" @click="leave">退出</el-button>
-        <span v-if="auth.token && error" role="alert">{{ error }}</span>
+        <ErrorMessage v-if="auth.token && error" :error="error" />
       </span>
       <!-- F4-4 亮色切换：与 admin 顶栏同源（shared/theme.ts），解析结果间翻转并持久覆盖 -->
       <el-button

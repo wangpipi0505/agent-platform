@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, ref, watch } from "vue";
 import { useApi, useAuth } from "../../shared/api";
 import { buildOpenApiImport, documentProblem, newOperationForm, type OpenApiOperation, type OperationForm } from "../../shared/openapi-import";
@@ -70,7 +71,7 @@ async function createDrafts() {
       <el-steps :active="step" finish-status="success" simple>
         <el-step title="上传与选择操作" /><el-step title="补充合同并创建草稿" />
       </el-steps>
-      <div v-if="error" class="error" role="alert" aria-live="polite">{{ error }}</div>
+      <ErrorMessage :error="error" />
       <template v-if="step === 0">
         <p class="muted">支持 OpenAPI 3.0 的 JSON / YAML 安全子集，最大 1 MiB。服务地址与凭据由你明确配置。</p>
         <el-form label-position="top">

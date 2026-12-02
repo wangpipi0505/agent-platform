@@ -146,11 +146,11 @@ describe("GUIDE 分型发布预检：两项且无连接测试/选型验收/意�
 });
 
 describe("列表与详情页结构锚（源码级）", () => {
-  it("SkillsPage：kind chips 筛选接入客户端过滤，保留 PageHeader actions 注册技能锚", () => {
+  it("SkillsPage：kind chips 筛选接入客户端过滤，注册技能放在筛选工具栏", () => {
     const page = read("pages/SkillsPage.vue");
     expect(page).toContain("matchesKindFilter(row, kindFilter.value)");
     expect(page).toContain("v-for=\"option in SKILL_KIND_FILTERS\"");
-    expect(page).toContain("<template #actions>");
+    expect(page).toContain('<div class="list-toolbar">');
     expect(page).toContain("注册技能");
   });
 

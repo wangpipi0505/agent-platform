@@ -26,6 +26,7 @@ const {
   busy,
   error,
   trace,
+  loadFailed,
   operation,
   success,
   filter,
@@ -152,14 +153,7 @@ function openImported(code: string) {
         subtitle="注册、校验并复用可调用的业务能力。"
         :busy="busy"
         @refresh="load"
-      >
-        <!-- UI-03/UI-02遗留补迁移：主操作经PageHeader actions插槽迁入AppShell顶栏挂载点。 -->
-        <template #actions>
-          <el-button type="primary" v-permission="'edit'" @click="create()"
-            >注册技能</el-button
-          >
-        </template>
-      </PageHeader>
+      />
     </template>
     <template #error>
       <ErrorBanner :error="error" :trace="trace" />
@@ -191,6 +185,11 @@ function openImported(code: string) {
       >
       <BusinessCategorySelect v-model="businessCategory" />
       <el-button text @click="businessCategory = ''">全部分类</el-button>
+      <div class="list-toolbar">
+        <el-button type="primary" v-permission="'edit'" @click="create()"
+          >注册技能</el-button
+        >
+      </div>
     </template>
     <template #chips>
       <el-tag
@@ -206,11 +205,12 @@ function openImported(code: string) {
     </template>
     <el-skeleton v-if="busy" :rows="5" animated />
     <el-table v-else :data="paginated" stripe height="100%">
-      <el-table-column label="名称 / 编码" min-width="200">
+      <el-table-column label="名称 / 编码" width="200" class-name="resource-identity-column">
         <template #default="{ row }">
-          <a :href="'#/skills/' + encodeURIComponent(row.code)">{{
+          <a class="resource-identity" :title="row.name || row.code" :href="'#/skills/' + encodeURIComponent(row.code)">{{
             row.name || row.code
           }}</a>
+          <span class="muted resource-identity" :title="row.code">{{ row.code }}</span>
           <!-- AP-S06：fixture 演示技能带可区分标识，不与“可用”状态混同。 -->
           <el-tag
             v-if="row.source === 'FIXTURE'"
@@ -251,19 +251,21 @@ function openImported(code: string) {
           displayTime(row.updatedAt || row.createdAt)
         }}</template>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="100">
+      <el-table-column label="操作" fixed="right" width="140">
         <template #default="{ row }">
-          <el-button text @click="detail = row">查看详情</el-button>
+          <div class="table-row-actions">
+            <el-button text @click="detail = row">查看详情</el-button>
+          </div>
         </template>
       </el-table-column>
       <template #empty>
         <EmptyState
-          :variant="error ? 'error' : hasFilter ? 'filtered' : 'create'"
+          :variant="loadFailed ? 'error' : hasFilter ? 'filtered' : 'create'"
           :description="
-            error ? error : hasFilter ? '' : '暂无技能；注册后可在流程中调用。'
+            loadFailed ? '技能列表暂不可用' : hasFilter ? '' : '暂无技能；注册后可在流程中调用。'
           "
-          :action-text="error ? '刷新重试' : hasFilter ? '清除筛选' : '注册技能'"
-          @action="error ? load() : hasFilter ? clearFilters() : create()"
+          :action-text="loadFailed ? '刷新重试' : hasFilter ? '清除筛选' : '注册技能'"
+          @action="loadFailed ? load() : hasFilter ? clearFilters() : create()"
         />
       </template>
     </el-table>

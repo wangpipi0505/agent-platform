@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 /**
  * F4-2 我的记忆（侧栏入口）：列表（listMemories 默认 ACTIVE，REVOKED 退出检索）→单条正文
  * （getMemory）→修改（updateMemory 版本 CAS）/删除（confirmDanger 替代原生 confirm，
@@ -199,7 +200,7 @@ const scopeLabel = computed(() => (props.sessionId ? props.sessionId : "未关�
       </form>
     </div>
     <p v-if="notice" class="ok" role="status">{{ notice }}</p>
-    <p v-if="error" class="err" role="alert">{{ error }}</p>
+    <ErrorMessage :error="error" />
   </div>
 </template>
 <style scoped>

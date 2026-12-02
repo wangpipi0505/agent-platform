@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../shared/components/ErrorMessage.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import PageError from "../PageError.vue";
@@ -466,7 +467,7 @@ watch(code, () => void load(), { immediate: true });
             </el-form-item>
           </el-form>
         </template>
-        <p v-if="contractError" class="error" role="alert">{{ contractError }}</p>
+        <ErrorMessage :error="contractError" />
         <el-button
           v-if="editing"
           type="primary"
@@ -504,7 +505,7 @@ watch(code, () => void load(), { immediate: true });
           @click="runConnectionTest"
           >发起受控测试</el-button
         >
-        <p v-if="connectionError" class="error" role="alert">{{ connectionError }}</p>
+        <ErrorMessage :error="connectionError" />
         <div v-if="connectionResult" class="test-result">
           <p>
             <strong>{{ connectionResult.status || connectionResult.runId }}</strong>
@@ -581,7 +582,7 @@ watch(code, () => void load(), { immediate: true });
             >运行选型验收</el-button
           >
         </div>
-        <p v-if="acceptanceError" class="error" role="alert">{{ acceptanceError }}</p>
+        <ErrorMessage :error="acceptanceError" />
         <el-table
           v-if="acceptanceResult?.results?.length"
           :data="acceptanceResult.results"

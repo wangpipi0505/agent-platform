@@ -1,4 +1,4 @@
-// UI-04：AP应用编排调试治理视觉——状态语义色、顶栏主操作、图表主题、画布令牌回归锚。
+// UI-04：AP应用编排调试治理视觉——状态语义色、列表主操作、图表主题、画布令牌回归锚。
 // 静态断言锁定呈现结构；图定义/保存字段行为由 graph.test.ts 等既有用例承载。
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
@@ -22,12 +22,11 @@ it("状态语义色：WAITING_* 悬置黄不与成功混同，成功/失败/运�
   expect(runList).toContain('"WAITING_APPROVAL", "等待确认"');
 });
 
-it("治理页主操作经PageHeader actions插槽迁入顶栏", () => {
+it("治理页保留顶栏刷新，创建智能体在列表工具栏", () => {
   const apps = read("admin/src/pages/AppsPage.vue");
-  expect(apps).toContain("<template #actions>");
+  expect(apps).toContain('<div class="list-toolbar">');
   expect(apps).toContain("创建智能体");
   // 运行/确认/评测/服务/统计/审计/系统页主操作=刷新，由PageHeader内置并已接入；
-  // 页内不再重复主操作行（此前已迁移的 Operations/ServiceManagement 同模式）。
   for (const page of [
     "admin/src/pages/ApprovalsPage.vue",
     "admin/src/pages/EvaluationsPage.vue",

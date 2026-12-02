@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
 import FlowDesigner from "../../flow-designer/FlowDesigner.vue";
@@ -335,7 +336,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <div v-if="error" class="error" role="alert">{{ error }}</div>
+  <ErrorMessage :error="error" />
   <el-button v-if="blocked" @click="reconnect">重新连接观察</el-button>
   <div class="panel">
     <div class="row">

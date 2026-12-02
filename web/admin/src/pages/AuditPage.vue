@@ -12,6 +12,7 @@ const {
   busy,
   error,
   trace,
+  loadFailed,
   filter,
   page,
   pageSize,
@@ -61,7 +62,7 @@ const detail = ref<any>();
       </el-table-column>
       <template #empty>
         <el-empty
-          :description="error ? '服务暂不可用，请刷新重试' : '暂无审计记录。'"
+          :description="loadFailed ? '服务暂不可用，请刷新重试' : '暂无审计记录。'"
         />
       </template>
     </el-table>

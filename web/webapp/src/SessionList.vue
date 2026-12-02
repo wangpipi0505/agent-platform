@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 /**
  * F4-1 会话列表（M5-2 切真实 API，消费 shared/api-session）：本人会话（mine=true 固定）
  * 只读+切换+新建；重命名/删除占位 disabled+tooltip「后续批次」（接口稿 §5.1 无该契约，
@@ -52,7 +53,7 @@ const select = (row: SessionView) => emit("select", row);
       <span class="muted">会话（本人）</span>
       <el-button size="small" type="primary" plain @click="emit('create')">新建会话</el-button>
     </div>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <ErrorMessage :error="error" />
     <ul class="rows">
       <li v-for="row in allRows" :key="row.sessionId">
         <button

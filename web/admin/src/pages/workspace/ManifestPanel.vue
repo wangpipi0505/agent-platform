@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 /**
  * F3-5 工作区 manifest 分区卡编辑（台账 §7.5，消费 A3-1 已交付端点 + F2-1 工作区壳层）。
  *
@@ -378,17 +379,15 @@ watch(
         应用还没有工作区 manifest：以下分区为空白草稿，保存后创建修订 1（发布预检对无
         manifest 的应用跳过引用核验，存量发布口径不变）。
       </p>
-      <p v-if="loadError" class="error" role="alert">
-        {{ loadError }}
-        <el-button text type="primary" @click="loadManifest">重试</el-button>
-      </p>
+      <ErrorMessage :error="loadError" />
+      <el-button v-if="loadError" text type="primary" @click="loadManifest">重试</el-button>
       <div v-if="conflict" class="error conflict-box" role="alert">
         保存冲突（409 MANIFEST_REVISION_CONFLICT）：{{ conflict.message }}
         <div class="conflict-actions">
           <el-button @click="reloadHead">重载最新修订（覆盖本地未保存修改）</el-button>
         </div>
       </div>
-      <p v-if="saveError && !conflict" class="error" role="alert">{{ saveError }}</p>
+      <ErrorMessage v-if="saveError && !conflict" :error="saveError" />
       <p v-if="savedNotice" class="muted saved-notice">{{ savedNotice }}</p>
       <p v-if="manifestDirty" class="muted">
         有未保存的修改：保存后既有预检结果过期，需重新预检再提交发布。

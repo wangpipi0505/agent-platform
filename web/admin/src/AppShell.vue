@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, inject, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuth } from "../../shared/api";
@@ -297,7 +298,7 @@ async function logout() {
           </el-select>
           <span class="muted" data-testid="portal-identity">{{ auth.user?.principalId }}</span>
           <el-button text :loading="signingOut" @click="logout">退出</el-button>
-          <span v-if="logoutError" role="alert">{{ logoutError }}</span>
+          <ErrorMessage :error="logoutError" />
         </div>
       </header>
       <div class="content">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "./components/ErrorMessage.vue";
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { useApi, useAuth } from './api';
 import { streamEvents } from '../debug-panel/events';
@@ -88,7 +89,8 @@ async function send() {
         <p>{{ m.text }}</p>
       </article>
     </div>
-    <p v-if="transcript.failure || error" role="alert">{{ error || transcript.failure }}</p>
+    <ErrorMessage :error="error" />
+    <p v-if="transcript.failure" role="status">{{ transcript.failure }}</p>
     <el-button v-if="disconnected" @click="select(activeId, false)">重新连接会话</el-button>
     <el-input v-model="draft" type="textarea" :rows="3" aria-label="对话内容"
       :disabled="sending" @keydown.enter.exact.prevent="send" />

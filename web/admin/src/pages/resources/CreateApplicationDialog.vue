@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 import BusinessCategorySelect from "../../BusinessCategorySelect.vue";
 import { ref, watch } from "vue";
 import { useApi } from "../../../../shared/api";
@@ -104,7 +105,8 @@ const emit = defineEmits<{
           </el-form-item>
           <p class="muted">模板作为提示词主来源。服务端固定所选版本与摘要；后续模板版本不会替换这次选择。</p>
           <p v-if="form.promptTemplateRef.code && !loading && !templateError && !versions.length" class="muted">此模板暂无可用的已发布版本，可选择其他模板或稍后配置。</p>
-          <p v-if="templateError" class="error" role="alert">{{ templateError }} <el-button link @click="form.promptTemplateRef.code ? loadVersions(form.promptTemplateRef.code) : loadTemplates()">重试</el-button></p>
+          <ErrorMessage :error="templateError" />
+          <el-button v-if="templateError" link @click="form.promptTemplateRef.code ? loadVersions(form.promptTemplateRef.code) : loadTemplates()">重试</el-button>
         </template>
       </template>
       <el-form-item label="专业领域">

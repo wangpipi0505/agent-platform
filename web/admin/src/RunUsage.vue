@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { onBeforeUnmount, ref, watch } from "vue";
 import { useApi, useAuth } from "../../shared/api";
 import { record } from "../../shared/run-protocol";
@@ -47,7 +48,7 @@ function open(event: Event) {
       <el-form-item label="查询窗口"><el-select v-model="windowSeconds"><el-option label="近1小时" :value="3600" /><el-option label="近24小时" :value="86400" /><el-option label="近7天" :value="604800" /></el-select></el-form-item>
       <el-button native-type="submit" :loading="busy">查询用量</el-button>
     </el-form>
-    <p v-if="error" class="error" role="alert">{{ error }}，可重新查询。</p>
+    <ErrorMessage :error="error && error + '，可重新查询。'" />
     <el-skeleton v-if="busy" :rows="3" animated />
     <template v-else-if="rows">
       <p class="muted">按{{ dimensions[appliedBy] }}汇总近 {{ appliedWindow / 3600 }} 小时。Token 为已计量部分，缺少用量的调用单独列出；应用上限仅比较相同窗口。</p>

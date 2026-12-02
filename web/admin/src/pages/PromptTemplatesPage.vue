@@ -14,6 +14,7 @@ const {
   busy,
   error,
   trace,
+  loadFailed,
   operation,
   success,
   filter,
@@ -58,29 +59,25 @@ async function save() {
     subtitle="沉淀可复用的提示词与变量声明。"
     :busy="busy"
     @refresh="load"
-  >
-    <!-- UI-03：主操作经PageHeader actions插槽迁入AppShell顶栏挂载点。 -->
-    <template #actions>
-      <el-button type="primary" v-permission="'edit'" @click="create()"
-        >创建提示词模板</el-button
-      >
-    </template>
-  </PageHeader>
+  />
   <PageError :error="error" :trace="trace" />
-  <div class="row">
-    <div class="muted">共 {{ filtered.length }} 条记录</div>
-  </div>
   <div class="panel">
     <div class="filters">
       <el-input v-model="filter.keyword" clearable placeholder="搜索模板名称或编码" />
       <el-input v-model="filter.status" clearable placeholder="状态" />
     </div>
+    <div class="list-toolbar">
+      <span class="muted">共 {{ filtered.length }} 条记录</span>
+      <el-button type="primary" v-permission="'edit'" @click="create()"
+        >创建提示词模板</el-button
+      >
+    </div>
     <el-skeleton v-if="busy" :rows="5" animated />
     <el-table v-else :data="paginated" stripe>
-      <el-table-column label="名称 / 编码" min-width="220">
+      <el-table-column label="名称 / 编码" width="200" class-name="resource-identity-column">
         <template #default="{ row }">
-          <strong>{{ row.name || row.code }}</strong>
-          <div class="muted">{{ row.code }}</div>
+          <strong class="resource-identity" :title="row.name || row.code">{{ row.name || row.code }}</strong>
+          <div class="muted resource-identity" :title="row.code">{{ row.code }}</div>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="90">
@@ -106,14 +103,16 @@ async function save() {
           displayTime(row.updatedAt || row.createdAt)
         }}</template>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="100">
+      <el-table-column label="操作" fixed="right" width="140">
         <template #default="{ row }">
-          <el-button text @click="openDetail(row)">查看详情</el-button>
+          <div class="table-row-actions">
+            <el-button text @click="openDetail(row)">查看详情</el-button>
+          </div>
         </template>
       </el-table-column>
       <template #empty>
         <el-empty
-          :description="error ? '服务暂不可用，请刷新重试' : '暂无模板；创建后可被应用引用。'"
+          :description="loadFailed ? '服务暂不可用，请刷新重试' : '暂无模板；创建后可被应用引用。'"
         />
       </template>
     </el-table>

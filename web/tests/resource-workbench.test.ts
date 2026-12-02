@@ -68,15 +68,31 @@ it("四协议入口保留：HTTP/MCP/ALGORITHM/PROCESS 与 MCP 工具检查、Sc
   expect(read("ResourceDetail.vue")).toContain(":upload-artifact=\"uploadArtifact\"");
 });
 
-it("UI-02遗留补迁移：四个资源列表页主操作经PageHeader actions插槽迁入顶栏", () => {
+it("创建与登记按钮在列表工具栏，名称和操作列各有明确宽度", () => {
   for (const [page, action] of [
+    ["AppsPage.vue", "创建智能体"],
     ["SkillsPage.vue", "注册技能"],
     ["ProvidersPage.vue", "添加供应商"],
     ["ModelEntriesPage.vue", "添加模型条目"],
     ["PromptTemplatesPage.vue", "创建提示词模板"],
   ] as const) {
     const source = read("pages/" + page);
-    expect(source).toContain("<template #actions>");
-    expect(source).toContain(action);
+    const toolbar = source.match(/<div class="list-toolbar">([\s\S]*?)<\/div>/)?.[1];
+    expect(toolbar).toContain(action);
+    expect(source).toMatch(/label="名称 \/ (?:编码|模型)" width="(?:180|200|210)"/);
+    expect(source).toMatch(/label="操作" fixed="right" width="(?:140|180|200|240)"/);
+    expect(source).toContain('class="table-row-actions"');
   }
+});
+
+it("壳层只接收刷新，页面错误使用全局 Message", () => {
+  const header = read("PageHeader.vue");
+  const teleport = header.match(/<Teleport[\s\S]*?<\/Teleport>/)?.[0];
+  expect(teleport).toContain("刷新");
+  expect(teleport).not.toContain('<slot name="actions"');
+  expect(read("PageError.vue")).toContain("ErrorMessage.vue");
+  const error = readFileSync(new URL("../shared/components/ErrorMessage.vue", import.meta.url), "utf8");
+  expect(error).toContain('type: "error"');
+  expect(error).toContain("ElMessage(");
+  expect(error).toContain("document.body");
 });

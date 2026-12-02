@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 const props = defineProps<{
   source: string;
   code: string;
@@ -31,7 +32,7 @@ function close() {
     <p class="muted">
       复制 {{ source }} 的当前草稿配置，创建独立的新应用。
     </p>
-    <div v-if="error" class="error" role="alert">{{ error }}</div>
+    <ErrorMessage :error="error" />
     <el-form label-position="top" @submit.prevent="emit('copy')">
       <el-form-item label="新应用编码" required>
         <el-input

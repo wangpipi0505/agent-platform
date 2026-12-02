@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useApi, useAuth } from '../../shared/api';
 const props = defineProps<{ code: string; version?: number; definition?: any }>();
@@ -47,7 +48,7 @@ onBeforeUnmount(() => { alive = false; reset(); });
     <el-button type="primary" :loading="checking" :disabled="checking || !!blockReason" @click="check">{{ error ? '重试检查远端工具' : '检查远端工具' }}</el-button>
     <p v-if="blockReason" class="muted" role="status">{{ blockReason }}</p>
     <p v-if="checking" class="muted" role="status">正在读取远端工具，请稍候…</p>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <ErrorMessage :error="error" />
     <template v-if="discovery">
       <p :class="boundExists ? 'muted' : 'error'" role="status">{{ boundExists ? '已找到准确绑定名称。请继续核对输入 Schema。' : '远端未找到准确绑定名称，请核对大小写与远端配置。' }}</p>
       <p class="muted">协议 {{ discovery.protocolVersion }} · 共 {{ discovery.tools.length }} 个工具</p>

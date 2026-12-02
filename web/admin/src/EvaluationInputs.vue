@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { ref, watch, onBeforeUnmount } from 'vue';
 import { useApi } from '../../shared/api';
 import { describeAssertion } from '../../shared/assertion';
@@ -38,6 +39,6 @@ onBeforeUnmount(()=>{active=false;generation++;controller.abort();});defineExpos
   <p v-if="loading" class="muted" role="status">正在载入数据集…</p><p v-else-if="!manual && !items.length && !error" class="muted">暂无已保存数据集。可在调试页将命名输入提升为评测用例。</p>
   <p v-if="dataset && !manual" class="muted" role="status">已载入 {{dataset.cases.length}} 条不可变用例，执行时使用此版本保存的输入、预期值与断言。</p>
   <ul v-if="dataset && !manual" class="muted" aria-label="已保存用例与断言"><li v-for="(item,index) in dataset.cases" :key="item.id ?? index">{{item.id ?? '（无标识）'}} · {{item.safety ? '安全用例' : '普通用例'}} · {{describeAssertion(item.assertion)}}</li></ul>
-  <div v-if="error" class="error" role="alert">{{error}}</div>
+  <ErrorMessage :error="error" />
   <details @toggle="manual=($event.target as HTMLDetailsElement).open"><summary>高级：手工填写用例数组</summary><p class="muted">未写 assertion 的用例按整份输出逐字段相等判分；请独立填写预期值。相同版本不能覆盖已有内容。</p><el-form label-position="top"><el-form-item label="手工数据集版本"><el-input v-model="manualVersion" aria-label="手工数据集版本"/></el-form-item><el-form-item label="用例数组（inputs / expected / safety / assertion）"><el-input v-model="raw" type="textarea" :rows="6" aria-label="手工用例数组" placeholder='[{"inputs":{},"expected":{},"safety":false,"assertion":"JSON_SUBSET"}]'/></el-form-item></el-form></details>
 </template>

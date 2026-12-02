@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 /**
  * SEM-09 接入向导·语义绑定步骤。
  * 业务人员只在“当前正式发布已经允许的对象/动作/扩展”中勾选，不写稳定 JSON。
@@ -179,7 +180,7 @@ function submit() {
     </el-form-item>
     <el-alert v-if="visible.attention.length" type="warning" :closable="false" :title="visible.attention.join('；')" />
     <el-alert v-if="!writable" type="warning" :closable="false" title="当前账号只能查看，不能保存语义绑定" />
-    <el-alert v-if="error" type="error" :closable="false" :title="error" />
+    <ErrorMessage :error="error" />
     <el-button type="primary" :disabled="!writable" @click="submit">保存只读绑定</el-button>
   </el-form>
   <el-alert v-else type="warning" :closable="false" :title="visible.reason" />

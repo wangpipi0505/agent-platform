@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useApi } from "../../../../shared/api";
 import EvaluationPanel from "../../EvaluationPanel.vue";
@@ -367,7 +368,7 @@ const webappBase = (() => {
               aria-label="豁免有效期小时数"
             />
           </div>
-          <div v-if="waiverError" class="error" role="alert">{{ waiverError }}</div>
+          <ErrorMessage :error="waiverError" />
           <el-button type="warning" :loading="waiverBusy" style="margin-top: 0.5rem" @click="applyWaiver"
             >确认豁免并重新预检</el-button
           >
@@ -465,7 +466,7 @@ const webappBase = (() => {
         示例不含任何密钥。
       </p>
       <p v-if="releaseBusy" class="muted">正在读取激活配置版本…</p>
-      <p v-else-if="releaseError" class="error" role="alert">{{ releaseError }}</p>
+      <ErrorMessage v-else-if="releaseError" :error="releaseError" />
       <template v-else-if="activeRelease">
         <dl style="margin: 0.75rem 0">
           <div>

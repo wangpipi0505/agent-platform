@@ -14,6 +14,7 @@ const {
   busy,
   error,
   trace,
+  loadFailed,
   operation,
   success,
   filter,
@@ -85,29 +86,25 @@ async function testEntry(row: any) {
     subtitle="绑定供应商模型、能力、上下文与 Token 计数方式。"
     :busy="busy"
     @refresh="load"
-  >
-    <!-- UI-03：主操作经PageHeader actions插槽迁入AppShell顶栏挂载点。 -->
-    <template #actions>
-      <el-button type="primary" v-permission="'admin'" @click="create()"
-        >添加模型条目</el-button
-      >
-    </template>
-  </PageHeader>
+  />
   <PageError :error="error" :trace="trace" />
-  <div class="row">
-    <div class="muted">共 {{ filtered.length }} 条记录</div>
-  </div>
   <div class="panel">
     <div class="filters">
       <el-input v-model="filter.keyword" clearable placeholder="搜索模型名称或编码" />
       <el-input v-model="filter.status" clearable placeholder="状态" />
     </div>
+    <div class="list-toolbar">
+      <span class="muted">共 {{ filtered.length }} 条记录</span>
+      <el-button type="primary" v-permission="'admin'" @click="create()"
+        >添加模型条目</el-button
+      >
+    </div>
     <el-skeleton v-if="busy" :rows="5" animated />
     <el-table v-else :data="paginated" stripe>
-      <el-table-column label="名称 / 模型" min-width="220">
+      <el-table-column label="名称 / 模型" width="210" class-name="resource-identity-column">
         <template #default="{ row }">
-          <strong>{{ row.displayName || row.modelName }}</strong>
-          <div class="muted">
+          <strong class="resource-identity" :title="row.displayName || row.modelName">{{ row.displayName || row.modelName }}</strong>
+          <div class="muted resource-identity" :title="row.modelName">
             {{ row.modelName }}
             <!-- AP-S06：fixture 供应商名下的条目随供应商带来源标识。 -->
             <el-tag
@@ -138,17 +135,19 @@ async function testEntry(row: any) {
           displayTime(row.updatedAt || row.createdAt)
         }}</template>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="150">
+      <el-table-column label="操作" fixed="right" width="180">
         <template #default="{ row }">
-          <el-button text v-permission="'admin'" @click="testEntry(row)"
-            >自检</el-button
-          >
-          <el-button text @click="detail = row">查看详情</el-button>
+          <div class="table-row-actions">
+            <el-button text v-permission="'admin'" @click="testEntry(row)"
+              >自检</el-button
+            >
+            <el-button text @click="detail = row">查看详情</el-button>
+          </div>
         </template>
       </el-table-column>
       <template #empty>
         <el-empty
-          :description="error ? '服务暂不可用，请刷新重试' : '暂无模型条目；先添加供应商并配置模型。'"
+          :description="loadFailed ? '服务暂不可用，请刷新重试' : '暂无模型条目；先添加供应商并配置模型。'"
         />
       </template>
     </el-table>
