@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import PageError from "../PageError.vue";
 import PageHeader from "../PageHeader.vue";
 import { usePageTitle } from "../usePageOperation";
 import CreatePromptTemplateDialog from "./resources/CreatePromptTemplateDialog.vue";
-import ResourceDetailPanel from "./resources/ResourceDetailPanel.vue";
+import ResourceDetail from "../ResourceDetail.vue";
+import { preparePromptTemplate, type PromptTemplateForm } from "./resources/prompt-template-form";
 import { displayTime, statusLabel } from "./resources/resource-format";
 import { useResourceList } from "./resources/useResourceList";
 
@@ -25,18 +26,16 @@ const {
   load,
 } = useResourceList("templates");
 
-const detail = ref<any>();
-async function openDetail(row: any) {
+type TemplateSummary = Pick<PromptTemplateForm, "code" | "name"> & { description?: string };
+const detail = ref<TemplateSummary>();
+const detailSection = ref<HTMLElement>();
+async function openDetail(row: TemplateSummary) {
   detail.value = row;
-  try {
-    // 列表只带摘要，详情需补版本与完整内容，避免“详情就这几个字段”。
-    detail.value = await api(`/admin/prompt-templates/${encodeURIComponent(row.code)}`, "GET");
-  } catch {
-    /* 保留列表行兜底，不阻断查看 */
-  }
+  await nextTick();
+  detailSection.value?.scrollIntoView({ block: "nearest" });
 }
 const createOpen = ref(false);
-const form = ref<any>({});
+const form = ref<PromptTemplateForm>({ code: "", name: "", content: "", variables: [] });
 
 function create() {
   form.value = { code: "", name: "", content: "", variables: [] };
@@ -44,11 +43,12 @@ function create() {
 }
 async function save() {
   await operation(async () => {
-    if (!form.value.code?.trim()) throw new Error("请填写模板编码");
-    await api("/admin/prompt-templates", "POST", form.value);
+    const draft = preparePromptTemplate(form.value);
+    await api("/admin/prompt-templates", "POST", draft);
     createOpen.value = false;
-    success("已保存");
+    success("已保存草稿");
     await load();
+    await openDetail({ code: draft.code, name: draft.name });
   });
 }
 </script>
@@ -126,7 +126,9 @@ async function save() {
       @size-change="page = 1"
     />
   </div>
-  <ResourceDetailPanel :detail="detail" />
+  <section v-if="detail" ref="detailSection" aria-label="提示词模板详情">
+    <ResourceDetail :key="detail.code" :resource="detail" kind="template" />
+  </section>
   <CreatePromptTemplateDialog
     v-model="createOpen"
     :form="form"

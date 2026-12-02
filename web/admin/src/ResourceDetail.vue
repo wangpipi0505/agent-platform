@@ -11,15 +11,17 @@ import { useAuth, useApi } from "../../shared/api";
 import { useUnsavedChanges } from "../../shared/useUnsavedChanges";
 import { confirmDanger } from "../../shared/components/DangerConfirm";
 import type { ResourceVersionInfo } from "../../shared/resource-types";
+import { promptTrialInputs, withPromptVariables, type PromptVariable } from "./pages/resources/prompt-template-form";
 const props = defineProps<{ resource: any; kind: "skill" | "template" }>();
 const api = useApi();
 const auth = useAuth();
 const value = ref(props.resource);
 // MNT-03：资源版本行稳定外壳（definition/content 动态保持 unknown）。
-const versions = ref<ResourceVersionInfo[]>([]);
+const versions = ref<(ResourceVersionInfo & { variables?: PromptVariable[] })[]>([]);
 const error = ref("");
 const result = ref<any>();
 const vars = ref("{}");
+const trial = ref<{ text: string; tokenCountEstimate?: number }>();
 const content = ref(props.resource.content || "");
 // MNT-02子步2：以最近一次服务端返回（选中版本 content）为基线计算 dirty；
 // 保存成功后 load() 刷新基线自动复位；本地重渲染不影响。
@@ -188,12 +190,23 @@ async function execute(action: string) {
       );
       await load();
     }
-    if (action === "render")
-      result.value = await api(
+    if (action === "render") {
+      trial.value = undefined;
+      let inputs: unknown;
+      try {
+        inputs = JSON.parse(vars.value);
+      } catch {
+        throw new Error("变量值请填写有效的 JSON 对象");
+      }
+      if (!inputs || typeof inputs !== "object" || Array.isArray(inputs)) {
+        throw new Error("变量值请填写有效的 JSON 对象");
+      }
+      trial.value = await api(
         base() + "/versions/" + selected.value + "/render",
         "POST",
-        { variables: JSON.parse(vars.value) },
+        { variables: inputs },
       );
+    }
     if (action === "connection" || action === "recheck") {
       clearTimeout(pollTimer);
       result.value = await api(
@@ -225,12 +238,12 @@ async function execute(action: string) {
       );
     }
     if (action === "save") {
+      const version = versions.value.find(v => (v.versionNo || v.version) === selected.value);
       result.value = await api(base(), "PUT", {
-        ...versions.value.find(
-          (v) => (v.versionNo || v.version) === selected.value,
-        ),
+        ...version,
         ...props.resource,
         content: content.value,
+        ...(props.kind === "template" ? { variables: withPromptVariables(content.value, version?.variables ?? []) } : {}),
       });
       await load();
     }
@@ -241,10 +254,12 @@ async function execute(action: string) {
   }
 }
 watch(selected, (version) => {
-  if (props.kind === "template")
-    content.value =
-      versions.value.find((v) => (v.versionNo || v.version) === version)
-        ?.content || "";
+  if (props.kind === "template") {
+    const current = versions.value.find(v => (v.versionNo || v.version) === version);
+    content.value = current?.content || "";
+    vars.value = JSON.stringify(promptTrialInputs(current?.variables ?? []), null, 2);
+    trial.value = undefined;
+  }
   contentBaseline.value = content.value;
 });
 watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, auth.user?.principalId], () => {
@@ -280,8 +295,11 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
         </button>
         <p v-if="!versions.length" class="muted">尚无版本记录。</p>
       </div>
-      <p class="muted aside-note">
+      <p v-if="kind === 'skill'" class="muted aside-note">
         发布前需完成连接测试与选型验收；门禁由服务端校验。发布版本只读，编辑将创建新草稿。
+      </p>
+      <p v-if="kind === 'template'" class="muted aside-note">
+        选择一个版本试渲染，确认提示词后发布。智能体引用已发布的具体版本。
       </p>
     </aside>
     <section class="resource-main">
@@ -294,6 +312,7 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
                 ><el-input
                   v-model="content"
                   type="textarea"
+                  :readonly="!auth.can('edit')"
                   :rows="10" /></el-form-item></el-form
             ><el-button
               type="primary"
@@ -304,6 +323,7 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
             >
           </el-tab-pane>
           <el-tab-pane label="试渲染" name="render">
+            <p class="muted">把样例值填进正文，检查智能体实际收到的提示词。示例值已按变量类型填入，可直接修改。</p>
             <el-input
               v-model="vars"
               type="textarea"
@@ -313,25 +333,32 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
             /><el-button
               style="margin-top: 0.75rem"
               :loading="busy"
+              :disabled="!selected || contentDirty"
               v-permission="'edit'"
               @click="execute('render')"
               >试渲染所选版本</el-button
             >
+            <p v-if="contentDirty" class="muted">请先保存正文修改，再试渲染新草稿。</p>
+            <section v-if="trial" aria-label="渲染结果">
+              <h3>渲染结果</h3>
+              <p v-if="trial.tokenCountEstimate != null" class="muted">估算 Token {{ trial.tokenCountEstimate }}</p>
+              <pre class="template-render-output">{{ trial.text }}</pre>
+            </section>
           </el-tab-pane>
           <el-tab-pane label="版本与发布" name="release">
             <div class="publish-row">
               <el-button
                 type="primary"
                 :loading="busy"
-                :disabled="!selected"
+                :disabled="!selected || contentDirty || selectedDefinition?.status !== 'DRAFT'"
                 v-permission="'edit'"
                 @click="execute('publish')"
                 >发布所选版本</el-button
               >
               <span v-if="!selected" class="muted">请先在左侧选择版本。</span>
             </div>
-            <h2>版本与验收记录</h2>
-            <pre>{{ JSON.stringify(versions, null, 2) }}</pre>
+            <p v-if="contentDirty" class="muted">请先保存正文修改，再发布新草稿。</p>
+            <p v-else-if="selectedDefinition?.status === 'PUBLISHED'" class="muted">此版本已发布，可在创建智能体时选择。</p>
           </el-tab-pane>
         </el-tabs>
       </template>
@@ -503,7 +530,7 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
           </el-tab-pane>
         </el-tabs>
       </template>
-      <pre v-if="result">{{ JSON.stringify(result, null, 2) }}</pre>
+      <pre v-if="result && kind === 'skill'">{{ JSON.stringify(result, null, 2) }}</pre>
     </section>
   </div>
 </template>
@@ -520,6 +547,7 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
 .version-item:focus-visible { outline: 2px solid var(--brand-primary, #0ea5e9); outline-offset: 1px; }
 .aside-note { font-size: .82rem; margin: 0; }
 .resource-main { min-width: 0; }
+.template-render-output { white-space: pre-wrap; overflow-wrap: anywhere; }
 .test-run, .service-access { margin: 1rem 0 1.25rem; padding: 1rem 1.1rem; border: 1px solid var(--line, #e3e8ef); border-radius: .75rem; background: var(--surface, #fff); }
 .service-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .service-head h2 { margin: 0 0 .25rem; }

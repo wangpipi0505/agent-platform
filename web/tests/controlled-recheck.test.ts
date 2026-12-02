@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import * as controlled from '../shared/controlled-test';
 import * as serviceAccess from '../shared/service-access';
 import * as artifactUpload from '../shared/artifact-upload';
+import * as templateForm from '../admin/src/pages/resources/prompt-template-form';
 
 type ApiCall = { path: string; method: string; body?: Record<string, unknown> };
 const cleanup: (() => void)[] = [];
@@ -41,6 +42,7 @@ function mountResource(statusBody: Record<string, unknown>) {
     : id.endsWith('/shared/controlled-test') ? controlled
     : id.endsWith('/shared/service-access') ? serviceAccess
     : id.endsWith('/shared/artifact-upload') ? artifactUpload
+    : id.endsWith('/prompt-template-form') ? templateForm
     // MNT-02子步2起 ResourceDetail 引用未保存离开保护；本组只测重检提交边界，守卫注册置空即可。
     : id.includes('/shared/useUnsavedChanges') ? { useUnsavedChanges: () => ({}) }
     : id.endsWith('.vue') ? { default: { render: () => null } }
