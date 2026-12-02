@@ -1,0 +1,81 @@
+{
+  "assistantMessages": 1,
+  "requests": [
+    {
+      "path": "/auth/browser/session",
+      "method": "GET",
+      "http": 401,
+      "code": "SYS-AUTH-401",
+      "message": "调用方凭据无效"
+    },
+    {
+      "path": "/auth/session",
+      "method": "GET",
+      "http": 200,
+      "code": "OK",
+      "traceId": "0711e00c-2d58-4451-a4aa-d126818677d6",
+      "roles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "path": "/admin/apps/satellite-planning-assistant/planning-scenarios",
+      "method": "GET",
+      "http": 403,
+      "code": "SYS-AUTH-403",
+      "traceId": null,
+      "message": "入口未获授权"
+    },
+    {
+      "path": "/admin/apps/satellite-planning-assistant",
+      "method": "GET",
+      "http": 200,
+      "code": "OK",
+      "traceId": "2502d8dd-c0d9-42a9-a09a-424b676de60b",
+      "status": "PUBLISHED"
+    },
+    {
+      "path": "/admin/apps/satellite-planning-assistant/versions",
+      "method": "GET",
+      "http": 200
+    },
+    {
+      "path": "/admin/apps/satellite-planning-assistant/versions",
+      "method": "GET",
+      "http": 200,
+      "code": "OK",
+      "traceId": "250422e5-3ccb-4859-8299-ec4b1d684819"
+    },
+    {
+      "path": "/v1/apps/satellite-planning-assistant/sessions",
+      "method": "POST",
+      "http": 200,
+      "code": "OK",
+      "traceId": "99ef7a51-3d10-47f9-8521-ec7f424321fa"
+    },
+    {
+      "path": "/v1/apps/satellite-planning-assistant/sessions/s_5b55dd3eaee74093a6eef8b75e38d20b",
+      "method": "GET",
+      "http": 200,
+      "code": "OK",
+      "traceId": "6072ceb9-434a-4210-8c17-80feee1b5802"
+    },
+    {
+      "path": "/v1/apps/satellite-planning-assistant/sessions/s_5b55dd3eaee74093a6eef8b75e38d20b/events/stream",
+      "method": "GET",
+      "http": 200
+    },
+    {
+      "path": "/v1/apps/satellite-planning-assistant/sessions/s_5b55dd3eaee74093a6eef8b75e38d20b/turns",
+      "method": "POST",
+      "http": 200,
+      "code": "OK",
+      "traceId": "ee94376e-a8da-4c46-acdc-ca923a0216bf",
+      "status": "PENDING",
+      "runId": "r_317f4d553f2e44f0bce823c94d8a9621"
+    }
+  ],
+  "renderedReply": true,
+  "alerts": [],
+  "status": []
+}

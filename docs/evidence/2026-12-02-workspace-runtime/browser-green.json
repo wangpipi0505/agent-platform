@@ -1,0 +1,68 @@
+{
+  "assistantMessages": 1,
+  "requests": [
+    {
+      "path": "/auth/browser/session",
+      "method": "GET",
+      "http": 401,
+      "code": "SYS-AUTH-401",
+      "message": "调用方凭据无效"
+    },
+    {
+      "path": "/auth/session",
+      "method": "GET",
+      "http": 200,
+      "code": "OK",
+      "traceId": "2247281e-5a41-409b-80e6-b9a86c2a2294",
+      "roles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "path": "/admin/apps/satellite-planning-assistant",
+      "method": "GET",
+      "http": 200,
+      "code": "OK",
+      "traceId": "50dd2348-9d41-4f08-b7f9-7e7327a657e5",
+      "status": "PUBLISHED"
+    },
+    {
+      "path": "/admin/apps/satellite-planning-assistant/versions",
+      "method": "GET",
+      "http": 200,
+      "code": "OK",
+      "traceId": "4c068896-e340-4431-8bd1-8fdfa246903e"
+    },
+    {
+      "path": "/v1/apps/satellite-planning-assistant/sessions",
+      "method": "POST",
+      "http": 200,
+      "code": "OK",
+      "traceId": "2f7cce10-4558-435b-b141-03d08b996995"
+    },
+    {
+      "path": "/v1/apps/satellite-planning-assistant/sessions/s_d5939598eccc4e00b311d06c828dee0d",
+      "method": "GET",
+      "http": 200,
+      "code": "OK",
+      "traceId": "524c6488-f643-4685-b7eb-3a87fc2c2d4e"
+    },
+    {
+      "path": "/v1/apps/satellite-planning-assistant/sessions/s_d5939598eccc4e00b311d06c828dee0d/events/stream",
+      "method": "GET",
+      "http": 200
+    },
+    {
+      "path": "/v1/apps/satellite-planning-assistant/sessions/s_d5939598eccc4e00b311d06c828dee0d/turns",
+      "method": "POST",
+      "http": 200,
+      "code": "OK",
+      "traceId": "7e1a7c3e-ef96-40d2-a3a4-b29a2c19453d",
+      "status": "PENDING",
+      "runId": "r_a73fc486e2d14d1bb4bf6e627c771144"
+    }
+  ],
+  "renderedReply": true,
+  "alerts": [],
+  "status": []
+}
