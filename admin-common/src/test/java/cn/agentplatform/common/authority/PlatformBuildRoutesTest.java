@@ -62,6 +62,19 @@ class PlatformBuildRoutesTest {
         assertThat(PlatformBuildRoutes.template("POST", "/admin/plugins/0/grants")).isNull();
     }
 
+    @Test
+    void draftGenerationRequiresTheAuditedBuildCapabilityOnAnExactModelRoute() {
+        var template = PlatformBuildRoutes.PROMPT_DRAFT_GENERATE;
+        var subject = new SubjectKey("tenant", "builder");
+        assertThat(PlatformBuildRoutes.template("POST", template)).isEqualTo(template);
+        assertThat(PlatformBuildRoutes.template("GET", template)).isNull();
+        assertThat(PlatformBuildRoutes.template("POST", template + "/extra")).isNull();
+        assertThat(PlatformBuildRoutes.auditedCapability("POST", template)).isEqualTo("agent.build");
+        var call = PlatformBuildRoutes.call(new ServiceRoutePolicy(), "POST", template, subject);
+        assertThat(call.target()).isEqualTo("model");
+        assertThat(call.resource()).isEqualTo(PlatformBuildRoutes.resource(subject));
+    }
+
     private static void assertRoute(String method, String path, String template, String capability) {
         assertThat(PlatformBuildRoutes.template(method, path)).isEqualTo(template);
         assertThat(PlatformBuildRoutes.requiredCapability(method, template)).isEqualTo(capability);

@@ -16,6 +16,7 @@ public final class PlatformBuildRoutes {
     private static final String CODE = "[A-Za-z][A-Za-z0-9_-]{0,63}";
     private static final String SKILL_CODE = "(?!(?:fixture|semantic-catalog|import-openapi|import-ontology-manifests)(?:/|$))" + CODE;
     private static final String NUMBER = "[1-9][0-9]*";
+    public static final String PROMPT_DRAFT_GENERATE = "/admin/prompt-template-drafts/generate";
     public static final String RELEASE_GATE = "/admin/release-gate";
     public static final String RELEASE_DECISIONS = RELEASE_GATE + "/decisions";
     private static final List<Rule> RULES = List.of(
@@ -47,6 +48,8 @@ public final class PlatformBuildRoutes {
             rule("GET,PUT", "/admin/flows/" + CODE, "/admin/flows/{code}"),
             rule("GET,POST", "/admin/classifications", "/admin/classifications"),
             rule("GET,POST", "/admin/prompt-templates", "/admin/prompt-templates"),
+            new Rule(Set.of("POST"), Pattern.compile(PROMPT_DRAFT_GENERATE),
+                    PROMPT_DRAFT_GENERATE, "model", "agent.build"),
             rule("PUT", "/admin/prompt-templates/" + CODE, "/admin/prompt-templates/{code}"),
             rule("GET", "/admin/prompt-templates/" + CODE + "/versions",
                     "/admin/prompt-templates/{code}/versions"),

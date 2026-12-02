@@ -2231,6 +2231,18 @@
   "reason": ""
  },
  {
+  "method": "POST",
+  "template": "/admin/prompt-template-drafts/generate",
+  "caller": "gateway",
+  "target": "model",
+  "action": "proxy.model.post.PromptDraftController.generate",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "model-gateway/src/main/java/cn/agentplatform/model/api/PromptDraftController.java:24",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
+  "reason": "Prompt template draft preview"
+ },
+ {
   "method": "GET",
   "template": "/admin/model-entries",
   "caller": "gateway",

@@ -104,6 +104,7 @@ public final class Routes {
         // 批次串行发布由 skill 服务核验，这里只决定转发方向，不放权。
         if (path.startsWith("/admin/mcp-connections")) return "skill";
         if (path.startsWith("/admin/services")) return "skill";
+        if (path.equals("/admin/prompt-template-drafts/generate")) return "model";
         if (path.startsWith("/admin/model-providers")
                 || path.startsWith("/admin/model-entries")
                 || path.startsWith("/admin/model-health"))

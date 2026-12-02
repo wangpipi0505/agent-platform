@@ -2,18 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
   preparePromptTemplate,
-  promptStarter,
   promptTrialInputs,
   withPromptVariables,
 } from "../admin/src/pages/resources/prompt-template-form";
-
-it("generates an editable starter for each purpose using the user's normal conversation input", () => {
-  const qa = promptStarter("reference_qa");
-  expect(qa.content).toContain("资料");
-  expect(promptStarter("summary").content).toContain("摘要");
-  expect(promptStarter("extract").content).toContain("JSON");
-  expect(qa.content).not.toContain("{{");
-});
 
 it("adds unique placeholders in order without changing existing types or defaults", () => {
   const current = [{ name: "limit", type: "integer", required: false, defaultValue: 0 }] as const;
@@ -55,6 +46,10 @@ it("wires list details and creation to the existing template lifecycle", () => {
   const form = readFileSync(new URL("../admin/src/pages/resources/CreatePromptTemplateDialog.vue", import.meta.url), "utf8");
   expect(screen).toContain('kind="template"');
   expect(screen).toContain("preparePromptTemplate(form.value)");
-  expect(form).toContain("生成初稿");
+  expect(form).toContain("按说明生成初稿");
+  expect(form).toContain('aria-label="软件或业务说明"');
+  expect(form).toContain('"/admin/prompt-template-drafts/generate"');
+  expect(form).toContain('dataClassification: "public"');
+  expect(form).not.toContain("promptStarter");
   expect(form).toContain("识别正文变量");
 });

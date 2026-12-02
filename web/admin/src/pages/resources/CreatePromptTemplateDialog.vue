@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
+import { useApi } from "../../../../shared/api";
+import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 import { ElMessage } from "element-plus";
 import {
-  promptPurposes,
-  promptStarter,
   promptVariableTypes,
   withPromptVariables,
-  type PromptPurpose,
   type PromptTemplateForm,
 } from "./prompt-template-form";
 
@@ -15,16 +14,55 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void;
   (e: "save"): void;
 }>();
-const purpose = ref<PromptPurpose>("reference_qa");
-watch(() => props.modelValue, open => {
-  if (open) purpose.value = "reference_qa";
-});
+const api = useApi();
+const description = ref("");
+const publicDescription = ref(false);
+const generating = ref(false);
+const generationError = ref("");
+let request: AbortController | undefined;
 
-function generateStarter() {
-  if (props.form.content.trim()) return;
-  const starter = promptStarter(purpose.value);
-  props.form.content = starter.content;
-  if (!props.form.name.trim()) props.form.name = starter.name;
+function clearGeneration() {
+  request?.abort();
+  request = undefined;
+  generating.value = false;
+  generationError.value = "";
+  description.value = "";
+  publicDescription.value = false;
+}
+watch(() => props.modelValue, clearGeneration, { flush: "sync" });
+onBeforeUnmount(clearGeneration);
+watch(description, () => (publicDescription.value = false));
+
+async function generateStarter() {
+  if (generating.value || !publicDescription.value || !description.value.trim() || props.form.content.trim()) return;
+  const active = new AbortController();
+  request = active;
+  const form = props.form;
+  generating.value = true;
+  generationError.value = "";
+  try {
+    const draft = await api<{ name: string; content: string }>(
+      "/admin/prompt-template-drafts/generate",
+      "POST",
+      { description: description.value.trim(), dataClassification: "public" },
+      active.signal,
+    );
+    if (request !== active || !props.modelValue || form !== props.form || form.content.trim()) return;
+    if (typeof draft?.name !== "string" || typeof draft?.content !== "string" || !draft.content.trim()) {
+      throw new Error("模型未返回可用初稿");
+    }
+    form.content = draft.content;
+    if (!form.name.trim()) form.name = draft.name;
+  } catch (error) {
+    if (request === active && !active.signal.aborted) {
+      generationError.value = error instanceof Error ? error.message : "生成初稿失败，请稍后重试";
+    }
+  } finally {
+    if (request === active) {
+      request = undefined;
+      generating.value = false;
+    }
+  }
 }
 
 function identifyVariables() {
@@ -43,7 +81,7 @@ function identifyVariables() {
     destroy-on-close
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <el-form label-position="top" @submit.prevent="emit('save')">
+    <el-form label-position="top" @submit.prevent="!generating && emit('save')">
       <el-form-item label="模板编码" required>
         <el-input v-model="form.code" maxlength="64" placeholder="例如 document_qa" />
         <p class="field-hint">应用用它引用模板。请填写租户内唯一的英文编码。</p>
@@ -52,16 +90,18 @@ function identifyVariables() {
         <el-input v-model="form.name" placeholder="例如 资料问答助手" />
       </el-form-item>
       <el-form-item label="模板内容" required>
-        <div class="starter-actions">
-          <el-select v-model="purpose" aria-label="模板用途" style="width: 10rem">
-            <el-option
-              v-for="item in promptPurposes"
-              :key="item.value"
-              :value="item.value"
-              :label="item.label"
-            />
-          </el-select>
-          <el-button :disabled="busy || Boolean(form.content.trim())" @click="generateStarter">生成初稿</el-button>
+        <div class="prompt-generation">
+          <el-input v-model="description" :disabled="generating" type="textarea" :rows="3" maxlength="3000" show-word-limit
+            aria-label="软件或业务说明"
+            placeholder="例如，接入设备报修软件，用户要登记故障和查询进度。先收集设备编号、地点和现象，越权时引导联系管理员。" />
+          <p class="field-hint">描述业务对象、日常任务、已有能力、权限限制或期望输出。点击生成会把这段说明发送给已配置的模型。</p>
+          <div class="starter-actions">
+            <el-checkbox v-model="publicDescription" :disabled="generating">确认这段说明可对外发送</el-checkbox>
+            <el-button :loading="generating"
+              :disabled="busy || !publicDescription || !description.trim() || Boolean(form.content.trim())"
+              @click="generateStarter">按说明生成初稿</el-button>
+          </div>
+          <ErrorMessage :error="generationError" />
         </div>
         <el-input v-model="form.content" type="textarea" aria-label="模板内容" :rows="8"
           placeholder="告诉模型要做什么、依据什么、怎样输出，以及信息不足时怎么处理。" />
@@ -93,7 +133,7 @@ function identifyVariables() {
     </el-form>
     <template #footer>
       <el-button @click="emit('update:modelValue', false)">取消</el-button>
-      <el-button type="primary" :loading="busy" @click="emit('save')">保存草稿</el-button>
+      <el-button type="primary" :loading="busy" :disabled="generating" @click="emit('save')">保存草稿</el-button>
     </template>
   </el-dialog>
 </template>
@@ -103,7 +143,7 @@ function identifyVariables() {
 .starter-actions, .variable-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .starter-actions { width: 100%; margin-block: .35rem .55rem; }
 .starter-actions .el-button + .el-button { margin-inline-start: 0; }
-.variable-list { width: 100%; }
+.prompt-generation, .variable-list { width: 100%; }
 .variable-row { margin-block: .5rem; }
 .variable-row .el-input, .variable-row .el-select { flex: 1 1 8rem; }
 </style>

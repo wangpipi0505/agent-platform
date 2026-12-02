@@ -29,6 +29,9 @@ agent:
   # AP-S06：演示数据隔离开关。默认（生产）禁止 fixture 注入与真实调用；本地演示/冒烟
   # 环境显式置 AGENT_DEMO_MODE=true 打开，见 model/infra/FixtureEgressGuard。
   demo-mode: ${AGENT_DEMO_MODE:false}
+  model:
+    # Per-tenant entry lookup using the authenticated portal actor. Zero disables generation.
+    prompt-draft-entry-id: ${AGENT_MODEL_PROMPT_DRAFT_ENTRY_ID:0}
   security:
     mode: ${AGENT_SECURITY_MODE:}
     # EX-43 phase 2 group B: catalog identity for the iam trust chain.
