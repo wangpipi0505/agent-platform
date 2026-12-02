@@ -19,6 +19,14 @@
 3. 网关为精确登记的入口建立用户委派。服务按动作、资源和来源核验委派，再执行平台能力检查。异步运行保存委托引用和资源绑定，调度时用当前代次重取授权。评测委派过期后，门户恢复会重新核验身份和平台应用权限，并按评测契约记录授权换代。
 4. 使用期的角色映射保存在接入凭据档案。出票和策略复核共同使用 `roleMapping`、凭据的业务系统标识及标签上限。R-40 还需接通 authority 的集成换票和网关运行入口。对接方以部署清单所列已开放能力为准。
 
+## 独立浏览器入口
+
+启用 `agent.authority.browser-origin` 后，独立工作台和助手页可使用同源 HTTPS 登录。嵌入页继续使用宿主注入的 `window.agentPlatformPortal`。构建时用 `VITE_BROWSER_LOGIN_HTTPS_PORT` 指定独立入口端口，HTTP 页面在缺少宿主时转到相同路径的 HTTPS 页面。
+
+浏览器代理仅转发 `/auth/browser/captcha`、`/login`、`/session`、`/logout` 四个完整路径（共同前缀 `/auth/browser`）。HTTPS 代理覆盖转发协议，拒绝 HTTP 暴露登录接口。来源和请求头检查在 authority-service 执行，代理按来源 IP 限速。配置示例 `deploy/nginx-browser-login.conf` 使用 `limit_req_zone $binary_remote_addr zone=browser_login:10m rate=60r/m;`。Origin 应精确包含部署方案、主机和非默认端口。
+
+authority-service 调用 user-mgmt 现有验证码与账号登录接口。按 user-mgmt 已验证的会话取本人主体，再走既有实名目录代查及门户签发。浏览器 Cookie 使用 HTTPS、HttpOnly、SameSite=Strict 和专用路径，刷新页面仍可读取同一已校验身份。退出撤销现有 IAM 会话。业务接口仍通过签名票据核验平台角色、租户和应用范围。
+
 ## 联验标准
 
 - 构建面持同一门户票，平台授权前拒绝、授予后通过、回收后再次拒绝，租户和应用范围随请求复核。

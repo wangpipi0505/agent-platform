@@ -9,18 +9,42 @@ import MyMemories from "./MyMemories.vue";
 import AssistantChat from "./AssistantChat.vue";
 import PortalConversation from "../../shared/PortalConversation.vue";
 import { createPortalSession, trustedPortal } from "../../shared/portal-auth";
+import BrowserLogin from "../../shared/BrowserLogin.vue";
+import { browserPortal, browserPortalEnabled, browserSecureUrl, logoutBrowser } from "../../shared/browser-portal";
 import type { SessionView } from "./demo-flow";
 
 const auth = useAuth();
 const provider = trustedPortal(window as Window & { agentPlatformPortal?: unknown });
-const portal = provider || import.meta.env.VITE_AUTH_MODE === 'portal'
-  ? createPortalSession(auth, provider, {mode: 'portal'}) : undefined;
-onMounted(() => { if (portal) void portal.connect(); });
+const httpsPort = import.meta.env.VITE_BROWSER_LOGIN_HTTPS_PORT as string | undefined;
+const portalMode = import.meta.env.VITE_AUTH_MODE === 'portal';
+const browserLogin = portalMode && !provider && browserPortalEnabled(httpsPort);
+const secureUrl = portalMode && !provider && httpsPort ? browserSecureUrl(location.href, httpsPort) : undefined;
+const portal = provider || portalMode
+  ? createPortalSession(auth, browserLogin ? browserPortal : provider, {mode: 'portal'}) : undefined;
+onMounted(() => {
+  if (secureUrl) { location.replace(secureUrl.href); return; }
+  if (portal) void portal.connect();
+});
 onBeforeUnmount(() => portal?.dispose());
 // F4-4 亮色切换（方案 §7.3）：顶栏按钮翻转 dark/light 并持久 localStorage，初始跟随系统。
 const { resolved: themeResolved, toggleTheme, dispose: disposeTheme } = useTheme();
 onBeforeUnmount(disposeTheme);
 const error = ref("");
+const signingOut = ref(false);
+
+async function leave() {
+  if (signingOut.value) return;
+  signingOut.value = true;
+  error.value = "";
+  try {
+    await logoutBrowser();
+    auth.invalidate(undefined, "signed-out", "已退出，请重新登录");
+  } catch {
+    error.value = "退出失败，请重试";
+  } finally {
+    signingOut.value = false;
+  }
+}
 const code = decodeURIComponent(
   location.pathname.split("/").filter(Boolean).pop() || "",
 );
@@ -120,6 +144,8 @@ onBeforeUnmount(stopMedia);
         <el-button v-if="auth.token" :aria-pressed="surface === 'chat'" @click="openChat">会话对话</el-button>
         <el-button v-if="auth.token" :aria-pressed="surface === 'task'" @click="surface = 'task'">执行任务</el-button>
         <strong>{{ code }} · 业务对话</strong><span class="muted">智能体平台</span>
+        <el-button v-if="auth.token && browserLogin" text :loading="signingOut" @click="leave">退出</el-button>
+        <span v-if="auth.token && error" role="alert">{{ error }}</span>
       </span>
       <!-- F4-4 亮色切换：与 admin 顶栏同源（shared/theme.ts），解析结果间翻转并持久覆盖 -->
       <el-button
@@ -136,9 +162,12 @@ onBeforeUnmount(stopMedia);
     <main class="assistant-shell">
       <div v-if="!auth.token" class="panel">
         <h1>开始对话</h1>
-        <p class="muted">请先获取当前环境的身份票据。</p>
-        <el-button type="primary" @click="enter">{{ portal ? '连接门户' : '开发登录' }}</el-button>
-        <p v-if="error || auth.notice" role="alert">{{ error || auth.notice }}</p>
+        <BrowserLogin v-if="browserLogin && auth.connection !== 'connecting'" @signed-in="enter" />
+        <a v-else-if="secureUrl" :href="secureUrl.href">前往助手安全登录</a>
+        <template v-else>
+          <el-button v-if="!browserLogin" type="primary" @click="enter">{{ portal ? '连接门户' : '开发登录' }}</el-button>
+          <p v-if="error || auth.notice" role="alert">{{ error || auth.notice }}</p>
+        </template>
       </div>
       <template v-else>
         <aside :class="['sidebar', { open: drawerOpen }]">

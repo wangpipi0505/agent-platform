@@ -146,6 +146,14 @@ public final class SessionService {
         Map<String, Object> request = parse(body);
         String apiKey = resolveApiKey(request);
         Map<String, Object> identity = fetchIdentity(apiKey, properties.identityPath());
+        return signSession(identity);
+    }
+
+    Map<String, Object> sessionForBrowserSubject(String subject) {
+        return signSession(currentIdentity(properties.tenant(), subject));
+    }
+
+    private Map<String, Object> signSession(Map<String, Object> identity) {
         if (!admissible(identity)) {
             // 不存在/停用/无角色都归一到同一个 403：否则错误码本身就是账号枚举接口。
             throw AuthorityException.denied("user-mgmt 身份不可用或已停用");
@@ -172,6 +180,10 @@ public final class SessionService {
 
     /** 使用已验证的租户和主体代查当前状态，再签发新的门户委派票据。 */
     public void requireCurrentIdentity(String tenant, String subject) {
+        currentIdentity(tenant, subject);
+    }
+
+    private Map<String, Object> currentIdentity(String tenant, String subject) {
         if (subjectLookupKey == null) {
             throw new AuthorityException(503, "IAM_IDENTITY_UNAVAILABLE", "身份代查凭据不可用", "api_key_ref_missing");
         }
@@ -185,6 +197,7 @@ public final class SessionService {
             requireTenant(identity);
             if (!admissible(identity) || !subject.equals(mappedText(identity, "userName")))
                 throw inactiveSubject();
+            return identity;
         } catch (AuthorityException error) {
             // USER_MGMT reports absent users through a non-success business envelope.
             if (error.status() == 403) throw inactiveSubject();

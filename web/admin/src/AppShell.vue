@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, inject, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuth } from "../../shared/api";
 import { PAGE_ACTIONS_TARGET, pageChrome } from "./page-chrome";
@@ -182,8 +182,22 @@ watch(
   { immediate: true },
 );
 
-function logout() {
-  auth.invalidate(undefined, "signed-out", "已退出，请重新连接");
+const browserLogout = inject<() => Promise<void>>("platform-browser-logout");
+const logoutError = ref("");
+const signingOut = ref(false);
+
+async function logout() {
+  if (signingOut.value) return;
+  signingOut.value = true;
+  logoutError.value = "";
+  try {
+    await browserLogout?.();
+    auth.invalidate(undefined, "signed-out", "已退出，请重新登录");
+  } catch {
+    logoutError.value = "退出失败，请重试";
+  } finally {
+    signingOut.value = false;
+  }
 }
 </script>
 
@@ -282,7 +296,8 @@ function logout() {
             <el-option v-for="d in ['紧凑', '标准', '宽松']" :key="d" :value="d" />
           </el-select>
           <span class="muted" data-testid="portal-identity">{{ auth.user?.principalId }}</span>
-          <el-button text @click="logout">退出</el-button>
+          <el-button text :loading="signingOut" @click="logout">退出</el-button>
+          <span v-if="logoutError" role="alert">{{ logoutError }}</span>
         </div>
       </header>
       <div class="content">

@@ -1542,6 +1542,10 @@ public final class DelegatedAuthority {
         return claims;
     }
 
+    public void validatePortalLogin(String token) {
+        verifyPortalUser(token);
+    }
+
     /** A caller can only revoke the signed login credential it presents. Repeating the request is safe. */
     public void revokePortalLogin(String token) {
         var claims = verifyPortalCredential(token);
