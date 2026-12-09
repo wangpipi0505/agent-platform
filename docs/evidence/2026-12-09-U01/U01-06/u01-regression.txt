@@ -1,0 +1,6 @@
+# U01-06 回归零新增失败（2026-12-09 18:44:34）
+
+口径：对照 HEAD 6e711e23 基线的 monitor 评测相关测试类全绿；全仓 scripts/test.ps1 由主智能体阶段收口统一跑（本泳道未执行，见 README 遗留声明）。
+结果：见 ../U01-04/u01-guard-tests-run.log —— 八类 55/55 通过 + EvaluationDelegationTest 2/2 通过；其中 3 个新增专测（慢收敛/未知状态/列表计数）均为本卡新增并通过。
+
+注： EvaluationDelegationTest（iam 部署模式注册不可回切）需与 dev-hmac 监控用例分 JVM 运行，同 JVM 顺序执行会以 AUTHORITY_CONTEXT_MISSING 假红（既有已知坑，AssertionServiceTest 类注释亦记载）。

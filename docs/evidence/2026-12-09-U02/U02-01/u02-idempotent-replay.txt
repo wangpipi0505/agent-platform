@@ -1,0 +1,34 @@
+# U02-01 迁移幂等取证（2026-12-09 18:43:24）
+
+## 路径A 空库初始化（drop 后全量迁移 agent_platform_u01_e2e 由引擎服务 Flyway 完成）
+-- engine.flyway_schema_history 尾部（含 V243 tool call run index，success=t）：
+ version |       description       | success |        installed_on        
+---------+-------------------------+---------+----------------------------
+ 239     | portal chat turn state  | t       | 2026-12-09 18:20:08.242939
+ 240     | planned local condition | t       | 2026-12-09 18:20:08.38725
+ 243     | tool call run index     | t       | 2026-12-09 18:20:08.40276
+(3 rows)
+
+-- 该库 tool_call 索引清单：
+                indexname                |                                                         indexdef                                                         
+-----------------------------------------+--------------------------------------------------------------------------------------------------------------------------
+ tool_call_pkey                          | CREATE UNIQUE INDEX tool_call_pkey ON engine.tool_call USING btree (id)
+ tool_call_idempotency_key_key           | CREATE UNIQUE INDEX tool_call_idempotency_key_key ON engine.tool_call USING btree (idempotency_key)
+ tool_call_node_instance_id_call_seq_key | CREATE UNIQUE INDEX tool_call_node_instance_id_call_seq_key ON engine.tool_call USING btree (node_instance_id, call_seq)
+ idx_tool_call_run                       | CREATE INDEX idx_tool_call_run ON engine.tool_call USING btree (run_id)
+(4 rows)
+
+
+## 路径B 存量库手工重放（V243 连续执行两遍，对 agent_platform_v12）
+-- 第一遍：
+psql:engine-runtime/src/main/resources/db/migration/V243__tool_call_run_index.sql:5: NOTICE:  relation "idx_tool_call_run" already exists, skipping
+CREATE INDEX
+-- 第二遍（幂等重放）：
+psql:engine-runtime/src/main/resources/db/migration/V243__tool_call_run_index.sql:5: NOTICE:  relation "idx_tool_call_run" already exists, skipping
+CREATE INDEX
+-- 索引定义确认：
+CREATE INDEX idx_tool_call_run ON engine.tool_call USING btree (run_id)
+
+## 专用基准库重放（agent_platform_u02_index_bench，含 12000 行 tool_call）
+psql:engine-runtime/src/main/resources/db/migration/V243__tool_call_run_index.sql:5: NOTICE:  relation "idx_tool_call_run" already exists, skipping
+CREATE INDEX

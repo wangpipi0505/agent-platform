@@ -1,0 +1,13 @@
+# U02-03 引擎回归（U01/U02 泳道小范围：Trace/Store 相关类，2026-12-09 18:43:51）
+-- 命令：mvn -pl engine-runtime -am test -Dtest=TracePostgresTest,CrossServiceTraceTest,CompactionStoreTest,SessionStoreContractTest（对照 HEAD 6e711e23 基线口径；全仓 scripts/test.ps1 回归由主智能体阶段收口统一跑）
+18:43:54.416 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25432/agent_platform_engine_test (PostgreSQL 16.15)
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.334 s -- in cn.agentplatform.engine.harness.session.SessionStoreContractTest
+18:43:56.397 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25432/agent_platform_engine_test (PostgreSQL 16.15)
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.945 s -- in cn.agentplatform.engine.infra.CompactionStoreTest
+18:44:00.065 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25432/agent_platform_engine_test (PostgreSQL 16.15)
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.731 s -- in cn.agentplatform.engine.infra.CrossServiceTraceTest
+18:44:02.084 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25432/agent_platform_engine_test (PostgreSQL 16.15)
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.77 s -- in cn.agentplatform.engine.infra.TracePostgresTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+-- TracePostgresTest 使用 agent_platform_engine_test 专用库，Flyway 校验 V200..V243 全链（含新迁移 V243）--

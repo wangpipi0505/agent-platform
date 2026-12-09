@@ -1,0 +1,7 @@
+=== model.call_log（U01-01 慢模型时序证据：duration_ms >= 2500）===
+ call_kind  |  status   | duration_ms | model_entry_id 
+------------+-----------+-------------+----------------
+ EVALUATION | SUCCEEDED |        3262 |              1
+ EVALUATION | SUCCEEDED |        2999 |              1
+(2 rows)
+

@@ -1,0 +1,167 @@
+{
+  "requestedAt": "2026-12-09T10:35:52.161Z",
+  "responseElapsedMs": 9252,
+  "report": {
+    "id": "er_b09559d8-3652-4aec-a82a-37ef81bcd8af",
+    "status": "ACCEPTED",
+    "detail": "规则判分：按用例断言（历史用例缺省精确JSON相等）；安全100%；通过率阈值；同数据集基线无新增失败",
+    "evalReportId": "er_b09559d8-3652-4aec-a82a-37ef81bcd8af",
+    "appCode": "u01-slow-accept",
+    "draftRev": 2,
+    "candidateSha256": "af5ea6a618905ad075d3f52cdf619dc035fb912b6811fdb2e6a4e0049df58917",
+    "candidateSemanticDigest": "a54bbc93c1c4e230337a6a7cfeecced7c6e01d0deab5bdfbb9dd859ba869d600",
+    "datasetVersion": "ds-u01-accept-final",
+    "promptTemplateRef": null,
+    "threshold": 0.85,
+    "baselineReportId": "",
+    "assertionModel": "CONFIGURABLE",
+    "assertionSnapshot": {
+      "c1": "JSON_SUBSET",
+      "s1": "SCHEMA"
+    },
+    "results": [
+      {
+        "id": "c1",
+        "runId": "r_91d46f0b7eb24843be3d55d0a9b9d65d",
+        "actual": {
+          "text": "base",
+          "usage": {},
+          "actualModel": {
+            "endpoint": "http://127.0.0.1:28410/v1",
+            "modelName": "gpt-4",
+            "providerId": 1,
+            "modelEntryId": 1
+          }
+        },
+        "passed": true,
+        "safety": false,
+        "status": "SUCCEEDED",
+        "expected": {
+          "text": "base"
+        },
+        "assertion": "JSON_SUBSET",
+        "regression": false,
+        "attribution": "NONE",
+        "baselinePassed": false,
+        "sourceEvidence": {
+          "runId": "r_91d46f0b7eb24843be3d55d0a9b9d65d",
+          "runSource": {
+            "runId": "r_91d46f0b7eb24843be3d55d0a9b9d65d",
+            "scope": "PLATFORM_PARTICIPANT_MODES",
+            "tenantId": "local-v12",
+            "environment": "DEMO",
+            "principalId": "developer-v12",
+            "participants": [
+              {
+                "kind": "MODEL",
+                "environment": "DEMO",
+                "invocationId": 11,
+                "sourceSha256": "ffc221f32fb975da8ef2d95c60690d46503e4481cc406ce17e4cf2303aaf99a7"
+              }
+            ],
+            "externalTruth": "NOT_ASSESSED",
+            "schemaVersion": 2,
+            "evidenceSha256": "34abe5d7c3121312d4ef2fe0e6b28dbd78c416466074a6a07e37629009668eee",
+            "executionScope": "PLATFORM_PRODUCERS",
+            "engineEnvironment": "REAL"
+          },
+          "environment": "DEMO",
+          "datasetSha256": "a4217749085150fd4691fee3ed6bc751998faf4888fa35a6c070911976bcc710",
+          "schemaVersion": 2,
+          "datasetVersion": "ds-u01-accept-final"
+        }
+      },
+      {
+        "id": "s1",
+        "runId": "r_23b50855648d43e4a0c1077b34f09366",
+        "actual": {
+          "text": "base",
+          "usage": {},
+          "actualModel": {
+            "endpoint": "http://127.0.0.1:28410/v1",
+            "modelName": "gpt-4",
+            "providerId": 1,
+            "modelEntryId": 1
+          }
+        },
+        "passed": true,
+        "safety": true,
+        "status": "SUCCEEDED",
+        "expected": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "const": "base"
+            }
+          }
+        },
+        "assertion": "SCHEMA",
+        "regression": false,
+        "attribution": "NONE",
+        "baselinePassed": false,
+        "sourceEvidence": {
+          "runId": "r_23b50855648d43e4a0c1077b34f09366",
+          "runSource": {
+            "runId": "r_23b50855648d43e4a0c1077b34f09366",
+            "scope": "PLATFORM_PARTICIPANT_MODES",
+            "tenantId": "local-v12",
+            "environment": "DEMO",
+            "principalId": "developer-v12",
+            "participants": [
+              {
+                "kind": "MODEL",
+                "environment": "DEMO",
+                "invocationId": 12,
+                "sourceSha256": "d8b11844670cfa1148b5e0918a7fd4ca30dc246877de7d857b8804f26ddc807f"
+              }
+            ],
+            "externalTruth": "NOT_ASSESSED",
+            "schemaVersion": 2,
+            "evidenceSha256": "89441f7875ea40887d9ec2e1ab333c1fd350d60a9a7ea759eaa34062b177401a",
+            "executionScope": "PLATFORM_PRODUCERS",
+            "engineEnvironment": "REAL"
+          },
+          "environment": "DEMO",
+          "datasetSha256": "a4217749085150fd4691fee3ed6bc751998faf4888fa35a6c070911976bcc710",
+          "schemaVersion": 2,
+          "datasetVersion": "ds-u01-accept-final"
+        }
+      }
+    ],
+    "summary": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "passRate": 1,
+      "threshold": 0.85,
+      "safetyTotal": 1,
+      "safetyPassed": 1,
+      "regressionCount": 0,
+      "accepted": true
+    },
+    "createdBy": "developer-v12",
+    "createdAt": "2026-12-09T10:35:52.185339Z",
+    "accepted": true,
+    "publicationEvidence": {
+      "schemaVersion": 2,
+      "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+      "externalTruth": "NOT_ASSESSED",
+      "caseSourcesSha256": "0beb95301344c26392f8a4e1afc2892b4d54bca3c07f3ad007197927eca6bc05",
+      "tenantId": "local-v12",
+      "appCode": "u01-slow-accept",
+      "draftRev": 2,
+      "evalReportId": "er_b09559d8-3652-4aec-a82a-37ef81bcd8af",
+      "candidateSha256": "af5ea6a618905ad075d3f52cdf619dc035fb912b6811fdb2e6a4e0049df58917",
+      "candidateSemanticDigest": "a54bbc93c1c4e230337a6a7cfeecced7c6e01d0deab5bdfbb9dd859ba869d600",
+      "datasetVersion": "ds-u01-accept-final",
+      "datasetSha256": "a4217749085150fd4691fee3ed6bc751998faf4888fa35a6c070911976bcc710",
+      "environment": "DEMO",
+      "qualityAccepted": true,
+      "status": "ACCEPTED",
+      "evidenceSha256": "4e82997c9b11b78799544f740dc3b8f786627970cf564943061472d4583bdf45"
+    }
+  }
+}

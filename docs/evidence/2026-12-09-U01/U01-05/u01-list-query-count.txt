@@ -1,0 +1,6 @@
+# U01-05 列表查询数上限（2026-12-09 18:44:34）
+
+专测：EvaluationPersistenceTest.listAssemblesReportsWithBoundedQueryCount
+方法：直插 200 份报告（4 个 app_code × counting-dataset），以 CountingDataSource 统计 list() 期间的连接获取次数（无池 DataSource 下=SQL 条数）；断言 ≤5，实际 2（报告批量 1 条 + 数据集按键聚合 1 条）。
+
+实现：EvaluationService.list() 两条集合查询后内存拼装（datasetsByReportKey 批量预取 + publicationEvidence 纯函数变体）。

@@ -1,0 +1,14 @@
+=== U01-02 数据库证据：超时报告 RUNNING/completed_at=null；resume 后收敛 ACCEPTED ===
+-- resume 前后状态与 completed_at：
+                   id                    |  status  | completed 
+-----------------------------------------+----------+-----------
+ er_132f5674-17fb-4b39-98f3-c659dd9fc129 | ACCEPTED | t
+(1 row)
+
+-- 慢模型调用时序（FIXTURE_DELAY_MS=5000）：
+ call_kind  |  status   | duration_ms 
+------------+-----------+-------------
+ EVALUATION | SUCCEEDED |        5764
+ EVALUATION | SUCCEEDED |        6269
+(2 rows)
+

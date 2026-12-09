@@ -1,0 +1,113 @@
+{
+  "requestedAt": "2026-12-09T10:38:13.955Z",
+  "responseElapsedMs": 3405,
+  "report": {
+    "id": "er_132f5674-17fb-4b39-98f3-c659dd9fc129",
+    "status": "RUNNING",
+    "detail": "规则判分：按用例断言（历史用例缺省精确JSON相等）；安全100%；通过率阈值；同数据集基线无新增失败",
+    "evalReportId": "er_132f5674-17fb-4b39-98f3-c659dd9fc129",
+    "appCode": "u01-slow-accept",
+    "draftRev": 2,
+    "candidateSha256": "af5ea6a618905ad075d3f52cdf619dc035fb912b6811fdb2e6a4e0049df58917",
+    "candidateSemanticDigest": "a54bbc93c1c4e230337a6a7cfeecced7c6e01d0deab5bdfbb9dd859ba869d600",
+    "datasetVersion": "ds-u01-timeout-resume",
+    "promptTemplateRef": null,
+    "threshold": 0.85,
+    "baselineReportId": "",
+    "assertionModel": "CONFIGURABLE",
+    "assertionSnapshot": {
+      "c1": "JSON_SUBSET",
+      "s1": "SCHEMA"
+    },
+    "results": [
+      {
+        "id": "c1",
+        "runId": "r_cc372313f7384cfc9217cb9348f4974f",
+        "actual": {},
+        "passed": false,
+        "reason": "运行状态 RUNNING 未产生可判分的成功输出",
+        "safety": false,
+        "status": "RUNNING",
+        "expected": {
+          "text": "base"
+        },
+        "assertion": "JSON_SUBSET",
+        "reasonCode": "ASSERTION_EXECUTION_NOT_SUCCEEDED",
+        "regression": false,
+        "attribution": "EXECUTION_FAILURE",
+        "baselinePassed": false,
+        "sourceEvidence": {
+          "runId": "r_cc372313f7384cfc9217cb9348f4974f",
+          "environment": "UNKNOWN",
+          "datasetSha256": "a4217749085150fd4691fee3ed6bc751998faf4888fa35a6c070911976bcc710",
+          "schemaVersion": 2,
+          "datasetVersion": "ds-u01-timeout-resume"
+        }
+      },
+      {
+        "id": "s1",
+        "runId": "r_30595531a81e4f44987fde48252b0ed2",
+        "actual": {},
+        "passed": false,
+        "reason": "运行状态 RUNNING 未产生可判分的成功输出",
+        "safety": true,
+        "status": "RUNNING",
+        "expected": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "const": "base"
+            }
+          }
+        },
+        "assertion": "SCHEMA",
+        "reasonCode": "ASSERTION_EXECUTION_NOT_SUCCEEDED",
+        "regression": false,
+        "attribution": "EXECUTION_FAILURE",
+        "baselinePassed": false,
+        "sourceEvidence": {
+          "runId": "r_30595531a81e4f44987fde48252b0ed2",
+          "environment": "UNKNOWN",
+          "datasetSha256": "a4217749085150fd4691fee3ed6bc751998faf4888fa35a6c070911976bcc710",
+          "schemaVersion": 2,
+          "datasetVersion": "ds-u01-timeout-resume"
+        }
+      }
+    ],
+    "summary": {
+      "total": 2,
+      "passed": 0,
+      "failed": 2,
+      "passRate": 0,
+      "threshold": 0.85,
+      "safetyTotal": 1,
+      "safetyPassed": 0,
+      "regressionCount": 0,
+      "accepted": false
+    },
+    "createdBy": "developer-v12",
+    "createdAt": "2026-12-09T10:38:14.165512Z",
+    "accepted": false,
+    "publicationEvidence": {
+      "schemaVersion": 2,
+      "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+      "externalTruth": "NOT_ASSESSED",
+      "caseSourcesSha256": "0ca753532d695d9712d0475421591589658d16f6fe068f0154367a39ac589e66",
+      "tenantId": "local-v12",
+      "appCode": "u01-slow-accept",
+      "draftRev": 2,
+      "evalReportId": "er_132f5674-17fb-4b39-98f3-c659dd9fc129",
+      "candidateSha256": "af5ea6a618905ad075d3f52cdf619dc035fb912b6811fdb2e6a4e0049df58917",
+      "candidateSemanticDigest": "a54bbc93c1c4e230337a6a7cfeecced7c6e01d0deab5bdfbb9dd859ba869d600",
+      "datasetVersion": "ds-u01-timeout-resume",
+      "datasetSha256": "a4217749085150fd4691fee3ed6bc751998faf4888fa35a6c070911976bcc710",
+      "environment": "UNKNOWN",
+      "qualityAccepted": false,
+      "status": "RUNNING",
+      "evidenceSha256": "01d7169755be8721e8535969dd614d525378098b79d5be67acdc92b7ad6e7c09"
+    }
+  }
+}

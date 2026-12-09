@@ -1,0 +1,50 @@
+# U02-02 查询走索引取证（2026-12-09 18:43:33）
+
+数据规模：agent_platform_u02_index_bench 的 engine.tool_call 行数与分布：
+ tool_call_rows | distinct_runs 
+----------------+---------------
+          12000 |           200
+(1 row)
+
+
+## 无索引（DROP INDEX 后）计划：Seq Scan
+DROP INDEX
+                                         QUERY PLAN                                          
+---------------------------------------------------------------------------------------------
+ Sort (actual time=1.017..1.019 rows=60 loops=1)
+   Sort Key: tool_call.id
+   Sort Method: quicksort  Memory: 29kB
+   InitPlan 1 (returns $0)
+     ->  Index Scan using run_public_id_key on run (actual time=0.009..0.009 rows=1 loops=1)
+           Index Cond: ((public_id)::text = 'bench-run-7'::text)
+   ->  Seq Scan on tool_call (actual time=0.047..1.000 rows=60 loops=1)
+         Filter: (run_id = $0)
+         Rows Removed by Filter: 11940
+ Planning Time: 3.394 ms
+ Execution Time: 1.035 ms
+(11 rows)
+
+
+## 经 V243 迁移文件重建索引后的计划：Index Scan using idx_tool_call_run
+CREATE INDEX
+                                            QUERY PLAN                                            
+--------------------------------------------------------------------------------------------------
+ Sort (actual time=0.052..0.054 rows=60 loops=1)
+   Sort Key: tool_call.id
+   Sort Method: quicksort  Memory: 29kB
+   InitPlan 1 (returns $0)
+     ->  Index Scan using run_public_id_key on run (actual time=0.015..0.015 rows=1 loops=1)
+           Index Cond: ((public_id)::text = 'bench-run-7'::text)
+   ->  Index Scan using idx_tool_call_run on tool_call (actual time=0.036..0.044 rows=60 loops=1)
+         Index Cond: (run_id = $0)
+ Planning Time: 3.820 ms
+ Execution Time: 0.069 ms
+(10 rows)
+
+
+## TraceStore 按 run_id 查询点（基线锚点漂移核对，语义标识=run_id 维度的 tool_call 查询）：
+-- TraceStore.java:393（exists 校验）、:1347（exists）、:1809（select id ... limit 1）、:1897（join 查询）； grep -n tool_call where run_id\|tool_call c join engine.run r on r.id=c.run_id engine-runtime/src/main/java/cn/agentplatform/engine/infra/TraceStore.java
+393:            var unsupported=db.queryForMap("select exists(select 1 from engine.tool_call where run_id=r.id) as tools,controlled_draft_skill_version_id,controlled_skill_test_version_id from engine.run r where id=?",binding.runId());
+1347:                + " or exists(select 1 from engine.tool_call where run_id=r.id))", Integer.class,
+1809:                        "select id from engine.tool_call where run_id=? limit 1",
+1897:                from engine.tool_call c join engine.run r on r.id=c.run_id join engine.node_instance n on n.id=c.node_instance_id

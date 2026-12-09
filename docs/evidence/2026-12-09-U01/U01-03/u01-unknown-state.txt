@@ -1,0 +1,9 @@
+# U01-03 未知状态不误判（2026-12-09 18:44:34）
+
+专测：EvaluationPersistenceTest.unknownEngineStateStaysPendingAndResumableInsteadOfRejected
+桩：引擎受理返回集合外状态 SOME_UNKNOWN_STATE（含 pending=true 语义），预算内不收敛 → 报告 RUNNING、completed_at=null → resume 后 ACCEPTED（calls=2，复用原 run）。
+
+复现命令：
+  mvn -pl monitor test -Dtest="EvaluationPersistenceTest"（同套件轮；断言 unknown → RUNNING 而非 REJECTED）
+
+结果（本卡 U01-04/u01-guard-tests-run.log 第一轮，12/12 通过）：
