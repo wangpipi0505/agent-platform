@@ -2,6 +2,11 @@ import type { AssistantHandle, AssistantOptions } from "./types";
 import { createRuntime } from "./runtime";
 import { createEventBus, createSdkHostEvents, readSessionId } from "./host-events";
 import { mountWidget } from "./widget";
+import { applyAssistantTheme, type AssistantThemeController } from "./theme";
+import {
+  normalizeAssistantTheme,
+  type NormalizedAssistantTheme,
+} from "../../shared/assistant-theme";
 
 /** One instance per explicit mount point; re-init replaces the previous one. */
 const mounted = new WeakMap<HTMLElement, AssistantHandle>();
@@ -29,6 +34,11 @@ export function init(options: AssistantOptions): AssistantHandle {
     typeof options.onHostEvent !== "function"
   )
     throw Error("onHostEvent 必须是函数");
+  // U13：theme 先校验后挂载（白名单+类型+枚举，非法值在 init 即拒绝）。
+  const theme: NormalizedAssistantTheme | undefined =
+    options.theme !== undefined && options.theme !== null
+      ? normalizeAssistantTheme(options.theme)
+      : undefined;
 
   if (mount) mounted.get(mount)?.destroy();
 
@@ -42,12 +52,16 @@ export function init(options: AssistantOptions): AssistantHandle {
     autoLauncher: options.autoLauncher !== false,
     mount,
   });
+  const themeController: AssistantThemeController | null = theme
+    ? applyAssistantTheme(widget, theme)
+    : null;
   const runtime = createRuntime(
     options,
     widget,
     readSessionId(location.search),
     bus.emit,
     hostEvents,
+    themeController ?? undefined,
   );
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -86,6 +100,7 @@ export function init(options: AssistantOptions): AssistantHandle {
       destroyed = true;
       runtime.destroy();
       listeners.abort();
+      themeController?.dispose();
       widget.host.remove();
       bus.clear();
       hostEvents.clear();

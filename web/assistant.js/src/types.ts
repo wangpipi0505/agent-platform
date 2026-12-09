@@ -1,4 +1,7 @@
 import type { HostEventEnvelope } from "../../shared/assistant-host-events";
+import type { AssistantTheme } from "../../shared/assistant-theme";
+
+export type { AssistantThemeController } from "./theme";
 
 /** Scalar values allowed in the host page context (contract §5.1). */
 export type PageContextValue = string | number | boolean;
@@ -24,6 +27,11 @@ export type AssistantOptions = {
   integrationId?: string;
   /** Same-page callback for the seven standard result events (contract §4). */
   onHostEvent?: (event: HostEventEnvelope) => void;
+  /**
+   * U13 主题契约（线 A 配置/线 B 提色共用载荷）。缺省不注入任何变量=现样式，
+   * 不传 theme 行为与历史逐像素一致；文案字段 theme 优先，未传回退体验描述。
+   */
+  theme?: AssistantTheme;
 };
 
 /** Data-only lifecycle events; the event bridge stays an additive step 2 surface. */

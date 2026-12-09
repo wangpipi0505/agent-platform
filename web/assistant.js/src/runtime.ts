@@ -34,6 +34,7 @@ import type {
   AssistantEventPayload,
   AssistantOpenOptions,
   AssistantOptions,
+  AssistantThemeController,
   ExtraInput,
   PageContext,
   Widget,
@@ -110,6 +111,7 @@ export function createRuntime(
   initialSessionId: string,
   emit: Emit,
   hostEvents?: HostEventBridge,
+  theme?: AssistantThemeController,
 ) {
   let controller: AbortController | undefined;
   let running = false;
@@ -225,6 +227,9 @@ export function createRuntime(
       if (destroyed) return;
       experienceConfig = projection.configReleaseId;
       renderExperience(widget, projection.description, useComposer);
+      // U13 文案回退（INT-03）：theme 未传 headerTitle 时抽屉标题采用体验描述
+      // 标题；theme 未传（整体缺省）则保持历史行为不变（向后兼容判据）。
+      theme?.applyExperienceFallback(projection.description);
       experienceLoaded = true;
     } catch (failure) {
       renderExperienceFallback(widget);
