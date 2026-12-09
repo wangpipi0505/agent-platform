@@ -1,16 +1,26 @@
-// 本地 OpenAI 兼容 canned 模型服务（AP-2 端到端验证用，2026-12-08）。
+// 本地 OpenAI 兼容 canned 模型服务（AP-2 端到端验证用，2026-12-08；U12 场景路由增强，2026-12-10）。
 // 提供 provider smoke_model_ac2a778bae（baseUrl http://127.0.0.1:28410/v1）所需响应：
-//  - 请求带 tools → 第一轮返回 tool_calls（调用第一个工具，参数按其 inputSchema 合成合法值）
+//  - 请求带 tools → 第一轮按「最后一条用户消息」关键词路由选择工具：
+//      * U12 路由表（见 ROUTES）：命中关键词 → 调用对应内置工具并给出确定性参数
+//        （写技能参数带时间戳后缀，保证真实创建唯一草稿）；
+//      * 「起步/接入」类引导问题 → 不调工具，直接给出分步指引文案（内容与内置 GUIDE
+//        guide-skill-wizard 同源，用于 U12-02 引导对话取证）；
+//      * 未命中任何关键词 → 沿用既有行为（调用第一个工具，参数按其 inputSchema 合成合法值），
+//        保证 U01/U17 等既有用法零变化。
 //  - 历史已有 role=tool → 第二轮返回总结文本（内嵌工具结果片段，证明结果回填）
 //  - 无 tools → 固定应答 "base"（SSE 流式与非流式都支持）
 // 用法：node scripts/dev-fixture-model.mjs   （PORT 可覆盖，默认 28410）
 // FIXTURE_DELAY_MS：/chat/completions 应答前注入的延迟毫秒数（U01-01 慢模型取证用，
 // 例：FIXTURE_DELAY_MS=2500 模拟真模型 >2s 响应；不影响 /models）。
+// FIXTURE_GUIDANCE=0 关闭 U12 引导/路由（退回第一工具行为）。
+// FIXTURE_GATEWAY 覆盖 U12 写技能参数中的网关地址（默认 http://127.0.0.1:18080）。
 import http from "node:http";
 
 const port = Number(process.env.PORT || 28410);
 const CONTENT = process.env.FIXTURE_CONTENT || "base";
 const DELAY_MS = Math.max(0, Number(process.env.FIXTURE_DELAY_MS || 0));
+const GUIDANCE_ON = process.env.FIXTURE_GUIDANCE !== "0";
+const GW = process.env.FIXTURE_GATEWAY || "http://127.0.0.1:18080";
 const NL = "\n";
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -31,6 +41,95 @@ function sampleFromSchema(schema, depth = 0) {
     return typeof schema.minimum === "number" ? schema.minimum : 10;
   if (schema.type === "boolean") return true;
   return "";
+}
+
+// —— U12 场景路由（确定性 canned 取证用；顺序即优先级，先专后泛）——
+const stamp = () => {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+};
+
+const GUIDANCE_TEXT = [
+  "把业务 API 接入平台，推荐按以下四步走（来源：内置构建指南 guide-skill-wizard 与 guide-publish-gate）：",
+  "1. 首选「一站式快速构建向导」：打开智能体管理页（/apps），点页头「快速构建」，按 连接→选能力→配置→评测→发布 五步完成，向导会自动生成技能草稿与应用配置；",
+  "2. 手工登记走「技能库」（/skills）→新建技能，按六维契约填写：端点与方法、入参 Schema（path 参数必须 required 且为标量）、执行语义（只读与副作用互斥，写操作需声明确认角色）、守卫（角色+授权范围）、错误语义；副作用技能必须声明意图字段 businessIntentInput；",
+  "3. 发布走双门禁：受控调试连接测试（真实 DEBUG 调用成功）+ 选型验收（命中率≥0.8）；",
+  "4. 应用编排：在工作区绑定模型与工具（模型需 tools 能力），评测（安全用例仅 EXACT/SCHEMA 断言）→预检→提交发布。",
+  "过程中遇到拒绝码可以继续问我排障（参考 guide-troubleshooting）；需要我代办建草稿/发起预检/连接测试时直接说。",
+].join("\n");
+
+// 参数为函数时每次调用生成（写技能带时间戳后缀，真实创建唯一草稿/应用）。
+const ROUTES = [
+  { pattern: /起步|怎么接|如何接|怎么开始|从哪|接入.*流程|接入.*步骤/,
+    reply: GUIDANCE_TEXT, note: "u12-02 引导对话" },
+  { pattern: /发起.*预检|跑.*预检|触发.*预检|执行.*预检/,
+    tool: "ap-run-precheck",
+    args: () => ({ intent: `U12 对话发起发布预检 ${stamp()}`, code: "ap-build-assistant" }) },
+  { pattern: /创建.*技能草稿|新建.*技能草稿|技能草稿/,
+    tool: "ap-create-skill-draft",
+    args: () => ({
+      intent: `U12 对话发起创建技能草稿 ${stamp()}`,
+      code: `ap-u12-skill-${stamp()}`,
+      name: "U12 对话探针草稿（可删除）",
+      description: "内置构建助手对话发起创建的演示草稿，验证审批链后可删除",
+      type: "HTTP",
+      endpoint: GW + "/admin/apps",
+      httpMethod: "GET",
+      execution: { readonly: true, sideEffect: false, idempotent: true, cancellable: false },
+      guard: { roles: ["BUILDER"], attributes: { region: [] } },
+      inputSchema: { type: "object", properties: {}, required: [] },
+      outputSchema: { type: "object" },
+    }) },
+  { pattern: /创建.*应用草稿|新建.*应用草稿|应用草稿/,
+    tool: "ap-create-app-draft",
+    args: () => ({
+      intent: `U12 对话发起创建应用草稿 ${stamp()}`,
+      code: `ap-u12-app-${stamp()}`,
+      name: "U12 对话探针应用（可删除）",
+      type: "CHAT",
+      description: "内置构建助手对话发起创建的演示应用草稿，验证审批链后可删除",
+    }) },
+  { pattern: /连接测试/,
+    tool: "ap-run-connection-test",
+    args: () => ({
+      intent: `U12 对话发起连接测试 ${stamp()}`,
+      code: "ap-demo-skill",
+      version: 1,
+      body: { requestId: `u12-live-conn-${stamp()}`, inputs: {} },
+    }) },
+  { pattern: /预检|checklist|为什么没过|门禁/,
+    tool: "ap-get-skill-precheck",
+    args: { code: "ap-demo-skill" } },
+  { pattern: /评测|报告|通过率/,
+    tool: "ap-get-evaluation-report", args: {} },
+  { pattern: /待办|待确认|确认中心/,
+    tool: "ap-get-confirmation-counts", args: {} },
+  { pattern: /有哪些应用|应用列表|应用清单|有多少应用/,
+    tool: "ap-list-apps", args: {} },
+];
+
+function routeTurn(messages, toolDefs) {
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const text = String(lastUser?.content ?? "");
+  if (!GUIDANCE_ON) return null;
+  for (const route of ROUTES) {
+    if (!route.pattern.test(text)) continue;
+    if (route.reply) return { reply: route.reply, note: route.note };
+    const def = toolDefs.find((t) => t?.function?.name === route.tool) ?? toolDefs[0];
+    return {
+      call: {
+        id: "call_u12_" + Date.now(),
+        type: "function",
+        function: {
+          name: def.function.name,
+          arguments: JSON.stringify(typeof route.args === "function" ? route.args() : route.args),
+        },
+      },
+      note: route.note + " → " + def.function.name,
+    };
+  }
+  return null; // 未命中 → 调用方回退第一工具行为
 }
 
 function sendJson(res, status, value) {
@@ -78,14 +177,36 @@ const server = http.createServer(async (req, res) => {
     const created = Math.floor(Date.now() / 1000);
     const id = "canned-" + Date.now();
 
-    // 第一轮：有工具定义且尚无工具结果 → 返回 tool_calls（调用第一个工具）
+    // 第一轮：有工具定义且尚无工具结果 → 按 U12 路由（未命中回退第一工具）
     if (toolDefs.length > 0 && !hasToolResult) {
-      const name = toolDefs[0]?.function?.name || "unknown";
-      const sampleArgs = sampleFromSchema(toolDefs[0]?.function?.parameters);
-      const callArgs = {
+      const routed = routeTurn(messages, toolDefs);
+      if (routed?.reply) {
+        if (stream) {
+          res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", connection: "keep-alive" });
+          const frame = (delta, finish) =>
+            "data: " +
+            JSON.stringify({ id, object: "chat.completion.chunk", created, model: "smoke-fixture", choices: [{ index: 0, delta, finish_reason: finish ?? null }] }) +
+            NL + NL;
+          res.write(frame({ role: "assistant" }));
+          res.write(frame({ content: routed.reply }));
+          res.write(frame({}, "stop"));
+          res.write("data: [DONE]" + NL);
+          res.end();
+          return;
+        }
+        return sendJson(res, 200, {
+          id, object: "chat.completion", created, model: "smoke-fixture",
+          choices: [{ index: 0, message: { role: "assistant", content: routed.reply }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 10, completion_tokens: routed.reply.length, total_tokens: 10 + routed.reply.length },
+        });
+      }
+      const callArgs = routed?.call ?? {
         id: "call_ap2_" + Date.now(),
         type: "function",
-        function: { name, arguments: JSON.stringify(sampleArgs ?? {}) },
+        function: {
+          name: toolDefs[0]?.function?.name || "unknown",
+          arguments: JSON.stringify(sampleFromSchema(toolDefs[0]?.function?.parameters) ?? {}),
+        },
       };
       if (stream) {
         res.writeHead(200, {
@@ -178,6 +299,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(port, "127.0.0.1", () => {
   console.log(
-    `fixture model listening on http://127.0.0.1:${port}/v1 (content="${CONTENT}"${DELAY_MS > 0 ? `, delay=${DELAY_MS}ms` : ""})`,
+    `fixture model listening on http://127.0.0.1:${port}/v1 (content="${CONTENT}"${DELAY_MS > 0 ? `, delay=${DELAY_MS}ms` : ""}${GUIDANCE_ON ? ", u12-routes=on" : ""})`,
   );
 });

@@ -14,12 +14,21 @@ import "../../shared/tokens.css";
 import { initTheme } from "../../shared/theme";
 initTheme(document);
 import PortalShell from "./PortalShell.vue";
+// U12 内置构建助手：右下角悬浮入口（独立轻量应用挂载，不侵入 AppShell 布局；
+// 与主应用共用同一 pinia——身份/票据同源，可见性=agent.build 能力或 BUILDER/EDITOR/ADMIN）。
+import BuildAssistant from "./BuildAssistant.vue";
 import { router } from "./router";
 import {portalMode,trustedPortal} from '../../shared/portal-auth';
 // Capture the host's explicit provider before mounting, without waiting for its ticket.
 const provider=trustedPortal(window as Window & {agentPlatformPortal?:unknown});
 let mode:'portal'|'dev'='portal',configurationError='';
 try{mode=portalMode(import.meta.env.VITE_AUTH_MODE);}catch(e:any){configurationError=e.message;}
-const app = createApp(PortalShell,{provider,mode,configurationError}).use(createPinia()).use(router).use(ElementPlus,{locale:zhCn});
+const pinia = createPinia();
+const app = createApp(PortalShell,{provider,mode,configurationError}).use(pinia).use(router).use(ElementPlus,{locale:zhCn});
 installPermissions(app);
 app.mount("#app");
+// U12 挂载构建助手入口（host 追加在 body 末尾；组件自身 fixed 定位，零布局影响）。
+const assistantHost = document.body.appendChild(document.createElement("div"));
+const assistantApp = createApp(BuildAssistant);
+assistantApp.use(pinia);
+assistantApp.mount(assistantHost);
