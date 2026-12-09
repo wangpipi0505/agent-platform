@@ -1,0 +1,95 @@
+# U08-01/U08-03 grep 取证（基线 HEAD=a5794c64，改动后 2026-12-09）
+
+## U08-03 命令口径：grep -rn 'page-sizes.*12' web/admin/src（含 dist 排除说明：dist/ 为构建产物不在判据口径内）
+
+### 改动后（工作区）
+命中数=0
+
+### 改动前（HEAD 基线 a5794c64）
+a5794c64:web/admin/src/pages/AppsPage.vue:210:      :page-sizes="[12, 24, 48]"
+a5794c64:web/admin/src/pages/AuditPage.vue:94:      :page-sizes="[12, 24, 48]"
+a5794c64:web/admin/src/pages/EvaluationsPage.vue:84:      :page-sizes="[12, 24, 48]"
+a5794c64:web/admin/src/pages/ModelEntriesPage.vue:157:      :page-sizes="[12, 24, 48]"
+a5794c64:web/admin/src/pages/PromptTemplatesPage.vue:122:      :page-sizes="[12, 24, 48]"
+a5794c64:web/admin/src/pages/ProvidersPage.vue:145:      :page-sizes="[12, 24, 48]"
+命中数=6
+
+## 全站分页规格（20/50/100+total+jumper）锚点
+web/admin/src\pages\ModelManagementPage.vue:362:              :page-sizes="[20, 50, 100]"
+web/shared/components\DataPage.vue:118:        :page-sizes="pageSizes"
+
+## U08-01 命令口径：grep -rn '<el-table' web/admin/src --include=*.vue（10 页命中明细）
+--- web/admin/src/pages/AppsPage.vue
+254:    <el-table
+261:      <el-table-column v-if="colVisible('identity')" label="名称 / 编码" width="200" class-name="resource-identity-column">
+269:      <el-table-column v-if="colVisible('status')" label="状态" width="100">
+274:      <el-table-column v-if="colVisible('version')" label="当前版本" width="100" sortable="custom" prop="currentVersionNo" class-name="tabular-nums">
+279:      <el-table-column v-if="colVisible('type')" prop="type" label="类型" width="80">
+282:      <el-table-column v-if="colVisible('domain')" label="专业领域" width="110">
+285:      <el-table-column v-if="colVisible('bizCategory')" label="业务分类" width="110">
+288:      <el-table-column
+295:      <el-table-column
+306:      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="140">
+--- web/admin/src/pages/ProvidersPage.vue
+179:    <el-table v-else :data="paginated" stripe height="100%" @sort-change="onSortChange">
+180:      <el-table-column v-if="colVisible('identity')" label="名称 / 编码" width="200" class-name="resource-identity-column">
+196:      <el-table-column v-if="colVisible('status')" label="状态" width="100">
+201:      <el-table-column v-if="colVisible('protocol')" label="协议" width="120">
+204:      <el-table-column
+211:      <el-table-column
+222:      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="140">
+--- web/admin/src/pages/ModelEntriesPage.vue
+194:    <el-table v-else :data="paginated" stripe height="100%" @sort-change="onSortChange">
+195:      <el-table-column v-if="colVisible('identity')" label="名称 / 模型" width="210" class-name="resource-identity-column">
+211:      <el-table-column v-if="colVisible('status')" label="状态" width="100">
+216:      <el-table-column v-if="colVisible('providerId')" label="供应商" width="110" class-name="tabular-nums">
+219:      <el-table-column v-if="colVisible('capabilities')" label="能力" min-width="160">
+224:      <el-table-column
+235:      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="180">
+--- web/admin/src/pages/ModelManagementPage.vue
+307:          <el-table
+314:            <el-table-column v-if="colVisible('identity')" label="名称 / 模型" width="200" class-name="resource-identity-column">
+320:            <el-table-column v-if="colVisible('status')" label="状态" width="100">
+325:            <el-table-column v-if="colVisible('capabilities')" label="能力" min-width="160">
+328:            <el-table-column
+338:            <el-table-column
+349:            <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="180">
+--- web/admin/src/pages/PromptTemplatesPage.vue
+168:    <el-table v-else :data="paginated" stripe height="100%" @sort-change="onSortChange">
+169:      <el-table-column v-if="colVisible('identity')" label="名称 / 编码" width="200" class-name="resource-identity-column">
+175:      <el-table-column v-if="colVisible('status')" label="状态" width="100">
+180:      <el-table-column
+192:      <el-table-column
+199:      <el-table-column
+210:      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="140">
+--- web/admin/src/pages/AuditPage.vue
+122:    <el-table v-else :data="paginated" stripe height="100%" @sort-change="onSortChange">
+123:      <el-table-column v-if="colVisible('runId')" label="运行编码" min-width="260">
+131:      <el-table-column v-if="colVisible('type')" label="事件" width="170">
+136:      <el-table-column v-if="colVisible('principalId')" label="操作者" width="130">
+139:      <el-table-column
+149:      <el-table-column
+160:      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="110">
+--- web/admin/src/pages/EvaluationsPage.vue
+136:    <el-table v-else :data="paginated" stripe height="100%" @sort-change="onSortChange">
+137:      <el-table-column v-if="colVisible('appCode')" label="应用" min-width="220">
+144:      <el-table-column v-if="colVisible('draftRev')" label="草稿版本" width="100" class-name="tabular-nums">
+149:      <el-table-column
+159:      <el-table-column v-if="colVisible('status')" label="状态" width="110">
+164:      <el-table-column
+175:      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="110">
+--- web/admin/src/pages/ServiceManagementPage.vue
+275:    <el-table v-else :data="paginatedRows" stripe height="100%">
+276:      <el-table-column v-if="colVisible('identity')" label="服务" min-width="190">
+282:      <el-table-column v-if="colVisible('state')" label="状态" width="150">
+291:      <el-table-column v-if="colVisible('endpoint')" label="端点" min-width="230">
+297:      <el-table-column v-if="colVisible('timeout')" label="超时" width="130" class-name="tabular-nums">
+303:      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="180">
+--- web/admin/src/pages/CapabilityPackagesPage.vue
+--- web/admin/src/pages/integration/IntegrationProfilesPanel.vue
+207:          <el-table :data="detail.revisions" size="small">
+208:            <el-table-column prop="profileRev" label="修订" width="70" class-name="tabular-nums" />
+209:            <el-table-column prop="bizSystemCode" label="业务系统" min-width="130" />
+210:            <el-table-column prop="environment" label="环境" width="110" />
+211:            <el-table-column prop="mode" label="等级" width="70" />
+212:            <el-table-column label="来源白名单" min-width="200">
