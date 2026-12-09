@@ -86,6 +86,8 @@ export interface TaskRow {
   recovery?: DemoTaskRecovery | null;
   availableActions: string[];
   eventWatermark?: number;
+  /** U17：任务关联 run 的模型用量汇总（后端 detail 投影只读聚合；缺席=无模型调用） */
+  usage?: { inputTokens: number; outputTokens: number; invocations: number };
 }
 export type ApiFailure = { error: string; httpStatus: number; userMessage: string };
 

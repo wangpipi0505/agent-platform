@@ -6,7 +6,7 @@
  * 回填输入区。PLAN 路径：任务到 PLAN_READY 出计划卡→PlanCard 确认→执行（shared/api-plan 真实端点）。
  * 真实模式下任务推进由服务端事件驱动（前端轮询详情/事件增量；阶段二可切 SSE）。
  */
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { guard, submitTask, taskDetail, type TaskRow } from "../../shared/api-task";
 import { demoFlowEnabled, demoFlowFor, nextKey, type FlowMessage, type SessionView } from "./demo-flow";
 import ToolCallCard from "./cards/ToolCallCard.vue";
@@ -26,6 +26,30 @@ const emit = defineEmits<{
 const demo = demoFlowEnabled();
 
 const mode = ref<"PLAN" | "AGENT">("AGENT");
+
+// U17（台账 v1.204 批次）：会话用量小计——TaskCard 上报的模型用量按任务累计。
+const sessionUsage = ref<{ inputTokens: number; outputTokens: number; tasks: number }>({
+  inputTokens: 0,
+  outputTokens: 0,
+  tasks: 0,
+});
+const taskUsage = ref(new Map<string, { inputTokens: number; outputTokens: number }>());
+function onTaskUsage(taskId: string, usage: { inputTokens: number; outputTokens: number } | null) {
+  if (usage) taskUsage.value.set(taskId, usage);
+  else taskUsage.value.delete(taskId);
+  let input = 0;
+  let output = 0;
+  for (const u of taskUsage.value.values()) {
+    input += u.inputTokens;
+    output += u.outputTokens;
+  }
+  sessionUsage.value = { inputTokens: input, outputTokens: output, tasks: taskUsage.value.size };
+}
+const sessionUsageText = ref("");
+const sessionUsageLabel = computed(() => {
+  const u = sessionUsage.value;
+  return u.tasks > 0 && u.outputTokens > 0 ? `本次会话 ↑${u.inputTokens} tk · ↓${u.outputTokens} tk · ${u.tasks} 轮` : "";
+});
 const draft = ref("");
 const busy = ref(false);
 const error = ref("");
@@ -165,7 +189,10 @@ function onReissue(task: TaskDetail) {
         </article>
         <ToolCallCard v-else-if="m.kind === 'tool'" :view="m.view" />
         <PlanCard v-else-if="m.kind === 'plan'" :task-id="m.taskId" @executed="onExecuted" />
-        <TaskCard v-else :task-id="m.taskId" @reissue="onReissue" />
+        <TaskCard v-else :task-id="m.taskId" @reissue="onReissue" @usage="onTaskUsage(m.taskId, $event)" />
+
+    <!-- U17：会话用量小计（TaskCard 上报聚合；有任务用量才显示）。 -->
+    <p v-if="sessionUsageLabel" class="session-usage muted" role="status">{{ sessionUsageLabel }}</p>
       </template>
     </div>
     <div class="composer">
