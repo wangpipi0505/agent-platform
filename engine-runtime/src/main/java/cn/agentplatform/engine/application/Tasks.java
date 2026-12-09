@@ -685,22 +685,29 @@ public class Tasks {
                     .queryForList(
                             "select step_id,state,attempt_no from engine.task_step where task_id=? order by step_id",
                             taskId));
-    // U17（台账 v1.204 批次）：任务关联 run 的模型用量汇总（只读投影；数据源
-    // engine.model_invocation.response->'usage'，经 task_step.run_id 关联本任务全部 run）。
+    // U17（台账 v1.204/v1.210 批次）：任务关联 run 的模型用量汇总（只读投影；经 task_step.run_id
+    // 关联本任务全部 run）。键名口径=E2 实测回执形状（2026-12-10，ubatch-pg）：网关回执
+    // response->'usage' 为 promptTokens/completionTokens/totalTokens（无 inputTokens/outputTokens），
+    // 故按回执键求和、SQL 别名 camelCase 直投（前端 shared/api-task 契约同键，无转换层）；
+    // contextWindow 经回执 actualModel.modelEntryId 关联模型注册表 model.entry.context_window
+    // （缺席=NULL，前端不显示占用%）。
     view.put(
             "usage",
             store.db()
                     .queryForList(
-                            "select coalesce(sum(nullif(mi.response->'usage'->>'inputTokens','')::bigint),0) as input_tokens,"
-                                + " coalesce(sum(nullif(mi.response->'usage'->>'outputTokens','')::bigint),0) as output_tokens,"
-                                + " count(*) as invocations"
+                            "select coalesce(sum(nullif(mi.response->'usage'->>'promptTokens','')::bigint),0) as \"inputTokens\","
+                                + " coalesce(sum(nullif(mi.response->'usage'->>'completionTokens','')::bigint),0) as \"outputTokens\","
+                                + " count(*) as \"invocations\","
+                                + " max(me.context_window) as \"contextWindow\""
                                 + " from engine.task_step s"
                                 + " join engine.model_invocation mi on mi.run_id=s.run_id"
+                                + " left join model.entry me"
+                                + " on me.id=nullif(mi.response->'actualModel'->>'modelEntryId','')::bigint"
                                 + " where s.task_id=? and s.run_id is not null",
                             taskId)
                     .stream()
                     .findFirst()
-                    .orElse(Map.of("input_tokens", 0, "output_tokens", 0, "invocations", 0)));
+                    .orElse(Map.of("inputTokens", 0, "outputTokens", 0, "invocations", 0)));
     // T2-6：依赖登记投影（VIEW_DEPENDENCIES 数据源；satisfied=上游成功且结果摘要匹配后写入的事实）
     view.put(
             "dependencies",

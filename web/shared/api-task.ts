@@ -86,8 +86,9 @@ export interface TaskRow {
   recovery?: DemoTaskRecovery | null;
   availableActions: string[];
   eventWatermark?: number;
-  /** U17：任务关联 run 的模型用量汇总（后端 detail 投影只读聚合；缺席=无模型调用） */
-  usage?: { inputTokens: number; outputTokens: number; invocations: number };
+  /** U17：任务关联 run 的模型用量汇总（后端 detail 投影只读聚合，SQL 别名 camelCase 直投无转换层；
+   *  回执键=E2 实测 promptTokens/completionTokens；contextWindow 经 actualModel 关联模型注册表，缺席=null） */
+  usage?: { inputTokens: number; outputTokens: number; invocations: number; contextWindow?: number | null };
 }
 export type ApiFailure = { error: string; httpStatus: number; userMessage: string };
 

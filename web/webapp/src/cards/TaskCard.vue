@@ -7,6 +7,13 @@
  */
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { taskDetail, taskEvents, type TaskRow, type TaskState } from "../../../shared/api-task";
+import {
+  formatUsageContext,
+  formatUsageSpeed,
+  formatUsageText,
+  usageOf,
+  type UsageProjection,
+} from "../../../shared/usage-format";
 
 type TaskDetail = TaskRow;
 /** 接口稿 §5.2 详情含 subtasks——有则渲染子任务树，占位"无子任务"。 */
@@ -14,27 +21,28 @@ type Subtask = { taskId: string; state: string; role?: string };
 const subtasksOf = (task: TaskDetail | null): Subtask[] =>
   ((task as (TaskDetail & { subtasks?: Subtask[] }) | null)?.subtasks ?? []) as Subtask[];
 
-/** U17：任务级模型用量（后端 detail.usage 只读投影；结构化字段缺失时不显示）。 */
-const usageOf = (task: TaskDetail | null): { inputTokens: number; outputTokens: number } | null => {
-  const u = (task as (TaskDetail & { usage?: { inputTokens?: number; outputTokens?: number } }) | null)?.usage;
-  if (!u || typeof u.inputTokens !== "number" || typeof u.outputTokens !== "number") return null;
-  return { inputTokens: u.inputTokens, outputTokens: u.outputTokens };
-};
+/** U17：任务级模型用量（后端 detail.usage 只读投影；纯函数层 usage-format 为唯一实现）。 */
 const usageText = ref("");
 const speedText = ref("");
+const ctxText = ref("");
 
 const props = defineProps<{ taskId: string }>();
 const emit = defineEmits<{
   reissue: [task: TaskDetail];
   /** U17：详情含用量汇总时上报（父级做会话小计）。 */
-  usage: [usage: { inputTokens: number; outputTokens: number } | null];
+  usage: [usage: UsageProjection | null];
 }>();
 
 const detail = ref<TaskDetail | null>(null);
-// U17：详情刷新后同步用量条文本（后端投影缺席时为空不显示）。
+// U17：详情刷新后同步用量条文本（token 主文案+速度折算+上下文占用%；投影缺席时空不显示）。
 watch(detail, (task) => {
   const usage = usageOf(task);
-  usageText.value = usage ? `↑${usage.inputTokens} tk · ↓${usage.outputTokens} tk` : "";
+  usageText.value = usage ? formatUsageText(usage) : "";
+  ctxText.value = usage ? formatUsageContext(usage) : "";
+  if (usage && task?.createdAt) {
+    // U17：速度=输出 token÷任务时长（轮询模型的大致折算，title 注明口径）。
+    speedText.value = formatUsageSpeed(usage, task.createdAt, Date.parse(task.updatedAt ?? "") || Date.now());
+  } else speedText.value = "";
 });
 const received = ref(0);
 const latestEvent = ref("");
@@ -69,16 +77,8 @@ const refresh = async () => {
     }
     detail.value = await taskDetail(props.taskId);
     if (detail.value) {
-      const usage = usageOf(detail.value);
-      if (usage && detail.value.createdAt) {
-        // U17：速度=输出 token÷任务时长（轮询模型的大致折算，title 注明口径）。
-        const started = Date.parse(detail.value.createdAt);
-        const ended = Date.parse(detail.value.updatedAt ?? "") || Date.now();
-        const seconds = Math.max(1, Math.round((ended - started) / 1000));
-        speedText.value = `≈${Math.max(1, Math.round(usage.outputTokens / seconds))} tk/s`;
-      } else speedText.value = "";
-      emit("usage", usage);
-      if (detail.value && terminal(detail.value.state)) stopPolling();
+      emit("usage", usageOf(detail.value));
+      if (terminal(detail.value.state)) stopPolling();
     }
   } catch {
     /* 单次轮询失败如实忽略（下一轮重试；错误不伪造终态）。 */
@@ -116,13 +116,13 @@ const stepsOf = (task: TaskDetail | null) => task?.steps ?? [];
       <span class="muted font-mono event-cursor">事件 {{ received }}/{{ detail.eventWatermark }} · 游标 {{ cursor }}</span>
     </header>
     <p class="task-goal">{{ detail.goal }}</p>
-    <!-- U17：模型用量条（只读投影；缺席=无模型调用不显示）。速度=输出 token/任务时长大致折算。 -->
+    <!-- U17：模型用量条（只读投影；缺席=无模型调用不显示）。速度=输出 token/任务时长大致折算；上下文占用%=（入+出）÷窗口。 -->
     <p
       v-if="usageText"
       class="task-usage muted"
-      title="口径：模型调用输入/输出 token 合计；速度按输出 token÷任务时长大致折算（轮询模型，非流式精确值）"
+      title="口径：模型调用输入/输出 token 合计；上下文占用%=（输入+输出）÷模型上下文窗口；速度按输出 token÷任务时长大致折算（轮询模型，非流式精确值）"
     >
-      ↑{{ detail.usage!.inputTokens }} tk · ↓{{ detail.usage!.outputTokens }} tk<template v-if="speedText"> · {{ speedText }}</template>
+      {{ usageText }}<template v-if="speedText"> · {{ speedText }}</template><template v-if="ctxText"> · {{ ctxText }}</template>
     </p>
     <div class="task-trees">
       <div class="tree">
