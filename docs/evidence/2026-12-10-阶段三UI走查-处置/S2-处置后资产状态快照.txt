@@ -1,0 +1,20 @@
+=== S2/S5 处置后资产状态快照（2026-12-10，agent_platform_u01_e2e 走查库）===
+--- 内置构建助手资产 ---
+ap-create-app-draft|TOOL|PUBLISHED|v2
+ap-create-skill-draft|TOOL|PUBLISHED|v2
+ap-get-confirmation-counts|TOOL|PUBLISHED|v2
+ap-get-evaluation-report|TOOL|PUBLISHED|v2
+ap-get-skill-precheck|TOOL|PUBLISHED|v2
+ap-list-apps|TOOL|PUBLISHED|v2
+ap-run-connection-test|TOOL|PUBLISHED|v1
+ap-run-precheck|TOOL|PUBLISHED|v1
+guide-app-orchestration|GUIDE|PUBLISHED|v1
+guide-publish-gate|GUIDE|PUBLISHED|v1
+guide-skill-wizard|GUIDE|PUBLISHED|v1
+guide-troubleshooting|GUIDE|PUBLISHED|v1
+--- 应用 ---
+ap-build-assistant|DRAFT
+--- 残留清理后 ap-*/u12 命名资产 ---
+ap-demo-skill|DISABLED
+ap-probe-draft|DISABLED
+ap-probe-draft-mxgetwq5|DISABLED

@@ -78,3 +78,11 @@
 - **取证副产物**：对话链路产生少量探针草稿/应用（ap-probe-*、ap-u12-skill-<ts>、ap-u12-rej-app-*、ap-diag-noauth*），均已标注「可删除」；ap-diag-noauth* 与两个探针草稿已停用。04a 批准路径创建的 `ap-u12-skill-20261210-020045` 为判据证据产物，保留备查。
 - **回归豁免（既有，非 U12 引入）**：`semantic-product-mounts`（ENOENT 外部 ontorepo，09 清单 §4 持续豁免）。（先前观察到的 quick-build 嵌入全局名断言失败已由泳道 G 提交 972b167e 修复，最终回归仅剩上述豁免项。）
 - fixture 模型为 canned 应答：引导文案与工具选择按关键词确定性路由（证据可复现），「对话质量」以真模型条目另配后的负责人阶段测试为准（09 清单 §1 测试资产）。
+
+## 处置补记（2026-12-10，阶段三 UI 走查 10 号 S2 解除；台账 v1.211/记录 168）
+
+**R1「GUIDE 双轨发布门禁不可达」已按本节药方解除**：
+- 平台补全（V321 双轨欠账，skill-registry）：新增 `GuideExecutionAdapter`（kind=GUIDE 执行单元：invoke 把契约正文投影为 `{"text","guide"}`，带 outputMaxBytes/outputSchema/inputSchema 防御缺省）；`SkillCatalog.guideContract` 存侧补派生四章——`type:"GUIDE"`（分发索引键）、只读 execution 四布尔（引擎按只读执行，受控调试单轮 WAIT_AND_RECHECK、对话内调用不进审批）、inputSchema/outputSchema（执行链参数与输出校验）、guard（roles=[BUILDER]+region 空，ADMIN 由 requireRole 通配覆盖）。单测 `GuideExecutionAdapterTest` 3/3。
+- 种子编排扩展（`seed-build-assistant.mjs`）：GUIDE 走与 TOOL 同链双证据门禁（受控调试连接测试→选型验收→发布），验收问题随 GUIDE 定义内置（fixture 增 4 条指南选型路由，`dev-fixture-model.mjs`）；旧草稿按四章漂移自动升版重存（幂等）。种子另修正应用发布判定（`app.status==='PUBLISHED'` 判据——仅工具清单比对会把候选版本误判为已发布，正是本库走查实测 S2 的成因之一）。
+- 实测（走查库 agent_platform_u01_e2e）：**GUIDE×4 全部 PUBLISHED；应用 ap-build-assistant PUBLISHED（cv=4）；8 工具 PUBLISHED**。快照见 `docs/evidence/2026-12-10-阶段三UI走查-处置/S2-处置后资产状态快照.txt`。
+- **本 README 前表 GUIDE 各行「DRAFT（遗留 R1）」与 R1 条目自此作废，以本补记为准**；R4 口径（dev-hmac 回复在 run.output.text）在走查处置 smoke 中再次实证。
