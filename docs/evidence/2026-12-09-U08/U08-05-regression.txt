@@ -1,7 +1,18 @@
-# U08-05 回归取证（2026-12-09，工作区=U08 改动后）
+# U08-05 回归取证（2026-12-09，工作区=U08 改动后，HEAD 含 U01/U02 泳道提交）
 
 ## 命令：cd web && npx vitest run
-结论：656 passed / 1 failed——唯一失败=基线既有环境性失败 semantic-product-mounts（ENOENT ontorepo 外部路径，a5794c64 基线同败，按编码与交付规范 §3 stash 对照口径豁免）；对照基线（656 passed/1 failed）零新增失败。
+
+```
+ Test Files  1 failed | 85 passed (86)
+      Tests  1 failed | 656 passed (657)
+```
+
+唯一失败：tests/semantic-product-mounts.test.ts（ENOENT: ontorepo/web/apps/onto-admin/... 外部路径缺失）——a5794c64 基线同败的既有环境性失败，按编码与交付规范 §3 stash 对照口径豁免。对照基线（656 passed/1 failed）零新增失败。
 
 ## 命令：cd web && npx vue-tsc --noEmit
-结论：0 error（exit 0，无输出）。
+
+```
+(无输出) exit=0
+```
+
+结论：0 error。
