@@ -636,9 +636,11 @@ pre {
 textarea {
   font-family: var(--font-mono);
 }
-.el-dialog {
+.el-dialog:not(.is-fullscreen) {
   /* F4-4 clamp 清零：min/max 组合与原 clamp(28rem,50vw,60rem) 逐值等价
-     （下限 28rem / 随视口 50vw / 上限 60rem），窄视口不产生横向溢出。 */
+     （下限 28rem / 随视口 50vw / 上限 60rem），窄视口不产生横向溢出。
+     U08 复审 D7 修正：全屏向导（is-fullscreen，如 U04 快速构建/U07 技能注册）
+     不受本规则压制——全屏向导需要 ≥960px 宽（走查实测 720px 不达标）。 */
   width: min(60rem, max(50vw, 28rem)) !important;
 }
 /* Teleport 到 body 的弹层由 html.dark 的 EP 变量覆盖；此处只补边框对比 */
