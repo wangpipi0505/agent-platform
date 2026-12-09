@@ -1,17 +1,24 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import {
   copyApplicationBody,
 } from "../../../shared/statistics-lifecycle";
 import BusinessCategorySelect from "../BusinessCategorySelect.vue";
-import PageError from "../PageError.vue";
 import PageHeader from "../PageHeader.vue";
 import { usePageTitle } from "../usePageOperation";
+import DataPage from "../../../shared/components/DataPage.vue";
+import EmptyState from "../../../shared/components/EmptyState.vue";
+import ErrorBanner from "../../../shared/components/ErrorBanner.vue";
+import StatusTag from "../../../shared/components/StatusTag.vue";
+import TableSkeleton from "../../../shared/components/TableSkeleton.vue";
+import { dictOptions, dictValue } from "../../../shared/dict";
+import { useDataPageColumns } from "../../../shared/hooks/useDataPageColumns";
+import { useLocalSort } from "../../../shared/hooks/useLocalSort";
 import CopyApplicationDialog from "./resources/CopyApplicationDialog.vue";
 import CreateApplicationDialog from "./resources/CreateApplicationDialog.vue";
 import ResourceDetailPanel from "./resources/ResourceDetailPanel.vue";
-import { displayTime, statusLabel } from "./resources/resource-format";
+import { dashText, displayTime } from "./resources/resource-format";
 import { useResourceList } from "./resources/useResourceList";
 
 const router = useRouter();
@@ -29,9 +36,40 @@ const {
   page,
   pageSize,
   filtered,
-  paginated,
   load,
 } = useResourceList("apps", { serverFiltered: true });
+
+// U08（列表页规范 V2）：分页收敛 20/50/100（DataPage 钉底+跳页+共 N 条）
+pageSize.value = 20;
+
+// U16：状态筛选下拉由字典键集合生成（app.status 域，全站唯一映射点）。
+const statusOptions = dictOptions("app.status");
+
+// U08 列显隐：登记列清单（齿轮弹层），偏好存 localStorage 按页面键；关键列锁定。
+const columnDefs = [
+  { key: "identity", label: "名称 / 编码", locked: true },
+  { key: "status", label: "状态", locked: true },
+  { key: "version", label: "当前版本" },
+  { key: "type", label: "类型" },
+  { key: "domain", label: "专业领域" },
+  { key: "bizCategory", label: "业务分类" },
+  { key: "description", label: "说明" },
+  { key: "updatedAt", label: "更新于", locked: true },
+  { key: "actions", label: "操作", locked: true },
+];
+const { colVisible } = useDataPageColumns();
+
+// U08 本地排序：更新于时间列 + 当前版本计数列（sortable="custom"，前端排）。
+const sortableRows = computed(() =>
+  filtered.value.map((row: any) => ({
+    ...row,
+    _updatedAt: row.updatedAt || row.startedAt || row.createdAt || "",
+  })),
+);
+const { sorted, onSortChange } = useLocalSort(sortableRows, "_updatedAt");
+const paginated = computed(() =>
+  sorted.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
+);
 
 const detail = ref<any>();
 const createOpen = ref(false);
@@ -105,47 +143,122 @@ async function copyApplication() {
     copying.value = false;
   }
 }
+
+// U08 行操作收纳：≤2 个平铺（运行 + 更多），复制/查看详情收进「⋯」下拉。
+function onRowCommand(command: string, row: any) {
+  if (command === "copy") startCopy(row);
+  else if (command === "detail") detail.value = row;
+}
 watch(filter, () => (detail.value = undefined), { deep: true });
+
+// —— U08 已生效筛选 chips 回显：每枚可单独 ×，附一键清空 ——
+const hasFilter = computed(() =>
+  Object.values(filter).some((value) => String(value).trim() !== ""),
+);
+const chips = computed(() => {
+  const list: { key: string; label: string; clear: () => void }[] = [];
+  if (filter.keyword)
+    list.push({ key: "keyword", label: `搜索：${filter.keyword}`, clear: () => (filter.keyword = "") });
+  if (filter.status)
+    list.push({ key: "status", label: `状态：${dictValue("app.status", filter.status)}`, clear: () => (filter.status = "") });
+  if (filter.code)
+    list.push({ key: "code", label: `编码：${filter.code}`, clear: () => (filter.code = "") });
+  if (filter.domain)
+    list.push({ key: "domain", label: `专业领域：${filter.domain}`, clear: () => (filter.domain = "") });
+  if (filter.bizCategory)
+    list.push({ key: "bizCategory", label: `业务分类：${filter.bizCategory}`, clear: () => (filter.bizCategory = "") });
+  if (filter.tags)
+    list.push({ key: "tags", label: `标签：${filter.tags}`, clear: () => (filter.tags = "") });
+  return list;
+});
+function clearFilters() {
+  filter.keyword = "";
+  filter.status = "";
+  filter.code = "";
+  filter.domain = "";
+  filter.bizCategory = "";
+  filter.tags = "";
+}
 </script>
 
 <template>
-  <PageHeader
-    title="智能体管理"
-    subtitle="连接业务能力，持续验证每一次运行。"
-    :busy="busy"
-    @refresh="load"
-  />
-  <PageError :error="error" :trace="trace" />
-  <div class="panel">
-    <div class="filters">
-      <el-input v-model="filter.keyword" clearable placeholder="搜索名称或运行编码" />
-      <el-input v-model="filter.code" clearable placeholder="应用编码" />
-      <el-input v-model="filter.domain" clearable placeholder="专业领域" />
-      <BusinessCategorySelect v-model="filter.bizCategory" />
-      <el-input v-model="filter.tags" clearable placeholder="标签" />
+  <DataPage
+    v-model:page="page"
+    v-model:page-size="pageSize"
+    :total="filtered.length"
+    :columns="columnDefs"
+    storage-key="apps"
+  >
+    <template #header>
+      <PageHeader
+        title="智能体管理"
+        subtitle="连接业务能力，持续验证每一次运行。"
+        :busy="busy"
+        @refresh="load"
+      />
+    </template>
+    <template #error>
+      <ErrorBanner :error="error" :trace="trace" />
+    </template>
+    <template #filters>
+      <el-input
+        v-model="filter.keyword"
+        clearable
+        placeholder="搜索名称或运行编码"
+        style="width: 16rem"
+      />
+      <!-- U16/U08：状态筛选=字典键集合生成的下拉（枚举字段不得文本框）。 -->
       <el-select
         v-model="filter.status"
         clearable
         placeholder="状态（默认不含归档）"
         aria-label="智能体状态"
+        style="width: 12rem"
       >
         <el-option
-          v-for="state in ['DRAFT', 'PUBLISHED', 'DISABLED', 'ARCHIVED']"
-          :key="state"
-          :value="state"
-          :label="statusLabel(state)"
+          v-for="option in statusOptions"
+          :key="option.value"
+          :value="option.value"
+          :label="option.label"
         />
       </el-select>
-    </div>
-    <div class="list-toolbar">
-      <span class="muted">共 {{ filtered.length }} 条记录</span>
-      <el-button type="primary" v-permission="'edit'" @click="create()"
-        >创建智能体</el-button
+      <!-- 低频筛选折叠（规范 §2：基础 ≤3 常显，其余收「更多筛选」）。 -->
+      <details class="more-filters">
+        <summary>更多筛选</summary>
+        <div class="more-fields">
+          <el-input v-model="filter.code" clearable placeholder="应用编码" style="width: 12rem" />
+          <el-input v-model="filter.domain" clearable placeholder="专业领域" style="width: 12rem" />
+          <BusinessCategorySelect v-model="filter.bizCategory" />
+          <el-input v-model="filter.tags" clearable placeholder="标签" style="width: 12rem" />
+        </div>
+      </details>
+      <div class="list-toolbar">
+        <el-button type="primary" v-permission="'edit'" @click="create()"
+          >创建智能体</el-button
+        >
+      </div>
+    </template>
+    <template #chips>
+      <el-tag
+        v-for="chip in chips"
+        :key="chip.key"
+        closable
+        @close="chip.clear()"
+        >{{ chip.label }}</el-tag
       >
-    </div>
-    <el-skeleton v-if="busy" :rows="5" animated />
-    <el-table v-else :data="paginated" stripe>
-      <el-table-column label="名称 / 编码" width="200" class-name="resource-identity-column">
+      <el-button v-if="hasFilter" text size="small" @click="clearFilters"
+        >清空全部</el-button
+      >
+    </template>
+    <TableSkeleton v-if="busy" />
+    <el-table
+      v-else
+      :data="paginated"
+      stripe
+      height="100%"
+      @sort-change="onSortChange"
+    >
+      <el-table-column v-if="colVisible('identity')" label="名称 / 编码" width="200" class-name="resource-identity-column">
         <template #default="{ row }">
           <RouterLink :to='{ name: "app-workspace", params: { code: row.code } }'>
             <strong class="resource-identity" :title="row.name">{{ row.name }}</strong>
@@ -153,67 +266,70 @@ watch(filter, () => (detail.value = undefined), { deep: true });
           </RouterLink>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="90">
+      <el-table-column v-if="colVisible('status')" label="状态" width="100">
         <template #default="{ row }">
-          <span :class="['status', row.status]">{{
-            row.statusLabel || statusLabel(row.status)
-          }}</span>
+          <StatusTag domain="app.status" :value="row.status" :label="row.statusLabel" />
         </template>
       </el-table-column>
-      <el-table-column label="当前版本" width="80">
-        <template #default="{ row }">{{
-          row.currentVersionNo ? "v" + row.currentVersionNo : "—"
-        }}</template>
+      <el-table-column v-if="colVisible('version')" label="当前版本" width="100" sortable="custom" prop="currentVersionNo" class-name="tabular-nums">
+        <template #default="{ row }">
+          {{ row.currentVersionNo ? "v" + row.currentVersionNo : "—" }}
+        </template>
       </el-table-column>
-      <el-table-column prop="type" label="类型" width="70" />
-      <el-table-column prop="domain" label="专业领域" width="90" />
-      <el-table-column prop="bizCategory" label="业务分类" width="90" />
+      <el-table-column v-if="colVisible('type')" prop="type" label="类型" width="80">
+        <template #default="{ row }">{{ dictValue("app.type", row.type) }}</template>
+      </el-table-column>
+      <el-table-column v-if="colVisible('domain')" label="专业领域" width="110">
+        <template #default="{ row }">{{ dashText(row.domain) }}</template>
+      </el-table-column>
+      <el-table-column v-if="colVisible('bizCategory')" label="业务分类" width="110">
+        <template #default="{ row }">{{ dashText(row.bizCategory) }}</template>
+      </el-table-column>
       <el-table-column
+        v-if="colVisible('description')"
         prop="description"
         label="说明"
         min-width="180"
         show-overflow-tooltip
       />
-      <el-table-column label="更新于" width="150">
-        <template #default="{ row }">{{
-          displayTime(row.updatedAt || row.startedAt || row.createdAt)
-        }}</template>
+      <el-table-column
+        v-if="colVisible('updatedAt')"
+        label="更新于"
+        width="160"
+        sortable="custom"
+        prop="_updatedAt"
+      >
+        <template #default="{ row }">
+          <span :title="row._updatedAt || undefined">{{ displayTime(row._updatedAt) }}</span>
+        </template>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="200">
+      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="140">
         <template #default="{ row }">
           <div class="table-row-actions">
             <el-button text @click="router.push(`/apps/${row.code}/run`)"
               >运行</el-button
             >
-            <el-button text v-permission="'edit'" @click="startCopy(row)"
-              >复制</el-button
-            >
-            <el-button text @click="detail = row">查看详情</el-button>
+            <!-- U08：行操作 ≤2 平铺，其余收「⋯」下拉（复制/查看详情）。 -->
+            <el-dropdown trigger="click" @command="(command: string) => onRowCommand(command, row)">
+              <el-button text class="table-row-more" aria-label="更多操作">⋯</el-button>
+              <template #dropdown>
+                <el-dropdown-item command="copy" v-permission="'edit'">复制</el-dropdown-item>
+                <el-dropdown-item command="detail">查看详情</el-dropdown-item>
+              </template>
+            </el-dropdown>
           </div>
         </template>
       </el-table-column>
       <template #empty>
-        <el-empty
-          :description="
-            loadFailed
-              ? '服务暂不可用，请刷新重试'
-              : Object.values(filter).some((value) => String(value).trim())
-                ? '没有匹配的智能体，请调整筛选'
-                : '还没有智能体，创建第一个'
-          "
+        <EmptyState
+          :variant="loadFailed ? 'error' : hasFilter ? 'filtered' : 'create'"
+          :description="loadFailed ? '智能体列表暂不可用' : ''"
+          :action-text="loadFailed ? '刷新重试' : hasFilter ? '清空筛选' : '创建智能体'"
+          @action="loadFailed ? load() : hasFilter ? clearFilters() : create()"
         />
       </template>
     </el-table>
-    <el-pagination
-      v-model:current-page="page"
-      v-model:page-size="pageSize"
-      :page-sizes="[12, 24, 48]"
-      :total="filtered.length"
-      layout="sizes,prev,pager,next,total"
-      style="margin-top: 1rem"
-      @size-change="page = 1"
-    />
-  </div>
+  </DataPage>
   <ResourceDetailPanel :detail="detail" />
   <CreateApplicationDialog
     v-model="createOpen"
@@ -234,3 +350,26 @@ watch(filter, () => (detail.value = undefined), { deep: true });
     @copy="copyApplication"
   />
 </template>
+
+<style scoped>
+/* U08：低频筛选折叠（规范 §2 查询区行） */
+.more-filters {
+  flex-basis: 100%;
+}
+.more-filters summary {
+  cursor: pointer;
+  font-size: var(--text-meta, 13px);
+  color: var(--muted);
+  margin-bottom: var(--sp-2);
+}
+.more-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+/* U08：行操作「⋯」更多按钮（视觉与平铺按钮对齐） */
+.table-row-more {
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+</style>

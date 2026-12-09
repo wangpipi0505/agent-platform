@@ -4,15 +4,22 @@
 // 右该供应商条目表格+连通测试（复用既有 /test 调用）。供应商选择经路由 query（?provider=）
 // 持久；旧 /model/providers/:providerId/entries 深链 redirect 映射为 ?provider=<id>。
 // 旧 ProvidersPage/ModelEntriesPage 文件保留为回归锚，仅路由与菜单收敛。
+// U08（列表页规范 V2）：整页挂 DataPage（四段模型）；条目表=列显隐/本地排序/骨架屏/
+// tabular-nums/空值占位；条目关键词筛选+chips 回显；分页 20/50/100。
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import PageError from "../PageError.vue";
 import PageHeader from "../PageHeader.vue";
 import { usePageOperation, usePageTitle } from "../usePageOperation";
+import DataPage from "../../../shared/components/DataPage.vue";
+import ErrorBanner from "../../../shared/components/ErrorBanner.vue";
+import StatusTag from "../../../shared/components/StatusTag.vue";
+import TableSkeleton from "../../../shared/components/TableSkeleton.vue";
+import { useDataPageColumns } from "../../../shared/hooks/useDataPageColumns";
+import { useLocalSort } from "../../../shared/hooks/useLocalSort";
 import CreateModelEntryDialog from "./resources/CreateModelEntryDialog.vue";
 import CreateProviderDialog from "./resources/CreateProviderDialog.vue";
 import ResourceDetailPanel from "./resources/ResourceDetailPanel.vue";
-import { displayTime, statusLabel } from "./resources/resource-format";
+import { dashText, displayTime } from "./resources/resource-format";
 
 usePageTitle(() => "模型管理");
 const { auth, api, busy, error, trace, operation, success } = usePageOperation();
@@ -36,6 +43,52 @@ const selectedProvider = computed(
 const providerEntries = computed(() =>
   entries.value.filter((row) => String(row.providerId) === String(selectedProvider.value?.id)),
 );
+// U08：条目关键词筛选（客户端过滤）+ 分页 20/50/100。
+const entryKeyword = ref("");
+const filteredEntries = computed(() =>
+  providerEntries.value.filter(
+    (row) =>
+      !entryKeyword.value.trim() ||
+      [row.displayName, row.modelName].some((field) =>
+        String(field || "").toLowerCase().includes(entryKeyword.value.trim().toLowerCase()),
+      ),
+  ),
+);
+const page = ref(1);
+const pageSize = ref(20);
+const sortedEntries = computed(() =>
+  filteredEntries.value.map((row: any) => ({
+    ...row,
+    _updatedAt: row.updatedAt || row.createdAt || "",
+  })),
+);
+const { sorted, onSortChange } = useLocalSort(sortedEntries, "_updatedAt");
+const paginatedEntries = computed(() =>
+  sorted.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
+);
+function resetPage() {
+  page.value = 1;
+}
+const entryHasFilter = computed(() => Boolean(entryKeyword.value.trim()));
+
+// U08：条目表列显隐（齿轮弹层，偏好 localStorage 按页面键）。
+const entryColumns = [
+  { key: "identity", label: "名称 / 模型", locked: true },
+  { key: "status", label: "状态", locked: true },
+  { key: "capabilities", label: "能力" },
+  { key: "context", label: "上下文 / 输出" },
+  { key: "updatedAt", label: "更新于", locked: true },
+  { key: "actions", label: "操作", locked: true },
+];
+const { colVisible } = useDataPageColumns();
+
+// —— U08 已生效筛选 chips 回显（条目关键词）——
+const entryChips = computed(() =>
+  entryKeyword.value.trim()
+    ? [{ key: "keyword", label: `搜索：${entryKeyword.value.trim()}`, clear: () => (entryKeyword.value = "") }]
+    : [],
+);
+
 function entriesOf(provider: any) {
   return entries.value.filter((row) => String(row.providerId) === String(provider.id)).length;
 }
@@ -153,112 +206,171 @@ onMounted(load);
 </script>
 
 <template>
-  <PageHeader
-    title="模型管理"
-    subtitle="供应商与模型条目合并管理：左侧选供应商，右侧维护条目并测试连通，不再两级跳转。"
-    :busy="busy"
-    @refresh="load"
-  />
-  <PageError :error="error" :trace="trace" />
-
-  <div class="master-detail">
-    <aside class="master panel" aria-label="供应商列表">
-      <div class="list-toolbar">
-        <span class="muted">供应商 {{ providers.length }}</span>
-        <el-button v-permission="'admin'" @click="createProvider()">添加供应商</el-button>
-      </div>
-      <el-skeleton v-if="busy && !providers.length" :rows="4" animated />
-      <el-empty
-        v-else-if="!providers.length"
-        :description="error ? '服务暂不可用，请刷新重试' : '暂无供应商；添加后配置模型条目。'"
+  <DataPage :total="null" :columns="entryColumns" storage-key="model-management">
+    <template #header>
+      <PageHeader
+        title="模型管理"
+        subtitle="供应商与模型条目合并管理：左侧选供应商，右侧维护条目并测试连通，不再两级跳转。"
+        :busy="busy"
+        @refresh="load"
       />
-      <button
-        v-for="provider in providers"
-        :key="provider.id"
-        type="button"
-        class="provider-item"
-        :class="{ selected: String(provider.id) === selectedId }"
-        :aria-current="String(provider.id) === selectedId ? 'true' : undefined"
-        @click="chooseProvider(provider.id)"
-      >
-        <span
-          class="dot"
-          :class="connectivityOf(provider)"
-          :title="connectivityText[connectivityOf(provider)]"
-          aria-hidden="true"
-        ></span>
-        <span class="provider-main">
-          <strong>{{ provider.name }}</strong>
-          <span class="muted">
-            {{ provider.code }}
-            <!-- AP-S06：fixture 演示数据带可区分标识，不与“可用”状态混同。 -->
-            <el-tag v-if="provider.source === 'FIXTURE'" size="small" type="warning" effect="plain">内置</el-tag>
-          </span>
-          <span class="muted">{{ entriesOf(provider) }} 条目 · {{ provider.protocol }}</span>
-        </span>
-      </button>
-    </aside>
+    </template>
+    <template #error>
+      <ErrorBanner :error="error" :trace="trace" />
+    </template>
 
-    <section class="detail panel" aria-label="供应商条目">
-      <template v-if="selectedProvider">
-        <div class="detail-head">
-          <div>
-            <h2>
-              <span
-                class="dot"
-                :class="connectivityOf(selectedProvider)"
-                :title="connectivityText[connectivityOf(selectedProvider)]"
-              ></span>
-              {{ selectedProvider.name }}
-              <span class="muted">{{ selectedProvider.code }} · {{ selectedProvider.protocol }}</span>
-            </h2>
-            <p class="muted">{{ selectedProvider.baseUrl }} · 条目 {{ providerEntries.length }}</p>
-          </div>
-          <div class="actions">
-            <el-button type="primary" v-permission="'admin'" @click="createEntry()">添加模型条目</el-button>
-            <el-button :disabled="busy" v-permission="'admin'" @click="testProvider(selectedProvider)">连通测试</el-button>
-            <el-button :disabled="busy" @click="detail = selectedProvider">供应商详情</el-button>
-          </div>
+    <div class="page-scroll master-detail">
+      <aside class="master panel" aria-label="供应商列表">
+        <div class="list-toolbar">
+          <span class="muted">供应商 {{ providers.length }}</span>
+          <el-button v-permission="'admin'" @click="createProvider()">添加供应商</el-button>
         </div>
-        <el-skeleton v-if="busy && !entries.length" :rows="4" animated />
+        <TableSkeleton v-if="busy && !providers.length" :rows="4" />
         <el-empty
-          v-else-if="!providerEntries.length"
-          description="该供应商暂无模型条目。"
+          v-else-if="!providers.length"
+          :description="error ? '服务暂不可用，请刷新重试' : '暂无供应商；添加后配置模型条目。'"
         />
-        <el-table v-else :data="providerEntries" stripe>
-          <el-table-column label="名称 / 模型" width="200" class-name="resource-identity-column">
-            <template #default="{ row }">
-              <strong class="resource-identity" :title="row.displayName || row.modelName">{{ row.displayName || row.modelName }}</strong>
-              <div class="muted resource-identity" :title="row.modelName">{{ row.modelName }}</div>
-            </template>
-          </el-table-column>
-          <el-table-column label="状态" width="90">
-            <template #default="{ row }">
-              <span :class="['status', row.status]">{{ row.statusLabel || statusLabel(row.status) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="能力" min-width="160">
-            <template #default="{ row }">{{ Array.isArray(row.capabilities) ? row.capabilities.join(", ") : "—" }}</template>
-          </el-table-column>
-          <el-table-column label="上下文 / 输出" width="150">
-            <template #default="{ row }">{{ row.contextWindow }} / {{ row.maxOutputTokens }}</template>
-          </el-table-column>
-          <el-table-column label="更新于" width="150">
-            <template #default="{ row }">{{ displayTime(row.updatedAt || row.createdAt) }}</template>
-          </el-table-column>
-          <el-table-column label="操作" fixed="right" width="180">
-            <template #default="{ row }">
-              <div class="table-row-actions">
-                <el-button text v-permission="'admin'" @click="testEntry(row)">自检</el-button>
-                <el-button text @click="detail = row">查看详情</el-button>
-              </div>
-            </template>
-          </el-table-column>
-        </el-table>
-      </template>
-      <el-empty v-else-if="providers.length" description="请选择左侧供应商查看条目。" />
-    </section>
-  </div>
+        <button
+          v-for="provider in providers"
+          :key="provider.id"
+          type="button"
+          class="provider-item"
+          :class="{ selected: String(provider.id) === selectedId }"
+          :aria-current="String(provider.id) === selectedId ? 'true' : undefined"
+          @click="chooseProvider(provider.id)"
+        >
+          <span
+            class="dot"
+            :class="connectivityOf(provider)"
+            :title="connectivityText[connectivityOf(provider)]"
+            aria-hidden="true"
+          ></span>
+          <span class="provider-main">
+            <strong>{{ provider.name }}</strong>
+            <span class="muted">
+              {{ provider.code }}
+              <!-- AP-S06：fixture 演示数据带可区分标识，不与“可用”状态混同。 -->
+              <el-tag v-if="provider.source === 'FIXTURE'" size="small" type="warning" effect="plain">内置</el-tag>
+            </span>
+            <span class="muted tabular-nums">{{ entriesOf(provider) }} 条目 · {{ provider.protocol }}</span>
+          </span>
+        </button>
+      </aside>
+
+      <section class="detail panel" aria-label="供应商条目">
+        <template v-if="selectedProvider">
+          <div class="detail-head">
+            <div>
+              <h2>
+                <span
+                  class="dot"
+                  :class="connectivityOf(selectedProvider)"
+                  :title="connectivityText[connectivityOf(selectedProvider)]"
+                ></span>
+                {{ selectedProvider.name }}
+                <span class="muted">{{ selectedProvider.code }} · {{ selectedProvider.protocol }}</span>
+              </h2>
+              <p class="muted tabular-nums">{{ selectedProvider.baseUrl }} · 条目 {{ providerEntries.length }}</p>
+            </div>
+            <div class="actions">
+              <el-button type="primary" v-permission="'admin'" @click="createEntry()">添加模型条目</el-button>
+              <el-button :disabled="busy" v-permission="'admin'" @click="testProvider(selectedProvider)">连通测试</el-button>
+              <el-button :disabled="busy" @click="detail = selectedProvider">供应商详情</el-button>
+            </div>
+          </div>
+          <!-- U08：条目关键词筛选 + 已生效 chips 回显 -->
+          <div class="entry-filters">
+            <el-input
+              v-model="entryKeyword"
+              clearable
+              placeholder="搜索模型显示名称或调用名称"
+              style="width: 16rem"
+              @input="resetPage"
+            />
+            <el-tag
+              v-for="chip in entryChips"
+              :key="chip.key"
+              closable
+              @close="chip.clear()"
+              >{{ chip.label }}</el-tag
+            >
+          </div>
+          <TableSkeleton v-if="busy && !entries.length" :rows="4" />
+          <el-empty
+            v-else-if="!providerEntries.length"
+            description="该供应商暂无模型条目。"
+          />
+          <el-empty
+            v-else-if="!filteredEntries.length"
+            description="没有匹配的模型条目，请调整搜索关键词。"
+          />
+          <el-table
+            v-else
+            :data="paginatedEntries"
+            stripe
+            height="100%"
+            @sort-change="onSortChange"
+          >
+            <el-table-column v-if="colVisible('identity')" label="名称 / 模型" width="200" class-name="resource-identity-column">
+              <template #default="{ row }">
+                <strong class="resource-identity" :title="row.displayName || row.modelName">{{ row.displayName || row.modelName }}</strong>
+                <div class="muted resource-identity" :title="row.modelName">{{ row.modelName }}</div>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="colVisible('status')" label="状态" width="100">
+              <template #default="{ row }">
+                <StatusTag domain="resource.status" :value="row.status" :label="row.statusLabel" />
+              </template>
+            </el-table-column>
+            <el-table-column v-if="colVisible('capabilities')" label="能力" min-width="160">
+              <template #default="{ row }">{{ Array.isArray(row.capabilities) ? row.capabilities.join(", ") : "—" }}</template>
+            </el-table-column>
+            <el-table-column
+              v-if="colVisible('context')"
+              label="上下文 / 输出"
+              width="150"
+              sortable="custom"
+              prop="contextWindow"
+              class-name="tabular-nums"
+            >
+              <template #default="{ row }">{{ dashText(row.contextWindow) }} / {{ dashText(row.maxOutputTokens) }}</template>
+            </el-table-column>
+            <el-table-column
+              v-if="colVisible('updatedAt')"
+              label="更新于"
+              width="160"
+              sortable="custom"
+              prop="_updatedAt"
+            >
+              <template #default="{ row }">
+                <span :title="row._updatedAt || undefined">{{ displayTime(row._updatedAt) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="180">
+              <template #default="{ row }">
+                <div class="table-row-actions">
+                  <el-button text v-permission="'admin'" @click="testEntry(row)">自检</el-button>
+                  <el-button text @click="detail = row">查看详情</el-button>
+                </div>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div v-if="filteredEntries.length > pageSize" class="entry-pagination">
+            <el-pagination
+              :current-page="page"
+              :page-size="pageSize"
+              :page-sizes="[20, 50, 100]"
+              :total="filteredEntries.length"
+              layout="total, sizes, prev, pager, next, jumper"
+              @update:current-page="(value: number) => (page = value)"
+              @size-change="resetPage"
+            />
+          </div>
+        </template>
+        <el-empty v-else-if="providers.length" description="请选择左侧供应商查看条目。" />
+      </section>
+    </div>
+  </DataPage>
 
   <ResourceDetailPanel :detail="detail" />
   <CreateProviderDialog v-model="createProviderOpen" :form="providerForm" :busy="busy" @save="saveProvider" />
@@ -267,6 +379,7 @@ onMounted(load);
 
 <style scoped>
 .master-detail {
+  height: 100%;
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   gap: var(--sp-4);
@@ -305,10 +418,23 @@ onMounted(load);
 .dot.ok { background: var(--st-ok); }
 .dot.warn { background: var(--st-suspend); }
 .dot.off { background: var(--st-wait); }
+.detail { display: flex; flex-direction: column; min-height: 0; }
 .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); margin-bottom: var(--sp-3); }
 .detail-head h2 { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--text-module); margin: 0 0 var(--sp-1); }
 .detail-head .dot { margin-top: 0; }
 .actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.entry-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-3);
+}
+.entry-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--sp-3);
+}
 .muted { color: var(--muted); }
 @media (max-width: 900px) {
   .master-detail { grid-template-columns: minmax(0, 1fr); }

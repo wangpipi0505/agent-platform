@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from "vue";
-import PageError from "../PageError.vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import PageHeader from "../PageHeader.vue";
+import DataPage from "../../../shared/components/DataPage.vue";
+import EmptyState from "../../../shared/components/EmptyState.vue";
+import ErrorBanner from "../../../shared/components/ErrorBanner.vue";
+import TableSkeleton from "../../../shared/components/TableSkeleton.vue";
 import { confirmDanger } from "../../../shared/components/DangerConfirm";
 import { usePageOperation, usePageTitle } from "../usePageOperation";
+import { useDataPageColumns } from "../../../shared/hooks/useDataPageColumns";
 import {
   commandFromText,
   commandText,
   serviceActionPath,
   serviceStateClass,
   serviceStateLabel,
+  serviceStateLabels,
 } from "./service-admin";
 
 usePageTitle(() => "服务管理");
@@ -33,6 +38,70 @@ const logs = reactive({ visible: false, code: "", text: "", available: true });
 const health = reactive({ visible: false, code: "", result: null as any });
 
 const canManage = () => auth.can("admin");
+
+// —— U08 查询区：枚举字段一律下拉。服务运行状态枚举映射沿用 AP-S05 既有
+// service-admin.serviceStateLabels（不动 U16 字典），选项=既有映射键集合生成。 ——
+const statusFilter = ref("");
+const stateOptions = Object.entries(serviceStateLabels).map(([value, label]) => ({ value, label }));
+const keyword = ref("");
+const filteredRows = computed(() =>
+  rows.value.filter(
+    (row) =>
+      (!statusFilter.value || row.state === statusFilter.value) &&
+      (!keyword.value.trim() ||
+        [row.name, row.code].some((field) =>
+          String(field || "").toLowerCase().includes(keyword.value.trim().toLowerCase()),
+        )),
+  ),
+);
+
+// U08（列表页规范 V2）：分页统一 20/50/100 + 共 N 条 + 跳页（DataPage 钉底）。
+const page = ref(1);
+const pageSize = ref(20);
+const paginatedRows = computed(() =>
+  filteredRows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
+);
+function resetPage() {
+  page.value = 1;
+}
+
+// U08 列显隐（齿轮弹层，偏好 localStorage 按页面键）。
+const columnDefs = [
+  { key: "identity", label: "服务", locked: true },
+  { key: "state", label: "状态", locked: true },
+  { key: "endpoint", label: "端点" },
+  { key: "timeout", label: "超时" },
+  { key: "actions", label: "操作", locked: true },
+];
+const { colVisible } = useDataPageColumns();
+
+// —— U08 已生效筛选 chips 回显 + 一键清空 ——
+const hasFilter = computed(() => Boolean(statusFilter.value || keyword.value.trim()));
+const chips = computed(() => {
+  const list: { key: string; label: string; clear: () => void }[] = [];
+  if (keyword.value.trim())
+    list.push({ key: "keyword", label: `搜索：${keyword.value.trim()}`, clear: () => (keyword.value = "") });
+  if (statusFilter.value)
+    list.push({
+      key: "state",
+      label: `状态：${serviceStateLabel(statusFilter.value)}`,
+      clear: () => (statusFilter.value = ""),
+    });
+  return list;
+});
+function clearFilters() {
+  keyword.value = "";
+  statusFilter.value = "";
+}
+
+// U08 行操作收纳：主状态动作（启动/停止）平铺，其余收「⋯」下拉。
+function onRowCommand(command: string, row: any) {
+  if (command === "restart") void confirmAction(row, "restart");
+  else if (command === "health") void checkHealth(row);
+  else if (command === "logs") void showLogs(row);
+  else if (command === "edit") edit(row);
+  else if (command === "delete") void confirmAction(row, "delete");
+}
 
 async function load() {
   if (!auth.token) return;
@@ -146,32 +215,71 @@ onMounted(load);
 </script>
 
 <template>
-  <PageHeader
-    title="服务管理"
-    subtitle="登记本机外部服务的启动命令、端口和健康端点；生命周期动作由后端审计。"
-    :busy="busy"
-    @refresh="load"
-  >
-    <template #actions>
-      <el-button v-if="canManage()" type="primary" @click="create">登记服务</el-button>
+  <DataPage :total="filteredRows.length" v-model:page="page" v-model:page-size="pageSize">
+    <template #header>
+      <PageHeader
+        title="服务管理"
+        subtitle="登记本机外部服务的启动命令、端口和健康端点；生命周期动作由后端审计。"
+        :busy="busy"
+        @refresh="load"
+      >
+        <template #actions>
+          <el-button v-if="canManage()" type="primary" @click="create">登记服务</el-button>
+        </template>
+      </PageHeader>
+      <div class="hint">
+        命令是“一行一个参数”的 argv，不经过 shell；启动程序必须是绝对路径。停止、重启和删除需要二次确认。
+      </div>
     </template>
-  </PageHeader>
-  <PageError :error="error" :trace="trace" />
+    <template #error>
+      <ErrorBanner :error="error" :trace="trace" />
+    </template>
+    <template #filters>
+      <el-input
+        v-model="keyword"
+        clearable
+        placeholder="搜索服务名称或编码"
+        style="width: 16rem"
+        @input="resetPage"
+      />
+      <el-select
+        v-model="statusFilter"
+        clearable
+        placeholder="运行状态"
+        aria-label="服务运行状态筛选"
+        style="width: 12rem"
+        @change="resetPage"
+      >
+        <el-option
+          v-for="option in stateOptions"
+          :key="option.value"
+          :value="option.value"
+          :label="option.label"
+        />
+      </el-select>
+    </template>
+    <template #chips>
+      <el-tag
+        v-for="chip in chips"
+        :key="chip.key"
+        closable
+        @close="chip.clear()"
+        >{{ chip.label }}</el-tag
+      >
+      <el-button v-if="hasFilter" text size="small" @click="clearFilters"
+        >清空全部</el-button
+      >
+    </template>
 
-  <div class="hint">
-    命令是“一行一个参数”的 argv，不经过 shell；启动程序必须是绝对路径。停止、重启和删除需要二次确认。
-  </div>
-
-  <div class="panel">
-    <el-skeleton v-if="busy && rows.length === 0" :rows="5" animated />
-    <el-table v-else :data="rows" stripe>
-      <el-table-column label="服务" min-width="190">
+    <TableSkeleton v-if="busy" />
+    <el-table v-else :data="paginatedRows" stripe height="100%">
+      <el-table-column v-if="colVisible('identity')" label="服务" min-width="190">
         <template #default="{ row }">
           <div class="name">{{ row.name }}</div>
           <code>{{ row.code }}</code>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="150">
+      <el-table-column v-if="colVisible('state')" label="状态" width="150">
         <template #default="{ row }">
           <span :class="['state', serviceStateClass(row.state)]">
             {{ serviceStateLabel(row.state) }}
@@ -180,51 +288,56 @@ onMounted(load);
           <div v-else-if="row.lastError" class="error small">{{ row.lastError }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="端点" min-width="230">
+      <el-table-column v-if="colVisible('endpoint')" label="端点" min-width="230">
         <template #default="{ row }">
           <code>{{ row.healthUrl }}</code>
-          <div class="muted small">PID {{ row.pid > 0 ? row.pid : "—" }}</div>
+          <div class="muted small tabular-nums">PID {{ row.pid > 0 ? row.pid : "—" }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="超时" width="130">
+      <el-table-column v-if="colVisible('timeout')" label="超时" width="130" class-name="tabular-nums">
         <template #default="{ row }">
           <div class="small">启动 {{ Math.round(row.startupTimeoutMs / 1000) }}s</div>
           <div class="small">停止 {{ Math.round(row.stopTimeoutMs / 1000) }}s</div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" fixed="right" width="300">
+      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="180">
         <template #default="{ row }">
           <template v-if="canManage()">
-            <el-button
-              v-if="['READY', 'STARTING', 'UNHEALTHY'].includes(row.state)"
-              text
-              type="warning"
-              @click="confirmAction(row, 'stop')"
-              >停止</el-button
-            >
-            <el-button v-else text type="primary" @click="start(row)">启动</el-button>
-            <el-button text @click="confirmAction(row, 'restart')">重启</el-button>
-            <el-button text @click="checkHealth(row)">健康</el-button>
-            <el-button text @click="showLogs(row)">日志</el-button>
-            <el-button text @click="edit(row)">编辑</el-button>
-            <el-button
-              v-if="!['READY', 'STARTING', 'UNHEALTHY'].includes(row.state)"
-              text
-              type="danger"
-              @click="confirmAction(row, 'delete')"
-              >删除</el-button
-            >
+            <div class="table-row-actions">
+              <el-button
+                v-if="['READY', 'STARTING', 'UNHEALTHY'].includes(row.state)"
+                text
+                type="warning"
+                @click="confirmAction(row, 'stop')"
+                >停止</el-button
+              >
+              <el-button v-else text type="primary" @click="start(row)">启动</el-button>
+              <!-- U08：行操作 ≤2 平铺（主状态动作 + 重启），其余收「⋯」下拉。 -->
+              <el-button text @click="confirmAction(row, 'restart')">重启</el-button>
+              <el-dropdown trigger="click" @command="(command: string) => onRowCommand(command, row)">
+                <el-button text class="table-row-more" aria-label="更多操作">⋯</el-button>
+                <template #dropdown>
+                  <el-dropdown-item command="health">健康</el-dropdown-item>
+                  <el-dropdown-item command="logs">日志</el-dropdown-item>
+                  <el-dropdown-item command="edit">编辑</el-dropdown-item>
+                  <el-dropdown-item v-if="!['READY', 'STARTING', 'UNHEALTHY'].includes(row.state)" command="delete">删除</el-dropdown-item>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
           <span v-else class="muted small">只读</span>
         </template>
       </el-table-column>
       <template #empty>
-        <el-empty
-          :description="error ? '服务暂不可用，请刷新重试' : '还没有登记外部服务；登记后可从平台启动、停止并查看日志。'"
+        <EmptyState
+          :variant="error ? 'error' : hasFilter ? 'filtered' : 'create'"
+          :description="error ? '服务列表暂不可用' : ''"
+          :action-text="error ? '刷新重试' : hasFilter ? '清空筛选' : ''"
+          @action="error ? load() : clearFilters()"
         />
       </template>
     </el-table>
-  </div>
+  </DataPage>
 
   <el-dialog v-model="dialog" :title="editing ? '编辑服务' : '登记服务'" width="660px">
     <el-form label-width="110px">
@@ -292,6 +405,7 @@ onMounted(load);
 
 <style scoped>
 .hint {
+  flex-shrink: 0;
   margin: 0 0 1rem;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--el-color-warning-light-5);
@@ -343,5 +457,10 @@ onMounted(load);
   white-space: pre-wrap;
   word-break: break-all;
   font-size: 13px;
+}
+/* U08：行操作「⋯」更多按钮（视觉与平铺按钮对齐） */
+.table-row-more {
+  font-weight: 700;
+  letter-spacing: 2px;
 }
 </style>

@@ -2,6 +2,9 @@ import { installPermissions } from "../../shared/permission";
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import ElementPlus from "element-plus";
+// U08（列表页规范 V2 分页行）：管理台组件文案挂中文 locale——分页「共 N 条 / 条/页 / 前往」
+// 等组件内置文案随 U16 全站中文口径出中文（此前为 element-plus 默认英文）。
+import zhCn from "element-plus/es/locale/lang/zh-cn";
 import "element-plus/dist/index.css";
 // UI-01：Element Plus 暗色基底（html.dark 作用域）须在语义覆盖 tokens.css 之前导入。
 import "element-plus/theme-chalk/dark/css-vars.css";
@@ -17,6 +20,6 @@ import {portalMode,trustedPortal} from '../../shared/portal-auth';
 const provider=trustedPortal(window as Window & {agentPlatformPortal?:unknown});
 let mode:'portal'|'dev'='portal',configurationError='';
 try{mode=portalMode(import.meta.env.VITE_AUTH_MODE);}catch(e:any){configurationError=e.message;}
-const app = createApp(PortalShell,{provider,mode,configurationError}).use(createPinia()).use(router).use(ElementPlus);
+const app = createApp(PortalShell,{provider,mode,configurationError}).use(createPinia()).use(router).use(ElementPlus,{locale:zhCn});
 installPermissions(app);
 app.mount("#app");

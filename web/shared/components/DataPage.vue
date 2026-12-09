@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import {
+  provideDataPageColumns,
+  useDataPageColumns,
+  type DataPageColumnDef,
+} from "../hooks/useDataPageColumns";
 
 // F1-3（台账 §7.5 / 方案 §7.1 表格页四段高度模型）：
 //   DataPage = flex column, height:100%
@@ -8,7 +13,11 @@ import { computed } from "vue";
 //   ├ 表格区   flex:1; min-height:0（唯一滚动点——页面放 el-table height="100%" 表体滚动表头固定；
 //   │          非表格内容页面自行挂 .page-scroll，本组件不加第二层滚动，遵守"禁三级滚动容器"）
 //   └ 分页/汇总 auto（钉底，20/50/100 单一规格，方案 §4 DataPage 行）
-// 列显隐配置/工具栏导出随后续页面卡按需扩展，本卡只交付高度模型+筛选 chips+分页规格。
+// U08（台账 v1.185 列表页规范 V2）扩展：
+//   ① 分页 layout 增加页码跳转（jumper），默认含「共 N 条」（total 段）；
+//   ② 列显隐配置：页面传 `columns`（key/label/locked）+ `storage-key`，本组件渲染
+//      齿轮弹层（工具栏右侧固定）并 provide 可见性上下文，页面列 v-if 消费；
+//      偏好存 localStorage（键 u08:cols:<storage-key>，规范"按页面键"），locked 关键列不可隐藏。
 const props = withDefaults(
   defineProps<{
     /** 分页总数；null/undefined 隐藏分页行（详情/非列表用法） */
@@ -18,19 +27,33 @@ const props = withDefaults(
     /** 方案 §4：服务端分页 20/50/100 单一规格 */
     pageSizes?: number[];
     paginationLayout?: string;
+    /** 列显隐登记表（提供即渲染列配置齿轮；key 与页面列 v-if 键一致） */
+    columns?: DataPageColumnDef[];
+    /** 列偏好 localStorage 页面键（columns 提供时必填） */
+    storageKey?: string;
   }>(),
   {
     total: null,
     page: 1,
     pageSize: 20,
     pageSizes: () => [20, 50, 100],
-    paginationLayout: "total, sizes, prev, pager, next",
+    // U08：统一"共 N 条 + 20/50/100 + 页码跳转"（规范 §2 分页行）
+    paginationLayout: "total, sizes, prev, pager, next, jumper",
   },
 );
 const emit = defineEmits<{
   (e: "update:page", value: number): void;
   (e: "update:pageSize", value: number): void;
 }>();
+
+const hasColumnConfig = computed(
+  () => Array.isArray(props.columns) && props.columns.length > 0 && !!props.storageKey,
+);
+if (hasColumnConfig.value && props.columns && props.storageKey) {
+  provideDataPageColumns(props.columns, props.storageKey);
+}
+const columnCtx = useDataPageColumns();
+
 const showPagination = computed(
   () => typeof props.total === "number" && Number.isFinite(props.total),
 );
@@ -52,9 +75,31 @@ function onSizeChange(value: number) {
       <!-- 错误提示通过 Message 显示，不占列表高度。 -->
       <slot name="error" />
     </div>
-    <div v-if="$slots.filters || $slots.chips" class="data-page-filters">
-      <div v-if="$slots.filters" class="data-page-filter-row">
+    <div v-if="$slots.filters || $slots.chips || hasColumnConfig" class="data-page-filters">
+      <div v-if="$slots.filters || hasColumnConfig" class="data-page-filter-row">
         <slot name="filters" />
+        <!-- U08 工具栏（规范 §2：右侧固定=列配置；刷新由页头承载）：
+             列显隐齿轮弹层，选择持久化 localStorage 按页面键。 -->
+        <div v-if="hasColumnConfig" class="data-page-tools">
+          <el-popover placement="bottom-end" trigger="click" width="240">
+            <template #reference>
+              <el-button text class="data-page-col-gear" aria-label="列显示配置">列设置</el-button>
+            </template>
+            <div class="data-page-col-list">
+              <el-checkbox
+                v-for="def in columnCtx.defs"
+                :key="def.key"
+                :model-value="columnCtx.colVisible(def.key)"
+                :disabled="def.locked"
+                @change="columnCtx.toggleColumn(def.key)"
+                >{{ def.label }}{{ def.locked ? "（固定）" : "" }}</el-checkbox
+              >
+              <el-button text size="small" class="data-page-col-reset" @click="columnCtx.resetColumns"
+                >恢复默认</el-button
+              >
+            </div>
+          </el-popover>
+        </div>
       </div>
       <!-- 已生效筛选 chip 回显：折叠的高级筛选生效后仍可见、可单个移除 -->
       <div v-if="$slots.chips" class="data-page-chips">
@@ -103,6 +148,22 @@ function onSizeChange(value: number) {
   flex-wrap: wrap;
   gap: var(--sp-3);
   align-items: center;
+}
+.data-page-tools {
+  margin-inline-start: auto;
+  flex: none;
+}
+.data-page-col-gear {
+  font-size: var(--text-meta, 13px);
+}
+.data-page-col-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: flex-start;
+}
+.data-page-col-reset {
+  align-self: flex-end;
 }
 .data-page-chips {
   display: flex;
