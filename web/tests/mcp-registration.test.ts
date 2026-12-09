@@ -46,17 +46,23 @@ const discovered = { protocolVersion: '2024-11-05', serverInfo: { name: 'fixture
 const panelExists = () => existsSync(new URL('../admin/src/McpToolsPanel.vue', import.meta.url));
 
 describe('MCP registration wizard', () => {
-  it('blocks a blank or whitespace tool binding at the connection step', () => {
-    const v = mount('SkillWizard', { initial: initial() }); v.state.step = 1; v.state.next(); expect(v.state.step).toBe(1); expect(v.state.error).toContain('工具名');
-    v.state.value.toolName = '   '; v.state.next(); expect(v.state.step).toBe(1); v.unmount();
+  it('blocks a blank or whitespace tool binding at the connection step', async () => {
+    const v = mount('SkillWizard', { initial: initial(), onSave: () => {} }); await flush();
+    v.state.step = 1; await v.state.next(); expect(v.state.step).toBe(1); expect(String(v.state.error)).toContain('工具名');
+    v.state.value.toolName = '   '; await v.state.next(); expect(v.state.step).toBe(1); v.unmount();
   });
-  it('keeps the exact tool binding and existing guard when registering', () => {
-    const v = mount('SkillWizard', { initial: { ...initial(), toolName: 'lookup_exact.v2' } });
-    for (let i = 0; i < 5; i++) v.state.next();
-    expect(v.state.step).toBe(5); expect(v.state.value.toolName).toBe('lookup_exact.v2'); expect(v.state.value.guard).toEqual(initial().guard); v.unmount();
+  it('keeps the exact tool binding and existing guard when registering', async () => {
+    const saved: any[] = [];
+    const v = mount('SkillWizard', { initial: { ...initial(), toolName: 'lookup_exact.v2' }, onSave: (value: any) => saved.push(value) });
+    await flush();
+    for (let i = 0; i < 5; i++) await v.state.next();
+    expect(v.state.step).toBe(5); expect(v.state.value.toolName).toBe('lookup_exact.v2');
+    await v.state.submit();
+    expect(saved[0].toolName).toBe('lookup_exact.v2'); expect(saved[0].guard).toEqual(initial().guard); v.unmount();
   });
-  it.each(['HTTP', 'ALGORITHM'])('does not require MCP fields for %s', type => {
-    const v = mount('SkillWizard', { initial: initial(type) }); v.state.step = 1; v.state.next(); expect(v.state.step).toBe(2); expect(v.state.error).toBe(''); v.unmount();
+  it.each(['HTTP', 'ALGORITHM'])('does not require MCP fields for %s', async type => {
+    const v = mount('SkillWizard', { initial: initial(type), onSave: () => {} }); await flush();
+    v.state.step = 1; await v.state.next(); expect(v.state.step).toBe(2); expect(v.state.error).toBe(''); v.unmount();
   });
 });
 

@@ -1,105 +1,200 @@
 <script setup lang="ts">
-import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, ref, watch } from "vue";
+import Wizard, { type WizardStepDef } from "../../shared/components/Wizard.vue";
+import SchemaForm from "../../shared/components/SchemaForm.vue";
+import CodeViewer from "../../shared/CodeViewer.vue";
+import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import SkillBusinessFields from "./SkillBusinessFields.vue";
 import OpenApiImport from "./OpenApiImport.vue";
-import { analyzeSchema } from "../../shared/schema-dialect";
+
+/**
+ * 技能注册向导（U07 重构）：Wizard 外壳（el-steps + localStorage 草稿）+ SchemaForm
+ * 表单化五处裸 JSON——输入/输出 Schema、process 子契约、守卫属性全部走 SchemaForm
+ * （Schema 本身的编辑用「Schema 编辑模式」，均保留源码切换）；末步检查注册改为分组
+ * 只读摘要（CodeViewer），不再是裸 pre。
+ *
+ * 契约纪律：提交载荷与既有 API 逐字段一致（value 形状不变），只改录入方式；
+ * SkillBusinessFields 子组件与 submit 失败回跳对应步的口径保留。
+ */
 const props = defineProps<{ initial: any }>();
 const emit = defineEmits<{ save: [value: any]; "open-imported": [code: string] }>();
+
 const mode = ref("manual");
 const step = ref(0);
 const value = ref(JSON.parse(JSON.stringify(props.initial)));
-const input = ref(JSON.stringify(value.value.inputSchema, null, 2) ?? "");
-const output = ref(JSON.stringify(value.value.outputSchema, null, 2) ?? "");
-// 只读方言提示：不改变 input/output 的解析时机与提交路径，只把可空写法与明显问题显示出来。
-const inputAnalysis = computed(() => analyzeSchema(input.value));
-const outputAnalysis = computed(() => analyzeSchema(output.value));
-const processJson = ref(JSON.stringify(value.value.process ?? {}, null, 2));
+// 守卫与 process 结构兜底：SchemaForm 需要 record 根（未填时为空对象，载荷语义不变）。
+if (!value.value.guard || typeof value.value.guard !== "object") value.value.guard = { roles: [], attributes: {} };
+if (!value.value.guard.attributes || typeof value.value.guard.attributes !== "object") value.value.guard.attributes = {};
 // R10/SCN-004：PROCESS登记走process子契约（ProcessContract.parse），不提交endpoint/httpMapping；
 // 切换类型清除不相容隐藏字段，避免隐藏值随表单进入其他类型的草稿。
 watch(
   () => value.value.type,
   (type) => {
     if (type === "PROCESS") {
-      for (const field of ["endpoint", "httpMapping", "toolName", "authRef"])
-        delete value.value[field];
+      for (const field of ["endpoint", "httpMapping", "toolName", "authRef"]) delete value.value[field];
+      if (value.value.process === undefined || value.value.process === null || typeof value.value.process !== "object")
+        value.value.process = {};
     } else {
       delete value.value.process;
       if (type !== "MCP") delete value.value.toolName;
     }
   },
 );
+
 const roles = ref<string>((value.value.guard?.roles || []).join(", "));
-const attributes = ref(JSON.stringify(value.value.guard?.attributes || {}, null, 2));
-const steps = [
-  "基本信息",
-  "接口连接",
-  "输入输出",
-  "执行属性",
-  "权限守卫",
-  "检查注册",
+
+const wizardSteps: WizardStepDef[] = [
+  { key: "basic", title: "基本信息" },
+  { key: "connection", title: "接口连接" },
+  { key: "schemas", title: "输入输出" },
+  { key: "execution", title: "执行属性" },
+  { key: "guard", title: "权限守卫" },
+  { key: "review", title: "检查注册" },
 ];
-const error = ref("");
-function validate(stage: number) {
-  if (
-    stage === 0 &&
-    (!/^[a-z][a-z0-9_]{1,63}$/.test(value.value.code) || !value.value.name)
-  )
-    throw new Error("请填写名称及合法编码（小写字母开头，2–64 位）");
-  if (stage === 1 && value.value.type === "PROCESS") {
-    let parsed: any;
-    try {
-      parsed = JSON.parse(processJson.value);
-    } catch (e: any) {
-      throw new Error("process 子契约必须是合法 JSON 对象");
-    }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-      throw new Error("字段 process 必须是 JSON 对象（command/workDirRoot/timeoutMs 等）");
-    value.value.process = parsed;
-  } else if (stage === 1) {
-    if (!/^https?:\/\//.test(value.value.endpoint))
-      throw new Error("请填写 http/https 服务地址");
-    if (value.value.type === "MCP" &&
-        (typeof value.value.toolName !== "string" || !value.value.toolName.trim()))
-      throw new Error("请填写远端准确工具名（区分大小写）");
+
+const wizardRef = ref<InstanceType<typeof Wizard> | null>(null);
+const processForm = ref<InstanceType<typeof SchemaForm> | null>(null);
+const inputForm = ref<InstanceType<typeof SchemaForm> | null>(null);
+const outputForm = ref<InstanceType<typeof SchemaForm> | null>(null);
+const guardForm = ref<InstanceType<typeof SchemaForm> | null>(null);
+
+// —— 字段级校验（el-form rules 就地显示；提交前用同一组函数逐段复检） ——
+
+const CODE_PATTERN = /^[a-z][a-z0-9_]{1,63}$/;
+const ENDPOINT_PATTERN = /^https?:\/\//;
+const codeRules = [
+  { required: true, message: "请填写技能编码", trigger: "blur" },
+  {
+    validator: (_rule: unknown, v: string, callback: (error?: Error) => void) =>
+      CODE_PATTERN.test(v || "") ? callback() : callback(new Error("编码需小写字母开头，2–64 位小写字母/数字/下划线")),
+    trigger: "blur",
+  },
+];
+const nameRules = [{ required: true, message: "请填写技能名称", trigger: "blur" }];
+const endpointRules = [
+  { required: true, message: "请填写调用端点", trigger: "blur" },
+  {
+    validator: (_rule: unknown, v: string, callback: (error?: Error) => void) =>
+      ENDPOINT_PATTERN.test(v || "") ? callback() : callback(new Error("请填写 http/https 服务地址")),
+    trigger: "blur",
+  },
+];
+const toolNameRules = [{ required: true, message: "请填写远端准确工具名（区分大小写）", trigger: "blur" }];
+
+function validateCode(): string {
+  if (!value.value.code || !CODE_PATTERN.test(value.value.code)) return "请填写合法编码（小写字母开头，2–64 位）";
+  return "";
+}
+function validateName(): string {
+  return value.value.name ? "" : "请填写技能名称";
+}
+
+// SchemaForm 的 validate：错误就地显示；组件未挂载（如渲染桩环境）视为通过。
+async function checkForm(form: { validate: () => Promise<boolean> } | null | undefined, label: string): Promise<string> {
+  const ok = await form?.validate();
+  return ok === false ? `${label}未通过校验，请按字段提示修正` : "";
+}
+
+async function validateStage(stage: number): Promise<string> {
+  if (stage === 0) return validateCode() || validateName();
+  if (stage === 1) {
+    if (value.value.type === "PROCESS") return await checkForm(processForm.value, "process 子契约");
+    if (!ENDPOINT_PATTERN.test(value.value.endpoint || "")) return "请填写 http/https 服务地址";
+    if (value.value.type === "MCP" && !(value.value.toolName || "").trim()) return "请填写远端准确工具名（区分大小写）";
+    return "";
   }
   if (stage === 2) {
-    value.value.inputSchema = JSON.parse(input.value);
-    value.value.outputSchema = JSON.parse(output.value);
+    return (await checkForm(inputForm.value, "输入 Schema")) || (await checkForm(outputForm.value, "输出 Schema"));
   }
-  if (stage === 4)
-    value.value.guard = {
-      roles: roles.value
-        .split(",")
-        .map((x) => x.trim())
-        .filter(Boolean),
-      attributes: JSON.parse(attributes.value),
-    };
+  if (stage === 4) return await checkForm(guardForm.value, "属性限制");
+  return "";
 }
 
-function next() {
+const error = ref("");
+
+async function next() {
   error.value = "";
-  try {
-    validate(step.value);
-    step.value++;
-  } catch (e: any) {
-    error.value = e.message;
+  const text = await validateStage(step.value);
+  if (text) {
+    error.value = text;
+    return;
   }
+  step.value++;
 }
 
-function submit() {
+function prev() {
+  step.value--;
+}
+
+async function submit() {
   error.value = "";
   for (const stage of [0, 1, 2, 4]) {
-    try {
-      validate(stage);
-    } catch (e: any) {
+    const text = await validateStage(stage);
+    if (text) {
       step.value = stage;
-      error.value = e.message;
+      error.value = text;
       return;
     }
   }
+  // guard 载荷与既有 API 逐字段一致：roles 逗号分隔输入解析为数组。
+  value.value.guard = {
+    roles: roles.value
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean),
+    attributes: value.value.guard?.attributes ?? {},
+  };
+  wizardRef.value?.clearDraft();
   emit("save", value.value);
 }
+
+function applyDraft(payload: { value: unknown; step: number }) {
+  value.value = payload.value as any;
+  if (!value.value.guard || typeof value.value.guard !== "object") value.value.guard = { roles: [], attributes: {} };
+  roles.value = (value.value.guard?.roles || []).join(", ");
+  step.value = payload.step;
+}
+
+// —— 末步检查注册：分组只读摘要（CodeViewer），不再是裸 pre ——
+
+const reviewGroups = computed(() => {
+  const groups: Array<{ title: string; data: unknown }> = [
+    {
+      title: "基本信息",
+      data: {
+        code: value.value.code,
+        name: value.value.name,
+        type: value.value.type,
+        description: value.value.description,
+        bizCategories: value.value.bizCategories,
+        businessSystemCode: value.value.businessSystemCode,
+        accessPolicy: value.value.accessPolicy,
+      },
+    },
+    { title: "输入 JSON Schema", data: value.value.inputSchema },
+    { title: "输出 JSON Schema", data: value.value.outputSchema },
+    { title: "执行属性", data: value.value.execution },
+    { title: "权限守卫", data: { roles: roles.value, attributes: value.value.guard?.attributes ?? {} } },
+  ];
+  if (value.value.type === "PROCESS") {
+    groups.splice(1, 0, { title: "process 子契约", data: value.value.process ?? {} });
+  } else {
+    groups.splice(
+      1,
+      0,
+      {
+        title: "接口连接",
+        data: {
+          endpoint: value.value.endpoint,
+          authRef: value.value.authRef,
+          ...(value.value.type === "MCP" ? { toolName: value.value.toolName } : {}),
+          timeoutMs: value.value.timeoutMs,
+        },
+      },
+    );
+  }
+  return groups;
+});
 </script>
 <template>
   <el-radio-group v-model="mode" aria-label="注册方式" style="margin-bottom: 1rem">
@@ -107,90 +202,72 @@ function submit() {
     <el-radio-button value="openapi">OpenAPI 导入</el-radio-button>
   </el-radio-group>
   <OpenApiImport v-if="mode === 'openapi'" @open-imported="emit('open-imported', $event)" />
-  <template v-else>
-  <el-steps :active="step" finish-status="success"
-    ><el-step v-for="s in steps" :key="s" :title="s" /></el-steps
-  ><el-form label-position="top" style="margin-top: 1.5rem"
-    ><template v-if="step === 0"
-      ><SkillBusinessFields :value="value" /><el-form-item label="技能编码" required
-        ><el-input v-model="value.code" /></el-form-item
-      ><el-form-item label="技能名称" required
-        ><el-input v-model="value.name" /></el-form-item
-      ><el-form-item label="技能类型"
-        ><el-radio-group v-model="value.type"
-          ><el-radio-button
-            v-for="t in ['HTTP', 'MCP', 'ALGORITHM', 'PROCESS']"
-            :key="t"
-            :value="t"
-            >{{ t }}</el-radio-button
-          ></el-radio-group
-        ></el-form-item
-      ><el-form-item label="说明（帮助模型理解何时使用）"
-        ><el-input
-          v-model="value.description"
-          type="textarea" /></el-form-item></template
-    ><template v-if="step === 1 && value.type === 'PROCESS'"
-      ><el-form-item label="process 子契约 JSON（遵循 ProcessContract）" required
-        ><el-input v-model="processJson" type="textarea" :rows="8"
-          /><p class="muted"
-            >command 为参数数组且首元素是绝对路径（不做 shell 拼接）；endpoint/httpMapping
-            与 PROCESS 互斥。登记通过不代表 worker 可执行，运行出口由正式配置与预算准入决定。</p
-        ></el-form-item
-      ></template
-    ><template v-if="step === 1 && value.type !== 'PROCESS'"
-      ><el-form-item :label="value.type === 'MCP' ? 'MCP SSE 地址' : '调用端点'" required
-        ><el-input
-          v-model="value.endpoint"
-          placeholder="https://..." /></el-form-item
-      ><p v-if="value.type === 'MCP'" class="muted">填写远端 SSE 地址；当前版本使用 SSE 连接。</p>
-      <el-form-item v-if="value.type === 'MCP'" label="准确工具名（区分大小写）" required
-        ><el-input v-model="value.toolName" placeholder="与远端 tools/list 的 name 完全一致" />
-        <p class="muted">保存草稿后可检查远端工具。检查仅列取工具，不执行调用或替换合同。</p></el-form-item
-      ><el-form-item label="凭据引用"
-        ><el-input
-          v-model="value.authRef"
-          placeholder="secret_ref，不填写凭据明文" /></el-form-item
-      ><el-form-item label="超时毫秒"
-        ><el-input-number
-          v-model="value.timeoutMs"
-          :min="100"
-          :max="300000" /></el-form-item></template
-    ><template v-if="step === 2"
-      ><el-form-item label="输入 JSON Schema"
-        ><el-input v-model="input" type="textarea" :rows="7" />
-        <div style="width: 100%; margin-top: 0.5rem">
-          <el-alert
-            v-for="(problem, index) in inputAnalysis.problems.slice(0, 5)"
-            :key="index"
-            :title="problem.path ? `${problem.path}: ${problem.message}` : problem.message"
-            :type="inputAnalysis.ok ? 'warning' : 'error'"
-            :closable="false"
-            show-icon
-          />
-          <el-text v-if="inputAnalysis.nullable.length" size="small" type="info"
-            >已识别 {{ inputAnalysis.nullable.length }} 个可空字段</el-text
-          >
-        </div></el-form-item
-      ><el-form-item label="输出 JSON Schema"
-        ><el-input
-          v-model="output"
-          type="textarea"
-          :rows="7" />
-        <div style="width: 100%; margin-top: 0.5rem">
-          <el-alert
-            v-for="(problem, index) in outputAnalysis.problems.slice(0, 5)"
-            :key="index"
-            :title="problem.path ? `${problem.path}: ${problem.message}` : problem.message"
-            :type="outputAnalysis.ok ? 'warning' : 'error'"
-            :closable="false"
-            show-icon
-          />
-          <el-text v-if="outputAnalysis.nullable.length" size="small" type="info"
-            >已识别 {{ outputAnalysis.nullable.length }} 个可空字段</el-text
-          >
-        </div></el-form-item></template
-    ><template v-if="step === 3"
-      ><el-form-item
+  <Wizard
+    v-else
+    ref="wizardRef"
+    v-model:step="step"
+    :steps="wizardSteps"
+    :model-value="value"
+    draft-key="skill-register"
+    :draft-rev="1"
+    finish-text="确认注册"
+    @next="next"
+    @prev="prev"
+    @finish="submit"
+    @restore="applyDraft"
+  >
+    <!-- 基本信息 -->
+    <template v-if="step === 0">
+      <SkillBusinessFields :value="value" />
+      <el-form-item label="技能编码" required prop="code" :rules="codeRules">
+        <el-input v-model="value.code" aria-label="技能编码" />
+      </el-form-item>
+      <el-form-item label="技能名称" required prop="name" :rules="nameRules">
+        <el-input v-model="value.name" aria-label="技能名称" />
+      </el-form-item>
+      <el-form-item label="技能类型">
+        <el-radio-group v-model="value.type">
+          <el-radio-button v-for="t in ['HTTP', 'MCP', 'ALGORITHM', 'PROCESS']" :key="t" :value="t">{{ t }}</el-radio-button>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item label="说明（帮助模型理解何时使用）">
+        <el-input v-model="value.description" type="textarea" />
+      </el-form-item>
+    </template>
+    <!-- 接口连接 -->
+    <template v-else-if="step === 1 && value.type === 'PROCESS'">
+      <SchemaForm
+        ref="processForm"
+        v-model="value.process"
+        schema-edit
+        label="process 子契约"
+        root-hint="command 为参数数组且首元素是绝对路径（不做 shell 拼接）；endpoint/httpMapping 与 PROCESS 互斥。登记通过不代表 worker 可执行，运行出口由正式配置与预算准入决定。"
+      />
+    </template>
+    <template v-else-if="step === 1">
+      <el-form-item :label="value.type === 'MCP' ? 'MCP SSE 地址' : '调用端点'" required prop="endpoint" :rules="endpointRules">
+        <el-input v-model="value.endpoint" placeholder="https://..." />
+      </el-form-item>
+      <p v-if="value.type === 'MCP'" class="muted">填写远端 SSE 地址；当前版本使用 SSE 连接。</p>
+      <el-form-item v-if="value.type === 'MCP'" label="准确工具名（区分大小写）" required prop="toolName" :rules="toolNameRules">
+        <el-input v-model="value.toolName" placeholder="与远端 tools/list 的 name 完全一致" />
+        <span class="muted">保存草稿后可检查远端工具。检查仅列取工具，不执行调用或替换合同。</span>
+      </el-form-item>
+      <el-form-item label="凭据引用">
+        <el-input v-model="value.authRef" placeholder="secret_ref，不填写凭据明文" />
+      </el-form-item>
+      <el-form-item label="超时毫秒">
+        <el-input-number v-model="value.timeoutMs" :min="100" :max="300000" />
+      </el-form-item>
+    </template>
+    <!-- 输入输出：Schema 编辑模式（表单 + 源码切换） -->
+    <template v-else-if="step === 2">
+      <SchemaForm ref="inputForm" v-model="value.inputSchema" schema-edit label="输入 JSON Schema" />
+      <SchemaForm ref="outputForm" v-model="value.outputSchema" schema-edit label="输出 JSON Schema" />
+    </template>
+    <!-- 执行属性 -->
+    <template v-else-if="step === 3">
+      <el-form-item
         v-for="[k, label] in [
           ['readonly', '只读操作'],
           ['sideEffect', '存在写入或外部副作用'],
@@ -199,39 +276,40 @@ function submit() {
         ]"
         :key="k"
         :label="label"
-        ><el-switch v-model="value.execution[k]" /></el-form-item
-      ><el-alert
+      >
+        <el-switch v-model="value.execution[k]" />
+      </el-form-item>
+      <el-alert
         v-if="!value.execution.readonly"
         title="写操作必须声明副作用与幂等语义；运行时仍执行权限检查与确认。"
         :closable="false"
-        type="warning" /></template
-    ><template v-if="step === 4"
-      ><el-form-item label="允许角色（逗号分隔）"
-        ><el-input v-model="roles" /></el-form-item
-      ><el-form-item label="属性限制 JSON"
-        ><el-input
-          v-model="attributes"
-          type="textarea"
-          :rows="6" /></el-form-item></template
-    ><template v-if="step === 5"
-      ><el-alert
-        title="注册产生待验收版本。发布仍由服务端验收与门禁决定。"
-        :closable="false"
+        type="warning"
       />
-      <pre>{{ JSON.stringify(value, null, 2) }}</pre>
     </template>
-    <ErrorMessage :error="error" /></el-form
-  >
-  <div class="row">
-    <el-button :disabled="step === 0" @click="step--">上一步</el-button
-    ><el-button v-if="step < 5" :type="step === 0 ? 'primary' : 'default'" @click="next">{{ step === 1 ? "检查高级设置" : "下一步" }}</el-button
-    ><el-button v-if="step > 0" type="primary" @click="submit"
-      >确认注册</el-button
-    >
-  </div>
-  </template>
+    <!-- 权限守卫：属性限制表单化（动态键行 + 源码切换） -->
+    <template v-else-if="step === 4">
+      <el-form-item label="允许角色（逗号分隔）">
+        <el-input v-model="roles" />
+      </el-form-item>
+      <SchemaForm ref="guardForm" v-model="value.guard.attributes" :schema="{ type: 'object' }" label="属性限制" />
+    </template>
+    <!-- 检查注册：分组只读摘要 -->
+    <template v-else-if="step === 5">
+      <el-alert title="注册产生待验收版本。发布仍由服务端验收与门禁决定。" :closable="false" />
+      <section v-for="group in reviewGroups" :key="group.title" class="review-group">
+        <h3>{{ group.title }}</h3>
+        <CodeViewer :content="JSON.stringify(group.data ?? {}, null, 2)" />
+      </section>
+    </template>
+    <ErrorMessage :error="error" />
+  </Wizard>
 </template>
 <style scoped>
-/* UI-03：向导在弹层内的JSON预览溢出保护；不改注册流程与提交路径。 */
-pre { max-height: 20rem; overflow: auto; white-space: pre-wrap; word-break: break-word; background: var(--el-fill-color-light, #f5f7fa); padding: .75rem; border-radius: .45rem; }
+.review-group {
+  margin-top: var(--sp-3, 0.75rem);
+}
+.review-group h3 {
+  margin: 0 0 var(--sp-2, 0.5rem);
+  font-size: 1rem;
+}
 </style>

@@ -282,11 +282,12 @@ function openImported(code: string) {
     </el-table>
   </DataPage>
   <ResourceDetailPanel :detail="detail" />
+  <!-- U07：向导独立层 ≥960px（不再 760px 弹窗），承载 SchemaForm/源码编辑与分组摘要 -->
   <el-dialog
     v-model="createOpen"
     title="注册技能"
     destroy-on-close
-    width="min(760px, 96vw)"
+    width="min(1080px, 96vw)"
   >
     <SkillWizard
       v-if="createOpen"

@@ -3,6 +3,8 @@ import { ref, computed, onMounted, watch } from "vue";
 import { readDraft, writeDraft } from "../../shared/drafts";
 import { createApi, useApi, useAuth } from "../../shared/api";
 import { dict, dictValue } from "../../shared/dict";
+import SchemaForm from "../../shared/components/SchemaForm.vue";
+import { CHAT_CONFIG_SCHEMA } from "./chat-config-schema";
 import SkillReferencePicker from "./SkillReferencePicker.vue";
 import OntologyPicker from './OntologyPicker.vue';
 const props = defineProps<{
@@ -66,11 +68,9 @@ watch(
 const models = ref<any[]>([]);
 const templates = ref<any[]>([]);
 const skills = ref<any[]>([]);
-const advanced = ref(JSON.stringify(props.config || {}, null, 2));
 const showAdvanced = ref(false);
 function applyConfig(source: any) {
   value.value = JSON.parse(JSON.stringify(source || {}));
-  advanced.value = JSON.stringify(source || {}, null, 2);
   value.value.modelBinding ||= {};
   value.value.promptRefs ||= [];
   value.value.skillRefs ||= [];
@@ -106,15 +106,9 @@ onMounted(async () => {
   }
 });
 function save() {
-  try {
-    emit("save", showAdvanced.value ? JSON.parse(advanced.value) : value.value);
-  } catch (e: any) {
-    // U16：完整配置 JSON 解析失败——主文案给中文处置建议，原始报文收进详情折叠。
-    error.value = {
-      main: "完整配置 JSON 解析失败：请检查 JSON 格式（如多余逗号、缺少引号）后重试。",
-      detail: e?.message ? String(e.message) : undefined,
-    };
-  }
+  // U07：完整配置编辑已由 SchemaForm 承载（源码模式只回写合法 JSON），不再有裸 JSON
+  // textarea 的解析失败路径；保存载荷仍为整份配置对象，与既有 API 逐字段一致。
+  emit("save", value.value);
 }
 function clearPromptSha(reference: { sha256?: unknown }) {
   delete reference.sha256;
@@ -232,15 +226,19 @@ function clearPromptSha(reference: { sha256?: unknown }) {
           （{{ dict('errcode.SYS-EGRESS-4031') }}）
         </details>
       </div></el-form
-    ><el-collapse @change="advanced = JSON.stringify(value, null, 2)"
+    ><el-collapse
       ><el-collapse-item title="高级策略与完整配置"
         ><el-switch
           v-model="showAdvanced"
-          active-text="使用完整配置编辑" /><el-input
+          active-text="使用完整配置编辑" />
+        <!-- U07：完整配置编辑由 SchemaForm 按应用 config 契约生成（透传键不丢失），
+             「源码」模式保留满足高级场景；不再提供裸 JSON textarea。 -->
+        <SchemaForm
           v-if="showAdvanced"
-          v-model="advanced"
-          type="textarea"
-          :rows="12" /></el-collapse-item></el-collapse
+          v-model="value"
+          :schema="CHAT_CONFIG_SCHEMA"
+          label="完整配置"
+        /></el-collapse-item></el-collapse
     ><el-button
       type="primary"
       style="margin-top: 1rem"
