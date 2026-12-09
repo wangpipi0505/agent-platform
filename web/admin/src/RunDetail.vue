@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ErrorMessage from "../../shared/components/ErrorMessage.vue";
+import EmptyState from "../../shared/components/EmptyState.vue";
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
 import FlowDesigner from "../../flow-designer/FlowDesigner.vue";
@@ -459,7 +460,7 @@ onBeforeUnmount(() => {
             </el-table-column>
           </el-table>
         </template>
-        <el-empty v-else description="本次运行没有错误、尝试或工具调用诊断记录" /></el-tab-pane
+        <EmptyState v-else variant="filtered" description="本次运行没有错误、尝试或工具调用诊断记录" action-text="" /></el-tab-pane
       ><el-tab-pane label="节点摘要" name="summary"
         ><div v-if="diagErrorView" class="diag-banner" :class="{ retryable: diagErrorView.retryable }">
           <div>

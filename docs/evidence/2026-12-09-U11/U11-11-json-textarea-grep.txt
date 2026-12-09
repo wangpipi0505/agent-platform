@@ -1,0 +1,15 @@
+# T-U11 #11 JSON textarea 剩余域（09 清单 §3 的 19 处逐字段）
+# 命令：cd web && grep -rn "type=\"textarea\"" admin/src/pages/integration admin/src/pages/CapabilityPackagesPage.vue
+# 输出（integration 五面板 + CapabilityPackages 全部表单区）：
+web/admin/src/pages/integration/ExperienceEditor.vue:216:            <el-form-item label="欢迎语"><el-input v-model="draft.welcomeText" type="textarea" :rows="3" maxlength="2048" show-word-limit /></el-form-item>
+web/admin/src/pages/integration/IntegrationProfilesPanel.vue:257:            <el-form-item label="来源白名单（每行一个精确 origin）"><el-input v-model="draft.allowedOrigins" type="textarea" :rows="3" /></el-form-item>
+
+# 19 处归口：ConnectionProfiles 7（endpointPolicy/authScheme/identityPolicy/operationAllowlist/
+  allowedUses/inputContractRefs/outputContractRefs）→ SchemaForm 数据模式；
+  EnvironmentBindings 3（runtimeRef/originPolicy/healthPolicy）→ SchemaForm；
+  ExperienceEditor 5（capabilityDescriptions/promptRefs/inputPresentation/resultPresentation/helpRefs）→ SchemaForm；
+  IntegrationProfilesPanel 1（contextSchema）→ SchemaForm；
+  CapabilityPackages 3（bindings=数组 SchemaForm、applications=对象 SchemaForm、declaration=schemaEdit 模式）。
+  载荷等价：结构化对象直绑提交，与旧 JSON.parse(textarea) 逐字段一致；SchemaForm「源码」切换保留 JSON 兜底。
+# 清单外既有 JSON 录入（不在本卡清单，归口说明）：SkillDetailPage 输入/输出 Schema 文本域（技能表单线 U06/U07）、
+  ResourceDetail 试渲染变量 JSON（提示词试渲染）；debug-panel NamedInputs 高级输入 raw JSON（未声明 Schema 场景的源码模式兜底，等价 SchemaForm 源码档）。

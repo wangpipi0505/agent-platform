@@ -24,6 +24,7 @@ function mount(relative: string, name: string, props: any, api: any = vi.fn(asyn
     : id.endsWith('/api') ? { useApi: () => api, useAuth: () => auth }
     : id.endsWith('/assertion') ? assertion
     : id.endsWith('/json-input') ? jsonInput
+    : id.includes('/DangerConfirm') ? { confirmDanger: async () => true } /* U11：NamedInputs 删除确认改走 DangerConfirm */
     : id.endsWith('.vue') ? { default: Stub }
     : require(id), exports);
   exports.default.render = () => null;

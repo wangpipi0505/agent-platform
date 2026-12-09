@@ -2,4 +2,11 @@
 /* U13 theme.position=bl：悬浮球与抽屉镜像到左下/左侧。规则挂在 host 数据
    属性上，未传 theme 时不设置属性=历史布局逐像素一致（向后兼容判据）。 */
 :host([data-position="bl"]) .ball{right:auto;left:24px}
-:host([data-position="bl"]) .drawer{right:auto;left:0;border-left:0;border-right:1px solid var(--line)}
+:host([data-position="bl"]) .drawer{right:auto;left:0;border-left:0;border-right:1px solid var(--line)}/* U11：Shadow DOM 轻量确认条（confirmBar）——替代原生 confirm；样式与 widget 同源
+   （tokens 语义对 --danger-solid/--st-fail-text），reduced-motion 由全局令牌段兜底。 */
+.confirm-bar{margin:8px 0 0;border:1px solid color-mix(in srgb, var(--danger-solid,#b91c1c) 55%, transparent);background:color-mix(in srgb, var(--danger-solid,#b91c1c) 10%, var(--surface));border-radius:var(--wa-radius,8px);padding:10px 12px}
+.confirm-bar strong{display:block;margin-bottom:4px;color:var(--st-fail-text,#fca5a5)}
+.confirm-bar-message{margin:0;font-size:var(--text-meta,.8125rem);white-space:normal;overflow-wrap:anywhere}
+.confirm-bar-actions{display:flex;gap:8px;margin-top:8px}
+.confirm-bar-actions button{min-width:72px}
+.confirm-bar-confirm{background:var(--danger-solid,#b91c1c);color:#fff;border-color:var(--danger-solid,#b91c1c)}

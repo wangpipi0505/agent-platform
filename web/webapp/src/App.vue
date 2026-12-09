@@ -28,6 +28,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => portal?.dispose());
 // F4-4 亮色切换（方案 §7.3）：顶栏按钮翻转 dark/light 并持久 localStorage，初始跟随系统。
+// U11 注：admin AppShell 顶栏三选已由 U13-b 交付（其 f4-04 断言口径=webapp 保持本二态
+// 翻转 toggleTheme），本端维持二态不重复改形。
 const { resolved: themeResolved, toggleTheme, dispose: disposeTheme } = useTheme();
 onBeforeUnmount(disposeTheme);
 const error = ref("");
@@ -148,7 +150,8 @@ onBeforeUnmount(stopMedia);
         <el-button v-if="auth.token && browserLogin" text :loading="signingOut" @click="leave">退出</el-button>
         <ErrorMessage v-if="auth.token && error" :error="error" />
       </span>
-      <!-- F4-4 亮色切换：与 admin 顶栏同源（shared/theme.ts），解析结果间翻转并持久覆盖 -->
+      <!-- F4-4 亮色切换：与 admin 顶栏同源（shared/theme.ts），解析结果间翻转并持久覆盖。
+           U11 注：admin 三选由 U13-b 交付；webapp 维持二态翻转（f4-04 断言口径）。 -->
       <el-button
         text
         size="small"
@@ -293,7 +296,7 @@ onBeforeUnmount(stopMedia);
     width: min(80vw, 20rem);
     z-index: 30;
     transform: translateX(-100%);
-    transition: transform 0.2s ease;
+    transition: transform var(--motion-base, 200ms) var(--motion-ease, ease); /* U11 动效 token（抽屉展开） */
   }
   .sidebar.open {
     transform: translateX(0);

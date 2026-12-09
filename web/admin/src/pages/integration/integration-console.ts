@@ -12,6 +12,32 @@ import type { IntegrationClient } from "../../../../shared/api";
 export type StageStatus = "OK" | "WARN" | "BLOCKED" | "UNKNOWN";
 export const ENVIRONMENTS = ["production", "staging", "test", "development"] as const;
 
+/** U11（中文显示收尾）：环境枚举中文标签——值仍是契约原值（载荷不变），仅显示层映射。
+ *  dict.ts 本批冻结不动、无对应域，以本域常量表出中文（漏配兜底显示原值，同 dict 口径）；
+ *  后续批次登记 dict 域后迁移。 */
+const ENVIRONMENT_LABELS: Record<string, string> = {
+  production: "生产",
+  staging: "预发",
+  test: "测试",
+  development: "开发",
+};
+export function environmentLabel(value: string | null | undefined): string {
+  if (!value) return "—";
+  return ENVIRONMENT_LABELS[value] ?? value;
+}
+
+/** U11：接入等级 L0–L3 中文标签（contracts/assistant-integration.md §2 分级名）。 */
+const MODE_LABELS: Record<string, string> = {
+  L0: "L0 独立助手",
+  L1: "L1 配置式嵌入",
+  L2: "L2 最小前端接入",
+  L3: "L3 最小身份适配",
+};
+export function modeLabel(value: string | null | undefined): string {
+  if (!value) return "—";
+  return MODE_LABELS[value] ?? value;
+}
+
 export interface ApplicationOption {
   code: string;
   name: string;

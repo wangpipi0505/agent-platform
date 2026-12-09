@@ -1,0 +1,5 @@
+# U11-04/05 主题三态持久化
+# 操作路径：admin 顶栏主题钮 → 深色 → localStorage.theme=dark → 跟随系统 → theme 键移除（auto 档）
+# localStorage 抽测：setTheme('dark') 后 localStorage.getItem('theme')==='dark'；
+#   setTheme('auto') 后键被移除（null）＝auto 跟随系统（shared/theme.ts 既有语义，回归确认）
+# 系统切换跟随：useTheme 挂 matchMedia('(prefers-color-scheme: dark)') change 监听，仅 pref==='auto' 时跟随

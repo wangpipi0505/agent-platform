@@ -3,6 +3,7 @@
  * 模板服务端未交付前，目录区不显示任何数据，提交入口禁用并说明——不伪造已可用。 */
 import { computed, onMounted, ref, watch } from "vue";
 import type { Ref } from "vue";
+import EmptyState from "../../../../shared/components/EmptyState.vue";
 import { dictValue } from "../../../../shared/dict";
 import OnboardingSessionWorkspace from "./OnboardingSessionWorkspace.vue";
 import DraftAssemblyStep from "./DraftAssemblyStep.vue";
@@ -35,6 +36,11 @@ const client = useCapabilityPackageClient();
 const canMaintain = computed(() => auth.can("admin"));
 const packages: Ref<CapabilityPackageSummary[]> = ref([]);
 const query = ref("");
+/** U11：空态「清除筛选」CTA——清空检索词并重查目录。 */
+function clearQuery() {
+  query.value = "";
+  void load();
+}
 const wizardOpen = ref(false);
 const step = ref(0);
 const draft = ref<OnboardingTemplateDraft>(emptyOnboardingTemplateDraft());
@@ -156,9 +162,11 @@ watch([() => auth.generation, () => canMaintain.value], () => {
       <el-button :loading="busy" @click="load">查询</el-button>
     </div>
     <el-skeleton v-if="busy && !packages.length" :rows="5" animated />
-    <el-empty
+    <EmptyState
       v-else-if="!packages.length"
+      variant="create"
       description="当前账号没有被授予的能力包版本；目录由管理员授予后在此显示。"
+      action-text=""
     />
     <el-table v-else :data="packages" stripe>
       <el-table-column label="软件 / 能力包" min-width="220">
@@ -184,7 +192,7 @@ watch([() => auth.generation, () => canMaintain.value], () => {
         </template>
       </el-table-column>
       <template #empty>
-        <el-empty description="没有匹配的被授予版本。" />
+        <EmptyState variant="filtered" description="没有匹配的被授予版本，请调整筛选条件。" @action="clearQuery" />
       </template>
     </el-table>
     <p class="muted">
@@ -206,9 +214,11 @@ watch([() => auth.generation, () => canMaintain.value], () => {
       <span class="muted">{{ templates.length }} 个模板</span>
     </div>
     <el-skeleton v-if="busy && !templates.length" :rows="3" animated />
-    <el-empty
+    <EmptyState
       v-else-if="!templates.length"
+      variant="create"
       description="尚无接入模板；管理员可通过下方登记向导创建。"
+      action-text=""
     />
     <el-table v-else :data="templates" size="small">
       <el-table-column label="编码 / 名称" min-width="180">

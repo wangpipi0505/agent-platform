@@ -82,3 +82,56 @@ export function prependWarning(element: HTMLElement, warning: string) {
   note.textContent = warning;
   element.prepend(note);
 }
+
+/**
+ * U11（卡面 §2.4 / 方案 §4 confirm 清零行）：Shadow DOM 内轻量确认条——替代原生
+ * window.confirm（嵌入式场景体验割裂且样式不受控）。本确认条
+ * 语义对齐 DangerConfirm（后果说明 + 确认/取消两钮，确认钮危险红底），样式走 widget
+ * 同源 tokens（:host 注入的首块令牌）。同一容器重复唤起时，旧确认条按"取消"结算
+ * （Promise 不悬挂）。返回 Promise<boolean>：确认=true，取消=false。
+ */
+const PENDING_CONFIRMS = new WeakMap<HTMLElement, (ok: boolean) => void>();
+
+export function confirmBar(
+  container: HTMLElement,
+  options: {
+    title: string;
+    message: string;
+    confirmText?: string;
+    cancelText?: string;
+  },
+): Promise<boolean> {
+  PENDING_CONFIRMS.get(container)?.(false); // 旧确认条按取消结算，避免悬挂
+  return new Promise((resolve) => {
+    const bar = document.createElement("section");
+    bar.className = "confirm-bar";
+    bar.setAttribute("role", "alertdialog");
+    bar.setAttribute("aria-label", options.title);
+    const title = document.createElement("strong");
+    title.textContent = options.title;
+    const message = document.createElement("p");
+    message.className = "confirm-bar-message";
+    message.textContent = options.message;
+    const actions = document.createElement("div");
+    actions.className = "confirm-bar-actions";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = options.cancelText ?? "取消";
+    const settle = (ok: boolean) => {
+      PENDING_CONFIRMS.delete(container);
+      bar.remove();
+      resolve(ok);
+    };
+    cancel.onclick = () => settle(false);
+    const confirm = document.createElement("button");
+    confirm.type = "button";
+    confirm.className = "confirm-bar-confirm";
+    confirm.textContent = options.confirmText ?? "确认";
+    confirm.onclick = () => settle(true);
+    PENDING_CONFIRMS.set(container, settle);
+    actions.append(cancel, confirm);
+    bar.append(title, message, actions);
+    container.append(bar);
+    confirm.focus();
+  });
+}

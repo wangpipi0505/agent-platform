@@ -12,6 +12,7 @@ import PageHeader from "../PageHeader.vue";
 import { usePageOperation, usePageTitle } from "../usePageOperation";
 import DataPage from "../../../shared/components/DataPage.vue";
 import ErrorBanner from "../../../shared/components/ErrorBanner.vue";
+import EmptyState from "../../../shared/components/EmptyState.vue";
 import StatusTag from "../../../shared/components/StatusTag.vue";
 import TableSkeleton from "../../../shared/components/TableSkeleton.vue";
 import { useDataPageColumns } from "../../../shared/hooks/useDataPageColumns";
@@ -70,6 +71,10 @@ function resetPage() {
   page.value = 1;
 }
 const entryHasFilter = computed(() => Boolean(entryKeyword.value.trim()));
+/** U11：空态「清除筛选」CTA——与 chips 的 clear 同语义。 */
+function clearEntryKeyword() {
+  entryKeyword.value = "";
+}
 
 // U08：条目表列显隐（齿轮弹层，偏好 localStorage 按页面键）。
 const entryColumns = [
@@ -226,9 +231,12 @@ onMounted(load);
           <el-button v-permission="'admin'" @click="createProvider()">添加供应商</el-button>
         </div>
         <TableSkeleton v-if="busy && !providers.length" :rows="4" />
-        <el-empty
+        <EmptyState
           v-else-if="!providers.length"
+          :variant="error ? 'error' : 'create'"
           :description="error ? '服务暂不可用，请刷新重试' : '暂无供应商；添加后配置模型条目。'"
+          :action-text="error ? '刷新重试' : '添加供应商'"
+          @action="error ? load() : createProvider()"
         />
         <button
           v-for="provider in providers"
@@ -296,13 +304,18 @@ onMounted(load);
             >
           </div>
           <TableSkeleton v-if="busy && !entries.length" :rows="4" />
-          <el-empty
+          <EmptyState
             v-else-if="!providerEntries.length"
+            variant="create"
             description="该供应商暂无模型条目。"
+            action-text="添加模型条目"
+            @action="createEntry()"
           />
-          <el-empty
+          <EmptyState
             v-else-if="!filteredEntries.length"
+            variant="filtered"
             description="没有匹配的模型条目，请调整搜索关键词。"
+            @action="clearEntryKeyword()"
           />
           <el-table
             v-else
@@ -367,7 +380,7 @@ onMounted(load);
             />
           </div>
         </template>
-        <el-empty v-else-if="providers.length" description="请选择左侧供应商查看条目。" />
+        <EmptyState v-else-if="providers.length" variant="filtered" description="请选择左侧供应商查看条目。" action-text="" />
       </section>
     </div>
   </DataPage>

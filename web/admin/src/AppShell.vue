@@ -14,6 +14,7 @@ import {
 } from "../../shared/api-confirmation";
 import CommandPalette from "./CommandPalette.vue";
 import { useTheme } from "../../shared/theme";
+import { icon } from "../../shared/icons";
 
 const auth = useAuth();
 const route = useRoute();
@@ -71,16 +72,16 @@ const groups = computed(() =>
   })).filter((section) => section.items.length > 0),
 );
 
-/** 分组图标（内联 SVG，不引入新依赖；stroke 走 currentColor 继承侧栏文字色）。 */
-const groupIcons: Record<MenuGroup, string> = {
-  智能体:
-    '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
-  任务与运行: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
-  构建资产: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M21 13.5l-9 5-9-5"/>',
-  集成与治理: '<path d="M12 3l7 3v5c0 4.4-2.9 7.7-7 9-4.1-1.3-7-4.6-7-9V6l7-3z"/>',
-  平台管理:
-    '<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="17" r="2"/>',
+/** 分组图标（U11 收编进 shared/icons.ts 注册表——分组/菜单缺口/节点十类型/工具栏单点维护；
+ *  内联 SVG、stroke 走 currentColor 继承侧栏文字色，不引第三方库）。 */
+const GROUP_ICON_KEYS: Record<MenuGroup, string> = {
+  智能体: "group-agents",
+  任务与运行: "group-runs",
+  构建资产: "group-assets",
+  集成与治理: "group-governance",
+  平台管理: "group-platform",
 };
+const groupIconOf = (group: MenuGroup) => icon(GROUP_ICON_KEYS[group]);
 
 const COLLAPSE_KEY = "nav-collapsed-groups";
 function readCollapsedGroups(): string[] {
@@ -234,7 +235,7 @@ async function logout() {
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
-            v-html="groupIcons[section.group]"
+            v-html="groupIconOf(section.group)"
           ></svg>
           <span class="glabel">{{ section.group }}</span>
           <span class="gchev" aria-hidden="true">▾</span>
@@ -375,7 +376,7 @@ async function logout() {
 .gchev {
   margin-left: auto;
   font-size: var(--text-meta);
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-fast, 120ms) var(--motion-ease, ease); /* U11 动效 token */
 }
 .nav-group-head[aria-expanded="false"] .gchev {
   transform: rotate(-90deg);
@@ -505,7 +506,7 @@ async function logout() {
     width: min(80vw, 20rem);
     padding: 1.5rem 1rem;
     transform: translateX(-100%);
-    transition: transform 0.2s ease;
+    transition: transform var(--motion-base, 200ms) var(--motion-ease, ease); /* U11 动效 token（抽屉展开） */
   }
   .nav.drawer-open {
     transform: translateX(0);

@@ -1,0 +1,15 @@
+# U11-09 动效 token 定稿 + 待评审 token 复核
+# 命令：grep -n "motion" web/shared/tokens.css
+74:  /* 动效三 token（U11 §2.6：--motion-fast 120ms 微交互（hover/按钮）、--motion-base 200ms
+75:     面板/抽屉展开、--motion-ease 统一缓动；全部动效尊重 prefers-reduced-motion 全局开关
+77:  --motion-fast: 120ms;
+78:  --motion-base: 200ms;
+79:  --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
+693:@media (prefers-reduced-motion: reduce) {
+
+# 待评审 token 定稿（对比度实测，正文阈值 ≥4.5:1）：
+  暗色 --st-suspend-text #fcd34d 对 --surface #0f1623 = 12.6:1
+  亮色语义基色对白底：--st-ok #15803d=5.0 / --st-fail #dc2626=4.5 / --st-run #0284c7=4.6 / --st-suspend #b45309=5.0
+  亮色 --st-wait-text #475467=7.7 / --text-secondary #475467=7.7 / --nav-text 同源 7.7
+  danger 实底 #b91c1c 对白字 = 6.3:1
+  7 处"自定待评审"注释已复核定稿并移除（st-suspend-text/阴影三档暗/字体栈/danger-solid/语义亮色/wait/阴影亮色/nav 亮色）

@@ -308,7 +308,7 @@ async function saveCreate() {
           </div>
         </el-timeline-item>
       </el-timeline>
-      <el-empty v-else description="尚无已发布版本（仅草稿）" />
+      <EmptyState v-else variant="create" description="尚无已发布版本（仅草稿）；在规则列表完成发布后可在此查看版本时间线。" action-text="" />
     </el-dialog>
 
     <!-- 新建规则 -->

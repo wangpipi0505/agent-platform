@@ -23,7 +23,7 @@ import {
   experiencePath,
   experienceProjection,
 } from "./experience";
-import { bubble, prependWarning } from "./widget";
+import { bubble, confirmBar, prependWarning } from "./widget";
 import { publishSession } from "./host-events";
 import type {
   HostEventBridge,
@@ -403,7 +403,16 @@ export function createRuntime(
               const button = document.createElement("button");
               button.textContent = label;
               button.onclick = async () => {
-                if (!confirm(label + "当前参数快照？")) return;
+                // U11（卡面 §2.4）：原生 confirm 清零——Shadow DOM 内改轻量确认条
+                // （后果说明+确认/取消，样式与 widget 同源；语义对齐 DangerConfirm）。
+                const ok = await confirmBar(card, {
+                  title: approved ? "确认执行" : "拒绝执行",
+                  message: approved
+                    ? "确认后运行将按上方参数快照继续执行；该动作不可撤销。"
+                    : "拒绝后本次执行被终止；可在会话中补充说明后重新发起。",
+                  confirmText: label,
+                });
+                if (!ok) return;
                 button.disabled = true;
                 try {
                   await call(

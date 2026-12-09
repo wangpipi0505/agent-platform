@@ -1,0 +1,6 @@
+# T-U11 #1 el-empty 业务页命中（口径：grep -rn 'el-empty' web/admin/src web/webapp/src）
+# 实测：2026-12-10 @ e961097c（工作区含 U11 未提交改动）
+# 命令：cd web && grep -rn "el-empty" admin/src webapp/src
+# 输出：
+(no output)
+# 结论：命中 0（基线 14 文件全部替换为 shared/components/EmptyState.vue 三态空态）

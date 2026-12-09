@@ -1,0 +1,19 @@
+# T-U11 #13 回归：vitest 全量
+# 命令：cd web && npx vitest run
+# 结果（最终复核 2026-12-10 01:30）：Test Files 2 failed | 92 passed；Tests 2 failed | 727 passed（总 729）
+#   （并行泳道 U12/U13 在同工作区持续追加用例，总数在 723→729 间漂移；稳定事实=失败恒为下述 2 条且均先于本卡存在）
+
+# 失败 2 条均非本卡改动：
+1) tests/semantic-product-mounts.test.ts — 既有豁免（ENOENT 外部 ontorepo，09 清单 §4 明示）
+2) tests/quick-build.test.ts 'fills embed placeholders per app...' — 并行泳道 e961097c（U04-fix）
+   将嵌入片段全局名改为 window.AIAssistant，但 quick-build.test.ts（本卡禁改清单）仍断言旧名
+   AgentPlatformAssistant.init。stash 对照实证：git stash -u 后（干净 HEAD e961097c）单跑该文件仍 1 failed——
+   本卡改动前即失败，非 U11 新增。归口：泳道 G（quick-build 在途）收口。
+
+# 基线漂移说明：阶段二基线 700 例（699 过 1 豁免，HEAD f47016c8）；本卡工作期间并行泳道已推进 HEAD
+  至 e961097c（U13 两笔+U04-fix）并继续在途（U12 构建助手）。对照口径=同 HEAD stash 对照零新增。
+# 本卡测试资产更新（2 处，随行为变更）：
+  tests/assertion-editor.test.ts — require 映射补 DangerConfirm 桩（NamedInputs 删除确认改走 confirmDanger，
+    与 task-console/resource-workbench 既有同款桩一致）
+  tests/resource-workbench.test.ts — PageError 契约断言随 U11 更新（ErrorMessage.vue→ErrorBanner.vue，
+    卡面 §2.1 明示 PageError 恢复为持久错误位），用例名同步改写

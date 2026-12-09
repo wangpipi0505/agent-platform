@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
+import EmptyState from "../../../../shared/components/EmptyState.vue";
 /** 可嵌入原向导/集成页；实际草稿是唯一配置权威，每次保存携带服务端draftRev。 */
 import { computed, ref, watch } from 'vue';
 import { useApi, useAuth } from '../../../../shared/api';
@@ -225,7 +226,7 @@ watch([
     <ErrorMessage :error="error" />
     <el-alert v-if="notice" type="success" :closable="false" :title="notice" />
     <el-alert v-for="item in catalog?.errors??[]" :key="item.releaseId" type="warning" :closable="false" :title="`${item.releaseId}：${item.message}`" />
-    <el-empty v-if="catalog&&!catalog.releases.length" description="当前主体没有可用正式版本，请先登记受权消费身份并在本体工作台发布" />
+    <EmptyState v-if="catalog&&!catalog.releases.length" variant="create" description="当前主体没有可用正式版本，请先登记受权消费身份并在本体工作台发布" action-text="" />
     <el-select v-if="catalog?.releases.length" v-model="releaseId" aria-label="正式语义版本">
       <el-option v-for="item in catalog.releases" :key="item.releaseRef.releaseId" :value="item.releaseRef.releaseId" :label="`${item.releaseRef.spaceCode} / ${item.releaseRef.version}`" />
     </el-select>

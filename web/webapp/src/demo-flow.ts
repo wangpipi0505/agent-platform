@@ -68,6 +68,21 @@ export function toolCallViewsOf(task: DemoFlowTask): ToolCallView[] {
 let localSeq = 0
 export const nextKey = (prefix: string) => `${prefix}-${++localSeq}`
 
+/**
+ * U11（卡面 §2.11 / 判据 T-U11 #10）：demo 收敛——演示消息流默认关闭（真实 API 为唯一
+ * 默认路径）；仅 URL 显式 `?demo=1` 或构建期开关 VITE_DEMO_MODE=1 时启用，且演示内容
+ * 出现时由使用方挂「演示数据」徽标（AssistantChat 页头）。两路径切换有 UI 标识。
+ */
+export function demoFlowEnabled(): boolean {
+  if (typeof window === "undefined") return false
+  try {
+    if (new URLSearchParams(window.location.search).get("demo") === "1") return true
+  } catch {
+    return false
+  }
+  return String(import.meta.env.VITE_DEMO_MODE ?? "") === "1"
+}
+
 /** 演示消息流：仅命中演示会话 id；其余（真实/新建会话）返回空流。 */
 export function demoFlowFor(sessionId: string): FlowMessage[] {
   const [runTask, planTask] = demoFlowTasks

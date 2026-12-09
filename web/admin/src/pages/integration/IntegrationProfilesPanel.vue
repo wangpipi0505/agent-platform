@@ -4,12 +4,17 @@ import PageHeader from "../../PageHeader.vue";
 import PageError from "../../PageError.vue";
 import DataPage from "../../../../shared/components/DataPage.vue";
 import TableSkeleton from "../../../../shared/components/TableSkeleton.vue";
+import EmptyState from "../../../../shared/components/EmptyState.vue";
+import StatusTag from "../../../../shared/components/StatusTag.vue";
+import SchemaForm from "../../../../shared/components/SchemaForm.vue";
 import { usePageOperation, usePageTitle } from "../../usePageOperation";
 import { integrationClient } from "../../../../shared/api";
 import { dictOptions, dictValue } from "../../../../shared/dict";
 import {
   ENVIRONMENTS,
   actionError,
+  environmentLabel,
+  modeLabel,
   nextRequestId,
   parseApplications,
   parseExperiences,
@@ -54,17 +59,20 @@ const draft = reactive({
   environment: "production",
   mode: "L2",
   allowedOrigins: "",
-  contextSchema: "{}",
+  // U11-11：上下文声明改 SchemaForm 结构化录入（unknown 直绑，与旧 JSON.parse 载荷
+  // 逐字段等价；「源码」切换保留 JSON 兜底）。
+  contextSchema: {} as unknown,
   credentialPolicyRef: "",
   experienceRev: 1,
 });
 
-function parseJson(value: string, label: string): unknown {
-  try {
-    return JSON.parse(value);
-  } catch {
-    throw new Error(`${label} 必须是有效 JSON`);
-  }
+/** 上下文声明 Schema（contracts/configuration-profile.md §5：只含声明字段的 JSON Schema；
+ *  表单不设 required——提交强校验仍在服务端，与旧流程一致）。 */
+const contextSchemaSchema = { type: "object" };
+
+const profileIdInput = ref<{ focus: () => void } | null>(null);
+function focusDraftForm() {
+  profileIdInput.value?.focus();
 }
 
 async function load() {
@@ -92,7 +100,7 @@ async function save(revise: boolean) {
       environment: draft.environment,
       mode: draft.mode,
       allowedOrigins: origins,
-      contextSchema: parseJson(draft.contextSchema, "上下文声明"),
+      contextSchema: draft.contextSchema,
       credentialPolicyRef: draft.credentialPolicyRef.trim(),
       experienceRef: { appCode: appCode.value, experienceRev: Number(draft.experienceRev) },
       requestId: nextRequestId(),
@@ -136,6 +144,7 @@ function edit(profile: IntegrationProfileView) {
   draft.environment = revision.environment;
   draft.mode = revision.mode;
   draft.allowedOrigins = revision.allowedOrigins.join("\n");
+  draft.contextSchema = { ...(revision.contextSchema ?? {}) };
   draft.experienceRev = revision.experienceRef?.experienceRev ?? 1;
 }
 
@@ -186,16 +195,24 @@ onMounted(async () => {
       <div class="grid">
         <section class="panel" aria-label="接入档案列表">
           <TableSkeleton v-if="busy && !rows.length" :rows="4" />
-          <el-empty
+          <EmptyState
             v-else-if="!rows.length"
-            :description="appCode ? '该智能体还没有接入档案' : '请选择智能体'"
+            variant="create"
+            :description="appCode ? '该智能体还没有接入档案；先登记档案草稿，批准后可被配置发布引用。' : '请先选择智能体。'"
+            :action-text="appCode ? '登记第一个接入档案' : ''"
+            @action="focusDraftForm"
           />
-          <el-empty v-else-if="!filteredRows.length" description="没有匹配的接入档案，请调整状态筛选。" />
+          <EmptyState
+            v-else-if="!filteredRows.length"
+            variant="filtered"
+            description="没有匹配的接入档案，请调整状态筛选。"
+            @action="clearFilters"
+          />
           <article v-for="row in filteredRows" :key="row.profileId" class="card" :class="{ selected: selected === row.profileId }">
             <h2>{{ row.profileId }}</h2>
             <p>
-              <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : row.status === 'DISABLED' ? 'info' : 'warning'" :title="row.status">{{ dictValue('integration.status', row.status) }}</el-tag>
-              修订 {{ row.profileRev }} · {{ row.revisions.at(-1)?.mode || "—" }} · {{ row.revisions.at(-1)?.environment || "—" }}
+              <StatusTag domain="integration.status" :value="row.status" />
+              <span class="muted">修订 {{ row.profileRev }} · {{ modeLabel(row.revisions.at(-1)?.mode) }} · {{ environmentLabel(row.revisions.at(-1)?.environment) }}</span>
             </p>
             <el-button :disabled="busy" @click="selected = row.profileId">查看</el-button>
             <el-button v-if="auth.can('edit')" :disabled="busy" @click="edit(row)">复制为草稿</el-button>
@@ -207,8 +224,12 @@ onMounted(async () => {
           <el-table :data="detail.revisions" size="small">
             <el-table-column prop="profileRev" label="修订" width="70" class-name="tabular-nums" />
             <el-table-column prop="bizSystemCode" label="业务系统" min-width="130" />
-            <el-table-column prop="environment" label="环境" width="110" />
-            <el-table-column prop="mode" label="等级" width="70" />
+            <el-table-column label="环境" width="110">
+              <template #default="{ row }">{{ environmentLabel(row.environment) }}</template>
+            </el-table-column>
+            <el-table-column label="等级" width="150">
+              <template #default="{ row }">{{ modeLabel(row.mode) }}</template>
+            </el-table-column>
             <el-table-column label="来源白名单" min-width="200">
               <template #default="{ row }">{{ row.allowedOrigins.join("、") || "未声明" }}</template>
             </el-table-column>
@@ -221,7 +242,7 @@ onMounted(async () => {
         <aside class="panel">
           <h2>{{ detail ? "修订草稿" : "新建草稿" }}</h2>
           <el-form label-position="top">
-            <el-form-item label="档案 ID"><el-input v-model="draft.profileId" maxlength="64" :disabled="!!detail" /></el-form-item>
+            <el-form-item label="档案 ID"><el-input ref="profileIdInput" v-model="draft.profileId" maxlength="64" :disabled="!!detail" /></el-form-item>
             <el-form-item label="业务系统编码"><el-input v-model="draft.bizSystemCode" maxlength="64" /></el-form-item>
             <el-form-item label="环境">
               <el-select v-model="draft.environment">
@@ -230,11 +251,13 @@ onMounted(async () => {
             </el-form-item>
             <el-form-item label="接入等级">
               <el-select v-model="draft.mode">
-                <el-option v-for="mode in ['L0', 'L1', 'L2', 'L3']" :key="mode" :label="mode" :value="mode" />
+                <el-option v-for="mode in ['L0', 'L1', 'L2', 'L3']" :key="mode" :label="modeLabel(mode)" :value="mode" />
               </el-select>
             </el-form-item>
             <el-form-item label="来源白名单（每行一个精确 origin）"><el-input v-model="draft.allowedOrigins" type="textarea" :rows="3" /></el-form-item>
-            <el-form-item label="上下文声明 JSON"><el-input v-model="draft.contextSchema" type="textarea" :rows="3" /></el-form-item>
+            <el-form-item label="上下文声明">
+              <SchemaForm v-model="draft.contextSchema" :schema="contextSchemaSchema" label="上下文声明" root-hint="声明本接入档案可读取的上下文字段（JSON Schema）；可切「源码」直接编辑。" />
+            </el-form-item>
             <el-form-item label="凭据策略引用"><el-input v-model="draft.credentialPolicyRef" maxlength="512" placeholder="policy:partner-default" /></el-form-item>
             <el-form-item label="体验修订"><el-input-number v-model="draft.experienceRev" :min="1" /></el-form-item>
             <el-button type="primary" :disabled="busy" @click="save(!!detail)">{{ detail ? "保存为新修订" : "保存草稿" }}</el-button>
@@ -250,8 +273,10 @@ onMounted(async () => {
 .page-scroll { height: 100%; overflow-y: auto; min-height: 0; }
 .grid { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.3fr) minmax(280px, 1fr); gap: 16px; }
 .panel { border: 1px solid var(--el-border-color); border-radius: 8px; padding: 16px; }
-.card { padding: 12px 0; border-bottom: 1px solid var(--el-border-color-lighter); }
+.card { padding: 12px 0; border-bottom: 1px solid var(--el-border-color-lighter); transition: background-color var(--motion-fast, 120ms) var(--motion-ease, ease); }
+.card:hover { background: var(--el-fill-color-lighter); }
 .card.selected { background: var(--el-fill-color-light); }
+.card p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .actions { display: flex; gap: 8px; margin-top: 12px; }
 .muted { color: var(--el-text-color-secondary); }
 </style>

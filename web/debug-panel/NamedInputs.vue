@@ -3,6 +3,7 @@ import { parseJsonInput } from '../shared/json-input';
 import { ref, watch, onBeforeUnmount, nextTick } from 'vue';
 import SchemaInputs from '../shared/SchemaInputs.vue';
 import AssertionEditor from '../shared/AssertionEditor.vue';
+import { confirmDanger } from '../shared/components/DangerConfirm';
 import {
   SAFETY_HINT,
   assertionKey,
@@ -92,7 +93,14 @@ async function save() {
 }
 async function remove() {
   const item = items.value.find(item => item.id === selected.value);
-  if (!item || busy.value || !auth.can('edit') || !confirm(`删除「${item.name}」？已提升的数据集版本会保留。`)) return;
+  if (!item || busy.value || !auth.can('edit')) return;
+  // U11（卡面 §2.4）：原生 confirm 清零——删除保存项走 DangerConfirm（后果说明）。
+  const ok = await confirmDanger({
+    title: '删除测试输入',
+    message: `删除「${item.name}」？已提升的数据集版本会保留，删除动作不可撤销。`,
+    confirmText: '删除',
+  });
+  if (!ok) return;
   const current = scope; busy.value = true; error.value = '';
   try { await api(`/admin/debug-inputs/${item.id}?revision=${item.revision}`, 'DELETE', undefined, requests.signal); if (alive && current === scope) { selected.value = undefined; history.value = []; await list(); } }
   catch(e) { if (alive && current === scope) failure(e); }

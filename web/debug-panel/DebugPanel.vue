@@ -8,9 +8,13 @@ import { mockRows, mockRules, type MockRow } from "./mock-rules";
 import { streamEvents, applyEvent, executingNode, terminal, authorityFailure, type EventState } from "./events";
 import { useAuth, useApi } from "../shared/api";
 import { decodeRunStatus, record, protocolFailure, eventText } from '../shared/run-protocol';
+import type { RunEvent, SnapshotEvent } from '../shared/run-protocol';
 import { finalAnswer, safeMarkdown } from "../shared/content";
 import { dictValue } from "../shared/dict";
 import { inputFields } from "../shared/input-schema";
+import { confirmDanger } from "../shared/components/DangerConfirm";
+import StatusTag from "../shared/components/StatusTag.vue";
+import { icon } from "../shared/icons";
 import ToolCallCard from "../webapp/src/cards/ToolCallCard.vue";
 import type { ToolCallView } from "../webapp/src/demo-flow";
 const props = defineProps<{ appCode: string }>();
@@ -269,6 +273,128 @@ function summarizeInput(inputs: Record<string, unknown>): string {
   const text = JSON.stringify(inputs);
   return text.length > 200 ? `${text.slice(0, 200)}…` : text;
 }
+
+// ── U11（T-U11 #8）：事件流按类型渲染（消息=气泡行 / tool=ToolCallCard 行 / 生命周期=灰条），
+//    原始 JSON 收进行级展开。事件类型中文名：dict.ts 本卡冻结不动、engine 事件类型未登记
+//    字典域，以面板本地常量表出中文不英文直出（漏配兜底显示原值，同 dict 口径）；
+//    后续批次收编 dict.ts 后迁移。 ──
+const EVENT_LABELS: Record<string, string> = {
+  RUN_STARTED: "运行启动",
+  RUN_FINISHED: "运行结束",
+  RUN_CANCELLED: "运行取消",
+  NODE_STARTED: "节点开始",
+  NODE_FINISHED: "节点完成",
+  NODE_FAILED: "节点失败",
+  CHUNK: "输出增量",
+  chunk: "输出增量",
+  MESSAGE: "消息",
+  TOOL_CALL_STARTED: "工具调用开始",
+  TOOL_CALL_FINISHED: "工具调用完成",
+  TOOL_CALL_FAILED: "工具调用失败",
+  WAITING_APPROVAL: "等待人工确认",
+  WAITING_STEP: "等待单步放行",
+  WAITING_EXTERNAL: "等待外部回执",
+  MODEL_DISPATCHED: "模型已派发",
+  MODEL_DISPATCH_FAILED: "模型派发失败",
+  CANCEL_IN_FLIGHT: "取消进行中",
+};
+const TOOL_EVENT_TYPES = new Set(["TOOL_CALL_STARTED", "TOOL_CALL_FINISHED", "TOOL_CALL_FAILED"]);
+const MESSAGE_EVENT_TYPES = new Set(["CHUNK", "chunk", "MESSAGE"]);
+type EventKind = "message" | "tool" | "lifecycle";
+type StreamGroup = {
+  key: string;
+  kind: EventKind;
+  /** 事件原始类型（生命周期灰条右侧等宽展示）。 */
+  type: string;
+  label: string;
+  text: string;
+  raw: string;
+  tool?: ToolCallView;
+};
+function eventLabel(type: string): string {
+  return EVENT_LABELS[type] ?? type;
+}
+function eventKind(type: string): EventKind {
+  if (TOOL_EVENT_TYPES.has(type)) return "tool";
+  if (MESSAGE_EVENT_TYPES.has(type)) return "message";
+  return "lifecycle";
+}
+/** 生命周期/tool 行单行摘要（节点/技能/状态/错误消息）。 */
+function eventSummary(type: string, data: unknown): string {
+  const fields = record(data);
+  if (!fields) return "";
+  const parts: string[] = [];
+  if (fields.nodeDefId) parts.push(`节点 ${String(fields.nodeDefId)}`);
+  if (fields.nodeInstanceId !== undefined && fields.nodeInstanceId !== fields.nodeDefId)
+    parts.push(`实例 ${String(fields.nodeInstanceId)}`);
+  if (fields.skillCode) parts.push(`技能 ${String(fields.skillCode)}`);
+  if (typeof fields.status === "string" && fields.status)
+    parts.push(statusLabelOf(fields.status) || fields.status);
+  const message =
+    typeof fields.message === "string" ? fields.message : record(fields.error)?.message;
+  if (typeof message === "string" && message) parts.push(message);
+  return parts.join(" · ");
+}
+function toolViewOfEvent(type: string, data: unknown): ToolCallView {
+  const fields = record(data) ?? {};
+  const args = record(fields.args) ?? {};
+  const state =
+    type === "TOOL_CALL_FAILED" ? "FAILED" : type === "TOOL_CALL_FINISHED" ? "SUCCEEDED" : "RUNNING";
+  const result = fields.result;
+  return {
+    name: String(fields.skillCode ?? fields.id ?? eventLabel(type)),
+    paramsSummary: summarizeArgs(args),
+    state,
+    stateLabel: statusLabelOf(state) || state,
+    params: args,
+    result:
+      result === undefined || result === null
+        ? undefined
+        : typeof result === "string"
+          ? result
+          : JSON.stringify(result, null, 2),
+  };
+}
+/** 全部事件 → 视图模型；相邻输出增量合并为一条气泡（与消息流呈现一致）。
+ *  events 为 RunEvent | SnapshotEvent 联合（快照恢复 vs 流式追加）：取值统一收窄。 */
+function eventViewOf(e: RunEvent | SnapshotEvent, index: number): { type: string; seq: string; data: unknown } {
+  const anyEvent = e as Record<string, unknown>;
+  const type = typeof anyEvent.type === "string" ? anyEvent.type : "";
+  const data = anyEvent.data !== undefined ? anyEvent.data : anyEvent.payload;
+  return { type, seq: typeof anyEvent.seq === "string" ? anyEvent.seq : String(index), data };
+}
+const streamGroups = computed<StreamGroup[]>(() => {
+  const groups: StreamGroup[] = [];
+  const events = state.value.events || [];
+  events.forEach((e, index) => {
+    const view = eventViewOf(e, index);
+    const kind = eventKind(view.type);
+    const raw = JSON.stringify(tryParse(view.data) ?? view.data, null, 2);
+    const last = groups.at(-1);
+    if (kind === "message" && last && last.kind === "message") {
+      last.text += eventText(view.data) || "";
+      last.raw += `\n---- seq ${view.seq} ----\n` + raw;
+      return;
+    }
+    groups.push({
+      key: view.seq,
+      kind,
+      type: view.type,
+      label: eventLabel(view.type),
+      text: kind === "message" ? eventText(view.data) || "" : eventSummary(view.type, view.data),
+      raw,
+      tool: kind === "tool" ? toolViewOfEvent(view.type, view.data) : undefined,
+    });
+  });
+  return groups;
+});
+/** 挂起检查器键值表（T-U11 #8：paused 用键值表+CodeViewer，替代裸 pre）。 */
+const pausedRows = computed(() =>
+  Object.entries(snapshot.value.paused ?? {}).map(([key, value]) => ({
+    key,
+    value: typeof value === "string" ? value : JSON.stringify(value),
+  })),
+);
 /** 运行入口（对话式与高级共用 start()，POST 载荷同构：appCode/mode/inputs/breakpoints/mocks）：
  *  - 对话场景（未声明 Schema 或单字符串字段）：输入框内容直接组输入对象提交（与高级表单
  *    collect() 产出的同名字段同构）；
@@ -313,7 +439,13 @@ async function action(action: string) {
   }
 }
 async function cancel() {
-  if (!confirm("终止后本次调试不能继续，确认终止？")) return;
+  // U11（卡面 §2.4）：原生 confirm 清零——高危动作走 DangerConfirm（后果说明+红色确认钮）。
+  const ok = await confirmDanger({
+    title: "终止调试运行",
+    message: "终止后本次调试不能继续，未完成的节点执行会被取消；确认终止？",
+    confirmText: "终止运行",
+  });
+  if (!ok) return;
   const sequence = draftSequence;
   try {
     await api(`/admin/debug-runs/${runId.value}/cancel`, "POST");
@@ -468,10 +600,10 @@ onBeforeUnmount(() => {
         "请查看节点错误详情"
       }}。检查输入、来源权限和技能版本后可重新开始调试。
     </div>
-    <!-- 运行状态条（精简）：runId/状态/连接游标 + 刷新/终止；放行动作已前移到消息流挂起卡。 -->
+    <!-- 运行状态条（精简）：runId/状态（StatusTag 双通道）/连接游标 + 刷新/终止；放行动作已前移到消息流挂起卡。 -->
     <div v-if="runId" class="run-strip">
       <span class="font-mono">{{ runId }}</span>
-      <span :class="['status', snapshot.status]">{{ statusLabelOf(snapshot.status) || snapshot.status }}</span>
+      <StatusTag domain="run.status" :value="String(snapshot.status || '')" :label="statusLabelOf(snapshot.status) || String(snapshot.status || '')" />
       <span v-if="executing" class="status RUNNING" role="status"
         >执行中 · {{ executing.node }}</span
       >
@@ -480,7 +612,9 @@ onBeforeUnmount(() => {
         {{ state.watermark }}</span
       >
       <span class="strip-actions">
-        <el-button @click="refreshStatus">刷新状态</el-button>
+        <el-button @click="refreshStatus"
+          ><svg class="strip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="icon('refresh')"></svg>刷新状态</el-button
+        >
         <el-button type="danger" plain v-permission="'edit'" @click="cancel"
           >终止</el-button
         >
@@ -578,11 +712,22 @@ onBeforeUnmount(() => {
             <h3>挂起检查器</h3>
             <el-button @click="inspect('prompt')">查看完整请求</el-button
             ><el-button @click="inspect('variables')">查看变量</el-button>
+            <!-- U11（T-U11 #8）：paused 检查器改键值表 + CodeViewer（裸 pre 移除）。 -->
+            <el-table v-if="pausedRows.length" :data="pausedRows" size="small" class="paused-table">
+              <el-table-column prop="key" label="字段" min-width="150">
+                <template #default="{ row }"><code class="paused-key">{{ row.key }}</code></template>
+              </el-table-column>
+              <el-table-column label="值" min-width="280">
+                <template #default="{ row }"><code class="paused-value">{{ row.value }}</code></template>
+              </el-table-column>
+            </el-table>
             <CodeViewer
               v-if="inspector"
               :content="JSON.stringify(inspector, null, 2)"
             />
-            <pre>{{ JSON.stringify(snapshot.paused, null, 2) }}</pre>
+            <CodeViewer
+              :content="JSON.stringify(snapshot.paused, null, 2)"
+            />
           </div>
           <el-tabs v-model="runsTab">
             <el-tab-pane label="节点状态" name="nodes"
@@ -592,9 +737,7 @@ onBeforeUnmount(() => {
                 @row-click="(row: any) => (lastRunNode = row)"
                 ><el-table-column prop="node" label="节点" /><el-table-column label="状态"
                   ><template #default="{ row }"
-                    ><span :class="['status', row.status]">{{
-                      row.status
-                    }}</span></template
+                    ><StatusTag domain="node.status" :value="String(row.status || '')" :label="statusLabelOf(row.status) || String(row.status || '')" /></template
                   ></el-table-column
                 ></el-table
               ></el-tab-pane
@@ -626,11 +769,43 @@ onBeforeUnmount(() => {
             ></el-tabs
           ><el-collapse
             ><el-collapse-item title="事件与输出" name="events">
+              <!-- U11（T-U11 #8）：事件流按类型渲染——消息类=气泡行（相邻输出增量合并）、
+                   tool/call 与 tool/result=ToolCallCard 样式行、生命周期=灰条；
+                   原始 JSON 收进每行「JSON」行级展开；输出/错误/版本引用仍以 CodeViewer 收尾。 -->
+              <div class="event-stream" aria-label="事件流（按类型渲染）">
+                <template v-for="group in streamGroups" :key="group.key">
+                  <article v-if="group.kind === 'message'" class="bubble assistant event-bubble">
+                    <small>{{ group.label }}</small>
+                    <p class="bubble-text">{{ group.text }}</p>
+                    <details class="event-raw">
+                      <summary>JSON</summary>
+                      <pre>{{ group.raw }}</pre>
+                    </details>
+                  </article>
+                  <div v-else-if="group.kind === 'tool' && group.tool" class="event-tool">
+                    <ToolCallCard :view="group.tool" />
+                    <details class="event-raw">
+                      <summary>JSON</summary>
+                      <pre>{{ group.raw }}</pre>
+                    </details>
+                  </div>
+                  <div v-else class="event-lifecycle">
+                    <span class="event-dot" aria-hidden="true"></span>
+                    <span class="event-life-label">{{ group.label }}</span>
+                    <span v-if="group.text" class="event-life-summary muted">{{ group.text }}</span>
+                    <span class="event-life-type font-mono">{{ group.type }}</span>
+                    <details class="event-raw">
+                      <summary>JSON</summary>
+                      <pre>{{ group.raw }}</pre>
+                    </details>
+                  </div>
+                </template>
+                <p v-if="!streamGroups.length" class="muted">本次运行还没有事件。</p>
+              </div>
               <CodeViewer
                 :content="
                   JSON.stringify(
                     {
-                      events: state.events,
                       output: snapshot.output,
                       error: snapshot.error,
                       versionRefs: snapshot.versionRefs,
@@ -756,9 +931,99 @@ onBeforeUnmount(() => {
   display: inline-flex;
   gap: var(--sp-2, 0.5rem);
 }
+.strip-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  margin-right: 4px;
+}
 .advanced :deep(.el-collapse-item__content) {
   display: grid;
   gap: var(--sp-3, 0.75rem);
+}
+/* U11 事件流（T-U11 #8）：气泡行/tool 行/生命周期灰条 + 原始 JSON 行级展开。
+   动效走 --motion-* token（reduced-motion 全局开关兜底）。 */
+.event-stream {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2, 0.5rem);
+  max-height: 26rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-2, 0.5rem);
+}
+.event-bubble {
+  max-width: 92%;
+}
+.event-bubble .bubble-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.event-tool {
+  display: grid;
+  gap: var(--sp-1, 0.25rem);
+}
+.event-lifecycle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2, 0.5rem);
+  flex-wrap: wrap;
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: var(--radius);
+  padding: 2px var(--sp-2, 0.5rem);
+  font-size: var(--text-meta, 13px);
+}
+.event-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  flex: none;
+  align-self: center;
+}
+.event-life-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+.event-life-summary {
+  overflow-wrap: anywhere;
+}
+.event-life-type {
+  margin-left: auto;
+  font-size: var(--text-meta, 13px);
+  opacity: 0.75;
+}
+.event-raw {
+  margin-top: var(--sp-1, 0.25rem);
+}
+.event-raw summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--text-meta, 13px);
+  width: fit-content;
+}
+.event-raw pre {
+  margin: var(--sp-1, 0.25rem) 0 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-2, 0.5rem);
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-meta, 13px);
+}
+.paused-table {
+  margin: var(--sp-2, 0.5rem) 0;
+}
+.paused-key,
+.paused-value {
+  overflow-wrap: anywhere;
+  font-size: var(--text-meta, 13px);
 }
 .badge.step {
   padding: 0 var(--sp-2, 0.5rem);

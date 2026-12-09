@@ -5,11 +5,14 @@ import PageHeader from "../PageHeader.vue";
 import PageError from "../PageError.vue";
 import DataPage from "../../../shared/components/DataPage.vue";
 import TableSkeleton from "../../../shared/components/TableSkeleton.vue";
+import EmptyState from "../../../shared/components/EmptyState.vue";
+import SchemaForm from "../../../shared/components/SchemaForm.vue";
 import { dictValue } from "../../../shared/dict";
 import { usePageOperation, usePageTitle } from "../usePageOperation";
 import {
-  canReadCapabilityPackages, declarationOptions, ontologyLink, parseJsonObject,
+  canReadCapabilityPackages, declarationOptions, ontologyLink,
   useCapabilityPackageClient, type CapabilityPackageDetail, type CapabilityPackageSummary,
+  type JsonObject,
 } from "../../../shared/capability-package";
 
 usePageTitle(() => "软件能力目录");
@@ -17,8 +20,35 @@ const route = useRoute(), router = useRouter();
 const { auth, busy, error, trace, operation, success } = usePageOperation();
 const client = useCapabilityPackageClient();
 const rows = ref<CapabilityPackageSummary[]>([]), detail = ref<CapabilityPackageDetail>();
-const query = ref(""), nextBeforeId = ref<number>(), declarationText = ref(""), registerOpen = ref(false);
-const environment = ref(""), routeProfileId = ref(""), bindingsText = ref("[]"), applicationsText = ref("");
+// U11-11：三处 JSON textarea 改 SchemaForm 结构化录入（载荷与旧 JSON.parse 逐字段一致）：
+// bindings=精确技能绑定数组 / applications=完整应用草稿计划对象 / declaration=完整能力包声明
+// （SchemaForm schemaEdit 模式编辑 JSON Schema 文档本身，「源码」切换保留 JSON 兜底）。
+const query = ref(""), nextBeforeId = ref<number>(), declaration = ref({} as unknown), registerOpen = ref(false);
+const environment = ref(""), routeProfileId = ref(""), bindings = ref([] as unknown), applications = ref({} as unknown);
+
+/** 能力包中文映射（bindingStatus/verificationStatus：dict.ts 本卡冻结不动、无对应域，
+ *  以页面本地常量表出中文，不英文直出——后续批次收编 dict.ts 后迁移，遗留声明见证据 README）。 */
+const BINDING_STATUS_LABELS: Record<string, string> = { RESOLVED: "已解析", UNRESOLVED: "待解析" };
+const VERIFICATION_STATUS_LABELS: Record<string, string> = {
+  NOT_EVALUATED: "未评测",
+  PASSED: "已通过",
+  FAILED: "未通过",
+};
+function bindingStatusLabel(value: string): string {
+  return BINDING_STATUS_LABELS[value] ?? value;
+}
+function verificationStatusLabel(value: string): string {
+  return VERIFICATION_STATUS_LABELS[value] ?? value;
+}
+
+/** U11-11：结构化值 → API 客户端的 JsonObject（与旧 parseJsonObject 同语义：
+ *  非对象报错拦截，不静默改形——载荷与旧 JSON.parse 逐字段一致）。 */
+function asJsonObject(value: unknown, label: string): JsonObject {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`${label} 必须是 JSON 对象`);
+  }
+  return value as JsonObject;
+}
 const canRead = computed(() => !!auth.token && canReadCapabilityPackages(auth.roles));
 const options = computed(() => declarationOptions(detail.value?.declaration || {}));
 const ontologyUrl = computed(() => ontologyLink(String(import.meta.env.VITE_ONTOLOGY_CONSOLE_URL || ""), detail.value?.declaration.ontology));
@@ -48,7 +78,7 @@ async function readDetail(id: number) {
   detail.value = result;
   environment.value = result.resolvedMapping.environment || "";
   routeProfileId.value = result.resolvedMapping.routeProfileId || "";
-  bindingsText.value = "[]"; applicationsText.value = "";
+  bindings.value = []; applications.value = {};
 }
 async function load() {
   if (!canRead.value || busy.value) return;
@@ -68,8 +98,9 @@ async function select(id: number) {
 async function register() {
   if (!auth.can("edit") || busy.value) return;
   await operation(async () => {
-    const result = await client.register(parseJsonObject(declarationText.value));
-    registerOpen.value = false; declarationText.value = "";
+    // 载荷与旧 parseJsonObject(textarea) 一致：结构化声明对象原样提交（U11-11）。
+    const result = await client.register(asJsonObject(declaration.value, "能力包声明"));
+    registerOpen.value = false; declaration.value = {};
     await readList(); await readDetail(result.packageVersionId);
     await router.replace({ query: { ...route.query, packageVersionId: String(result.packageVersionId) } });
     success("声明已登记；绑定、草稿和验证状态请查看目录详情");
@@ -80,10 +111,10 @@ async function resolve() {
   if (!selected || !auth.can("edit") || busy.value) return;
   await operation(async () => {
     if (!environment.value || !routeProfileId.value) throw new Error("请明确选择声明中的环境与路线");
-    let bindings: unknown;
-    try { bindings = JSON.parse(bindingsText.value); } catch { throw new Error("技能绑定必须是有效 JSON 数组"); }
-    if (!Array.isArray(bindings)) throw new Error("技能绑定必须是 JSON 数组");
-    await client.resolve(selected.packageVersionId, { environment: environment.value, routeProfileId: routeProfileId.value, bindings });
+    // 载荷与旧 JSON.parse(bindingsText) 一致：非数组由 Schema 校验与本处双保险拦截。
+    const rows = bindings.value;
+    if (!Array.isArray(rows)) throw new Error("技能绑定必须是 JSON 数组");
+    await client.resolve(selected.packageVersionId, { environment: environment.value, routeProfileId: routeProfileId.value, bindings: rows });
     await readDetail(selected.packageVersionId); await readList();
     success("选定路线的精确技能绑定已解析；尚未评测");
   });
@@ -92,7 +123,8 @@ async function createApplications() {
   const selected = detail.value;
   if (!selected || !auth.can("edit") || busy.value) return;
   await operation(async () => {
-    await client.createApplications(selected.packageVersionId, parseJsonObject(applicationsText.value));
+    // 载荷与旧 parseJsonObject(applicationsText) 一致（U11-11）。
+    await client.createApplications(selected.packageVersionId, asJsonObject(applications.value, "应用草稿计划"));
     await readDetail(selected.packageVersionId); await readList();
     success("应用草稿计划已保存；请进入应用继续配置与评测");
   });
@@ -132,7 +164,7 @@ function clearFilters() {
       <template #actions><el-button v-if="auth.can('edit')" type="primary" :disabled="busy" @click="registerOpen = true">登记能力包</el-button></template>
     </PageHeader>
     <PageError :error="error" :trace="trace" />
-    <el-empty v-if="!canRead" description="当前账号没有能力目录查看权限，请联系管理员。" />
+    <EmptyState v-if="!canRead" variant="filtered" description="当前账号没有能力目录查看权限，请联系管理员。" action-text="" />
     <template #filters>
       <template v-if="canRead">
         <el-input
@@ -182,7 +214,13 @@ function clearFilters() {
         <div class="directory-grid">
           <section class="panel" aria-label="能力包版本列表">
             <TableSkeleton v-if="busy && !rows.length" :rows="5" />
-            <el-empty v-else-if="!rows.length" :description="error ? '目录读取失败，请刷新重试' : '没有匹配的能力包；编辑者可登记完整声明。'" />
+            <EmptyState
+              v-else-if="!rows.length"
+              :variant="error ? 'error' : 'create'"
+              :description="error ? '目录读取失败，请刷新重试' : '没有匹配的能力包；编辑者可登记完整声明。'"
+              :action-text="error ? '刷新重试' : '登记能力包'"
+              @action="error ? load() : (registerOpen = true)"
+            />
             <article v-for="row in filteredRows" :key="row.packageVersionId" class="package-card" :class="{ selected: detail?.packageVersionId === row.packageVersionId }">
               <h2>{{ row.softwareId }} <small>{{ row.softwareVersion || '软件版本未声明' }}</small></h2>
               <p>{{ row.packageId }} · {{ row.version }}</p>
@@ -194,7 +232,7 @@ function clearFilters() {
           <section v-if="detail" class="panel detail" aria-label="能力包详情">
             <h2>{{ detail.packageId }} · {{ detail.version }}</h2>
             <p>软件：{{ detail.softwareId }} · {{ detail.softwareVersion || '版本未声明' }}</p>
-            <p>绑定：{{ detail.bindingStatus }} · 验证：{{ detail.verificationStatus }}</p>
+            <p>绑定：{{ bindingStatusLabel(detail.bindingStatus) }} · 验证：{{ verificationStatusLabel(detail.verificationStatus) }}</p>
             <p class="muted">登记时间 {{ detail.createdAt }}</p>
             <details><summary>声明摘要与完整内容</summary><code>{{ detail.sha256 }}</code><pre>{{ JSON.stringify(detail.declaration, null, 2) }}</pre></details>
             <p v-if="ontologyUrl"><a :href="ontologyUrl" rel="noopener noreferrer" target="_blank">打开声明的本体空间与发布入口</a><br><small class="muted">由本体工作台确认访问权限和发布是否存在。</small></p>
@@ -205,8 +243,9 @@ function clearFilters() {
               <el-form label-position="top" @submit.prevent="resolve">
                 <el-form-item label="声明环境"><el-select v-model="environment" placeholder="明确选择环境" :disabled="busy"><el-option v-for="item in options.environments" :key="item" :value="item" /></el-select></el-form-item>
                 <el-form-item label="路线配置"><el-select v-model="routeProfileId" placeholder="明确选择路线" :disabled="busy"><el-option v-for="item in options.routes" :key="item" :value="item" /></el-select></el-form-item>
-                <el-form-item label="精确技能绑定（JSON 数组）"><el-input v-model="bindingsText" type="textarea" :rows="5" :disabled="busy" aria-label="精确技能绑定 JSON" /></el-form-item>
-                <p class="muted">使用 toolId 与 skillRef.code/version；空数组使用原声明中的精确 skillRef。仅解析所选路线，不执行工具。</p>
+                <el-form-item label="精确技能绑定">
+                  <SchemaForm v-model="bindings" :schema="{ type: 'array' }" label="精确技能绑定" root-hint="每项含 toolId 与 skillRef.code/version；空数组使用原声明中的精确 skillRef。仅解析所选路线，不执行工具。" />
+                </el-form-item>
                 <el-button type="primary" :disabled="busy" @click="resolve">解析绑定</el-button>
               </el-form>
             </section>
@@ -219,7 +258,7 @@ function clearFilters() {
               </li></ul>
               <details v-if="auth.can('edit')" class="next-step"><summary>提供完整计划并创建智能体草稿</summary>
                 <p class="muted">提交 applications 对象数组；每项提供 appCode、name、type、routeProfileId、config。CHAT 使用真实模型条目；FLOW 提供完整图。系统不猜配置。</p>
-                <el-input v-model="applicationsText" type="textarea" :rows="9" aria-label="完整应用草稿计划 JSON" placeholder="输入完整 applications 计划对象" :disabled="busy" />
+                <SchemaForm v-model="applications" :schema="{ type: 'object' }" label="完整应用草稿计划" root-hint="计划对象：applications 对象数组及路由等字段（与登记声明同形）；系统不猜配置。" />
                 <p class="muted">首次计划固定；相同计划重试读取原草稿，不覆盖后续编辑。草稿仍需评测与发布。</p>
                 <el-button type="primary" :disabled="busy" @click="createApplications">创建或读取应用草稿</el-button>
               </details>
@@ -234,8 +273,8 @@ function clearFilters() {
       </div>
     </template>
     <el-dialog v-model="registerOpen" class="capability-register-dialog" title="登记能力包声明" width="min(760px, calc(100vw - 2rem))" :close-on-click-modal="!busy" :close-on-press-escape="!busy" :show-close="!busy">
-      <p>粘贴完整 CapabilityPackage 声明。登记仅保存声明，不代表绑定、运行或发布成功。</p>
-      <el-input v-model="declarationText" type="textarea" :rows="15" aria-label="完整能力包声明 JSON" :disabled="busy" />
+      <p>填写完整 CapabilityPackage 声明。登记仅保存声明，不代表绑定、运行或发布成功。</p>
+      <SchemaForm v-model="declaration" schema-edit label="CapabilityPackage 声明" />
       <template #footer><el-button :disabled="busy" @click="registerOpen = false">取消</el-button><el-button type="primary" :loading="busy" @click="register">登记声明</el-button></template>
     </el-dialog>
   </DataPage>
@@ -248,7 +287,8 @@ function clearFilters() {
 .page-scroll { height: 100%; overflow-y: auto; min-height: 0; }
 .directory-grid { display: grid; grid-template-columns: minmax(15rem, .85fr) minmax(0, 1.5fr); gap: 1rem; align-items: start; }
 .directory-grid > .panel { min-width: 0; }
-.package-card { padding: 1rem 0; border-bottom: 1px solid var(--el-border-color); overflow-wrap: anywhere; }
+.package-card { padding: 1rem 0; border-bottom: 1px solid var(--el-border-color); overflow-wrap: anywhere; transition: background-color var(--motion-fast, 120ms) var(--motion-ease, ease); }
+.package-card:hover { background: var(--el-fill-color-lighter); }
 .package-card:first-child { padding-top: 0; }
 .package-card.selected { border-left: 3px solid var(--el-color-primary); padding-left: .7rem; }
 h2 { font-size: 1.1rem; margin: 0 0 .5rem; }

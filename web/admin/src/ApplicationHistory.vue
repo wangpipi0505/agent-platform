@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ErrorMessage from "../../shared/components/ErrorMessage.vue";
+import EmptyState from "../../shared/components/EmptyState.vue";
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useApi, useAuth } from '../../shared/api';
 import { diffValue } from '../../shared/statistics-lifecycle';
@@ -29,7 +30,7 @@ const operationLabels:Record<string,string>={ADD:'新增',REMOVE:'移除',REPLAC
 </script>
 <template>
   <div class="panel"><h2>版本对照</h2><p class="muted">对照已发布版本的应用信息与业务配置。</p>
-    <el-empty v-if="!versions.length" description="发布第一个版本后可查看对照" :image-size="60" />
+    <EmptyState v-if="!versions.length" variant="create" description="发布第一个版本后可查看对照；发布入口在应用工作台的发布页。" action-text="" />
     <template v-else><div class="history-select"><el-select v-model="fromVersion" aria-label="原版本" placeholder="原版本"><el-option v-for="v in versions" :key="v.versionNo" :value="v.versionNo" :label="'v'+v.versionNo"/></el-select><span>→</span><el-select v-model="toVersion" aria-label="目标版本" placeholder="目标版本"><el-option v-for="v in versions" :key="v.versionNo" :value="v.versionNo" :label="'v'+v.versionNo"/></el-select><el-button :loading="comparing" @click="compare">对照版本</el-button></div>
     <ErrorMessage :error="diffError" />
     <el-table v-if="comparison" :data="comparison.changes" empty-text="两个版本的业务配置一致"><el-table-column label="变更" width="100"><template #default="{row}">{{operationLabels[row.operation]||row.operation}}</template></el-table-column><el-table-column prop="path" label="配置路径" min-width="180"/><el-table-column label="原值" min-width="150"><template #default="{row}"><span class="diff-value">{{diffValue(row,'before')}}</span></template></el-table-column><el-table-column label="新值" min-width="150"><template #default="{row}"><span class="diff-value">{{diffValue(row,'after')}}</span></template></el-table-column><el-table-column type="expand"><template #default="{row}"><pre>{{JSON.stringify(row,null,2)}}</pre></template></el-table-column></el-table>

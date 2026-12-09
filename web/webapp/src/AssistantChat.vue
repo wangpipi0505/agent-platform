@@ -8,7 +8,7 @@
  */
 import { ref, watch } from "vue";
 import { guard, submitTask, taskDetail, type TaskRow } from "../../shared/api-task";
-import { demoFlowFor, nextKey, type FlowMessage, type SessionView } from "./demo-flow";
+import { demoFlowEnabled, demoFlowFor, nextKey, type FlowMessage, type SessionView } from "./demo-flow";
 import ToolCallCard from "./cards/ToolCallCard.vue";
 import PlanCard from "./cards/PlanCard.vue";
 import TaskCard from "./cards/TaskCard.vue";
@@ -20,6 +20,10 @@ const emit = defineEmits<{
   "save-memory": [text: string]
   "session-created": [sessionId: string, title: string]
 }>();
+
+// U11（T-U11 #10）：demo 消息流默认关闭（默认真实 API）；仅 ?demo=1 / VITE_DEMO_MODE=1
+// 启用，启用时页头挂「演示数据」徽标。
+const demo = demoFlowEnabled();
 
 const mode = ref<"PLAN" | "AGENT">("AGENT");
 const draft = ref("");
@@ -37,7 +41,7 @@ const loadSession = async (next: SessionView | null, prevId: string) => {
     cursor.value = messages.value.length;
     return;
   }
-  messages.value = demoFlowFor(nextId);
+  messages.value = demo ? demoFlowFor(nextId) : [];
   cursor.value = 0;
   // 真实数据面：恢复会话消息流中的任务卡——读任务详情决定是否出计划卡/继续观察推进。
   for (const m of messages.value) {
@@ -140,6 +144,7 @@ function onReissue(task: TaskDetail) {
   <div class="assistant-chat">
     <header class="chat-head">
       <span class="chat-title">{{ props.session?.title || "选择左侧会话或新建" }}</span>
+      <span v-if="demo" class="demo-badge" data-testid="demo-badge" title="当前展示演示消息流（?demo=1 或构建期演示开关启用）；默认走真实 API。">演示数据</span>
       <span class="muted font-mono chat-session">{{
         props.session?.sessionId || "草稿（首次发送后生成）"
       }}</span>
@@ -210,6 +215,16 @@ function onReissue(task: TaskDetail) {
 }
 .chat-session {
   font-size: var(--text-meta);
+}
+/* U11：演示徽标（demo 路径启用时显示；warning 语义色，不与可用状态混同）。 */
+.demo-badge {
+  flex: none;
+  padding: 0 var(--sp-2, 0.5rem);
+  border-radius: 999px;
+  font-size: var(--text-meta, 13px);
+  color: var(--st-suspend-text);
+  background: color-mix(in srgb, var(--st-suspend) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--st-suspend) 45%, transparent);
 }
 .flow {
   flex: 1;

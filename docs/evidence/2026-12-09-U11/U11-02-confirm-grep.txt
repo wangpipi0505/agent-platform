@@ -1,0 +1,6 @@
+# T-U11 #2 原生 confirm 命中（口径：词边界 confirm( 排除 .confirm( 与 DangerConfirm 自身）
+# 命令：cd web && grep -rnE "(^|[^.a-zA-Z])confirm\(" admin/src webapp/src assistant.js/src shared debug-panel flow-designer | grep -v DangerConfirm.ts
+# 输出：
+(no output)
+# 结论：命中 0。基线 3 处全部替换：DebugPanel.cancel()→confirmDanger、NamedInputs.remove()→confirmDanger、
+       assistant.js runtime.ts 审批按钮→widget.confirmBar（Shadow DOM 轻量确认条，widget.css .confirm-bar 段）

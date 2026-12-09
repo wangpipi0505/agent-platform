@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
+import EmptyState from "../../../../shared/components/EmptyState.vue";
 /** ONB-02：前置连接档案与规格诊断步骤。只读探测真实解析（复用技能导入预览接口），
  * 逐操作展示支持子集与拒绝原因（来自服务端，不写死统计）；失败/部分失败可恢复不静默；
  * 模板提交入口属 ONB 服务端后续子步，沿用硬禁用+登记策略。 */
@@ -112,9 +113,11 @@ const selectedUsable = computed(() =>
         </el-button>
         <ErrorMessage :error="connectionsError && '连接档案读取失败。' + connectionsError" />
         <el-button v-if="connectionsError" text @click="loadConnections">重试</el-button>
-        <el-empty
+        <EmptyState
           v-else-if="!connections.length && !connectionsBusy"
-          description="暂无已批准的连接档案；未批准连接不会出现在模板可选范围。"
+          variant="create"
+          description="暂无已批准的连接档案；请先在集成控制台创建并批准，未批准连接不会出现在模板可选范围。"
+          action-text=""
         />
         <el-table v-else :data="connections" size="small">
           <el-table-column label="名称" min-width="140">

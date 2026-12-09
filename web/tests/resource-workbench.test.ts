@@ -85,12 +85,13 @@ it("创建与登记按钮在列表工具栏，名称和操作列各有明确宽�
   }
 });
 
-it("壳层只接收刷新，页面错误使用全局 Message", () => {
+it("壳层只接收刷新，页面错误走持久错误位（U11 ErrorBanner）、toast 仍归 ErrorMessage", () => {
   const header = read("PageHeader.vue");
   const teleport = header.match(/<Teleport[\s\S]*?<\/Teleport>/)?.[0];
   expect(teleport).toContain("刷新");
   expect(teleport).not.toContain('<slot name="actions"');
-  expect(read("PageError.vue")).toContain("ErrorMessage.vue");
+  // U11：PageError 恢复为持久错误位（ErrorBanner 吸顶横幅），不再退化 toast。
+  expect(read("PageError.vue")).toContain("ErrorBanner.vue");
   const error = readFileSync(new URL("../shared/components/ErrorMessage.vue", import.meta.url), "utf8");
   expect(error).toContain('type: "error"');
   expect(error).toContain("ElMessage(");

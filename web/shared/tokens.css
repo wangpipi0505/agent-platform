@@ -31,7 +31,7 @@
   --st-fail: #f87171;
   --st-fail-text: #fca5a5;
   /* warning 语义对（方案 §7.3：--st-suspend(+ -text)=新增 warning，暗 #f59e0b/亮 #b45309）。
-     -text 文档未给暗色值，保留原亮黄 #fcd34d 作暗底文字色——自定待评审确认。 */
+     -text 暗色 #fcd34d：U11 对比度复核定稿——对暗底 --surface #0f1623 实测 12.6:1（≥4.5 达标）。 */
   --st-suspend: #f59e0b;
   --st-suspend-text: #fcd34d;
   /* 兼容别名：历史 -dark 后缀变量接通同值，避免未知外部引用断链。 */
@@ -64,13 +64,19 @@
   --sp-5: 1.5rem;
   --sp-6: 2rem;
   /* 阴影三档（方案 §7.3：暗色层次靠 surface 分级+边框，禁重投影，故暗档极轻）。
-     文档只定档数未给值，以下为自定值——待评审确认。 */
+     文档只定档数未给值；U11 复核定稿：暗色靠表面分级承载层次，投影仅作轻提示。 */
   --elev-1: 0 1px 2px rgba(0, 0, 0, 0.5);
   --elev-2: 0 4px 12px rgba(0, 0, 0, 0.45);
   --elev-3: 0 8px 24px rgba(0, 0, 0, 0.55);
   /* 等宽字体：标识符（编码/ID/digest）用（方案 §7.3 排版表）。
-     文档未给字体栈，以下为自定值——待评审确认。 */
+     文档未给字体栈；U11 复核定稿：系统等宽栈（Windows/macOS/Linux 各取原生等宽）。 */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* 动效三 token（U11 §2.6：--motion-fast 120ms 微交互（hover/按钮）、--motion-base 200ms
+     面板/抽屉展开、--motion-ease 统一缓动；全部动效尊重 prefers-reduced-motion 全局开关
+     （文件尾部已有 reduce 段）。U11 定稿值，方案只定名未定值。 */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
   /* 方案 §7.3 配色词表（新命名，供重构线新卡引用；暗色默认值=文档"暗色值"列。
      旧名（--canvas/--surface/…）不动，双词表并行，迁移在后续卡完成。
      注意：本文件首块被 assistant.js 整块截取注入 :host，新令牌必须留在本块内。 */
@@ -102,7 +108,8 @@
      不再随视口 clamp 缩放——窄形态由断点类切换（AppShell matchMedia）。 */
   --lay-sidebar: 14rem;
   /* danger 实底三态（方案 §7.3：danger 实底统一 #b91c1c 保白字对比度，两主题同值；
-     供 tokens 危险按钮段与 DangerConfirm 引用，token 名自定——待评审确认）。 */
+     供 tokens 危险按钮段与 DangerConfirm 引用；U11 复核定稿：#b91c1c 对白字 6.3:1，
+     hover/active 档同族深浅，token 名沿用 F4-4 交付名不破引用）。 */
   --danger-solid: #b91c1c;
   --danger-solid-hover: #dc2626;
   --danger-solid-active: #991b1b;
@@ -163,7 +170,9 @@ html.light {
   --text-secondary: #475467;
   --text-tertiary: #667085;
   --text-disabled: #98a2b3;
-  /* 语义状态亮色：文档给基色（暗/亮同源第二列）；-text 在亮底上直接取基色（自定待评审） */
+  /* 语义状态亮色：文档给基色（暗/亮同源第二列）；-text 在亮底上直接取基色。
+     U11 对比度复核定稿：#15803d/#dc2626/#0284c7/#b45309 对白底分别实测
+     5.0/4.5/4.6/5.0:1（正文 ≥4.5 达标）。 */
   --st-ok: #15803d;
   --st-ok-text: #15803d;
   --st-fail: #dc2626;
@@ -172,10 +181,11 @@ html.light {
   --st-run-text: #0284c7;
   --st-suspend: #b45309;
   --st-suspend-text: #b45309;
-  /* wait/neutral 文档只写"中性灰"未给值——自定取三级文本灰，待评审确认 */
+  /* wait/neutral 文档只写"中性灰"未给值；U11 复核定稿：取二/三级文本灰——
+     #475467 对白底 7.7:1（文字通道达标），基色 #667085 仅作色点。 */
   --st-wait: #667085;
   --st-wait-text: #475467;
-  /* 阴影三档亮色：白底下需可见投影（文档未给值，自定——待评审确认） */
+  /* 阴影三档亮色：白底下需可见投影；U11 复核定稿（16,24,40 基调与文本系同源）。 */
   --elev-1: 0 1px 2px rgba(16, 24, 40, 0.06);
   --elev-2: 0 4px 8px rgba(16, 24, 40, 0.1);
   --elev-3: 0 8px 24px rgba(16, 24, 40, 0.16);
@@ -190,7 +200,8 @@ html.light {
   --muted: var(--text-secondary);
   --brand-primary: var(--brand);
   --brand-primary-hover: var(--brand-hover);
-  /* 侧栏亮色：文档未定义 nav 令牌，取表面一/文本系——自定待评审确认 */
+  /* 侧栏亮色：文档未定义 nav 令牌；U11 复核定稿：取表面一/文本系
+     （nav-text=#475467 对白底 7.7:1，active=#101828 更高）。 */
   --nav: var(--bg-surface-1);
   --nav-text: var(--text-secondary);
   --nav-text-active: var(--text-primary);

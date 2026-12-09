@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
+import EmptyState from "../../../../shared/components/EmptyState.vue";
 import { useApi, useAuth } from "../../../../shared/api";
 import { confirmDanger } from "../../../../shared/components/DangerConfirm";
 import { useUnsavedChanges } from "../../../../shared/useUnsavedChanges";
@@ -1123,7 +1124,7 @@ function valueText(value: any, key = "") {
         >{{ valueText(value, key) }}</el-descriptions-item
       >
     </el-descriptions>
-    <el-empty v-else description="没有可展示的字段" />
+    <EmptyState v-else variant="filtered" description="服务端返回中没有可展示的字段；完整原始响应见下方折叠区。" action-text="" />
 
     <template v-if="detail.content">
       <h3>模板内容</h3>

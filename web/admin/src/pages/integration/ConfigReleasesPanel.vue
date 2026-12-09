@@ -3,12 +3,14 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import PageHeader from "../../PageHeader.vue";
 import PageError from "../../PageError.vue";
 import DataPage from "../../../../shared/components/DataPage.vue";
+import EmptyState from "../../../../shared/components/EmptyState.vue";
 import { usePageOperation, usePageTitle } from "../../usePageOperation";
 import { integrationClient } from "../../../../shared/api";
 import { dictValue } from "../../../../shared/dict";
 import {
   ENVIRONMENTS,
   actionError,
+  environmentLabel,
   activeRelease,
   activationBlockers,
   copyAsDraft,
@@ -226,15 +228,21 @@ onMounted(async () => {
           <el-option v-for="application in applications" :key="application.code" :label="`${application.name}（${application.code}）`" :value="application.code" />
         </el-select>
         <el-select v-model="environment" :disabled="busy" aria-label="选择环境">
-          <el-option v-for="item in ENVIRONMENTS" :key="item" :label="item" :value="item" />
+          <el-option v-for="item in ENVIRONMENTS" :key="item" :label="environmentLabel(item)" :value="item" />
         </el-select>
         <el-button :disabled="busy || !active" @click="startDraft">复制激活版本为草稿</el-button>
         <el-button type="primary" :disabled="busy || !appCode || !auth.can('admin')" @click="startNewDraft">新建配置发布</el-button>
       </div>
 
       <section class="panel active" aria-label="当前激活版本">
-        <h2>当前激活（{{ environment }}）</h2>
-        <el-empty v-if="!active" description="该环境没有激活的配置版本；新会话将回退为无配置引用。" />
+        <h2>当前激活（{{ environmentLabel(environment) }}）</h2>
+        <EmptyState
+          v-if="!active"
+          variant="create"
+          description="该环境没有激活的配置版本；新会话将回退为无配置引用。可从已批准发布激活，或新建发布草稿。"
+          action-text="新建配置发布"
+          @action="startNewDraft"
+        />
         <template v-else>
           <p><strong>{{ active.releaseId }}</strong> · 智能体版本 {{ active.appVersion }} · 体验修订 {{ active.experienceRev }}</p>
           <p class="muted">接入档案 {{ active.integrationProfileId }}@{{ active.integrationProfileRev }} · 摘要 {{ active.digest.slice(0, 16) }}… · 批准者 {{ active.createdBy || "未记录" }}</p>
@@ -244,12 +252,20 @@ onMounted(async () => {
       <div class="grid">
         <section class="panel" aria-label="发布列表">
           <h2>发布记录</h2>
-          <el-empty v-if="!releases.length" description="暂无发布记录" />
+          <EmptyState
+            v-if="!releases.length"
+            variant="create"
+            description="暂无发布记录；先创建配置发布草稿，校验批准后激活。"
+            action-text="新建配置发布"
+            @action="startNewDraft"
+          />
           <el-table v-else :data="releases" size="small" highlight-current-row @row-click="(row: ReleaseView) => (selectedId = row.releaseId)">
             <el-table-column prop="releaseId" label="发布" min-width="150" />
             <el-table-column prop="status" label="状态" width="110" />
             <el-table-column prop="appVersion" label="智能体版本" width="90" />
-            <el-table-column prop="activationScope" label="环境" width="100" />
+            <el-table-column label="环境" width="100">
+            <template #default="{ row }">{{ environmentLabel(row.activationScope) }}</template>
+          </el-table-column>
           </el-table>
         </section>
 
@@ -284,7 +300,12 @@ onMounted(async () => {
             </el-form-item>
           </el-form>
           <h3>差异</h3>
-          <el-empty v-if="!differences.length" description="与激活版本一致" :image-size="60" />
+          <EmptyState
+            v-if="!differences.length"
+            variant="filtered"
+            description="草稿与激活版本一致，无需字段变更即可走校验批准。"
+            action-text=""
+          />
           <el-table v-else :data="differences" size="small">
             <el-table-column prop="label" label="字段" width="110" />
             <el-table-column prop="before" label="激活版本" />
@@ -300,7 +321,7 @@ onMounted(async () => {
           <h2>{{ selected.releaseId }}</h2>
           <p>
             <el-tag :type="selected.status === 'ACTIVE' ? 'success' : selected.status === 'APPROVED' ? 'warning' : 'info'" :title="selected.status">{{ dictValue('release.status', selected.status) }}</el-tag>
-            智能体版本 {{ selected.appVersion }} · 体验 {{ selected.experienceRev }} · 环境 {{ selected.activationScope }}
+            智能体版本 {{ selected.appVersion }} · 体验 {{ selected.experienceRev }} · 环境 {{ environmentLabel(selected.activationScope) }}
           </p>
           <p class="muted">摘要 {{ selected.digest }} · 批准者 {{ selected.createdBy || "未记录" }} · 更新 {{ selected.updatedAt || selected.createdAt }}</p>
           <h3>生效范围</h3>
