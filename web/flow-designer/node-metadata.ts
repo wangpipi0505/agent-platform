@@ -97,3 +97,33 @@ export function nodeIssues(definition: any) {
   }
   return issues;
 }
+
+/** U06（台账 v1.195 列表治理批次外·画布增强）：节点类型可视化——调色板图标字形与节点描边色。
+ *  颜色为低饱和区分色（与语义状态色无关，仅标识类型）；glyph 为面板/节点标签前缀字形。 */
+export const TYPE_COLORS: Record<string, string> = {
+  START: "#94a3b8",
+  END: "#94a3b8",
+  LLM: "#8b5cf6",
+  SKILL: "#0ea5e9",
+  CONDITION: "#f59e0b",
+  CODE: "#14b8a6",
+  RETRIEVE: "#06b6d4",
+  CONFIRM: "#f97316",
+  AGENT: "#22c55e",
+  ONTOLOGY: "#64748b",
+};
+export const TYPE_GLYPHS: Record<string, string> = {
+  START: "▶",
+  END: "■",
+  LLM: "✦",
+  SKILL: "⚙",
+  CONDITION: "◆",
+  CODE: "{ }",
+  RETRIEVE: "⌕",
+  CONFIRM: "✋",
+  AGENT: "⟳",
+  ONTOLOGY: "◇",
+};
+export function typeVisual(type: string) {
+  return { color: TYPE_COLORS[type] || "#64748b", glyph: TYPE_GLYPHS[type] || "□" };
+}

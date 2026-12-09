@@ -5,7 +5,7 @@ import { Graph } from "@antv/x6";
 import { mergeGraph, splitGraph, type Definition } from "./transform";
 import { readDraft, writeDraft } from "../shared/drafts";
 import NodeProperties from "./NodeProperties.vue";
-import { nodeTypes, nodeIssues } from "./node-metadata";
+import { nodeTypes, nodeIssues, typeVisual } from "./node-metadata";
 const props = defineProps<{
   definition: Definition;
   appCode?:string;
@@ -38,7 +38,10 @@ function load() {
   metadata.value = JSON.parse(JSON.stringify(props.definition));
   selected.value = null;
   selectedData.value = null;
-  if (graph) graph.fromJSON(mergeGraph(props.definition, props.layout));
+  if (graph) {
+    graph.fromJSON(mergeGraph(props.definition, props.layout));
+    applyAllTypeVisuals();
+  }
   loading = false;
 }
 function selectNode(node: any) {
@@ -51,7 +54,7 @@ function selectNode(node: any) {
   selected.value = node;
   selectedData.value = JSON.parse(JSON.stringify(node.getData()));
 }
-function add(type: string) {
+function add(type: string, pos?: { x: number; y: number }) {
   if (propertyPanel.value && !propertyPanel.value.flush()) return;
   const id = "n_" + crypto.randomUUID().slice(0, 8);
   const cell = mergeGraph(
@@ -68,10 +71,53 @@ function add(type: string) {
     },
     {},
   ).cells[0];
-  (cell as any).position = { x: 80 + graph.getNodes().length * 210, y: 100 };
+  // U06：落点优先；下拉添加时碰撞扫描找首个不重叠网格位（节点约 180×48，间距 40）
+  (cell as any).position = pos || nextFreePosition();
   const node = graph.addNode(cell);
+  applyTypeVisual(node, type);
   selectNode(node);
   graph.zoomToFit({ maxScale: 1, padding: 40 });
+}
+// U06：网格占用扫描——从画布左上按 16px 网格找首个与既有节点（外扩 40px 间距）不重叠的位置
+function nextFreePosition(): { x: number; y: number } {
+  const boxes = graph
+    .getNodes()
+    .map((n) => n.getBBox())
+    .map((b) => ({ ...b, x: b.x - 40, y: b.y - 40, x2: b.x + b.width + 40, y2: b.y + b.height + 40 }));
+  const hit = (x: number, y: number) =>
+    boxes.some((b) => x < b.x2 && x + 180 > b.x && y < b.y2 && y + 48 > b.y);
+  for (let y = 100; y < 2000; y += 120)
+    for (let x = 80; x < 1600; x += 220) if (!hit(x, y)) return { x, y };
+  return { x: 80, y: 100 };
+}
+// U06：节点类型视觉——描边色 + 标签前缀字形（仅显示层；数据 name/type 不变）
+function applyTypeVisual(node: any, type?: string) {
+  const t = type || node?.getData()?.type || "";
+  const visual = typeVisual(t);
+  if (!visual.color) return;
+  node.setAttrs({ body: { stroke: visual.color, strokeWidth: 1.5 } });
+  const label = node.getAttrs()?.label?.text as string | undefined;
+  const bare = (label || "").replace(/^[^ ]+ /, "");
+  if (!bare.startsWith(visual.glyph)) {
+    const name = node.getData()?.name || bare || type;
+    node.setAttrs({ label: { text: `${visual.glyph} ${name}` } });
+  }
+}
+function applyAllTypeVisuals() {
+  if (!graph) return;
+  for (const n of graph.getNodes()) applyTypeVisual(n, n.getData()?.type);
+}
+// U06：调色板拖放落点——drop 事件坐标转画布局部坐标并吸附 16px 网格
+function onDrop(e: DragEvent) {
+  if (props.readOnly || !graph) return;
+  const type = e.dataTransfer?.getData("node-type") || "";
+  if (!type) return;
+  const local = graph.clientToLocal({ x: e.clientX, y: e.clientY });
+  add(type, { x: Math.round(local.x / 16) * 16, y: Math.round(local.y / 16) * 16 });
+}
+function onPaletteDragStart(e: DragEvent, type: string) {
+  e.dataTransfer?.setData("node-type", type);
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = "copy";
 }
 function save() {
   if (propertyPanel.value && !propertyPanel.value.flush()) {
@@ -86,8 +132,9 @@ function save() {
 function update(data: any) {
   if (!selected.value || data.id !== selected.value.id) return;
   selected.value.setData(data, { overwrite: true });
+  const visual = typeVisual(data.type || selected.value.getData()?.type || "");
   selected.value.setAttrs({
-    label: { text: data.name || data.type },
+    label: { text: `${visual.glyph} ${data.name || data.type}` },
     body: { stroke: "var(--st-wait)", strokeWidth: 2 },
   });
   metadata.value.nodes = graph.getNodes().map((n) => n.getData());
@@ -322,7 +369,27 @@ defineExpose({ focusNode });
     </ul>
   </div>
   <div class="canvas-layout">
-    <div ref="host" class="canvas"><div ref="graphHost" /></div>
+    <!-- U06：节点库面板——拖拽到画布落点创建，或点击添加（智能摆放） -->
+    <aside v-if="!readOnly" class="node-palette" aria-label="节点库">
+      <div class="np-title">节点库</div>
+      <div
+        v-for="t in nodeTypes"
+        :key="t.type"
+        class="np-item"
+        draggable="true"
+        @dragstart="onPaletteDragStart($event, t.type)"
+        @click="add(t.type)"
+      >
+        <span class="np-dot" :style="{ background: typeVisual(t.type).color }">{{ typeVisual(t.type).glyph }}</span
+        ><span class="np-label">{{ t.label }}</span>
+      </div>
+    </aside>
+    <div
+      ref="host"
+      class="canvas"
+      @dragover.prevent
+      @drop="onDrop"
+    ><div ref="graphHost" /></div>
     <div class="panel properties-panel">
       <NodeProperties
         v-if="selectedData"
@@ -356,6 +423,48 @@ defineExpose({ focusNode });
   color: var(--st-fail-text);
   text-align: left;
   padding: 0.25rem;
+}
+.node-palette {
+  align-self: stretch;
+  width: 10.5rem;
+  flex: none;
+  overflow: auto;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 6px;
+  padding: var(--sp-2);
+  background: var(--surface, #fff);
+}
+.np-title {
+  font-size: var(--text-meta, 13px);
+  color: var(--muted, #64748b);
+  margin-bottom: var(--sp-2);
+}
+.np-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  margin-bottom: var(--sp-1);
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 6px;
+  cursor: grab;
+  font-size: var(--text-meta, 13px);
+  user-select: none;
+}
+.np-item:hover {
+  border-color: var(--brand, #0ea5e9);
+}
+.np-dot {
+  width: 1.25em;
+  text-align: center;
+  color: #fff;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  flex: none;
+}
+.np-label {
+  min-width: 0;
 }
 .canvas-layout {
   grid-template-columns: minmax(0, 1fr) minmax(22rem, 35%);
