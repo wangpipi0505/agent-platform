@@ -5,7 +5,14 @@ import { Graph } from "@antv/x6";
 import { mergeGraph, splitGraph, type Definition } from "./transform";
 import { readDraft, writeDraft } from "../shared/drafts";
 import NodeProperties from "./NodeProperties.vue";
-import { nodeTypes, nodeIssues, typeVisual } from "./node-metadata";
+import {
+  nodeTypes,
+  nodeIssues,
+  typeVisual,
+  padBoxes,
+  nextFreePosition,
+  freePositionNear,
+} from "./node-metadata";
 const props = defineProps<{
   definition: Definition;
   appCode?:string;
@@ -71,24 +78,16 @@ function add(type: string, pos?: { x: number; y: number }) {
     },
     {},
   ).cells[0];
-  // U06：落点优先；下拉添加时碰撞扫描找首个不重叠网格位（节点约 180×48，间距 40）
-  (cell as any).position = pos || nextFreePosition();
+  // U06：落点优先；下拉添加时全局扫描找首个不重叠网格位（碰撞几何见 node-metadata 纯函数层）
+  (cell as any).position = pos || nextFreePosition(nodeBoxes());
   const node = graph.addNode(cell);
   applyTypeVisual(node, type);
   selectNode(node);
   graph.zoomToFit({ maxScale: 1, padding: 40 });
 }
-// U06：网格占用扫描——从画布左上按 16px 网格找首个与既有节点（外扩 40px 间距）不重叠的位置
-function nextFreePosition(): { x: number; y: number } {
-  const boxes = graph
-    .getNodes()
-    .map((n) => n.getBBox())
-    .map((b) => ({ ...b, x: b.x - 40, y: b.y - 40, x2: b.x + b.width + 40, y2: b.y + b.height + 40 }));
-  const hit = (x: number, y: number) =>
-    boxes.some((b) => x < b.x2 && x + 180 > b.x && y < b.y2 && y + 48 > b.y);
-  for (let y = 100; y < 2000; y += 120)
-    for (let x = 80; x < 1600; x += 220) if (!hit(x, y)) return { x, y };
-  return { x: 80, y: 100 };
+// U06：画布既有节点占位盒（外扩 40px 间距）——避让扫描数据源
+function nodeBoxes() {
+  return graph ? padBoxes(graph.getNodes().map((n) => n.getBBox())) : [];
 }
 // U06：节点类型视觉——描边色 + 标签前缀字形（仅显示层；数据 name/type 不变）
 function applyTypeVisual(node: any, type?: string) {
@@ -107,13 +106,14 @@ function applyAllTypeVisuals() {
   if (!graph) return;
   for (const n of graph.getNodes()) applyTypeVisual(n, n.getData()?.type);
 }
-// U06：调色板拖放落点——drop 事件坐标转画布局部坐标并吸附 16px 网格
+// U06：调色板拖放落点——drop 事件坐标转画布局部坐标并吸附 16px 网格；落点撞既有节点时就近避让
 function onDrop(e: DragEvent) {
   if (props.readOnly || !graph) return;
   const type = e.dataTransfer?.getData("node-type") || "";
   if (!type) return;
   const local = graph.clientToLocal({ x: e.clientX, y: e.clientY });
-  add(type, { x: Math.round(local.x / 16) * 16, y: Math.round(local.y / 16) * 16 });
+  const snapped = { x: Math.round(local.x / 16) * 16, y: Math.round(local.y / 16) * 16 };
+  add(type, freePositionNear(nodeBoxes(), snapped));
 }
 function onPaletteDragStart(e: DragEvent, type: string) {
   e.dataTransfer?.setData("node-type", type);
