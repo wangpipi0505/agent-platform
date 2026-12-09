@@ -3,6 +3,7 @@
  * 模板服务端未交付前，目录区不显示任何数据，提交入口禁用并说明——不伪造已可用。 */
 import { computed, onMounted, ref, watch } from "vue";
 import type { Ref } from "vue";
+import { dictValue } from "../../../../shared/dict";
 import OnboardingSessionWorkspace from "./OnboardingSessionWorkspace.vue";
 import DraftAssemblyStep from "./DraftAssemblyStep.vue";
 import AssistantLaunchStep from "./AssistantLaunchStep.vue";
@@ -214,10 +215,10 @@ watch([() => auth.generation, () => canMaintain.value], () => {
         <template #default="{ row }">{{ row.code }} · {{ row.name }}</template>
       </el-table-column>
       <el-table-column label="种类" width="90">
-        <template #default="{ row }">{{ row.kind }}</template>
+        <template #default="{ row }">{{ dictValue('template.kind', row.kind) }}</template>
       </el-table-column>
       <el-table-column label="状态" width="110">
-        <template #default="{ row }">{{ row.status }}</template>
+        <template #default="{ row }"><span :title="row.status">{{ dictValue('resource.status', row.status) }}</span></template>
       </el-table-column>
       <el-table-column label="修订" width="80">
         <template #default="{ row }">r{{ row.currentRev }}</template>
@@ -229,7 +230,7 @@ watch([() => auth.generation, () => canMaintain.value], () => {
     <DraftAssemblyStep :draft="draft" @registered="registered = $event" />
     <VerifyPublishStep @published="registered = { code: $event, status: 'PUBLISHED', rev: registered?.rev ?? 1 }; verifyPublishedApplication($event)" />
     <p v-if="registered" class="muted" role="status">
-      本会话已登记：{{ registered.code }} · {{ registered.status }} · r{{ registered.rev }}。
+      本会话已登记：{{ registered.code }} · <span :title="registered.status">{{ dictValue('resource.status', registered.status) }}</span> · r{{ registered.rev }}。
     </p>
   </div>
   <!-- ONB-06：发布后交接——独立助手入口与使用端首跑验证清单。 -->

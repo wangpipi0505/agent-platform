@@ -6,8 +6,11 @@ import { usePageTitle } from "../usePageOperation";
 import ResourceDetailPanel from "./resources/ResourceDetailPanel.vue";
 import { displayTime } from "./resources/resource-format";
 import { useResourceList } from "./resources/useResourceList";
+import { dictValue, dictOptions } from "../../../shared/dict";
 
 usePageTitle(() => "审计记录");
+// U16：审计事件类型列与筛选下拉全部经 shared/dict 的 audit.type 域（选项=字典键集合生成）。
+const auditTypeOptions = dictOptions("audit.type");
 const {
   busy,
   error,
@@ -38,7 +41,21 @@ const detail = ref<any>();
   <div class="panel">
     <div class="filters">
       <el-input v-model="filter.keyword" clearable placeholder="搜索运行编码" />
-      <el-input v-model="filter.type" clearable placeholder="事件类型，例如 RUN_FINISHED" />
+      <!-- U16：事件类型筛选改为字典键集合生成的下拉（audit.type 域，全中文选项）。 -->
+      <el-select
+        v-model="filter.type"
+        clearable
+        placeholder="事件类型"
+        aria-label="审计事件类型筛选"
+        style="width: 12rem"
+      >
+        <el-option
+          v-for="option in auditTypeOptions"
+          :key="option.value"
+          :value="option.value"
+          :label="option.label"
+        />
+      </el-select>
     </div>
     <el-skeleton v-if="busy" :rows="5" animated />
     <el-table v-else :data="paginated" stripe>
@@ -49,7 +66,12 @@ const detail = ref<any>();
           }}</a>
         </template>
       </el-table-column>
-      <el-table-column prop="type" label="事件" width="170" />
+      <!-- U16：事件类型经字典出中文（漏配兜底显示原值），原码以 title 悬浮保留供追溯。 -->
+      <el-table-column label="事件" width="170">
+        <template #default="{ row }">
+          <span :title="row.type">{{ dictValue("audit.type", row.type) }}</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="principalId" label="操作者" width="130" />
       <el-table-column prop="seq" label="序号" width="70" />
       <el-table-column label="发生时间" width="150">

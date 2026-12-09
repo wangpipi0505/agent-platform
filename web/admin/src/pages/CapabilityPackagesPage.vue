@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import PageHeader from "../PageHeader.vue";
 import PageError from "../PageError.vue";
+import { dictValue } from "../../../shared/dict";
 import { usePageOperation, usePageTitle } from "../usePageOperation";
 import {
   canReadCapabilityPackages, declarationOptions, ontologyLink, parseJsonObject,
@@ -152,7 +153,7 @@ onMounted(load);
           </section>
           <h3>来源应用（当前记录）</h3>
           <p v-if="!detail.applications.length" class="muted">当前没有关联应用；声明登记与绑定解析均不会自动生成应用。</p>
-          <ul v-else class="sources"><li v-for="app in detail.applications" :key="app.appId"><RouterLink :to="'/apps/' + encodeURIComponent(app.appCode) + '/overview'">{{ app.name }} · {{ app.appCode }}</RouterLink><p>{{ app.type }} · {{ app.status }} · 草稿修订 {{ app.draftRev ?? '未记录' }} · 发布版本 {{ app.currentVersionNo ?? '无' }}</p></li></ul>
+          <ul v-else class="sources"><li v-for="app in detail.applications" :key="app.appId"><RouterLink :to="'/apps/' + encodeURIComponent(app.appCode) + '/overview'">{{ app.name }} · {{ app.appCode }}</RouterLink><p>{{ dictValue('app.type', app.type) }} · <span :title="app.status">{{ dictValue('app.status', app.status) }}</span> · 草稿修订 {{ app.draftRev ?? '未记录' }} · 发布版本 {{ app.currentVersionNo ?? '无' }}</p></li></ul>
           <p v-if="detail.applicationsTruncated" class="muted">本页显示前 100 个来源应用，其余请在智能体管理中查询。</p>
         </section>
         <section v-else class="panel muted">选择一个能力包版本，查看原声明、技能来源与应用草稿。</section>

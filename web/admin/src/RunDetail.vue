@@ -13,6 +13,7 @@ import RunAuthorityPanel from '../../shared/RunAuthorityPanel.vue';
 import {emptyAuthority,readRunAuthority} from '../../shared/server-authority';
 import { confirmDanger } from '../../shared/components/DangerConfirm';
 import { reasonCodeText } from '../../shared/reason-code-text';
+import { dictValue } from '../../shared/dict';
 const authority=ref(emptyAuthority());
 let authoritySequence=0;
 const props = defineProps<{ runId: string; nodeId?: string; appCode?: string; diagnostic?: boolean }>();
@@ -342,7 +343,7 @@ onBeforeUnmount(() => {
     <div class="row">
       <div>
         <h2>{{ runId }}</h2>
-        <span :class="['status', value.status]">{{ value.status }}</span>
+        <span :class="['status', value.status]" :title="value.status">{{ dictValue('run.status', value.status) }}</span>
       </div>
       <el-button
         v-if="!diagnostic && !scopedRead && value.status && !terminal(value.status)"
@@ -488,10 +489,12 @@ onBeforeUnmount(() => {
         <el-table :data="visibleNodes" highlight-current-row @row-click="selectNode"
           ><el-table-column prop="nodeDefId" label="节点" /><el-table-column
             prop="node_type"
-            label="类型" /><el-table-column label="状态"
+            label="类型"
+            ><template #default="{ row }">{{ dictValue('node.type', row.node_type) }}</template></el-table-column
+          ><el-table-column label="状态"
             ><template #default="{ row }"
-              ><span :class="['status', row.status]">{{
-                row.status
+              ><span :class="['status', row.status]" :title="row.status">{{
+                dictValue('node.status', row.status)
               }}</span></template
             ></el-table-column
           ><el-table-column
@@ -553,8 +556,8 @@ onBeforeUnmount(() => {
           @row-click="timelineSelect"
           ><el-table-column prop="label" label="节点"
             ><template #default="{ row }"
-              ><span :class="['status', row.status]" style="margin-right: 0.5rem"
-                >{{ row.status }}</span
+              ><span :class="['status', row.status]" style="margin-right: 0.5rem" :title="row.status"
+                >{{ dictValue('node.status', row.status) }}</span
               >{{ row.label }}</template
             ></el-table-column
           ><el-table-column label="耗时"

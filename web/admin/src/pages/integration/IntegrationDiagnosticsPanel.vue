@@ -4,6 +4,7 @@ import PageHeader from "../../PageHeader.vue";
 import PageError from "../../PageError.vue";
 import { usePageOperation, usePageTitle } from "../../usePageOperation";
 import { integrationClient } from "../../../../shared/api";
+import { dictValue } from "../../../../shared/dict";
 import {
   ENVIRONMENTS,
   diagnoseStages,
@@ -108,7 +109,7 @@ onMounted(async () => {
       <el-table :data="stages" size="small">
         <el-table-column prop="label" label="阶段" width="120" />
         <el-table-column label="状态" width="110">
-          <template #default="{ row }"><el-tag :type="tagType(row.status)">{{ row.status }}</el-tag></template>
+          <template #default="{ row }"><el-tag :type="tagType(row.status)" :title="row.status">{{ dictValue('diag.status', row.status) }}</el-tag></template>
         </el-table-column>
         <el-table-column prop="detail" label="说明" min-width="320" />
         <el-table-column prop="evidence" label="依据" width="180" />

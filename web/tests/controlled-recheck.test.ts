@@ -1,6 +1,7 @@
 // R06（SCN-009）：重检controlledCallId必须在提交边界形成正安全整数JSON number；
 // ElInput字符串、自动重检与非法输入行为均在此锁定。后端严格校验保持不变。
 import { readFileSync } from 'node:fs';
+import * as dictModule from '../shared/dict';
 import { createRequire } from 'node:module';
 import { compileScript, parse } from '@vue/compiler-sfc';
 import ts from 'typescript';
@@ -45,6 +46,8 @@ function mountResource(statusBody: Record<string, unknown>) {
     : id.endsWith('/prompt-template-form') ? templateForm
     // MNT-02子步2起 ResourceDetail 引用未保存离开保护；本组只测重检提交边界，守卫注册置空即可。
     : id.includes('/shared/useUnsavedChanges') ? { useUnsavedChanges: () => ({}) }
+    // U16：ResourceDetail 状态文案经 shared/dict（纯函数模块），按真实实现解析。
+    : id.endsWith('/shared/dict') ? dictModule
     : id.endsWith('.vue') ? { default: { render: () => null } }
     : require(id), exports);
   exports.default.render = () => null;

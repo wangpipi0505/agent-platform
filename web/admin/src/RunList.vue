@@ -4,11 +4,13 @@ import { useApi } from "../../shared/api";
 import { record } from "../../shared/run-protocol";
 import { useLiveList } from "../../shared/hooks/useLiveList";
 import { reasonCodeText } from "../../shared/reason-code-text";
+import { dictValue, dictOptions } from "../../shared/dict";
 import RunObservation from "./RunObservation.vue";
 import PageHeader from "./PageHeader.vue";
 import DataPage from "../../shared/components/DataPage.vue";
 import EmptyState from "../../shared/components/EmptyState.vue";
 import ErrorBanner from "../../shared/components/ErrorBanner.vue";
+import StatusTag from "../../shared/components/StatusTag.vue";
 
 // F1-3 样板页①（方案 §7.1 表格页四段高度模型）：RunList 即 RunsPage 的 DataPage 载体——
 // 页头/筛选(含已生效筛选 chip 回显)/表格(height=100% 表体滚动)/分页 20/50/100 钉底。
@@ -28,14 +30,10 @@ const page = ref(1);
 const size = ref(20);
 const trace = ref("");
 const filter = reactive({ q: "", status: "", range: [] as string[], appCode: "", packageId: "", routeProfileId: "", toolId: "", releaseId: "", traceId: "" });
-const statuses = [
-  ["", "全部状态"],
-  ["QUEUED", "排队中"], ["RUNNING", "运行中"], ["WAITING_APPROVAL", "等待确认"],
-  ["WAITING_EXTERNAL", "等待外部"], ["SUCCEEDED", "成功"], ["FAILED", "失败"],
-  ["CANCELLED", "已取消"],
-] as const;
-const statusLabel = (value?: string) =>
-  statuses.find(([key]) => key === value)?.[1] || value || "—";
+// U16：状态域文案/下拉选项全部经 shared/dict（全站唯一映射点）——下拉选项=字典键集合生成
+// （字典为模块级静态数据，无需响应式包装），标签经 dictValue 取中文（漏配兜底原值 + console.warn）。
+const statuses = dictOptions("run.status");
+const statusLabel = (value?: string) => dictValue("run.status", value);
 function durationText(row: RunRow) {
   if (row.durationMs != null) return `${row.durationMs} ms`;
   if (row.startedAt && row.endedAt) {
@@ -192,7 +190,7 @@ watch(() => props.appCode, () => { page.value = 1; void load(); });
       <!-- 基础 3 字段常显（方案 §4） -->
       <el-input v-model="filter.q" clearable placeholder="运行编码 / 应用编码" aria-label="运行编码搜索" style="width: 16rem" @keyup.enter="search" />
       <el-select v-model="filter.status" clearable placeholder="状态" aria-label="运行状态" style="width: 10rem">
-        <el-option v-for="[value, label] in statuses.slice(1)" :key="value" :value="value" :label="label" />
+        <el-option v-for="option in statuses" :key="option.value" :value="option.value" :label="option.label" />
       </el-select>
       <el-date-picker v-model="filter.range" type="daterange" value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 16rem" />
       <el-button type="primary" :loading="busy" @click="search">查询</el-button>
@@ -228,10 +226,13 @@ watch(() => props.appCode, () => { page.value = 1; void load(); });
       <el-table-column prop="appCode" label="应用" min-width="150" show-overflow-tooltip />
       <el-table-column label="冻结能力来源" min-width="140"><template #default="{ row }">{{ sourceText(row.observation) }}</template></el-table-column>
       <el-table-column label="关联 Trace" min-width="220" show-overflow-tooltip><template #default="{ row }">{{ traceText(row.observation) }}</template></el-table-column>
-      <!-- F2-3：状态列实时变色——轮询刷新后状态随 tokens 语义色即时切换
-           （.status.* 全局映射：SUCCEEDED 绿 --st-ok-text / FAILED 红 --st-fail-text /
-             RUNNING --st-run / WAITING_* 悬置黄 --st-suspend-text，与 RunDetail、确认中心共用）。 -->
-      <el-table-column label="状态" width="120"><template #default="{ row }"><span :class="['status', row.status]" class="status-cell"><i class="status-dot" aria-hidden="true" />{{ row.statusLabel || statusLabel(row.status) }}</span></template></el-table-column>
+      <!-- F2-3+U16：状态列实时变色——StatusTag 双通道（6px 色点+中文），语义色复用
+           tokens 的 .status 五对 token；RUNNING 态色点脉冲（reduced-motion 静止）。 -->
+      <el-table-column label="状态" width="120">
+        <template #default="{ row }">
+          <StatusTag domain="run.status" :value="row.status" :label="row.statusLabel" />
+        </template>
+      </el-table-column>
       <!-- F2-3：失败行内联错误摘要列（方案 §5.6：reasonCode+首行错误；仅失败行显示）。 -->
       <el-table-column label="错误摘要" min-width="200" show-overflow-tooltip>
         <template #default="{ row }">
@@ -242,7 +243,10 @@ watch(() => props.appCode, () => { page.value = 1; void load(); });
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="triggerType" label="用途" width="100" />
+      <!-- U16：触发用途（trigger_type）经字典出中文，漏配兜底原值。 -->
+      <el-table-column label="用途" width="100">
+        <template #default="{ row }">{{ dictValue("trigger", row.triggerType) }}</template>
+      </el-table-column>
       <el-table-column label="开始时间" width="180"><template #default="{ row }">{{ formatTime(row.startedAt) }}</template></el-table-column>
       <el-table-column label="结束时间" width="180"><template #default="{ row }">{{ formatTime(row.endedAt) }}</template></el-table-column>
       <el-table-column label="耗时" width="100"><template #default="{ row }">{{ durationText(row) }}</template></el-table-column>
@@ -264,9 +268,7 @@ watch(() => props.appCode, () => { page.value = 1; void load(); });
 .advanced-fields { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 .advanced-fields > * { min-width: 12rem; }
 .observation-detail { padding: var(--sp-3) var(--sp-4); }
-/* F2-3：状态列实时变色——色点取 currentColor（随 .status.<STATE> 的 tokens 语义色联动）。 */
-.status-cell { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
-.status-dot { width: 8px; height: 8px; border-radius: 999px; background: currentColor; flex: none; }
+/* U16：状态列改用 shared StatusTag（色点+中文双通道），本页状态单元格样式移除。 */
 /* F2-3：失败行内联错误摘要——reasonCode 用 mono 码样式，正文单行省略交给列 tooltip。 */
 .error-summary { display: inline-flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
 .error-reason {

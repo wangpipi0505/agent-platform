@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import ErrorMessage from "../../shared/components/ErrorMessage.vue";
-import { ref, onMounted, watch } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { readDraft, writeDraft } from "../../shared/drafts";
 import { createApi, useApi, useAuth } from "../../shared/api";
+import { dict, dictValue } from "../../shared/dict";
 import SkillReferencePicker from "./SkillReferencePicker.vue";
 import OntologyPicker from './OntologyPicker.vue';
 const props = defineProps<{
@@ -17,6 +17,9 @@ const auth = useAuth();
 const api = useApi();
 const value = ref(JSON.parse(JSON.stringify(props.config || {})));
 const recoverable = ref(readDraft(props.draftKey, props.draftRev));
+// U16（判据 U16-04）：错误呈现主文案=中文处置建议，错误码/原始报文收进"详情"折叠——
+// error 统一存 {main, detail} 结构，渲染走 error-collapse 轻量详情折叠（不再直出错误码）。
+const error = ref<{ main: string; detail?: string }>({ main: "" });
 watch(
   value,
   (v) => {
@@ -24,7 +27,7 @@ watch(
       try {
         writeDraft(props.draftKey, props.draftRev!, v);
       } catch {
-        error.value = "本地草稿空间不足，请及时保存配置";
+        error.value = { main: "本地草稿空间不足，请及时保存配置" };
       }
   },
   { deep: true },
@@ -39,7 +42,6 @@ watch(
 const models = ref<any[]>([]);
 const templates = ref<any[]>([]);
 const skills = ref<any[]>([]);
-const error = ref("");
 const advanced = ref(JSON.stringify(props.config || {}, null, 2));
 const showAdvanced = ref(false);
 function applyConfig(source: any) {
@@ -65,20 +67,29 @@ onMounted(async () => {
       api("/admin/prompt-templates"),
       api("/admin/skills"),
     ]);
+    const failures: string[] = [];
     for (const [i, r] of results.entries()) {
-      if (r.status === "fulfilled")
-        [models, templates, skills][i].value = r.value;
-      else error.value += " " + r.reason.message;
+      if (r.status === "fulfilled") [models, templates, skills][i].value = r.value;
+      else failures.push(String(r.reason?.message ?? r.reason ?? ""));
     }
+    if (failures.length)
+      error.value = {
+        main: "配置选项加载失败，部分下拉选项可能缺失：请刷新页面重试。",
+        detail: failures.join("；"),
+      };
   } catch (e: any) {
-    error.value = e.message;
+    error.value = { main: "配置选项加载失败，请刷新页面重试。", detail: e?.message };
   }
 });
 function save() {
   try {
     emit("save", showAdvanced.value ? JSON.parse(advanced.value) : value.value);
   } catch (e: any) {
-    error.value = e.message;
+    // U16：完整配置 JSON 解析失败——主文案给中文处置建议，原始报文收进详情折叠。
+    error.value = {
+      main: "完整配置 JSON 解析失败：请检查 JSON 格式（如多余逗号、缺少引号）后重试。",
+      detail: e?.message ? String(e.message) : undefined,
+    };
   }
 }
 function clearPromptSha(reference: { sha256?: unknown }) {
@@ -101,7 +112,14 @@ function clearPromptSha(reference: { sha256?: unknown }) {
     <p class="muted">
       绑定模型、提示词、技能与本体。已有配置会完整保留，发布时检查引用版本。
     </p>
-    <ErrorMessage :error="error && '配置选项加载失败。' + error" />
+    <!-- U16（判据 U16-04）：错误呈现=主文案中文处置建议 + "详情"折叠承载错误码/原始报文。 -->
+    <div v-if="error.main" class="error-collapse" role="alert" data-test="chat-config-error">
+      <p class="error-main">{{ error.main }}</p>
+      <details v-if="error.detail" class="error-detail">
+        <summary>详情</summary>
+        <pre>{{ error.detail }}</pre>
+      </details>
+    </div>
     <el-form label-position="left" label-width="8rem"
       ><el-form-item label="推理模型"
         ><el-select
@@ -165,21 +183,28 @@ function clearPromptSha(reference: { sha256?: unknown }) {
           ><el-option
             v-for="r in ['ADMIN', 'EDITOR', 'APPROVER']"
             :key="r"
-            :value="r" /></el-select></el-form-item
+            :value="r"
+            :label="dictValue('role', r)" /></el-select></el-form-item
       ><el-form-item label="数据分类要求"
         ><el-select
           v-model="value.requiredLabels"
           multiple
           allow-create
           filterable
-          placeholder="留空时仅允许 LOCAL 数据"
+          placeholder="留空时仅允许本地数据"
           ><el-option
             v-for="l in ['LOCAL', 'INTERNAL', 'PUBLIC']"
             :key="l"
-            :value="l" /></el-select></el-form-item
+            :value="l"
+            :label="dictValue('trust.label', l)" /></el-select></el-form-item
       ><p class="muted">
-        所选模型的供应商信任标签必须覆盖这里的要求。云端端点通常配置 PUBLIC；留空时服务端只允许
-        LOCAL 端点，云端调用会返回 SYS-EGRESS-4031。
+        所选模型的供应商信任标签必须覆盖这里的要求。云端端点通常配置为公开数据；留空时服务端只允许本地数据端点，云端调用会被拒绝。
+        <!-- U16（判据 U16-04）：错误码不进主文案——收进"详情"折叠，附处置建议。 -->
+        <details class="error-code-detail">
+          <summary>相关错误码</summary>
+          <span class="font-mono">SYS-EGRESS-4031</span>
+          （{{ dict('errcode.SYS-EGRESS-4031') }}）
+        </details>
       </p></el-form
     ><el-collapse @change="advanced = JSON.stringify(value, null, 2)"
       ><el-collapse-item title="高级策略与完整配置"
@@ -199,3 +224,42 @@ function clearPromptSha(reference: { sha256?: unknown }) {
     >
   </div>
 </template>
+<style scoped>
+/* U16（判据 U16-04）：轻量错误呈现——主文案（中文处置建议）+ "详情"折叠（错误码/原始报文）。 */
+.error-collapse {
+  border: 1px solid color-mix(in srgb, var(--st-fail) 45%, transparent);
+  background: color-mix(in srgb, var(--st-fail) 10%, var(--surface));
+  border-radius: var(--radius);
+  padding: var(--sp-3, 0.75rem);
+}
+.error-main {
+  margin: 0;
+  color: var(--st-fail-text);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.error-detail {
+  margin-top: var(--sp-2, 0.5rem);
+}
+.error-detail summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+.error-detail pre {
+  margin: var(--sp-2, 0.5rem) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+}
+/* 表单提示里的错误码引用：码等宽、收进折叠，不进主文案。 */
+.error-code-detail summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.error-code-detail .font-mono {
+  font-family: var(--font-mono, monospace);
+}
+</style>

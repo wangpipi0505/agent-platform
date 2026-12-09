@@ -4,6 +4,7 @@
 import { computed, onMounted, ref } from "vue";
 import { usePageOperation } from "../../usePageOperation";
 import { normalizePreview, onboardingClient } from "../../../../shared/onboarding";
+import { dictValue } from "../../../../shared/dict";
 import OnboardingErrorNotice from "./OnboardingErrorNotice.vue";
 
 const { auth, api, error } = usePageOperation();
@@ -114,7 +115,7 @@ async function publish() {
             v-for="row in draftTemplates"
             :key="row.code"
             :value="row.code"
-            :label="`${row.code} · r${row.currentRev} · ${row.status}`"
+            :label="`${row.code} · r${row.currentRev} · ${dictValue('resource.status', row.status)}`"
           />
         </el-select>
         <el-button :loading="checking" :disabled="!code" @click="runPreflight">

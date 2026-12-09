@@ -10,6 +10,8 @@ import { usePageTitle } from "../usePageOperation";
 import { useLiveList } from "../../../shared/hooks/useLiveList";
 import { useAuth } from "../../../shared/api";
 import { reasonCodeText } from "../../../shared/reason-code-text";
+import { dictValue, dictOptions, dictHas } from "../../../shared/dict";
+import StatusTag from "../../../shared/components/StatusTag.vue";
 import {
   callActions, cancelTask, consoleTaskDetail, listTaskDetail, listTasks, reconcileTaskCall, resumeTask,
   type DemoPendingCall, type ApiFailure, type TaskRow, type DemoTaskRecovery,
@@ -34,15 +36,11 @@ const consoleRead = Array.isArray(auth.user?.pages);
 const { rows, loading: busy, error, refresh: reload } = useLiveList<TaskRow>(async () => listTasks({ consoleRead }));
 
 // —— 状态管道 chips（方案 §5.3：状态管道即筛选）：13 态全量按任务生命周期排序，点击过滤。
-const pipeline = [
-  ["QUEUED", "排队"], ["RUNNING", "运行"], ["WAITING_APPROVAL", "等待确认"],
-  ["WAITING_EXTERNAL", "等待外部"], ["WAITING_DEPENDENCIES", "等待上游"],
-  ["WAITING_RECONCILIATION", "等待对账"], ["NEEDS_INPUT", "待补参"],
-  ["PLAN_READY", "计划就绪"], ["PLANNING", "规划中"], ["ACCEPTED", "已受理"],
-  ["SUCCEEDED", "成功"], ["FAILED", "失败"], ["CANCELLED", "已取消"],
-] as const;
+// U16：文案与选项集合全部经 shared/dict 的 task.state 域（字典键集合生成，全站唯一映射点；
+// 字典为模块级静态数据，无需响应式包装）。
+const pipeline = dictOptions("task.state");
 const activeState = ref<string>("");
-const stateLabel = (state: string) => pipeline.find(([value]) => value === state)?.[1] || state;
+const stateLabel = (state: string) => dictValue("task.state", state);
 function setFilter(state: string) {
   activeState.value = activeState.value === state || state === "" ? "" : state;
 }
@@ -67,19 +65,16 @@ const stepGlyph = (state: string) =>
 const canConfirmPlan = (task: TaskRow) =>
   !!task.plan && task.plan.confirmation.state !== "CONFIRMED_VALID";
 
-// —— 状态×操作矩阵：按钮可用性只读服务端 availableActions，前端只做枚举→文案/危险态映射，不增删不自判。
-const ACTION_LABELS: Record<string, string> = {
-  VIEW_DEPENDENCIES: "查看依赖链", CANCEL: "取消", GOTO_CONFIRM: "去确认", VIEW_EXTERNAL: "查看外部引用",
-  TRACK_EXTERNAL: "查证外部任务", ADOPT_EXTERNAL: "采纳外部结果", RETRY: "重发调用", DISCLOSE: "披露待对账",
-  RESUME: "恢复", REISSUE: "重新发起", EXPORT: "导出结果",
-};
+// —— 状态×操作矩阵：按钮可用性只读服务端 availableActions，前端只做枚举→文案/危险态映射，
+// 不增删不自判。U16：动作文案经 shared/dict 的 task.action 域（唯一映射点，漏配不渲染）。
 const DANGEROUS_ACTIONS = new Set(["CANCEL", "RESUME", "RETRY", "ADOPT_EXTERNAL", "DISCLOSE"]);
+const actionLabelOf = (action: string) => dictValue("task.action", action, action);
 function actionButtons(actions: readonly string[]) {
   return (actions ?? [])
-    .filter((action) => ACTION_LABELS[action])
+    .filter((action) => dictHas(`task.action.${action}`))
     .map((action) => ({
       action,
-      label: ACTION_LABELS[action],
+      label: actionLabelOf(action),
       danger: DANGEROUS_ACTIONS.has(action),
     }));
 }
@@ -109,7 +104,7 @@ function recoveryView(detail: { recovery?: DemoTaskRecovery | null } | null) {
   if (!recovery) return null;
   return {
     source: recovery.recoverySource,
-    sourceLabel: recovery.recoverySource === "MANUAL" ? "手动恢复" : "自动恢复",
+    sourceLabel: dictValue("recovery.source", recovery.recoverySource),
     reasonCode: recovery.reasonCode,
     summary: recovery.reasonSummary,
     checkpoint: recovery.checkpoint ?? null,
@@ -170,8 +165,8 @@ async function onAction(task: TaskRow, action: string, call?: DemoPendingCall) {
     };
     if (!(await confirmDanger({
       title: "对账处置",
-      message: `对未决调用 ${callId} 执行「${ACTION_LABELS[action]}」：${purposes[action]}？提交走对账端点并按当时证据复核，证据不符将 409。`,
-      confirmText: ACTION_LABELS[action],
+      message: `对未决调用 ${callId} 执行「${actionLabelOf(action)}」：${purposes[action]}？提交走对账端点并按当时证据复核，证据不符将 409。`,
+      confirmText: actionLabelOf(action),
     })))
       return;
     const done = await reconcileTaskCall({
@@ -184,12 +179,12 @@ async function onAction(task: TaskRow, action: string, call?: DemoPendingCall) {
       ElMessage.error((done as ApiFailure).userMessage);
       return;
     }
-    ElMessage.success(`对账处置已提交：${ACTION_LABELS[action]}（callId ${callId}）`);
+    ElMessage.success(`对账处置已提交：${actionLabelOf(action)}（callId ${callId}）`);
     void reload();
     return;
   }
   // 只读/导航类（查看依赖链/去确认/查看外部引用/重新发起/导出结果）：不伪造结果。
-  ElMessage.info(`${ACTION_LABELS[action] ?? action}：真实入口随部署环境联调接入`);
+  ElMessage.info(`${actionLabelOf(action)}：真实入口随部署环境联调接入`);
 }
 // 计划确认直达（canConfirm 驱动，task-states §3）：管理台不处理确认本体，指回助手端计划卡/确认中心。
 function gotoConfirm(task: TaskRow) {
@@ -222,14 +217,15 @@ function gotoConfirm(task: TaskRow) {
           @click="setFilter('')"
         >全部</button>
         <button
-          v-for="[value, label] in pipeline"
-          :key="value"
+          v-for="option in pipeline"
+          :key="option.value"
           class="chip"
-          :class="[`is-${value}`, { 'is-active': activeState === value }]"
+          :class="[`is-${option.value}`, { 'is-active': activeState === option.value }]"
           type="button"
-          :data-state="value"
-          @click="setFilter(value)"
-        >{{ label }}</button>
+          :data-state="option.value"
+          :title="option.title"
+          @click="setFilter(option.value)"
+        >{{ option.label }}</button>
       </div>
     </template>
     <div class="page-scroll task-list">
@@ -242,13 +238,13 @@ function gotoConfirm(task: TaskRow) {
       >
         <header class="task-head">
           <span class="mono">{{ task.taskId }}</span>
-          <span :class="['card-state', `is-${task.state}`]">
-            <i class="state-dot" aria-hidden="true" />{{ stateLabel(task.state) }}
-          </span>
+          <!-- U16：任务状态经 StatusTag 出中文（色点+文字双通道，语义色 tokens）。 -->
+          <StatusTag domain="task.state" :value="task.state" />
           <span v-if="resumePending.has(task.taskId)" class="resume-pending">恢复中</span>
           <span class="muted">{{ task.appCode }}</span>
           <span v-if="task.plan" class="muted">Plan v{{ task.plan.revision }}</span>
-          <span class="muted">{{ task.mode }} · {{ elapsedText(task.createdAt) }}</span>
+          <!-- U16：任务模式（PLAN/AGENT）经字典出中文"规划/执行"。 -->
+          <span class="muted">{{ dictValue("task.mode", task.mode) }} · {{ elapsedText(task.createdAt) }}</span>
           <button class="link" type="button" @click="toggle(task)">
             {{ expanded.has(task.taskId) ? "收起" : "任务树与详情" }}
           </button>
@@ -262,7 +258,7 @@ function gotoConfirm(task: TaskRow) {
               <span class="tree-glyph" aria-hidden="true">├─</span>
               <span class="mono">{{ step.stepId }}</span>
               <span class="glyph" aria-hidden="true">{{ stepGlyph(step.state) }}</span>
-              <span class="muted">{{ step.state }}</span>
+              <span class="muted">{{ stateLabel(step.state) }}</span>
               <span v-if="step.resultDigest" class="muted mono">digest {{ step.resultDigest }}</span>
             </div>
             <div v-for="sub in task.subtasks" :key="sub.taskId" class="tree-row is-sub">
@@ -270,7 +266,7 @@ function gotoConfirm(task: TaskRow) {
               <span class="mono">{{ sub.taskId }}</span>
               <span class="glyph" aria-hidden="true">{{ stepGlyph(sub.state) }}</span>
               <span>{{ sub.goal }}</span>
-              <span class="muted">{{ sub.state }}</span>
+              <span class="muted">{{ stateLabel(sub.state) }}</span>
             </div>
             <p v-if="!task.steps.length && !task.subtasks.length" class="muted">
               尚无步骤（受理/规划/排队阶段如实呈现）
@@ -289,7 +285,7 @@ function gotoConfirm(task: TaskRow) {
                 <span class="mono">{{ call.callId }}</span>
                 <span class="muted">step {{ call.stepId }}</span>
                 <span v-if="call.externalRef" class="muted mono">外部引用 {{ call.externalRef }}</span>
-                <span class="verify" :class="`is-${call.verified}`">核对：{{ call.verified }}</span>
+                <span class="verify" :class="`is-${call.verified}`">核对：{{ dictValue("step.verified", call.verified) }}</span>
                 <span v-if="call.disclosed" class="verify is-DISCLOSED">已披露待对账</span>
               </header>
               <el-button
@@ -399,30 +395,7 @@ function gotoConfirm(task: TaskRow) {
   margin: 0;
   color: var(--text-secondary);
 }
-.card-state {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  white-space: nowrap;
-}
-.state-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: currentColor;
-  flex: none;
-}
-/* 状态语义色（tokens.css §7.3）：成功绿/失败红/运行蓝/等待悬置黄，绝不混同。 */
-.card-state.is-SUCCEEDED { color: var(--st-ok-text); }
-.card-state.is-FAILED { color: var(--st-fail-text); }
-.card-state.is-CANCELLED { color: var(--text-tertiary); }
-.card-state.is-RUNNING,
-.card-state.is-PLANNING { color: var(--st-run-text); }
-.card-state.is-WAITING_APPROVAL,
-.card-state.is-WAITING_EXTERNAL,
-.card-state.is-WAITING_DEPENDENCIES,
-.card-state.is-WAITING_RECONCILIATION,
-.card-state.is-NEEDS_INPUT { color: var(--st-suspend-text); font-weight: 600; }
+/* U16：卡头状态改用 shared StatusTag（色点语义色内聚在组件），本页状态色样式移除。 */
 .resume-pending {
   color: var(--st-suspend-text);
   font-weight: 600;

@@ -13,6 +13,8 @@ import * as Vue from 'vue';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as mock from '../shared/mock-session-detail';
 import * as reasonCodeText from '../shared/reason-code-text';
+// U16：shared/dict 为状态文案唯一映射点（纯函数模块），页面引用后按真实实现解析。
+import * as dictModule from '../shared/dict';
 
 /** 页面数据面桩：api-session 异步形状，事实源=mock-session-detail 演示投影（断言语义与基底一致）。 */
 const apiSessionStub = {
@@ -69,6 +71,7 @@ function mountSession(sessionId: string) {
     if (id.includes('api-session')) return apiSessionStub;
     // R-3：纯函数模块用真实实现（无外部依赖）。
     if (id.includes('reason-code-text')) return reasonCodeText;
+    if (id.includes('/shared/dict')) return dictModule;
     throw new Error(`unexpected require: ${id}`);
   };
   new Function('require', 'exports', code)(requireStub, exports);

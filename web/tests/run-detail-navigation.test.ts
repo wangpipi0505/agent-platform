@@ -13,6 +13,8 @@ import * as runProtocol from '../shared/run-protocol';
 import * as content from '../shared/content';
 // RunDetail 现引用 reason-code-text（失败原因文案收敛），夹具按真实 shared 模块解析。
 import * as reasonCodeText from '../shared/reason-code-text';
+// U16：RunDetail 状态文案经 shared/dict（纯函数模块），夹具按真实模块解析。
+import * as dictModule from '../shared/dict';
 
 const cleanup: (() => void)[] = [];
 afterEach(() => {
@@ -96,6 +98,8 @@ function mountRun(routeQuery: Record<string, string>, props: Record<string, unkn
                           ? { ...(value as object) }
                           : {},
                     }
+                  : id.endsWith('/shared/dict')
+                  ? dictModule
                   : id.endsWith('.vue')
                   ? { default: { render: () => null } }
                   : require(id),

@@ -9,6 +9,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useApi } from '../../../../shared/api'
 import planningSeedText from '../../../../shared/satellite-planning.seed.json?raw'
 import {safeMarkdown} from '../../../../shared/content'
+import {dictValue} from '../../../../shared/dict'
 import {useAuth} from '../../../../shared/api'
 import {uploadArtifact} from '../../../../shared/artifact-upload'
 import {downloadStoredArtifact,registerArtifact} from '../../../../shared/api-artifacts'
@@ -48,7 +49,8 @@ const planning = computed(() => ['satellite-planning-assistant', 'satellite-assi
 const conversationId = ref(`planning-${Date.now()}-${Math.random().toString(36).slice(2)}`)
 const latest = computed(() => [...turns.value].reverse().find(turn => turn.result)?.result)
 let generation = 0
-const statusText = (status?: string) => ({ SUCCEEDED: '已完成', WAITING_APPROVAL: '等待人工确认', NEEDS_INPUT: '需要补充信息', NO_WINDOW: '没有可用窗口', BLOCKED: '约束不满足', REJECTED: '已拒绝', CANCELLED: '已取消' }[status ?? ''] ?? status ?? '')
+// U16：规划/工作流状态文案经 shared/dict（plan.status 域，全站唯一映射点），不再散落映射表。
+const statusText = (status?: string) => dictValue('plan.status', status ?? '', status ?? '')
 
 const turns = ref<Turn[]>([
   {
@@ -297,7 +299,7 @@ function onKeydown(event: KeyboardEvent) {
       <header><h3>{{governance?'本次业务变更与依据':'本次规划与依据'}}</h3><el-tag :type="latest.status === 'SUCCEEDED' ? 'success' : 'warning'">{{ statusText(latest.status) }}</el-tag></header>
       <section v-if="latest.approval" class="approval-card">
         <strong>{{ latest.approval.summary }}</strong>
-        <p>冻结计划：{{ latest.plan?.id || latest.businessChange?.requestId }}。状态：{{ latest.approval.status }}。</p>
+        <p>冻结计划：{{ latest.plan?.id || latest.businessChange?.requestId }}。状态：<span :title="latest.approval.status">{{ dictValue('approval.status', latest.approval.status) }}</span>。</p>
         <div v-if="latest.approval.status === 'PENDING'" class="row"><el-button type="primary" :loading="busy" @click="decide(true)">批准并执行</el-button><el-button :disabled="busy" @click="decide(false)">拒绝</el-button></div>
       </section>
       <section v-if="latest.workflow?.length"><h4>业务执行流程</h4><ol class="workflow-list"><li v-for="node in latest.workflow" :key="node.id"><strong>{{node.label}} · {{statusText(node.status)}}</strong><p v-if="node.permission" class="muted">所需权限 {{node.permission}}</p><p>{{node.reason||node.result}}</p></li></ol></section>
@@ -309,14 +311,14 @@ function onKeydown(event: KeyboardEvent) {
         <p v-if="latest.plan.excludedWindows.length" class="muted">排除 {{ latest.plan.excludedWindows.map((window:any) => window.id).join('、') }}，原因见答复与规则判定。</p>
         <ul v-if="latest.plan.downlinks.length" class="downlink-list"><li v-for="link in latest.plan.downlinks" :key="link.id">{{ link.stationId }} · 卫星{{ link.satelliteId }} · {{ link.startTime.slice(11,19) }}—{{ link.endTime.slice(11,19) }} · {{ link.capacityGb }}GB</li></ul>
       </section>
-      <section v-if="latest.task"><h4>任务 {{ latest.task.taskId }}</h4><p>{{ latest.task.status }} · {{ latest.task.stages?.join(' → ') }}</p></section>
+      <section v-if="latest.task"><h4>任务 {{ latest.task.taskId }}</h4><p><span :title="latest.task.status">{{ dictValue('plan.status', latest.task.status) }}</span> · {{ latest.task.stages?.map((s: string) => dictValue('plan.stage', s)).join(' → ') }}</p></section>
       <Artifacts v-if="latest.artifacts?.length" :files="latest.artifacts" :run-id="latest.runId" admin />
       <section v-if="latest.ontology" class="ontology-evidence"><h4>本体响应</h4><strong>{{ latest.ontology.name }}</strong><p class="muted">{{ latest.ontology.releaseRef?.version }} · {{ latest.ontology.releaseRef?.releaseId }}</p>
         <ul v-if="latest.ontology.decisions?.length" class="rule-list"><li v-for="(decision,index) in latest.ontology.decisions" :key="`${decision.ruleId}-${index}`"><el-tag size="small" :type="decision.result === 'HOLDS' ? 'success' : decision.result === 'NOT_HOLDS' ? 'danger' : 'info'">{{ decision.result === 'HOLDS' ? '满足' : decision.result === 'NOT_HOLDS' ? '不满足' : '未判定' }}</el-tag><div><strong>{{ decision.name }}</strong><p>{{ decision.reason }}</p></div></li></ul>
         <details><summary>对象事实（{{ latest.ontology.facts?.length }}）与关系</summary><p v-for="relation in latest.ontology.relations" :key="relation">{{ relation }}</p><div v-for="fact in latest.ontology.facts" :key="fact.stableId"><strong>{{ fact.objectType }} · {{ fact.stableId }}</strong><pre>{{ JSON.stringify(fact.values,null,2) }}</pre></div></details>
       </section>
       <p v-else class="muted">本次没有加载本体；可在对话配置中选择正式本体版本。</p>
-      <section><h4>工具调用链（{{ latest.toolCalls?.length || 0 }}）</h4><details v-for="tool in latest.toolCalls || []" :key="tool.id" class="tool-call"><summary>{{ tool.name }} · {{ tool.status }}</summary><p class="muted">{{ tool.skillCode }}</p><strong>输入</strong><pre>{{ JSON.stringify(tool.input,null,2) }}</pre><strong>输出</strong><pre>{{ JSON.stringify(tool.output,null,2) }}</pre></details></section>
+      <section><h4>工具调用链（{{ latest.toolCalls?.length || 0 }}）</h4><details v-for="tool in latest.toolCalls || []" :key="tool.id" class="tool-call"><summary>{{ tool.name }} · <span :title="tool.status">{{ dictValue('run.status', tool.status) }}</span></summary><p class="muted">{{ tool.skillCode }}</p><strong>输入</strong><pre>{{ JSON.stringify(tool.input,null,2) }}</pre><strong>输出</strong><pre>{{ JSON.stringify(tool.output,null,2) }}</pre></details></section>
     </aside>
     </div>
   </div>

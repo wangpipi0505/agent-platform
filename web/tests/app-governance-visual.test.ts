@@ -19,7 +19,10 @@ it("状态语义色：WAITING_* 悬置黄不与成功混同，成功/失败/运�
   expect(runList).toContain(".status.FAILED");
   expect(runList).toContain("var(--st-fail-text");
   // 运行状态标签：等待确认是独立状态文案，不画成成功。
-  expect(runList).toContain('"WAITING_APPROVAL", "等待确认"');
+  // U16（台账 v1.185）：文案来源收编 shared/dict——下拉选项=字典键集合生成，状态列经 StatusTag。
+  expect(runList).toContain('dictOptions("run.status")');
+  expect(runList).toContain("StatusTag");
+  expect(read("shared/dict.ts")).toContain('"task.state.WAITING_APPROVAL"');
 });
 
 it("治理页保留顶栏刷新，创建智能体在列表工具栏", () => {

@@ -3,6 +3,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { usePageOperation } from "../../usePageOperation";
+import { dictValue } from "../../../../shared/dict";
 import PageError from "../../PageError.vue";
 import BusinessFieldsStep from "./BusinessFieldsStep.vue";
 import FieldMappingStep from "./FieldMappingStep.vue";
@@ -355,12 +356,12 @@ onMounted(refresh);
     </el-form>
     <div class="session-list">
       <el-button v-for="row in sessions" :key="row.sessionId" :disabled="busy || dirty" @click="resume(row.sessionId)">
-        {{ row.appCode }} · {{ row.status }} · {{ onboardingSessionTerminal(row.status) ? '查看回执' : '继续' }}
+        {{ row.appCode }} · <span :title="row.status">{{ dictValue('onboarding.session.status', row.status) }}</span> · {{ onboardingSessionTerminal(row.status) ? '查看回执' : '继续' }}
       </el-button>
       <el-button :disabled="busy || dirty" @click="refresh">刷新会话</el-button>
     </div>
     <template v-if="session && plan">
-      <p>会话 <code>{{ session.sessionId }}</code> · 修订 {{ session.rev }} · {{ session.status }} · 目标应用 {{ session.appCode }}</p>
+      <p>会话 <code>{{ session.sessionId }}</code> · 修订 {{ session.rev }} · <span :title="session.status">{{ dictValue('onboarding.session.status', session.status) }}</span> · 目标应用 {{ session.appCode }}</p>
       <el-alert v-if="dirty" type="warning" :closable="false" title="输入已修改，请先保存计划；继续或刷新不会覆盖本地内容。" />
       <fieldset :disabled="locked" class="plan-fields">
         <details class="import-preparation">
@@ -450,11 +451,11 @@ onMounted(refresh);
       </details>
       <section v-if="importStep" class="import-receipt">
         <h3>新技能导入回执</h3>
-        <p>IMPORT_SKILLS · {{ importStep.status }}。下列状态来自最近一次服务端回执；普通会话刷新不会替代原技能的发布检查。</p>
+        <p>IMPORT_SKILLS · <span :title="importStep.status">{{ dictValue('step.status', importStep.status) }}</span>。下列状态来自最近一次服务端回执；普通会话刷新不会替代原技能的发布检查。</p>
         <ul v-if="importedDrafts.length">
           <li v-for="draft in importedDrafts" :key="draft.skillVersionId">
             <a :href="skillWorkspace(draft)">{{ draft.code }} · v{{ draft.version }}</a>
-            · {{ draft.status }} · 操作 {{ draft.operationId }}
+            · <span :title="draft.status">{{ dictValue('skill.status', draft.status) }}</span> · 操作 {{ draft.operationId }}
           </li>
         </ul>
         <p class="muted">导入只生成草稿，不等于验证或发布。请在原技能工作台完成真实连接测试、选型验收和发布，由管理员显式授予新技能编码对应的连接用途，再回此处选择“刷新导入 / 继续”。不会自动授权或补造验收预期。</p>
@@ -466,7 +467,7 @@ onMounted(refresh);
         · 缺少已接受的评测报告时，不能自动编造预期值或视为发布通过。
       </p>
       <div v-for="row in session.steps" :key="row.step" class="step-receipt">
-        <strong>{{ row.step }} · {{ row.status }}</strong>
+        <strong>{{ row.step }} · <span :title="row.status">{{ dictValue('step.status', row.status) }}</span></strong>
         <p v-if="row.error">{{ row.error.code }}：{{ row.error.message }}</p>
         <ul v-if="receiptMissing(row.receipt).length" class="error">
           <li v-for="item in receiptMissing(row.receipt)" :key="item.code">{{ item.code }}：{{ item.message }}</li>

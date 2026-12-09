@@ -4,6 +4,7 @@ import PageHeader from "../../PageHeader.vue";
 import PageError from "../../PageError.vue";
 import { usePageOperation, usePageTitle } from "../../usePageOperation";
 import { integrationClient } from "../../../../shared/api";
+import { dictValue } from "../../../../shared/dict";
 import {
   ENVIRONMENTS,
   actionError,
@@ -149,7 +150,7 @@ onMounted(async () => {
         <article v-for="row in rows" :key="row.profileId" class="card" :class="{ selected: selected === row.profileId }">
           <h2>{{ row.profileId }}</h2>
           <p>
-            <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : row.status === 'DISABLED' ? 'info' : 'warning'">{{ row.status }}</el-tag>
+            <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : row.status === 'DISABLED' ? 'info' : 'warning'" :title="row.status">{{ dictValue('integration.status', row.status) }}</el-tag>
             修订 {{ row.profileRev }} · {{ row.revisions.at(-1)?.mode || "—" }} · {{ row.revisions.at(-1)?.environment || "—" }}
           </p>
           <el-button :disabled="busy" @click="selected = row.profileId">查看</el-button>

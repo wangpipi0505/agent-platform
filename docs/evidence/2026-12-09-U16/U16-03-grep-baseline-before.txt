@@ -1,0 +1,79 @@
+6e711e23:web/admin/src/EvaluationReport.vue:6:function result(row:any){return pendingCase(row.status)?labels[row.status]:row.status==='SUCCEEDED'?(row.passed?'通过':'输出不符'):row.error?'执行出错':labels[row.status]||row.status;}
+6e711e23:web/admin/src/EvaluationReport.vue:17:      <p v-if="row.status==='WAITING_APPROVAL'">评测等待明确的人工确认，页面不会自动批准。</p><p v-if="row.error" class="error">{{row.error}}</p>
+6e711e23:web/admin/src/EvaluationReport.vue:18:      <div v-if="row.runId" class="actions"><a :href="'#/runs/'+encodeURIComponent(row.runId)">查看用例运行</a><a v-if="row.status==='WAITING_APPROVAL'" href="#/approvals">前往确认中心</a></div>
+6e711e23:web/admin/src/OpenApiImport.vue:66:        <div><strong>{{ draft.name }}</strong><p class="muted">{{ draft.code }} · {{ draft.status }}</p></div>
+6e711e23:web/admin/src/ResourceDetail.vue:75:  return row ? { ...row, ...(row.definition || {}), status: row.status } : undefined;
+6e711e23:web/admin/src/ResourceDetail.vue:293:            >{{ v.status }}</el-tag
+6e711e23:web/admin/src/ResourceDetail.vue:452:              <strong>{{ testRun.runId }} · {{ testRun.status }}</strong>
+6e711e23:web/admin/src/RunDetail.vue:134:  return row.status === "FAILED" ? "timeline-failed" : "";
+6e711e23:web/admin/src/RunDetail.vue:345:        <span :class="['status', value.status]">{{ value.status }}</span>
+6e711e23:web/admin/src/RunDetail.vue:493:              ><span :class="['status', row.status]">{{
+6e711e23:web/admin/src/RunDetail.vue:494:                row.status
+6e711e23:web/admin/src/RunDetail.vue:556:              ><span :class="['status', row.status]" style="margin-right: 0.5rem"
+6e711e23:web/admin/src/RunDetail.vue:557:                >{{ row.status }}</span
+6e711e23:web/admin/src/RunList.vue:62:  if (row.status !== "FAILED") return null;
+6e711e23:web/admin/src/RunList.vue:234:      <el-table-column label="状态" width="120"><template #default="{ row }"><span :class="['status', row.status]" class="status-cell"><i class="status-dot" aria-hidden="true" />{{ row.statusLabel || statusLabel(row.status) }}</span></template></el-table-column>
+6e711e23:web/admin/src/pages/ApprovalsPage.vue:240:            <template #default="{ row }">{{ row.statusLabel }}</template>
+6e711e23:web/admin/src/pages/AppsPage.vue:158:          <span :class="['status', row.status]">{{
+6e711e23:web/admin/src/pages/AppsPage.vue:159:            row.statusLabel || statusLabel(row.status)
+6e711e23:web/admin/src/pages/CapabilityPackagesPage.vue:155:          <ul v-else class="sources"><li v-for="app in detail.applications" :key="app.appId"><RouterLink :to="'/apps/' + encodeURIComponent(app.appCode) + '/overview'">{{ app.name }} · {{ app.appCode }}</RouterLink><p>{{ app.type }} · {{ app.status }} · 草稿修订 {{ app.draftRev ?? '未记录' }} · 发布版本 {{ app.currentVersionNo ?? '无' }}</p></li></ul>
+6e711e23:web/admin/src/pages/EvaluationsPage.vue:65:          <span :class="['status', row.status]">{{
+6e711e23:web/admin/src/pages/EvaluationsPage.vue:66:            row.statusLabel || statusLabel(row.status)
+6e711e23:web/admin/src/pages/ModelEntriesPage.vue:122:          <span :class="['status', row.status]">{{
+6e711e23:web/admin/src/pages/ModelEntriesPage.vue:123:            row.statusLabel || statusLabel(row.status)
+6e711e23:web/admin/src/pages/ModelManagementPage.vue:237:              <span :class="['status', row.status]">{{ row.statusLabel || statusLabel(row.status) }}</span>
+6e711e23:web/admin/src/pages/OperationsPage.vue:282:            <template #default="{ row }">{{ alertStatusLabel(row.status) }}</template>
+6e711e23:web/admin/src/pages/OperationsPage.vue:290:                v-if="row.status === 'OPEN'"
+6e711e23:web/admin/src/pages/PlatformAuthorizationsPage.vue:173:          <template #default="{ row }">{{ row.status === "ACTIVE" ? "有效" : "已回收" }}</template>
+6e711e23:web/admin/src/pages/PlatformAuthorizationsPage.vue:177:            <el-button link type="danger" :disabled="busy || row.status !== 'ACTIVE'" @click="revoke(row)">回收</el-button>
+6e711e23:web/admin/src/pages/PromptTemplatesPage.vue:85:          <span :class="['status', row.status]">{{
+6e711e23:web/admin/src/pages/PromptTemplatesPage.vue:86:            row.statusLabel || statusLabel(row.status)
+6e711e23:web/admin/src/pages/ProvidersPage.vue:101:          <span :class="['status', row.status]">{{
+6e711e23:web/admin/src/pages/ProvidersPage.vue:102:            row.statusLabel || statusLabel(row.status)
+6e711e23:web/admin/src/pages/SessionDetailPage.vue:474:              <span :class="['call-state', callStateClass(row.status)]">{{ row.status }}</span>
+6e711e23:web/admin/src/pages/SkillsPage.vue:226:          <span :class="['status', row.status]">{{
+6e711e23:web/admin/src/pages/SkillsPage.vue:227:            row.statusLabel || statusLabel(row.status)
+6e711e23:web/admin/src/pages/assets/McpConnectionsPage.vue:211:            <span :class="['status', row.status]">{{
+6e711e23:web/admin/src/pages/assets/McpConnectionsPage.vue:212:              row.status === "CONNECTED" ? "已连通" : row.status === "FAILED" ? "连接失败" : "未测试"
+6e711e23:web/admin/src/pages/assets/MemoriesPage.vue:61:  if (row.status === "DRAFT") {
+6e711e23:web/admin/src/pages/assets/MemoriesPage.vue:140:const draftCount = computed(() => rows.value.filter((row) => row.status === "DRAFT").length);
+6e711e23:web/admin/src/pages/assets/MemoriesPage.vue:222:            <span :class="['status', row.status]">{{ statusLabel(row.status) }}</span>
+6e711e23:web/admin/src/pages/assets/MemoriesPage.vue:233:            <template v-if="row.status === 'DRAFT'">
+6e711e23:web/admin/src/pages/assets/MemoriesPage.vue:238:            <template v-else-if="row.status === 'ACTIVE'">
+6e711e23:web/admin/src/pages/assets/PluginsPage.vue:286:              <span :class="['status', row.status]">{{ row.status === "ENABLED" ? "启用" : "停用" }}</span>
+6e711e23:web/admin/src/pages/assets/PluginsPage.vue:297:              <el-button v-if="row.status === 'ENABLED'" text type="danger" @click="openDisable(row)">停用</el-button>
+6e711e23:web/admin/src/pages/assets/RulesPage.vue:46:    .filter((row) => !activeStatus.value || row.status === activeStatus.value),
+6e711e23:web/admin/src/pages/assets/RulesPage.vue:225:            <span :class="['status', row.status]">{{ row.status === "PUBLISHED" ? "已发布" : "仅草稿" }}</span>
+6e711e23:web/admin/src/pages/assets/RulesPage.vue:226:            <el-tag v-if="row.status === 'PUBLISHED'" size="small" :type="row.enabled ? 'success' : 'warning'" effect="plain" class="tag-gap">
+6e711e23:web/admin/src/pages/assets/RulesPage.vue:250:              v-if="row.status === 'PUBLISHED'"
+6e711e23:web/admin/src/pages/integration/ConfigReleasesPanel.vue:292:          <el-tag :type="selected.status === 'ACTIVE' ? 'success' : selected.status === 'APPROVED' ? 'warning' : 'info'">{{ selected.status }}</el-tag>
+6e711e23:web/admin/src/pages/integration/ConnectionProfilesPage.vue:106:            <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : row.status === 'DISABLED' ? 'info' : 'warning'">{{ row.status }}</el-tag>
+6e711e23:web/admin/src/pages/integration/EnvironmentBindingsPage.vue:108:            <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : row.status === 'DISABLED' ? 'info' : 'warning'">{{ row.status }}</el-tag>
+6e711e23:web/admin/src/pages/integration/ExperienceEditor.vue:147:        <el-tag :type="experience.status === 'APPROVED' ? 'success' : experience.status === 'DISABLED' ? 'info' : 'warning'">{{ experience.status }}</el-tag>
+6e711e23:web/admin/src/pages/integration/IntegrationDiagnosticsPanel.vue:111:          <template #default="{ row }"><el-tag :type="tagType(row.status)">{{ row.status }}</el-tag></template>
+6e711e23:web/admin/src/pages/integration/IntegrationProfilesPanel.vue:152:            <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : row.status === 'DISABLED' ? 'info' : 'warning'">{{ row.status }}</el-tag>
+6e711e23:web/admin/src/pages/integration/integration-console.ts:203:    status: text(row.status),
+6e711e23:web/admin/src/pages/integration/integration-console.ts:221:    status: text(row.status),
+6e711e23:web/admin/src/pages/integration/integration-console.ts:249:    status: text(row.status),
+6e711e23:web/admin/src/pages/integration/integration-console.ts:277:    status: text(row.status),
+6e711e23:web/admin/src/pages/integration/integration-console.ts:303:    status: text(row.status),
+6e711e23:web/admin/src/pages/integration/integration-console.ts:337:    status: text(row.status),
+6e711e23:web/admin/src/pages/onboarding/ConnectionCheckStep.vue:129:            <template #default="{ row }">{{ row.status ?? "—" }}</template>
+6e711e23:web/admin/src/pages/onboarding/OnboardingSessionWorkspace.vue:52:const published = computed(() => templates.value.filter(row => row.status === "PUBLISHED" && row.kind === "QUERY"));
+6e711e23:web/admin/src/pages/onboarding/OnboardingSessionWorkspace.vue:358:        {{ row.appCode }} · {{ row.status }} · {{ onboardingSessionTerminal(row.status) ? '查看回执' : '继续' }}
+6e711e23:web/admin/src/pages/onboarding/OnboardingSessionWorkspace.vue:363:      <p>会话 <code>{{ session.sessionId }}</code> · 修订 {{ session.rev }} · {{ session.status }} · 目标应用 {{ session.appCode }}</p>
+6e711e23:web/admin/src/pages/onboarding/OnboardingSessionWorkspace.vue:453:        <p>IMPORT_SKILLS · {{ importStep.status }}。下列状态来自最近一次服务端回执；普通会话刷新不会替代原技能的发布检查。</p>
+6e711e23:web/admin/src/pages/onboarding/OnboardingSessionWorkspace.vue:457:            · {{ draft.status }} · 操作 {{ draft.operationId }}
+6e711e23:web/admin/src/pages/onboarding/OnboardingSessionWorkspace.vue:469:        <strong>{{ row.step }} · {{ row.status }}</strong>
+6e711e23:web/admin/src/pages/onboarding/OnboardingTemplatesPage.vue:220:        <template #default="{ row }">{{ row.status }}</template>
+6e711e23:web/admin/src/pages/onboarding/OnboardingTemplatesPage.vue:232:      本会话已登记：{{ registered.code }} · {{ registered.status }} · r{{ registered.rev }}。
+6e711e23:web/admin/src/pages/onboarding/VerifyPublishStep.vue:27:const draftTemplates = computed(() => templates.value.filter((row) => row.status === "DRAFT"));
+6e711e23:web/admin/src/pages/onboarding/VerifyPublishStep.vue:117:            :label="`${row.code} · r${row.currentRev} · ${row.status}`"
+6e711e23:web/admin/src/pages/resources/CreateApplicationDialog.vue:42:    if (current === versionSequence) versions.value = rows.filter((row) => row.status === "PUBLISHED" && Number.isInteger(row.versionNo) && /^[0-9a-f]{64}$/.test(row.sha256));
+6e711e23:web/admin/src/pages/resources/ResourceDetailPanel.vue:93:          <template #default="{ row }">{{ statusLabel(row.status) }}</template>
+6e711e23:web/admin/src/pages/workspace/AppChatPanel.vue:34:    runVersions.value=rows.filter(row=>(!row.status||['PUBLISHED','SUPERSEDED'].includes(row.status))&&Number.isInteger(row.versionNo));
+6e711e23:web/admin/src/pages/workspace/AppChatPanel.vue:35:    selectedVersion.value=runVersions.value.find(row=>row.versionNo===props.currentVersionNo)?.versionNo??runVersions.value.find(row=>row.status==='PUBLISHED')?.versionNo??runVersions.value[0]?.versionNo;
+6e711e23:web/admin/src/pages/workspace/AppChatPanel.vue:300:        <p>冻结计划：{{ latest.plan?.id || latest.businessChange?.requestId }}。状态：{{ latest.approval.status }}。</p>
+6e711e23:web/admin/src/pages/workspace/AppChatPanel.vue:312:      <section v-if="latest.task"><h4>任务 {{ latest.task.taskId }}</h4><p>{{ latest.task.status }} · {{ latest.task.stages?.join(' → ') }}</p></section>
+6e711e23:web/admin/src/pages/workspace/AppChatPanel.vue:319:      <section><h4>工具调用链（{{ latest.toolCalls?.length || 0 }}）</h4><details v-for="tool in latest.toolCalls || []" :key="tool.id" class="tool-call"><summary>{{ tool.name }} · {{ tool.status }}</summary><p class="muted">{{ tool.skillCode }}</p><strong>输入</strong><pre>{{ JSON.stringify(tool.input,null,2) }}</pre><strong>输出</strong><pre>{{ JSON.stringify(tool.output,null,2) }}</pre></details></section>
+6e711e23:web/admin/src/pages/workspace/AppRunsPanel.vue:48:          {{ row.statusLabel || statusLabel(row.status) }}

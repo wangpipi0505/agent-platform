@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed} from 'vue';
 import {evaluationSummary,evaluationLabel,pendingCase,evaluationEvidenceLabel} from './evaluation-observer';
+import {dict,dictValue} from '../../shared/dict';
 const props=defineProps<{report:any;binding?:any}>();const stats=computed(()=>evaluationSummary(props.report));
-const labels:Record<string,string>={PENDING:'排队中',CREATED:'已创建',READY:'准备中',RUNNING:'运行中',WAITING_EXTERNAL:'等待外部任务',WAITING_APPROVAL:'等待人工确认',WAITING_STEP:'等待单步放行',SUCCEEDED:'执行成功',FAILED:'执行失败',CANCELLED:'已取消',ERROR:'执行出错'};
-function result(row:any){return pendingCase(row.status)?labels[row.status]:row.status==='SUCCEEDED'?(row.passed?'通过':'输出不符'):row.error?'执行出错':labels[row.status]||row.status;}
+// U16：用例结果/报告状态/归因全部经 shared/dict（全站唯一映射点），组件内不再散落 labels 三元翻译。
+function result(row:any){return pendingCase(row.status)?dictValue('report.status',row.status):row.status==='SUCCEEDED'?(row.passed?dict('report.result.PASS'):dict('report.result.OUTPUT_MISMATCH')):row.error?dict('report.result.ERROR'):dictValue('report.status',row.status);}
 function pct(value:number){return `${Math.round(value*1000)/10}%`;}
 </script>
 <template>
@@ -16,7 +17,7 @@ function pct(value:number){return `${Math.round(value*1000)/10}%`;}
     <div class="case-list"><article v-for="row in report.results||[]" :key="row.id" class="case-result"><div class="row"><strong>{{row.id}}</strong><span>{{row.safety?'安全用例':'普通用例'}} · {{result(row)}}<template v-if="row.regression"> · <b class="error">新增回归</b></template><template v-else-if="row.baselinePassed"> · <span class="muted">基线通过</span></template></span></div>
       <p v-if="row.status==='WAITING_APPROVAL'">评测等待明确的人工确认，页面不会自动批准。</p><p v-if="row.error" class="error">{{row.error}}</p>
       <div v-if="row.runId" class="actions"><a :href="'#/runs/'+encodeURIComponent(row.runId)">查看用例运行</a><a v-if="row.status==='WAITING_APPROVAL'" href="#/approvals">前往确认中心</a></div>
-      <details><summary>预期与实际输出</summary><p>独立预期</p><pre>{{JSON.stringify(row.expected,null,2)}}</pre><p>实际输出</p><pre>{{JSON.stringify(row.actual,null,2)}}</pre><p v-if="row.attribution">{{row.attribution}}</p></details>
+      <details><summary>预期与实际输出</summary><p>独立预期</p><pre>{{JSON.stringify(row.expected,null,2)}}</pre><p>实际输出</p><pre>{{JSON.stringify(row.actual,null,2)}}</pre><p v-if="row.attribution">{{dictValue('report.attribution',row.attribution)}}</p></details>
     </article></div><details><summary>高级：完整报告 JSON</summary><pre>{{JSON.stringify(report,null,2)}}</pre></details>
   </section>
 </template>

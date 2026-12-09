@@ -12,6 +12,7 @@ import { useUnsavedChanges } from "../../shared/useUnsavedChanges";
 import { confirmDanger } from "../../shared/components/DangerConfirm";
 import type { ResourceVersionInfo } from "../../shared/resource-types";
 import { promptTrialInputs, withPromptVariables, type PromptVariable } from "./pages/resources/prompt-template-form";
+import { dictValue } from "../../shared/dict";
 const props = defineProps<{ resource: any; kind: "skill" | "template" }>();
 const api = useApi();
 const auth = useAuth();
@@ -290,7 +291,8 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
             size="small"
             effect="plain"
             :type="v.status === 'PUBLISHED' ? 'success' : v.status === 'DRAFT' ? 'info' : 'warning'"
-            >{{ v.status }}</el-tag
+            :title="v.status"
+            >{{ dictValue('skill.status', v.status) }}</el-tag
           >
         </button>
         <p v-if="!versions.length" class="muted">尚无版本记录。</p>
@@ -449,7 +451,7 @@ watch(() => [props.resource.code, props.kind, auth.token, auth.user?.tenantId, a
               >发起受控测试</el-button
             >
             <div v-if="testRun" class="panel test-run">
-              <strong>{{ testRun.runId }} · {{ testRun.status }}</strong>
+              <strong>{{ testRun.runId }} · <span :title="testRun.status">{{ dictValue('run.status', testRun.status) }}</span></strong>
               <p v-if="testRun.status === 'WAITING_APPROVAL'">
                 请到确认中心核对参数快照并批准；完成后本页自动读取事实并重检。
               </p>

@@ -4,6 +4,7 @@ import PageHeader from "../../PageHeader.vue";
 import PageError from "../../PageError.vue";
 import { usePageOperation, usePageTitle } from "../../usePageOperation";
 import { integrationClient } from "../../../../shared/api";
+import { dictValue } from "../../../../shared/dict";
 import {
   ENVIRONMENTS,
   actionError,
@@ -289,7 +290,7 @@ onMounted(async () => {
       <section v-else-if="selected" class="panel" aria-label="发布详情">
         <h2>{{ selected.releaseId }}</h2>
         <p>
-          <el-tag :type="selected.status === 'ACTIVE' ? 'success' : selected.status === 'APPROVED' ? 'warning' : 'info'">{{ selected.status }}</el-tag>
+          <el-tag :type="selected.status === 'ACTIVE' ? 'success' : selected.status === 'APPROVED' ? 'warning' : 'info'" :title="selected.status">{{ dictValue('release.status', selected.status) }}</el-tag>
           智能体版本 {{ selected.appVersion }} · 体验 {{ selected.experienceRev }} · 环境 {{ selected.activationScope }}
         </p>
         <p class="muted">摘要 {{ selected.digest }} · 批准者 {{ selected.createdBy || "未记录" }} · 更新 {{ selected.updatedAt || selected.createdAt }}</p>

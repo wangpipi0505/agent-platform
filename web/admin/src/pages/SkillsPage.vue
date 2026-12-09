@@ -8,9 +8,11 @@ import SkillWizard from "../SkillWizard.vue";
 import DataPage from "../../../shared/components/DataPage.vue";
 import EmptyState from "../../../shared/components/EmptyState.vue";
 import ErrorBanner from "../../../shared/components/ErrorBanner.vue";
+import StatusTag from "../../../shared/components/StatusTag.vue";
+import { dictValue, dictOptions } from "../../../shared/dict";
 import { usePageTitle } from "../usePageOperation";
 import ResourceDetailPanel from "./resources/ResourceDetailPanel.vue";
-import { displayTime, statusLabel } from "./resources/resource-format";
+import { displayTime } from "./resources/resource-format";
 import { useResourceList } from "./resources/useResourceList";
 import {
   matchesKindFilter,
@@ -40,6 +42,8 @@ const {
 pageSize.value = 20;
 
 const businessCategory = ref("");
+// U16：技能状态筛选下拉由字典键集合生成（shared/dict skill.status 域，全站唯一映射点）。
+const statusOptions = dictOptions("skill.status");
 // F2-2（方案 §5.5）：kind（TOOL/GUIDE）chips 筛选——客户端过滤既有列表数据，
 // 分型判定与过滤语义统一走 shared/skill-precheck 助手（GUIDE=kind==='GUIDE'，其余皆 TOOL；M5-2 自 mock 迁出为纯投影模块）。
 const kindFilter = ref<SkillKind | "">("");
@@ -81,13 +85,13 @@ const chips = computed(() => {
   if (filter.status)
     list.push({
       key: "status",
-      label: `状态：${filter.status}`,
+      label: `状态：${dictValue("skill.status", filter.status)}`,
       clear: () => (filter.status = ""),
     });
   if (kindFilter.value)
     list.push({
       key: "kind",
-      label: `类型：${kindFilter.value}`,
+      label: `类型：${dictValue("skill.kind", kindFilter.value)}`,
       clear: () => (kindFilter.value = ""),
     });
   if (businessCategory.value)
@@ -165,12 +169,21 @@ function openImported(code: string) {
         placeholder="搜索技能名称或编码"
         style="width: 16rem"
       />
-      <el-input
+      <!-- U16：状态筛选由文本输入改为字典键集合生成的下拉（skill.status 域，全中文选项）。 -->
+      <el-select
         v-model="filter.status"
         clearable
         placeholder="状态"
+        aria-label="技能状态筛选"
         style="width: 10rem"
-      />
+      >
+        <el-option
+          v-for="option in statusOptions"
+          :key="option.value"
+          :value="option.value"
+          :label="option.label"
+        />
+      </el-select>
       <!-- F2-2（方案 §5.5）：kind（TOOL/GUIDE）chips 筛选，客户端过滤，计数随当前列表。 -->
       <el-check-tag
         v-for="option in SKILL_KIND_FILTERS"
@@ -223,23 +236,21 @@ function openImported(code: string) {
       </el-table-column>
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
-          <span :class="['status', row.status]">{{
-            row.statusLabel || statusLabel(row.status)
-          }}</span>
+          <StatusTag domain="skill.status" :value="row.status" :label="row.statusLabel" />
         </template>
       </el-table-column>
       <el-table-column prop="type" label="类型" width="110">
         <template #default="{ row }">
-          <!-- F2-2：kind 分型标识（TOOL/GUIDE）；TOOL 行仍显示技术类型（HTTP/MCP/…）。 -->
+          <!-- F2-2：kind 分型标识（工具/引导）；TOOL 行仍显示技术类型（HTTP/MCP/…），均经字典出中文。 -->
           <el-tag
             v-if="skillKindOf(row) === 'GUIDE'"
             size="small"
             effect="plain"
-            >GUIDE</el-tag
+            >{{ dictValue("skill.kind", "GUIDE") }}</el-tag
           >
-          <template v-else>{{ row.type || "TOOL" }}</template>
+          <template v-else>{{ dictValue("skill.type", row.type || "TOOL") }}</template>
         </template>
-      </el-table-column><el-table-column label="业务分类" min-width="140"><template #default="{row}">{{categories(row)}}</template></el-table-column><el-table-column prop="businessSystemCode" label="业务系统" min-width="120" /><el-table-column label="访问范围" min-width="110"><template #default="{row}">{{row.accessPolicy?.visibility==='PRIVATE'?'私有':row.accessPolicy?.visibility==='BUSINESS'?'业务系统':row.accessPolicy?.visibility==='RESTRICTED'?'角色可见':'公开'}}</template></el-table-column>
+      </el-table-column><el-table-column label="业务分类" min-width="140"><template #default="{row}">{{categories(row)}}</template></el-table-column><el-table-column prop="businessSystemCode" label="业务系统" min-width="120" /><el-table-column label="访问范围" min-width="110"><template #default="{row}">{{ dictValue("skill.visibility", row.accessPolicy?.visibility, "公开") }}</template></el-table-column>
       <el-table-column
         prop="description"
         label="说明"

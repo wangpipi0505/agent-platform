@@ -2,6 +2,7 @@
 import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, ref, watch } from "vue";
 import { useApi, useAuth } from "../../shared/api";
+import { dictValue } from "../../shared/dict";
 import { buildOpenApiImport, documentProblem, newOperationForm, type OpenApiOperation, type OperationForm } from "../../shared/openapi-import";
 
 const emit = defineEmits<{ "open-imported": [code: string] }>();
@@ -63,7 +64,7 @@ async function createDrafts() {
       <p>草稿尚未发布。进入详情，继续完成真实连接测试与模型选型验收。</p>
       <p v-for="(warning, index) in result.warnings" :key="index" class="muted">{{ diagnostic(warning) }}</p>
       <div v-for="draft in result.drafts" :key="draft.code" class="import-result">
-        <div><strong>{{ draft.name }}</strong><p class="muted">{{ draft.code }} · {{ draft.status }}</p></div>
+        <div><strong>{{ draft.name }}</strong><p class="muted">{{ draft.code }} · {{ dictValue('resource.status', draft.status) }}</p></div>
         <el-button type="primary" @click="emit('open-imported', draft.code)">进入详情继续验收</el-button>
       </div>
     </template>

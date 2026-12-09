@@ -11,6 +11,8 @@ import * as Vue from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as mockTask from '../shared/mock-task';
 import * as reasonCodeText from '../shared/reason-code-text';
+// U16：状态/动作文案唯一映射点（纯函数模块），页面引用后按真实实现解析。
+import * as dictModule from '../shared/dict';
 import { useLiveList } from '../shared/hooks/useLiveList';
 
 /** 页面数据面桩：api-task 异步形状，事实源=mock-task demo 注册表（断言语义与基底一致）。 */
@@ -72,6 +74,7 @@ function mountTasks(options: { confirmResult?: boolean } = {}) {
     if (id.includes('api-task')) return apiTaskStub;
     // R-3：纯函数模块用真实实现（无外部依赖）。
     if (id.includes('reason-code-text')) return reasonCodeText;
+    if (id.includes('/shared/dict')) return dictModule;
     throw new Error(`unexpected require: ${id}`);
   };
   new Function('require', 'exports', code)(requireStub, exports);
@@ -153,7 +156,7 @@ describe('任务工作台 F3-1（方案 §5.3，mock 驱动）', () => {
     const page = mountTasks();
     await page.reload();
     expect(page.state.pipeline).toHaveLength(13);
-    const labels = page.state.pipeline.map(([, label]: [string, string]) => label);
+    const labels = page.state.pipeline.map((option: { label: string }) => option.label); // U16：chips 选项=字典键集合 {value,label}
     expect(new Set(labels).size).toBe(13);
     for (const wanted of ['排队', '运行', '等待确认', '等待外部', '等待对账', '成功', '失败'])
       expect(labels, `管道缺「${wanted}」chip`).toContain(wanted);
@@ -222,7 +225,7 @@ describe('任务工作台 F3-1（方案 §5.3，mock 驱动）', () => {
     const labels = new Set<string>();
     for (const state of ALL_STATES)
       for (const btn of page.state.actionButtons(mockTask.availableActions(state))) labels.add(btn.label);
-    for (const [, label] of page.state.pipeline as [string, string][]) labels.add(label);
+    for (const option of page.state.pipeline as { label: string }[]) labels.add(option.label); // U16：选项=字典键集合 {value,label}
     labels.add('确认计划');
     labels.add('任务树与详情');
     for (const label of labels) expect(label).not.toContain('新建');

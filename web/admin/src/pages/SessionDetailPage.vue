@@ -6,6 +6,7 @@ import EmptyState from "../../../shared/components/EmptyState.vue";
 import ErrorBanner from "../../../shared/components/ErrorBanner.vue";
 import { usePageTitle } from "../usePageOperation";
 import { useAuth } from "../../../shared/api";
+import { dictValue } from "../../../shared/dict";
 import {
   callAnchor,
   consoleSession,
@@ -471,7 +472,7 @@ void refresh();
           </el-table-column>
           <el-table-column label="状态" width="170">
             <template #default="{ row }">
-              <span :class="['call-state', callStateClass(row.status)]">{{ row.status }}</span>
+              <span :class="['call-state', callStateClass(row.status)]" :title="row.status">{{ dictValue('run.status', row.status) }}</span>
             </template>
           </el-table-column>
           <el-table-column label="错误摘要" min-width="220">

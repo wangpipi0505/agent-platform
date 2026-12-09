@@ -5,6 +5,7 @@ import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
  * 模板提交入口属 ONB 服务端后续子步，沿用硬禁用+登记策略。 */
 import { computed, onMounted, ref } from "vue";
 import { useApi, useAuth } from "../../../../shared/api";
+import { dictValue } from "../../../../shared/dict";
 import { documentProblem } from "../../../../shared/openapi-import";
 import {
   buildPreflightSummary,
@@ -126,7 +127,7 @@ const selectedUsable = computed(() =>
             <template #default="{ row }">{{ row.environment ?? "—" }}</template>
           </el-table-column>
           <el-table-column label="状态" width="110">
-            <template #default="{ row }">{{ row.status ?? "—" }}</template>
+            <template #default="{ row }"><span :title="row.status">{{ dictValue('integration.status', row.status) }}</span></template>
           </el-table-column>
         </el-table>
       </template>

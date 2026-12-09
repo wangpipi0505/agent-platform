@@ -1,0 +1,64 @@
+web/admin/src\RunList.vue:60:  if (row.status !== "FAILED") return null;
+web/admin/src\RunList.vue:233:          <StatusTag domain="run.status" :value="row.status" :label="row.statusLabel" />
+web/admin/src\EvaluationReport.vue:7:function result(row:any){return pendingCase(row.status)?dictValue('report.status',row.status):row.status==='SUCCEEDED'?(row.passed?dict('report.result.PASS'):dict('report.result.OUTPUT_MISMATCH')):row.error?dict('report.result.ERROR'):dictValue('report.status',row.status);}
+web/admin/src\EvaluationReport.vue:18:      <p v-if="row.status==='WAITING_APPROVAL'">评测等待明确的人工确认，页面不会自动批准。</p><p v-if="row.error" class="error">{{row.error}}</p>
+web/admin/src\EvaluationReport.vue:19:      <div v-if="row.runId" class="actions"><a :href="'#/runs/'+encodeURIComponent(row.runId)">查看用例运行</a><a v-if="row.status==='WAITING_APPROVAL'" href="#/approvals">前往确认中心</a></div>
+web/admin/src\pages\ApprovalsPage.vue:240:            <template #default="{ row }">{{ row.statusLabel }}</template>
+web/admin/src\pages\SkillsPage.vue:239:          <StatusTag domain="skill.status" :value="row.status" :label="row.statusLabel" />
+web/admin/src\pages\PlatformAuthorizationsPage.vue:173:          <template #default="{ row }">{{ row.status === "ACTIVE" ? "有效" : "已回收" }}</template>
+web/admin/src\pages\PlatformAuthorizationsPage.vue:177:            <el-button link type="danger" :disabled="busy || row.status !== 'ACTIVE'" @click="revoke(row)">回收</el-button>
+web/admin/src\ResourceDetail.vue:76:  return row ? { ...row, ...(row.definition || {}), status: row.status } : undefined;
+web/admin/src\RunDetail.vue:135:  return row.status === "FAILED" ? "timeline-failed" : "";
+web/admin/src\RunDetail.vue:496:              ><span :class="['status', row.status]" :title="row.status">{{
+web/admin/src\RunDetail.vue:497:                dictValue('node.status', row.status)
+web/admin/src\RunDetail.vue:559:              ><span :class="['status', row.status]" style="margin-right: 0.5rem" :title="row.status"
+web/admin/src\RunDetail.vue:560:                >{{ dictValue('node.status', row.status) }}</span
+web/admin/src\pages\AppsPage.vue:158:          <span :class="['status', row.status]">{{
+web/admin/src\pages\AppsPage.vue:159:            row.statusLabel || statusLabel(row.status)
+web/admin/src\pages\ProvidersPage.vue:101:          <span :class="['status', row.status]">{{
+web/admin/src\pages\ProvidersPage.vue:102:            row.statusLabel || statusLabel(row.status)
+web/admin/src\pages\integration\integration-console.ts:204:    status: text(row.status),
+web/admin/src\pages\integration\integration-console.ts:222:    status: text(row.status),
+web/admin/src\pages\integration\integration-console.ts:250:    status: text(row.status),
+web/admin/src\pages\integration\integration-console.ts:278:    status: text(row.status),
+web/admin/src\pages\integration\integration-console.ts:304:    status: text(row.status),
+web/admin/src\pages\integration\integration-console.ts:338:    status: text(row.status),
+web/admin/src\pages\assets\PluginsPage.vue:286:              <span :class="['status', row.status]">{{ row.status === "ENABLED" ? "启用" : "停用" }}</span>
+web/admin/src\pages\assets\PluginsPage.vue:297:              <el-button v-if="row.status === 'ENABLED'" text type="danger" @click="openDisable(row)">停用</el-button>
+web/admin/src\pages\EvaluationsPage.vue:65:          <span :class="['status', row.status]">{{
+web/admin/src\pages\EvaluationsPage.vue:66:            row.statusLabel || statusLabel(row.status)
+web/admin/src\pages\OperationsPage.vue:282:            <template #default="{ row }">{{ alertStatusLabel(row.status) }}</template>
+web/admin/src\pages\OperationsPage.vue:290:                v-if="row.status === 'OPEN'"
+web/admin/src\pages\assets\RulesPage.vue:46:    .filter((row) => !activeStatus.value || row.status === activeStatus.value),
+web/admin/src\pages\assets\RulesPage.vue:225:            <span :class="['status', row.status]">{{ row.status === "PUBLISHED" ? "已发布" : "仅草稿" }}</span>
+web/admin/src\pages\assets\RulesPage.vue:226:            <el-tag v-if="row.status === 'PUBLISHED'" size="small" :type="row.enabled ? 'success' : 'warning'" effect="plain" class="tag-gap">
+web/admin/src\pages\assets\RulesPage.vue:250:              v-if="row.status === 'PUBLISHED'"
+web/admin/src\pages\integration\IntegrationProfilesPanel.vue:153:            <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : row.status === 'DISABLED' ? 'info' : 'warning'" :title="row.status">{{ dictValue('integration.status', row.status) }}</el-tag>
+web/admin/src\pages\ModelEntriesPage.vue:122:          <span :class="['status', row.status]">{{
+web/admin/src\pages\ModelEntriesPage.vue:123:            row.statusLabel || statusLabel(row.status)
+web/admin/src\pages\ModelManagementPage.vue:237:              <span :class="['status', row.status]">{{ row.statusLabel || statusLabel(row.status) }}</span>
+web/admin/src\pages\assets\MemoriesPage.vue:61:  if (row.status === "DRAFT") {
+web/admin/src\pages\assets\MemoriesPage.vue:140:const draftCount = computed(() => rows.value.filter((row) => row.status === "DRAFT").length);
+web/admin/src\pages\assets\MemoriesPage.vue:222:            <span :class="['status', row.status]">{{ statusLabel(row.status) }}</span>
+web/admin/src\pages\assets\MemoriesPage.vue:233:            <template v-if="row.status === 'DRAFT'">
+web/admin/src\pages\assets\MemoriesPage.vue:238:            <template v-else-if="row.status === 'ACTIVE'">
+web/admin/src\pages\PromptTemplatesPage.vue:85:          <span :class="['status', row.status]">{{
+web/admin/src\pages\PromptTemplatesPage.vue:86:            row.statusLabel || statusLabel(row.status)
+web/admin/src\pages\integration\IntegrationDiagnosticsPanel.vue:112:          <template #default="{ row }"><el-tag :type="tagType(row.status)" :title="row.status">{{ dictValue('diag.status', row.status) }}</el-tag></template>
+web/admin/src\pages\onboarding\VerifyPublishStep.vue:28:const draftTemplates = computed(() => templates.value.filter((row) => row.status === "DRAFT"));
+web/admin/src\pages\onboarding\VerifyPublishStep.vue:118:            :label="`${row.code} · r${row.currentRev} · ${dictValue('resource.status', row.status)}`"
+web/admin/src\pages\SessionDetailPage.vue:475:              <span :class="['call-state', callStateClass(row.status)]" :title="row.status">{{ dictValue('run.status', row.status) }}</span>
+web/admin/src\pages\onboarding\ConnectionCheckStep.vue:130:            <template #default="{ row }"><span :title="row.status">{{ dictValue('integration.status', row.status) }}</span></template>
+web/admin/src\pages\assets\McpConnectionsPage.vue:211:            <span :class="['status', row.status]">{{
+web/admin/src\pages\assets\McpConnectionsPage.vue:212:              row.status === "CONNECTED" ? "已连通" : row.status === "FAILED" ? "连接失败" : "未测试"
+web/admin/src\pages\resources\CreateApplicationDialog.vue:42:    if (current === versionSequence) versions.value = rows.filter((row) => row.status === "PUBLISHED" && Number.isInteger(row.versionNo) && /^[0-9a-f]{64}$/.test(row.sha256));
+web/admin/src\pages\integration\ConnectionProfilesPage.vue:107:            <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : row.status === 'DISABLED' ? 'info' : 'warning'" :title="row.status">{{ dictValue('integration.status', row.status) }}</el-tag>
+web/admin/src\pages\integration\EnvironmentBindingsPage.vue:109:            <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : row.status === 'DISABLED' ? 'info' : 'warning'" :title="row.status">{{ dictValue('integration.status', row.status) }}</el-tag>
+web/admin/src\pages\workspace\AppRunsPanel.vue:48:          {{ row.statusLabel || statusLabel(row.status) }}
+web/admin/src\pages\onboarding\OnboardingTemplatesPage.vue:221:        <template #default="{ row }"><span :title="row.status">{{ dictValue('resource.status', row.status) }}</span></template>
+web/admin/src\pages\resources\ResourceDetailPanel.vue:93:          <template #default="{ row }">{{ statusLabel(row.status) }}</template>
+web/admin/src\pages\workspace\AppChatPanel.vue:35:    runVersions.value=rows.filter(row=>(!row.status||['PUBLISHED','SUPERSEDED'].includes(row.status))&&Number.isInteger(row.versionNo));
+web/admin/src\pages\workspace\AppChatPanel.vue:36:    selectedVersion.value=runVersions.value.find(row=>row.versionNo===props.currentVersionNo)?.versionNo??runVersions.value.find(row=>row.status==='PUBLISHED')?.versionNo??runVersions.value[0]?.versionNo;
+web/admin/src\pages\onboarding\OnboardingSessionWorkspace.vue:53:const published = computed(() => templates.value.filter(row => row.status === "PUBLISHED" && row.kind === "QUERY"));
+web/admin/src\pages\onboarding\OnboardingSessionWorkspace.vue:359:        {{ row.appCode }} · <span :title="row.status">{{ dictValue('onboarding.session.status', row.status) }}</span> · {{ onboardingSessionTerminal(row.status) ? '查看回执' : '继续' }}
+web/admin/src\pages\onboarding\OnboardingSessionWorkspace.vue:470:        <strong>{{ row.step }} · <span :title="row.status">{{ dictValue('step.status', row.status) }}</span></strong>

@@ -6,6 +6,7 @@
  * 解析失败抛可读错误，避免把 unknown 直接渲染成 [object Object]。
  */
 import { asUnknownRecord } from "../../../../shared/resource-types";
+import { dictValue } from "../../../../shared/dict";
 import type { IntegrationClient } from "../../../../shared/api";
 
 export type StageStatus = "OK" | "WARN" | "BLOCKED" | "UNKNOWN";
@@ -557,7 +558,7 @@ export function diagnoseStages(input: DiagnosticInput): DiagnosticStage[] {
     status: !active ? "BLOCKED" : /^[0-9a-f]{64}$/.test(active.digest) ? "OK" : "WARN",
     detail: !active
       ? `环境 ${input.environment} 没有激活的配置发布；新会话/运行会收到 CONFIG_RELEASE_NOT_ACTIVE。`
-      : `激活发布 ${active.releaseId}（智能体版本 ${active.appVersion}）状态 ${active.status}，摘要 ${active.digest.slice(0, 12)}…。`,
+      : `激活发布 ${active.releaseId}（智能体版本 ${active.appVersion}）状态 ${dictValue('release.status', active.status)}，摘要 ${active.digest.slice(0, 12)}…。`,
     evidence: active ? `release#${active.releaseId}` : "无激活发布",
   });
   const profile = active

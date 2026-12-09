@@ -4,6 +4,7 @@ import PageHeader from "../../PageHeader.vue";
 import PageError from "../../PageError.vue";
 import { usePageOperation, usePageTitle } from "../../usePageOperation";
 import { integrationClient } from "../../../../shared/api";
+import { dictValue } from "../../../../shared/dict";
 import {
   actionError,
   nextRequestId,
@@ -144,7 +145,7 @@ onMounted(async () => {
         <el-option v-for="application in applications" :key="application.code" :label="`${application.name}（${application.code}）`" :value="application.code" />
       </el-select>
       <template v-if="experience">
-        <el-tag :type="experience.status === 'APPROVED' ? 'success' : experience.status === 'DISABLED' ? 'info' : 'warning'">{{ experience.status }}</el-tag>
+        <el-tag :type="experience.status === 'APPROVED' ? 'success' : experience.status === 'DISABLED' ? 'info' : 'warning'" :title="experience.status">{{ dictValue('integration.status', experience.status) }}</el-tag>
         <span class="muted">修订 {{ experience.experienceRev }} · 批准者 {{ experience.revisions.at(-1)?.createdBy || "未记录" }} · 更新 {{ experience.updatedAt || experience.createdAt }}</span>
       </template>
     </div>
