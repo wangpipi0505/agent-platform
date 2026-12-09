@@ -685,6 +685,22 @@ public class Tasks {
                     .queryForList(
                             "select step_id,state,attempt_no from engine.task_step where task_id=? order by step_id",
                             taskId));
+    // U17（台账 v1.204 批次）：任务关联 run 的模型用量汇总（只读投影；数据源
+    // engine.model_invocation.response->'usage'，经 task_step.run_id 关联本任务全部 run）。
+    view.put(
+            "usage",
+            store.db()
+                    .queryForList(
+                            "select coalesce(sum(nullif(mi.response->'usage'->>'inputTokens','')::bigint),0) as input_tokens,"
+                                + " coalesce(sum(nullif(mi.response->'usage'->>'outputTokens','')::bigint),0) as output_tokens,"
+                                + " count(*) as invocations"
+                                + " from engine.task_step s"
+                                + " join engine.model_invocation mi on mi.run_id=s.run_id"
+                                + " where s.task_id=? and s.run_id is not null",
+                            taskId)
+                    .stream()
+                    .findFirst()
+                    .orElse(Map.of("input_tokens", 0, "output_tokens", 0, "invocations", 0)));
     // T2-6：依赖登记投影（VIEW_DEPENDENCIES 数据源；satisfied=上游成功且结果摘要匹配后写入的事实）
     view.put(
             "dependencies",
