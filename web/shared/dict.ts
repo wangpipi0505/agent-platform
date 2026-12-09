@@ -249,6 +249,14 @@ const DICT: Record<string, DictEntry | string> = {
   "resource.status.ACCEPTED": { label: "已通过" },
   "resource.status.REJECTED": { label: "已拒绝" },
 
+  // ── 模型条目能力（model-gateway capabilities 数组枚举；U05 能力卡片墙徽标）──
+  // 数据来源=模型条目 capability 字段；未知值由 dict() 兜底显示原值并 console.warn（U16-05）。
+  "model.capability.chat": { label: "对话", title: "基础对话补全能力" },
+  "model.capability.tools": { label: "工具调用", title: "可在对话中调用已绑定技能" },
+  "model.capability.json_mode": { label: "结构化输出", title: "支持 JSON Schema 约束的结构化输出" },
+  "model.capability.reasoning": { label: "深度推理", title: "具备链式推理能力" },
+  "model.capability.vision": { label: "图像理解", title: "可理解图像输入" },
+
   // ── 节点状态（RunDetail 节点表/时间线；词表与运行状态一致，域分立便于按面治理）──
   "node.status.PENDING": { label: "待运行" },
   "node.status.QUEUED": { label: "排队中" },

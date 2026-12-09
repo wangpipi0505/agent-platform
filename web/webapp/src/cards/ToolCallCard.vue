@@ -23,8 +23,9 @@ const tone = (state: string) =>
       <span class="caret">{{ open ? "▾" : "▸" }}</span>
       <span class="tool-name font-mono">{{ props.view.name }}</span>
       <span class="tool-summary">{{ props.view.paramsSummary }}</span>
+      <!-- U05：stateLabel 为管理台复用通道（字典化中文文案）；缺省回退 state 原值，色律仍按 state。 -->
       <span :class="['tool-state', tone(props.view.state)]">{{
-        props.view.state
+        props.view.stateLabel ?? props.view.state
       }}</span>
     </button>
     <div v-if="open" class="tool-body">

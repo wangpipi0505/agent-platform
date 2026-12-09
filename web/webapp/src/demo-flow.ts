@@ -11,6 +11,8 @@ export interface ToolCallView {
   /** 参数摘要（折叠态单行）。 */
   paramsSummary: string
   state: string
+  /** 展示文案（可选；U05 管理台复用时经字典映射中文，缺省回退 state 原值）。 */
+  stateLabel?: string
   params: Record<string, unknown>
   result?: string
 }
