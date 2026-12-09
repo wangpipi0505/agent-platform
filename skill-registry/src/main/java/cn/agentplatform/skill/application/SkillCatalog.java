@@ -353,6 +353,29 @@ public class SkillCatalog {
         if (content.length() > 262144)
             throw error(400, "INVALID_SKILL", "GUIDE 契约 content 超过 256KB 上限");
         result.put("content", content);
+        // V321 双轨补全（台账 v1.211）：契约补章 type=GUIDE 作为适配器分发索引键。此前 GUIDE 契约
+        // 无 type，执行分发（AdapterRegistry 按 contract.type）找不到单元，受控调试 PARAM_ERROR，
+        // 发布门禁（连接测试+选型验收）不可达（U12 证据 R1）。存侧补章不改输入白名单；
+        // 旧草稿经再次保存自然升版携带该键。TOOL 契约自带 type，不受影响。
+        result.put("type", "GUIDE");
+        // 派生执行语义：GUIDE=内容投影，无外部执行面。只读四布尔显式化后，引擎按只读执行——
+        // 受控调试单轮通过（WAIT_AND_RECHECK），对话内工具调用不进审批链。
+        result.put(
+                "execution",
+                Map.of("readonly", true, "sideEffect", false, "idempotent", true, "cancellable", false));
+        // 输出自由对象 Schema：读取管道对响应做输出校验，无 Schema 即 OUTPUT_INVALID；正文经
+        // GuideExecutionAdapter 投影为 {"text","guide"} 对象，自由 object 校验即通过。
+        result.put("outputSchema", Map.of("type", "object"));
+        // 输入空对象 Schema：受控调试/直调以空参调用，执行链对入参做 Schema 校验，无 inputSchema
+        // 即 PARAM_ERROR（走查处置实测 r_e1219b99 教训）；GUIDE 不接受任何入参，空 object 即通过。
+        result.put("inputSchema", Map.of("type", "object", "properties", Map.of(), "required", List.of()));
+        // 执行守卫：无 guard 即授权拒绝 NO_PERMISSION（实测 r_1de5a6c0 教训）。roles=[BUILDER]
+        // （ADMIN 由 requireRole 通配覆盖，与内置工具守卫同口径）；attributes 空=不限范围。
+        result.put(
+                "guard",
+                Map.of(
+                        "roles", List.of("BUILDER"),
+                        "attributes", Map.of("region", List.of())));
         return result;
     }
 
