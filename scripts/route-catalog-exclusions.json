@@ -6,6 +6,30 @@
       "method": "POST",
       "template": "/internal/iam/integration-policy/resolve",
       "reason": "平台权威签发端点，不是服务票据路由：凭据是 policy-request JWT（路径定义见 admin-common/src/main/java/cn/agentplatform/common/authority/PolicyRequestVerifier.java:13），platform-gateway/src/test/java/cn/agentplatform/gateway/domain/IntegrationPolicyTest.java:127 明确断言服务票据不得命中该路径；运行期本 handler 已由 RouteCoverageVerifier.Ingress（app-management/src/main/java/cn/agentplatform/app/infra/PolicyResolverSecurity.java 的 ingress()）显式豁免，因此目录不登记它。"
+    },
+    {
+      "service": "app",
+      "method": "GET",
+      "template": "/",
+      "reason": "U03 收口：常量注解聚合（提取器只识别字符串字面量，模板退化为类根）——IntegrationController.origins(/internal/integration-origins，嵌入面)、PlatformAuthorizationController.runtime(/internal/platform-authorization/session，门户控制台面)、PublishedMetadataController.integrationPublished(/internal/apps/{code}/integration-published-metadata，嵌入面)、ReleaseGateController.state(/admin/release-gate，该模板目录已有行)。均非服务票据路由。"
+    },
+    {
+      "service": "app",
+      "method": "POST",
+      "template": "/",
+      "reason": "U03 收口：常量注解聚合——AppController.refreeze(/admin/apps/{code}/model-bindings/refreeze，评测候选链)、IntegrationController.verify(/internal/integration-credentials/{id}/verify，嵌入面)与 issueSource、PlatformAuthorizationController.buildWrite(/internal/platform-authorization/build-write，门户控制台面)、ReleaseGateController.decide(/admin/release-gate/decisions，该模板目录已有行)。均非服务票据路由。"
+    },
+    {
+      "service": "engine",
+      "method": "GET",
+      "template": "/",
+      "reason": "U03 收口：常量注解聚合——TaskController.downloadResult(IntegrationRuntimeRoutes.RESULT_FILE_TEMPLATE=/v1/runs/{runId}/artifacts/{artifactId}/download)。该真实模板的目录行已存在（gateway delegated→engine）。"
+    },
+    {
+      "service": "engine",
+      "method": "GET",
+      "template": "/v1/skills",
+      "reason": "U03 收口：引擎内置 GUIDE 目录读端点（字面量路径）；当前无网关路由与外部服务调用方（助手目录发现走会话内投影），按无调用方规则豁免。实验证明目录行会干扰 admin-common 全模块上下文中的链路测试，故走豁免而非目录行。"
     }
   ]
 }
