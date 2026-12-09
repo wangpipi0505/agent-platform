@@ -57,7 +57,7 @@ const columnDefs = [
   { key: "updatedAt", label: "更新于", locked: true },
   { key: "actions", label: "操作", locked: true },
 ];
-const { colVisible } = useDataPageColumns();
+const columnCtx = useDataPageColumns(columnDefs, "apps");
 
 // U08 本地排序：更新于时间列 + 当前版本计数列（sortable="custom"，前端排）。
 const sortableRows = computed(() =>
@@ -186,9 +186,8 @@ function clearFilters() {
     v-model:page="page"
     v-model:page-size="pageSize"
     :total="filtered.length"
-    :columns="columnDefs"
-    storage-key="apps"
-  >
+    :column-ctx="columnCtx"
+      >
     <template #header>
       <PageHeader
         title="智能体管理"
@@ -258,7 +257,7 @@ function clearFilters() {
       height="100%"
       @sort-change="onSortChange"
     >
-      <el-table-column v-if="colVisible('identity')" label="名称 / 编码" width="200" class-name="resource-identity-column">
+      <el-table-column v-if="columnCtx.colVisible('identity')" label="名称 / 编码" width="200" class-name="resource-identity-column">
         <template #default="{ row }">
           <RouterLink :to='{ name: "app-workspace", params: { code: row.code } }'>
             <strong class="resource-identity" :title="row.name">{{ row.name }}</strong>
@@ -266,34 +265,34 @@ function clearFilters() {
           </RouterLink>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('status')" label="状态" width="100">
+      <el-table-column v-if="columnCtx.colVisible('status')" label="状态" width="100">
         <template #default="{ row }">
           <StatusTag domain="app.status" :value="row.status" :label="row.statusLabel" />
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('version')" label="当前版本" width="100" sortable="custom" prop="currentVersionNo" class-name="tabular-nums">
+      <el-table-column v-if="columnCtx.colVisible('version')" label="当前版本" width="100" sortable="custom" prop="currentVersionNo" class-name="tabular-nums">
         <template #default="{ row }">
           {{ row.currentVersionNo ? "v" + row.currentVersionNo : "—" }}
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('type')" prop="type" label="类型" width="80">
+      <el-table-column v-if="columnCtx.colVisible('type')" prop="type" label="类型" width="80">
         <template #default="{ row }">{{ dictValue("app.type", row.type) }}</template>
       </el-table-column>
-      <el-table-column v-if="colVisible('domain')" label="专业领域" width="110">
+      <el-table-column v-if="columnCtx.colVisible('domain')" label="专业领域" width="110">
         <template #default="{ row }">{{ dashText(row.domain) }}</template>
       </el-table-column>
-      <el-table-column v-if="colVisible('bizCategory')" label="业务分类" width="110">
+      <el-table-column v-if="columnCtx.colVisible('bizCategory')" label="业务分类" width="110">
         <template #default="{ row }">{{ dashText(row.bizCategory) }}</template>
       </el-table-column>
       <el-table-column
-        v-if="colVisible('description')"
+        v-if="columnCtx.colVisible('description')"
         prop="description"
         label="说明"
         min-width="180"
         show-overflow-tooltip
       />
       <el-table-column
-        v-if="colVisible('updatedAt')"
+        v-if="columnCtx.colVisible('updatedAt')"
         label="更新于"
         width="160"
         sortable="custom"
@@ -303,7 +302,7 @@ function clearFilters() {
           <span :title="row._updatedAt || undefined">{{ displayTime(row._updatedAt) }}</span>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="140">
+      <el-table-column v-if="columnCtx.colVisible('actions')" label="操作" fixed="right" width="140">
         <template #default="{ row }">
           <div class="table-row-actions">
             <el-button text @click="router.push(`/apps/${row.code}/run`)"

@@ -47,7 +47,7 @@ const columnDefs = [
   { key: "updatedAt", label: "更新于", locked: true },
   { key: "actions", label: "操作", locked: true },
 ];
-const { colVisible } = useDataPageColumns();
+const columnCtx = useDataPageColumns(columnDefs, "model-entries");
 const sortableRows = computed(() =>
   filtered.value.map((row: any) => ({
     ...row,
@@ -137,9 +137,8 @@ function clearFilters() {
     v-model:page="page"
     v-model:page-size="pageSize"
     :total="filtered.length"
-    :columns="columnDefs"
-    storage-key="model-entries"
-  >
+    :column-ctx="columnCtx"
+      >
     <template #header>
       <PageHeader
         title="模型条目"
@@ -192,7 +191,7 @@ function clearFilters() {
     </template>
     <TableSkeleton v-if="busy" />
     <el-table v-else :data="paginated" stripe height="100%" @sort-change="onSortChange">
-      <el-table-column v-if="colVisible('identity')" label="名称 / 模型" width="210" class-name="resource-identity-column">
+      <el-table-column v-if="columnCtx.colVisible('identity')" label="名称 / 模型" width="210" class-name="resource-identity-column">
         <template #default="{ row }">
           <strong class="resource-identity" :title="row.displayName || row.modelName">{{ row.displayName || row.modelName }}</strong>
           <div class="muted resource-identity" :title="row.modelName">
@@ -208,21 +207,21 @@ function clearFilters() {
           </div>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('status')" label="状态" width="100">
+      <el-table-column v-if="columnCtx.colVisible('status')" label="状态" width="100">
         <template #default="{ row }">
           <StatusTag domain="resource.status" :value="row.status" :label="row.statusLabel" />
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('providerId')" label="供应商" width="110" class-name="tabular-nums">
+      <el-table-column v-if="columnCtx.colVisible('providerId')" label="供应商" width="110" class-name="tabular-nums">
         <template #default="{ row }">{{ dashText(row.provider?.name || row.providerId) }}</template>
       </el-table-column>
-      <el-table-column v-if="colVisible('capabilities')" label="能力" min-width="160">
+      <el-table-column v-if="columnCtx.colVisible('capabilities')" label="能力" min-width="160">
         <template #default="{ row }">{{
           Array.isArray(row.capabilities) ? row.capabilities.join(", ") : "—"
         }}</template>
       </el-table-column>
       <el-table-column
-        v-if="colVisible('updatedAt')"
+        v-if="columnCtx.colVisible('updatedAt')"
         label="更新于"
         width="160"
         sortable="custom"
@@ -232,7 +231,7 @@ function clearFilters() {
           <span :title="row._updatedAt || undefined">{{ displayTime(row._updatedAt) }}</span>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="180">
+      <el-table-column v-if="columnCtx.colVisible('actions')" label="操作" fixed="right" width="180">
         <template #default="{ row }">
           <div class="table-row-actions">
             <el-button text v-permission="'admin'" @click="testEntry(row)"

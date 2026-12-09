@@ -40,7 +40,7 @@ const columnDefs = [
   { key: "createdAt", label: "发生时间", locked: true },
   { key: "actions", label: "操作", locked: true },
 ];
-const { colVisible } = useDataPageColumns();
+const columnCtx = useDataPageColumns(columnDefs, "audit");
 const { sorted, onSortChange } = useLocalSort(filtered, "createdAt");
 const paginated = computed(() =>
   sorted.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
@@ -69,9 +69,8 @@ function clearFilters() {
     v-model:page="page"
     v-model:page-size="pageSize"
     :total="filtered.length"
-    :columns="columnDefs"
-    storage-key="audit"
-  >
+    :column-ctx="columnCtx"
+      >
     <template #header>
       <PageHeader
         title="审计记录"
@@ -120,7 +119,7 @@ function clearFilters() {
     </template>
     <TableSkeleton v-if="busy" />
     <el-table v-else :data="paginated" stripe height="100%" @sort-change="onSortChange">
-      <el-table-column v-if="colVisible('runId')" label="运行编码" min-width="260">
+      <el-table-column v-if="columnCtx.colVisible('runId')" label="运行编码" min-width="260">
         <template #default="{ row }">
           <a :href="'#/runs/' + encodeURIComponent(row.runId)">{{
             row.runId
@@ -128,16 +127,16 @@ function clearFilters() {
         </template>
       </el-table-column>
       <!-- U16：事件类型经字典出中文（漏配兜底显示原值），原码以 title 悬浮保留供追溯。 -->
-      <el-table-column v-if="colVisible('type')" label="事件" width="170">
+      <el-table-column v-if="columnCtx.colVisible('type')" label="事件" width="170">
         <template #default="{ row }">
           <span :title="row.type">{{ dictValue("audit.type", row.type) }}</span>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('principalId')" label="操作者" width="130">
+      <el-table-column v-if="columnCtx.colVisible('principalId')" label="操作者" width="130">
         <template #default="{ row }">{{ dashText(row.principalId) }}</template>
       </el-table-column>
       <el-table-column
-        v-if="colVisible('seq')"
+        v-if="columnCtx.colVisible('seq')"
         label="序号"
         width="80"
         sortable="custom"
@@ -147,7 +146,7 @@ function clearFilters() {
         <template #default="{ row }">{{ row.seq ?? "—" }}</template>
       </el-table-column>
       <el-table-column
-        v-if="colVisible('createdAt')"
+        v-if="columnCtx.colVisible('createdAt')"
         label="发生时间"
         width="160"
         sortable="custom"
@@ -157,7 +156,7 @@ function clearFilters() {
           <span :title="row.createdAt || undefined">{{ displayTime(row.createdAt) }}</span>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="110">
+      <el-table-column v-if="columnCtx.colVisible('actions')" label="操作" fixed="right" width="110">
         <template #default="{ row }">
           <el-button text @click="detail = row">查看详情</el-button>
         </template>

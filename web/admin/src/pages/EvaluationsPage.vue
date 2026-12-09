@@ -42,7 +42,7 @@ const columnDefs = [
   { key: "createdAt", label: "评测时间", locked: true },
   { key: "actions", label: "操作", locked: true },
 ];
-const { colVisible } = useDataPageColumns();
+const columnCtx = useDataPageColumns(columnDefs, "evaluations");
 const sortableRows = computed(() =>
   filtered.value.map((row: any) => {
     const results = Array.isArray(row.results) ? row.results : [];
@@ -84,9 +84,8 @@ function clearFilters() {
     v-model:page="page"
     v-model:page-size="pageSize"
     :total="filtered.length"
-    :columns="columnDefs"
-    storage-key="evaluations"
-  >
+    :column-ctx="columnCtx"
+      >
     <template #header>
       <PageHeader
         title="评测中心"
@@ -134,20 +133,20 @@ function clearFilters() {
     </template>
     <TableSkeleton v-if="busy" />
     <el-table v-else :data="paginated" stripe height="100%" @sort-change="onSortChange">
-      <el-table-column v-if="colVisible('appCode')" label="应用" min-width="220">
+      <el-table-column v-if="columnCtx.colVisible('appCode')" label="应用" min-width="220">
         <template #default="{ row }">
           <a :href="'#/apps/' + encodeURIComponent(row.appCode)">{{
             row.appCode
           }}</a>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('draftRev')" label="草稿版本" width="100" class-name="tabular-nums">
+      <el-table-column v-if="columnCtx.colVisible('draftRev')" label="草稿版本" width="100" class-name="tabular-nums">
         <template #default="{ row }">{{
           row.draftRev ? "v" + row.draftRev : "—"
         }}</template>
       </el-table-column>
       <el-table-column
-        v-if="colVisible('pass')"
+        v-if="columnCtx.colVisible('pass')"
         label="通过用例"
         width="100"
         sortable="custom"
@@ -156,13 +155,13 @@ function clearFilters() {
       >
         <template #default="{ row }">{{ evalPassText(row) }}</template>
       </el-table-column>
-      <el-table-column v-if="colVisible('status')" label="状态" width="110">
+      <el-table-column v-if="columnCtx.colVisible('status')" label="状态" width="110">
         <template #default="{ row }">
           <StatusTag domain="report.status" :value="row.status" :label="row.statusLabel" />
         </template>
       </el-table-column>
       <el-table-column
-        v-if="colVisible('createdAt')"
+        v-if="columnCtx.colVisible('createdAt')"
         label="评测时间"
         width="160"
         sortable="custom"
@@ -172,7 +171,7 @@ function clearFilters() {
           <span :title="row.createdAt || undefined">{{ displayTime(row.createdAt) }}</span>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="110">
+      <el-table-column v-if="columnCtx.colVisible('actions')" label="操作" fixed="right" width="110">
         <template #default="{ row }">
           <div class="table-row-actions">
             <el-button text @click="detail = row">查看详情</el-button>

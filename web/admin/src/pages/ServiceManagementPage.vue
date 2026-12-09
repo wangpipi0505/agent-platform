@@ -73,7 +73,17 @@ const columnDefs = [
   { key: "timeout", label: "超时" },
   { key: "actions", label: "操作", locked: true },
 ];
-const { colVisible } = useDataPageColumns();
+// U08（列表页规范 V2）：服务列表五列（identity/state 固定关键列）。
+const columnCtx = useDataPageColumns(
+  [
+    { key: "identity", label: "服务", locked: true },
+    { key: "state", label: "状态", locked: true },
+    { key: "endpoint", label: "端点" },
+    { key: "timeout", label: "超时" },
+    { key: "actions", label: "操作", locked: true },
+  ],
+  "service-management",
+);
 
 // —— U08 已生效筛选 chips 回显 + 一键清空 ——
 const hasFilter = computed(() => Boolean(statusFilter.value || keyword.value.trim()));
@@ -215,7 +225,7 @@ onMounted(load);
 </script>
 
 <template>
-  <DataPage :total="filteredRows.length" v-model:page="page" v-model:page-size="pageSize">
+  <DataPage :total="filteredRows.length" v-model:page="page" v-model:page-size="pageSize" :column-ctx="columnCtx">
     <template #header>
       <PageHeader
         title="服务管理"
@@ -273,13 +283,13 @@ onMounted(load);
 
     <TableSkeleton v-if="busy" />
     <el-table v-else :data="paginatedRows" stripe height="100%">
-      <el-table-column v-if="colVisible('identity')" label="服务" min-width="190">
+      <el-table-column v-if="columnCtx.colVisible('identity')" label="服务" min-width="190">
         <template #default="{ row }">
           <div class="name">{{ row.name }}</div>
           <code>{{ row.code }}</code>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('state')" label="状态" width="150">
+      <el-table-column v-if="columnCtx.colVisible('state')" label="状态" width="150">
         <template #default="{ row }">
           <span :class="['state', serviceStateClass(row.state)]">
             {{ serviceStateLabel(row.state) }}
@@ -288,19 +298,19 @@ onMounted(load);
           <div v-else-if="row.lastError" class="error small">{{ row.lastError }}</div>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('endpoint')" label="端点" min-width="230">
+      <el-table-column v-if="columnCtx.colVisible('endpoint')" label="端点" min-width="230">
         <template #default="{ row }">
           <code>{{ row.healthUrl }}</code>
           <div class="muted small tabular-nums">PID {{ row.pid > 0 ? row.pid : "—" }}</div>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('timeout')" label="超时" width="130" class-name="tabular-nums">
+      <el-table-column v-if="columnCtx.colVisible('timeout')" label="超时" width="130" class-name="tabular-nums">
         <template #default="{ row }">
           <div class="small">启动 {{ Math.round(row.startupTimeoutMs / 1000) }}s</div>
           <div class="small">停止 {{ Math.round(row.stopTimeoutMs / 1000) }}s</div>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="180">
+      <el-table-column v-if="columnCtx.colVisible('actions')" label="操作" fixed="right" width="180">
         <template #default="{ row }">
           <template v-if="canManage()">
             <div class="table-row-actions">

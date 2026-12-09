@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import {
-  provideDataPageColumns,
-  useDataPageColumns,
-  type DataPageColumnDef,
-} from "../hooks/useDataPageColumns";
+import type { DataPageColumnsContext } from "../hooks/useDataPageColumns";
 
 // F1-3（台账 §7.5 / 方案 §7.1 表格页四段高度模型）：
 //   DataPage = flex column, height:100%
@@ -27,10 +23,8 @@ const props = withDefaults(
     /** 方案 §4：服务端分页 20/50/100 单一规格 */
     pageSizes?: number[];
     paginationLayout?: string;
-    /** 列显隐登记表（提供即渲染列配置齿轮；key 与页面列 v-if 键一致） */
-    columns?: DataPageColumnDef[];
-    /** 列偏好 localStorage 页面键（columns 提供时必填） */
-    storageKey?: string;
+    /** 列显隐上下文（页面经 useDataPageColumns 创建；提供即渲染列配置齿轮） */
+    columnCtx?: DataPageColumnsContext;
   }>(),
   {
     total: null,
@@ -46,13 +40,12 @@ const emit = defineEmits<{
   (e: "update:pageSize", value: number): void;
 }>();
 
+// U03 复审 D1 修正：列上下文由页面创建并经 prop 传入（组件不能 inject 自己 provide 的值，
+// 页面作为父级也拿不到子组件 provide——原设计齿轮恒空）。
+const columnCtx = computed(() => props.columnCtx);
 const hasColumnConfig = computed(
-  () => Array.isArray(props.columns) && props.columns.length > 0 && !!props.storageKey,
+  () => !!columnCtx.value && Array.isArray(columnCtx.value.defs) && columnCtx.value.defs.length > 0,
 );
-if (hasColumnConfig.value && props.columns && props.storageKey) {
-  provideDataPageColumns(props.columns, props.storageKey);
-}
-const columnCtx = useDataPageColumns();
 
 const showPagination = computed(
   () => typeof props.total === "number" && Number.isFinite(props.total),
@@ -87,14 +80,14 @@ function onSizeChange(value: number) {
             </template>
             <div class="data-page-col-list">
               <el-checkbox
-                v-for="def in columnCtx.defs"
+                v-for="def in columnCtx?.defs ?? []"
                 :key="def.key"
-                :model-value="columnCtx.colVisible(def.key)"
+                :model-value="columnCtx?.colVisible(def.key) ?? true"
                 :disabled="def.locked"
-                @change="columnCtx.toggleColumn(def.key)"
+                @change="columnCtx?.toggleColumn(def.key)"
                 >{{ def.label }}{{ def.locked ? "（固定）" : "" }}</el-checkbox
               >
-              <el-button text size="small" class="data-page-col-reset" @click="columnCtx.resetColumns"
+              <el-button text size="small" class="data-page-col-reset" @click="columnCtx?.resetColumns"
                 >恢复默认</el-button
               >
             </div>

@@ -1,13 +1,14 @@
-import { inject, provide, ref, watch, type InjectionKey, type Ref } from "vue";
+import { ref, watch } from "vue";
 
 /**
  * U08（台账 v1.185 列表页规范 V2）：列显隐配置——齿轮弹层选择，偏好存 localStorage
  * 按"页面键"隔离（规范 §2 列维度：关键列 locked 不可隐藏）。
  *
- * 用法：页面把列清单（key/label/locked）作为 `columns` prop 传给 DataPage 并给
- * `storage-key`；DataPage 内部调用 provideDataPageColumns 建立上下文，页面在
- * setup 里用 useDataPageColumns() 注入，模板列上 `v-if="colVisible('key')"`。
- * 无 provider（详情内嵌表/测试环境）时全部列可见，调用方零成本兜底。
+ * 用法（U03 复审 D1 修正：状态由页面持有）：
+ *   const columnCtx = useDataPageColumns(columnDefs, "apps");
+ *   页面列 `v-if="columnCtx.colVisible('key')"`；DataPage 传 `:column-ctx="columnCtx"`（齿轮渲染/切换）。
+ * 原设计（DataPage 内 provide、页面 inject）在 Vue 中不成立——组件无法 inject 自己 provide 的值，
+ * 页面作为父级同样拿不到子组件的 provide，齿轮弹层恒空（走查缺陷 D1）。
  * localStorage 不可用（SSR/node 测试环境）时静默退化为会话内状态。
  */
 
@@ -20,12 +21,16 @@ export interface DataPageColumnDef {
   locked?: boolean;
 }
 
-interface DataPageColumnsContext {
+export interface DataPageColumnsContext {
+  /** 列清单（齿轮渲染与页面 v-if 同源） */
   defs: DataPageColumnDef[];
-  hidden: Ref<string[]>;
+  /** 列是否可见（偏好外的兜底=可见） */
+  colVisible(key: string): boolean;
+  /** 切换显隐（locked 列忽略） */
+  toggleColumn(key: string): void;
+  /** 恢复默认（全部显示） */
+  resetColumns(): void;
 }
-
-const DATA_PAGE_COLUMNS_KEY: InjectionKey<DataPageColumnsContext> = Symbol("data-page-columns");
 
 function readStored(storageKey: string, validKeys: Set<string>): string[] {
   try {
@@ -48,31 +53,22 @@ function persist(storageKey: string, value: string[]) {
   }
 }
 
-/** 由 DataPage 调用：登记列清单并建立注入上下文。 */
-export function provideDataPageColumns(defs: DataPageColumnDef[], storageKey: string) {
+/** 由页面调用：以列清单+页面键创建列显隐上下文（localStorage 持久化，跨刷新保持）。 */
+export function useDataPageColumns(defs: DataPageColumnDef[], storageKey: string): DataPageColumnsContext {
   const id = `u08:cols:${storageKey}`;
   const validKeys = new Set(defs.map((def) => def.key));
-  const hidden = ref(readStored(id, validKeys));
+  const hidden = ref<string[]>(readStored(id, validKeys));
   watch(hidden, (value) => persist(id, [...value]), { deep: true });
-  provide(DATA_PAGE_COLUMNS_KEY, { defs, hidden });
-}
-
-/** 由页面调用：注入列可见性。无 provider 时全部可见（内嵌表/测试兜底）。 */
-export function useDataPageColumns() {
-  const ctx = inject(DATA_PAGE_COLUMNS_KEY, null);
-  const colVisible = (key: string) => !(ctx?.hidden.value.includes(key) ?? false);
+  const colVisible = (key: string) => !hidden.value.includes(key);
   function toggleColumn(key: string) {
-    if (!ctx) return;
-    const def = ctx.defs.find((item) => item.key === key);
+    const def = defs.find((item) => item.key === key);
     if (!def || def.locked) return;
-    const next = ctx.hidden.value.includes(key)
-      ? ctx.hidden.value.filter((item) => item !== key)
-      : [...ctx.hidden.value, key];
-    ctx.hidden.value = next;
+    hidden.value = hidden.value.includes(key)
+      ? hidden.value.filter((item) => item !== key)
+      : [...hidden.value, key];
   }
-  /** 恢复默认（全部显示）。 */
   function resetColumns() {
-    if (ctx) ctx.hidden.value = [];
+    hidden.value = [];
   }
-  return { defs: ctx?.defs ?? [], colVisible, toggleColumn, resetColumns };
+  return { defs, colVisible, toggleColumn, resetColumns };
 }

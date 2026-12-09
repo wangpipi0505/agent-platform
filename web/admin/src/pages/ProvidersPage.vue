@@ -48,7 +48,7 @@ const columnDefs = [
   { key: "updatedAt", label: "更新于", locked: true },
   { key: "actions", label: "操作", locked: true },
 ];
-const { colVisible } = useDataPageColumns();
+const columnCtx = useDataPageColumns(columnDefs, "providers");
 const sortableRows = computed(() =>
   filtered.value.map((row: any) => ({
     ...row,
@@ -122,9 +122,8 @@ function onRowCommand(command: string, row: any) {
     v-model:page="page"
     v-model:page-size="pageSize"
     :total="filtered.length"
-    :columns="columnDefs"
-    storage-key="providers"
-  >
+    :column-ctx="columnCtx"
+      >
     <template #header>
       <PageHeader
         title="模型供应商"
@@ -177,7 +176,7 @@ function onRowCommand(command: string, row: any) {
     </template>
     <TableSkeleton v-if="busy" />
     <el-table v-else :data="paginated" stripe height="100%" @sort-change="onSortChange">
-      <el-table-column v-if="colVisible('identity')" label="名称 / 编码" width="200" class-name="resource-identity-column">
+      <el-table-column v-if="columnCtx.colVisible('identity')" label="名称 / 编码" width="200" class-name="resource-identity-column">
         <template #default="{ row }">
           <strong class="resource-identity" :title="row.name">{{ row.name }}</strong>
           <div class="muted resource-identity" :title="row.code">
@@ -193,23 +192,23 @@ function onRowCommand(command: string, row: any) {
           </div>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('status')" label="状态" width="100">
+      <el-table-column v-if="columnCtx.colVisible('status')" label="状态" width="100">
         <template #default="{ row }">
           <StatusTag domain="resource.status" :value="row.status" :label="row.statusLabel" />
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('protocol')" label="协议" width="120">
+      <el-table-column v-if="columnCtx.colVisible('protocol')" label="协议" width="120">
         <template #default="{ row }">{{ dashText(row.protocol) }}</template>
       </el-table-column>
       <el-table-column
-        v-if="colVisible('description')"
+        v-if="columnCtx.colVisible('description')"
         prop="description"
         label="说明"
         min-width="180"
         show-overflow-tooltip
       />
       <el-table-column
-        v-if="colVisible('updatedAt')"
+        v-if="columnCtx.colVisible('updatedAt')"
         label="更新于"
         width="160"
         sortable="custom"
@@ -219,7 +218,7 @@ function onRowCommand(command: string, row: any) {
           <span :title="row._updatedAt || undefined">{{ displayTime(row._updatedAt) }}</span>
         </template>
       </el-table-column>
-      <el-table-column v-if="colVisible('actions')" label="操作" fixed="right" width="140">
+      <el-table-column v-if="columnCtx.colVisible('actions')" label="操作" fixed="right" width="140">
         <template #default="{ row }">
           <div class="table-row-actions">
             <el-button
