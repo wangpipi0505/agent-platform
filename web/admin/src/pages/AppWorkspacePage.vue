@@ -186,6 +186,7 @@ function detailReset() {
   precheck.value = null;
   precheckStale.value = false;
   gateBlocked.value = null;
+  configSaveError.value = null; // D4：换应用/刷新后旧保存冲突不再残留
   manifestState.value = {
     loaded: false,
     exists: false,
@@ -208,18 +209,39 @@ function evaluationActivity(active: boolean) {
   if (active) evaluationNeedsCheck.value = true;
 }
 
+// D4（U16-04）：对话配置保存的服务端契约错误（400/409/422 且带 code）不再走全局 toast——
+// 收进 ChatConfig 的错误折叠（主文案=中文处置建议且不含 traceId，错误码/追踪编号/原始报文
+// 进"详情"折叠）；网络/会话类错误（401/403/超时等）维持既有 toast 链路。load 时随 detailReset 清空。
+const configSaveError = ref<{ message: string; code?: string; traceId?: string; raw?: string } | null>(null);
 async function saveConfig(value?: any) {
+  configSaveError.value = null;
   await operation(async () => {
-    const result = await api(
-      `/admin/apps/${code.value}/config`,
-      "PUT",
-      { draftRev: app.value.draftRev, config: value || JSON.parse(config.value) },
-    );
-    app.value = result;
-    config.value = JSON.stringify(app.value?.config ?? {}, null, 2);
-    configBaseline.value = config.value;
-    precheckStale.value = true;
-    success("配置已保存");
+    try {
+      const result = await api(
+        `/admin/apps/${code.value}/config`,
+        "PUT",
+        { draftRev: app.value.draftRev, config: value || JSON.parse(config.value) },
+      );
+      app.value = result;
+      config.value = JSON.stringify(app.value?.config ?? {}, null, 2);
+      configBaseline.value = config.value;
+      precheckStale.value = true;
+      success("配置已保存");
+    } catch (e: any) {
+      if ([400, 409, 422].includes(e?.status) && e?.code) {
+        configSaveError.value = {
+          message: e.status === 409
+            ? "草稿已被他人更新，请刷新页面获取最新修订后重试。"
+            : String(e.userMessage || e.message || "配置保存失败，请稍后重试。"),
+          code: String(e.code),
+          traceId: typeof e.traceId === "string" ? e.traceId : undefined,
+          // 409 主文案改为统一处置建议，服务端原始文案收进详情，不丢信息。
+          raw: e.status === 409 ? String(e.message ?? "") : undefined,
+        };
+        return;
+      }
+      throw e;
+    }
   });
 }
 async function saveFlow(data: any) {
@@ -519,6 +541,7 @@ onMounted(() => void load());
         :biz-category="app.bizCategory"
         :draft-rev="app.draftRev"
         :draft-key="code + ':chat'"
+        :save-error="configSaveError"
         @save="saveConfig"
       />
       <FlowDesigner
