@@ -18,6 +18,7 @@ import EnvironmentBindingsPage from "./EnvironmentBindingsPage.vue";
 import IntegrationDiagnosticsPanel from "./IntegrationDiagnosticsPanel.vue";
 import IntegrationProfilesPanel from "./IntegrationProfilesPanel.vue";
 import ExperienceEditor from "./ExperienceEditor.vue";
+import AssistantThemePanel from "./AssistantThemePanel.vue";
 
 usePageTitle(() => "集成控制台");
 const { api, busy, error, trace, operation } = usePageOperation();
@@ -32,6 +33,7 @@ const PANELS = [
   { key: "bindings", label: "环境绑定", description: "连接档案钉到环境与物理端点" },
   { key: "profiles", label: "接入档案", description: "业务系统、等级与体验引用" },
   { key: "experience", label: "体验编辑", description: "欢迎语、能力说明与呈现" },
+  { key: "theme", label: "助手主题", description: "主题参数、风格图提色与实时预览" },
   { key: "diagnostics", label: "诊断", description: "按环境只读投影逐阶段状态" },
 ] as const;
 type PanelKey = (typeof PANELS)[number]["key"];
@@ -70,7 +72,7 @@ onMounted(async () => {
   <div class="console">
     <PageHeader
       title="集成控制台"
-      subtitle="配置发布、连接档案、环境绑定、接入档案、体验编辑与诊断共用一个智能体上下文；切换左导航不再逐页重选。"
+      subtitle="配置发布、连接档案、环境绑定、接入档案、体验编辑、助手主题与诊断共用一个智能体上下文；切换左导航不再逐页重选。"
       :busy="busy"
       @refresh="epoch++"
     />
@@ -119,6 +121,8 @@ onMounted(async () => {
         <EnvironmentBindingsPage v-else-if="active === 'bindings'" :key="`bindings-${epoch}`" embedded />
         <IntegrationProfilesPanel v-else-if="active === 'profiles'" :key="`profiles-${epoch}`" embedded :app-code="appCode" />
         <ExperienceEditor v-else-if="active === 'experience'" :key="`experience-${epoch}`" embedded :app-code="appCode" />
+        <!-- U13 助手主题：九项参数（线 A）+ 风格图提色（线 B）+ 真组件实时换肤预览 + 复制 init 片段。 -->
+        <AssistantThemePanel v-else-if="active === 'theme'" :key="`theme-${epoch}`" :app-code="appCode" />
         <IntegrationDiagnosticsPanel v-else-if="active === 'diagnostics'" :key="`diagnostics-${epoch}`" embedded :app-code="appCode" />
       </div>
     </div>

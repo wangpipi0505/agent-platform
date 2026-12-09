@@ -162,11 +162,18 @@ describe("F4-4 亮色切换（§7.3/§7.4 断言4）", () => {
       // 不再无条件挂 dark（否则永远压过亮色切换）
       expect(main).not.toContain('classList.add("dark")');
     }
-    for (const shellFile of ["admin/src/AppShell.vue", "webapp/src/App.vue"]) {
-      const shell = read(shellFile);
-      expect(shell).toContain('data-testid="theme-toggle"');
-      expect(shell).toContain("@click=\"toggleTheme\"");
-    }
+    // 顶栏开关形态（U13 起两端分化）：admin=三选弹出（浅色/深色/跟随系统，
+    // setTheme 持久三态偏好）；webapp=保持二态翻转按钮（toggleTheme）。
+    const adminShell = read("admin/src/AppShell.vue");
+    expect(adminShell).toContain('data-testid="theme-toggle"');
+    expect(adminShell).toContain("@command=\"setTheme\"");
+    expect(adminShell).toContain('command="light"');
+    expect(adminShell).toContain('command="dark"');
+    expect(adminShell).toContain('command="auto"');
+    expect(adminShell).not.toContain("toggleTheme");
+    const webappShell = read("webapp/src/App.vue");
+    expect(webappShell).toContain('data-testid="theme-toggle"');
+    expect(webappShell).toContain("@click=\"toggleTheme\"");
   });
 });
 

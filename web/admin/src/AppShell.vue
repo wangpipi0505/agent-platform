@@ -25,7 +25,8 @@ const pageActionsTarget = PAGE_ACTIONS_TARGET;
 
 // F4-4 亮色切换（方案 §7.3）：顶栏按钮翻转 dark/light 并持久 localStorage，
 // 初始跟随系统（shared/theme.ts）；系统偏好变化仅在没有手动覆盖时跟随。
-const { resolved: themeResolved, toggleTheme, dispose: disposeTheme } = useTheme();
+// U13：二态翻转升级为三选弹出（浅色/深色/跟随系统），偏好仍走 useTheme().setTheme。
+const { pref: themePref, resolved: themeResolved, setTheme, dispose: disposeTheme } = useTheme();
 
 const tab = computed(() => {
   const parts = route.params.tabMatch;
@@ -280,18 +281,30 @@ async function logout() {
           <el-button v-if="visibleMenus.length" text class="palette-trigger" @click="paletteOpen = true">
             搜索<kbd class="kbd">Ctrl K</kbd>
           </el-button>
-          <!-- F4-4 亮色切换（§7.3）：解析结果间翻转并持久覆盖，初始跟随系统。 -->
-          <el-button
-            text
-            class="theme-toggle"
-            data-testid="theme-toggle"
-            :title="themeResolved === 'dark' ? '切换为亮色主题' : '切换为暗色主题'"
-            :aria-label="
-              '切换主题，当前' + (themeResolved === 'dark' ? '暗色' : '亮色')
-            "
-            @click="toggleTheme"
-            >{{ themeResolved === "dark" ? "☾ 暗色" : "☀ 亮色" }}</el-button
-          >
+          <!-- F4-4 亮色切换（§7.3）；U13 升级为三选弹出：浅色/深色/跟随系统，
+               手动选择持久覆盖，跟随系统时随 prefers-color-scheme 变化。 -->
+          <el-dropdown trigger="click" @command="setTheme">
+            <el-button
+              text
+              class="theme-toggle"
+              data-testid="theme-toggle"
+              :title="'选择主题（当前' + (themeResolved === 'dark' ? '暗色' : '亮色') + '；' + (themePref === 'auto' ? '跟随系统' : '手动覆盖') + '）'"
+              :aria-label="
+                '选择主题，当前' + (themeResolved === 'dark' ? '暗色' : '亮色') +
+                (themePref === 'auto' ? '，跟随系统' : '')
+              "
+              >{{ themeResolved === "dark" ? "☾ 暗色" : "☀ 亮色" }} ▾</el-button
+            >
+            <template #dropdown>
+              <el-dropdown-menu aria-label="主题选择">
+                <el-dropdown-item command="light" data-testid="theme-option-light">☀ 浅色</el-dropdown-item>
+                <el-dropdown-item command="dark" data-testid="theme-option-dark">☾ 深色</el-dropdown-item>
+                <el-dropdown-item command="auto" data-testid="theme-option-auto" divided>
+                  跟随系统{{ themePref === "auto" ? "（当前）" : "" }}
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
           <span class="muted">显示密度</span>
           <el-select v-model="density" style="width: 6rem" aria-label="显示密度">
             <el-option v-for="d in ['紧凑', '标准', '宽松']" :key="d" :value="d" />
