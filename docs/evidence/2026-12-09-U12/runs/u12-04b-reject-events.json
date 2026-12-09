@@ -1,0 +1,49 @@
+[
+  {
+    "seq": 1,
+    "type": "turn/start",
+    "occurredAt": "2026-12-09T18:00:50.981594Z",
+    "data": {
+      "turn": 1
+    }
+  },
+  {
+    "seq": 2,
+    "type": "user/message",
+    "occurredAt": "2026-12-09T18:00:50.981594Z",
+    "data": {
+      "content": {
+        "message": "请创建应用草稿，编码 ap-u12-rej-app-20261210-020050，名称 U12 拒绝路径演示"
+      }
+    }
+  },
+  {
+    "seq": 5,
+    "type": "tool/call",
+    "occurredAt": "2026-12-09T18:00:52.439881Z",
+    "data": {
+      "args": {
+        "code": "ap-u12-app-20261210-020052",
+        "name": "U12 对话探针应用（可删除）",
+        "type": "CHAT",
+        "intent": "U12 对话发起创建应用草稿 20261210-020052",
+        "description": "内置构建助手对话发起创建的演示应用草稿，验证审批链后可删除"
+      },
+      "name": "ap-create-app-draft",
+      "callId": "65",
+      "idempotencyKey": "f429f66beb6bfa06ce7a1111f6a29b43391293c2b6db2803fd68b3bbd0a330f9",
+      "skillVersionId": 46
+    }
+  },
+  {
+    "seq": 6,
+    "type": "approval/asked",
+    "occurredAt": "2026-12-09T18:00:52.486276Z",
+    "data": {
+      "roles": [
+        "ADMIN"
+      ],
+      "callId": "65"
+    }
+  }
+]

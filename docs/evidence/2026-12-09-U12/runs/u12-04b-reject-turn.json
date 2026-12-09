@@ -1,0 +1,120 @@
+{
+  "status": 200,
+  "body": {
+    "code": "OK",
+    "message": "",
+    "data": {
+      "runId": "r_608b513a7afa4c1c8bf8e07d9f735d72",
+      "appCode": "ap-build-assistant",
+      "status": "RUNNING",
+      "eventsWatermark": 1,
+      "inputs": {
+        "message": "请创建应用草稿，编码 ap-u12-rej-app-20261210-020050，名称 U12 拒绝路径演示"
+      },
+      "output": {},
+      "fileRefs": [],
+      "error": {},
+      "errorRaw": {},
+      "diagnostics": {
+        "error": null,
+        "attempts": [],
+        "toolCalls": [],
+        "timeline": [
+          {
+            "seq": 1,
+            "type": "RUN_STARTED",
+            "label": "运行开始",
+            "at": "2026-12-09T18:00:51.010+00:00",
+            "severity": "info",
+            "payload": {
+              "runId": "r_608b513a7afa4c1c8bf8e07d9f735d72",
+              "environment": "DEMO",
+              "triggerType": "CHAT"
+            }
+          }
+        ],
+        "counts": {
+          "toolCalls": 0,
+          "attempts": 0,
+          "toolRetries": 0,
+          "failedAttempts": 0,
+          "failedToolCalls": 0,
+          "events": 1
+        }
+      },
+      "versionRefs": {
+        "appVer": 2,
+        "traceId": "36cf90dc-4805-4eb3-8bb7-a88ad62fe5dc",
+        "modelCfg": {
+          "modelEntryId": 4
+        },
+        "ontology": [],
+        "skillVers": {
+          "ap-list-apps": 41,
+          "ap-run-precheck": 37,
+          "ap-create-app-draft": 46,
+          "ap-create-skill-draft": 45,
+          "ap-get-skill-precheck": 42,
+          "ap-run-connection-test": 38,
+          "ap-get-evaluation-report": 43,
+          "ap-get-confirmation-counts": 44
+        },
+        "flowDefSha": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "promptShas": {},
+        "promptVers": {},
+        "evalReportId": null,
+        "interpreterVer": "1.0"
+      },
+      "observation": {
+        "traceId": "36cf90dc-4805-4eb3-8bb7-a88ad62fe5dc",
+        "releaseId": null,
+        "spaceId": null,
+        "capabilityPackages": null
+      },
+      "graph": {},
+      "environment": "DEMO",
+      "demoMode": true,
+      "toolSelection": {
+        "selected": [
+          "ap-list-apps",
+          "ap-get-skill-precheck",
+          "ap-get-evaluation-report",
+          "ap-get-confirmation-counts",
+          "ap-create-skill-draft",
+          "ap-create-app-draft",
+          "ap-run-precheck",
+          "ap-run-connection-test"
+        ]
+      },
+      "nodes": [
+        {
+          "id": 153,
+          "node_def_id": null,
+          "node_type": "AGENT",
+          "status": "READY",
+          "pause_seq": null,
+          "error": {},
+          "output": {},
+          "started_at": null,
+          "ended_at": null,
+          "nodeInstanceId": 153,
+          "nodeDefId": null
+        }
+      ],
+      "events": [
+        {
+          "seq": 1,
+          "type": "RUN_STARTED",
+          "payload": {
+            "runId": "r_608b513a7afa4c1c8bf8e07d9f735d72",
+            "environment": "DEMO",
+            "triggerType": "CHAT"
+          },
+          "created_at": "2026-12-09T18:00:51.010+00:00"
+        }
+      ],
+      "paused": null
+    },
+    "traceId": "36cf90dc-4805-4eb3-8bb7-a88ad62fe5dc"
+  }
+}

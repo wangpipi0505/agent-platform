@@ -1,0 +1,32 @@
+{
+  "runId": "r_a4285c619e2e4ffca4737860d4c732cb",
+  "nodeId": 154,
+  "confirmRoles": [
+    "ADMIN"
+  ],
+  "initiator": "u12-builder",
+  "selfInline": {
+    "status": 403,
+    "body": {
+      "code": "APPROVAL_ROLE_REQUIRED",
+      "message": "当前角色无确认权限",
+      "data": null,
+      "traceId": "dadf9584-0020-4029-a710-fe2269128071",
+      "userMessage": "当前角色无确认权限",
+      "category": "AUTH",
+      "retryable": false
+    }
+  },
+  "selfCenter": {
+    "status": 502,
+    "body": {
+      "code": "DEPENDENCY_UNAVAILABLE",
+      "message": "依赖服务调用失败，稍后重试",
+      "data": null,
+      "traceId": "0da74dca-25d6-4e91-bc88-fc020a1115c2",
+      "userMessage": "依赖服务调用失败，稍后重试",
+      "category": "TRANSPORT",
+      "retryable": false
+    }
+  }
+}

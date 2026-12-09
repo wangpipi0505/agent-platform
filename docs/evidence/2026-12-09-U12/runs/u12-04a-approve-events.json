@@ -1,0 +1,73 @@
+[
+  {
+    "seq": 1,
+    "type": "turn/start",
+    "occurredAt": "2026-12-09T18:00:43.763415Z",
+    "data": {
+      "turn": 1
+    }
+  },
+  {
+    "seq": 2,
+    "type": "user/message",
+    "occurredAt": "2026-12-09T18:00:43.763415Z",
+    "data": {
+      "content": {
+        "message": "为 http://127.0.0.1:18080/admin/apps 创建技能草稿"
+      }
+    }
+  },
+  {
+    "seq": 5,
+    "type": "tool/call",
+    "occurredAt": "2026-12-09T18:00:45.376532Z",
+    "data": {
+      "args": {
+        "code": "ap-u12-skill-20261210-020045",
+        "name": "U12 对话探针草稿（可删除）",
+        "type": "HTTP",
+        "guard": {
+          "roles": [
+            "BUILDER"
+          ],
+          "attributes": {
+            "region": []
+          }
+        },
+        "intent": "U12 对话发起创建技能草稿 20261210-020045",
+        "endpoint": "http://127.0.0.1:18080/admin/apps",
+        "execution": {
+          "readonly": true,
+          "idempotent": true,
+          "sideEffect": false,
+          "cancellable": false
+        },
+        "httpMethod": "GET",
+        "description": "内置构建助手对话发起创建的演示草稿，验证审批链后可删除",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {}
+        },
+        "outputSchema": {
+          "type": "object"
+        }
+      },
+      "name": "ap-create-skill-draft",
+      "callId": "63",
+      "idempotencyKey": "34caddfd50e644063d5641024b130c90b0b99c37c70e8d4387e2627fa75d3e40",
+      "skillVersionId": 45
+    }
+  },
+  {
+    "seq": 6,
+    "type": "approval/asked",
+    "occurredAt": "2026-12-09T18:00:45.427235Z",
+    "data": {
+      "roles": [
+        "ADMIN"
+      ],
+      "callId": "63"
+    }
+  }
+]

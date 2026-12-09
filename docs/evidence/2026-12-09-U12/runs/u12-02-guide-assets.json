@@ -1,0 +1,33 @@
+{
+  "citesGuides": [
+    "guide-skill-wizard",
+    "guide-publish-gate"
+  ],
+  "citesPages": [
+    "/apps",
+    "/skills"
+  ],
+  "guides": {
+    "guide-skill-wizard": {
+      "status": 200,
+      "kind": "GUIDE",
+      "hasWhenToUse": true
+    },
+    "guide-app-orchestration": {
+      "status": 200,
+      "kind": "GUIDE",
+      "hasWhenToUse": true
+    },
+    "guide-publish-gate": {
+      "status": 200,
+      "kind": "GUIDE",
+      "hasWhenToUse": true
+    },
+    "guide-troubleshooting": {
+      "status": 200,
+      "kind": "GUIDE",
+      "hasWhenToUse": true
+    }
+  },
+  "toolCalls": []
+}

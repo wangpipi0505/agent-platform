@@ -1,0 +1,13 @@
+{
+  "status": 403,
+  "body": {
+    "code": "SYS-APP-4031",
+    "message": "当前账号没有此操作权限",
+    "data": null,
+    "traceId": "1b56202e-14ef-4b72-99a8-019adbc01157",
+    "userMessage": "当前账号没有此操作权限",
+    "category": "AUTH",
+    "retryable": false
+  },
+  "note": "应用 guard.roles=[BUILDER]（ADMIN 通配），USER 主体轮次受理 403"
+}

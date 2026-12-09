@@ -1,0 +1,91 @@
+{
+  "code": "OK",
+  "message": "",
+  "data": [
+    {
+      "type": "HTTP",
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "authConfigured": false,
+      "endpoint": "http://127.0.0.1:18080/admin/apps",
+      "execution": {
+        "readonly": true,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false
+      },
+      "riskLevel": "READ_ONLY",
+      "timeoutMs": 30000,
+      "authScheme": "BEARER",
+      "httpMethod": "GET",
+      "returnSpec": {},
+      "description": "平台内置演示资产：保持 DRAFT 无证据，用于演示「预检为什么没过」与连接测试发起",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "errorSemantics": [],
+      "invocationKind": "SYNC",
+      "outputMaxBytes": 1048576,
+      "reconciliation": {},
+      "skillVersionId": 29,
+      "id": 29,
+      "versionNo": 1,
+      "version": 1,
+      "status": "DRAFT",
+      "sha256": "9d63598b7607b087d1f379f710fbe5c00ca20dea369308ff63c5de5473534d17",
+      "digest": "9d63598b7607b087d1f379f710fbe5c00ca20dea369308ff63c5de5473534d17",
+      "semanticDigest": "3de51d68c218f71cd1a600da1a8abec6b204827117abc8a8194d587ab7fb627c",
+      "digestVersion": 1,
+      "definition": {
+        "type": "HTTP",
+        "guard": {
+          "roles": [
+            "BUILDER"
+          ],
+          "attributes": {
+            "region": []
+          }
+        },
+        "authConfigured": false,
+        "endpoint": "http://127.0.0.1:18080/admin/apps",
+        "execution": {
+          "readonly": true,
+          "idempotent": true,
+          "sideEffect": false,
+          "cancellable": false
+        },
+        "riskLevel": "READ_ONLY",
+        "timeoutMs": 30000,
+        "authScheme": "BEARER",
+        "httpMethod": "GET",
+        "returnSpec": {},
+        "description": "平台内置演示资产：保持 DRAFT 无证据，用于演示「预检为什么没过」与连接测试发起",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {}
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "errorSemantics": [],
+        "invocationKind": "SYNC",
+        "outputMaxBytes": 1048576,
+        "reconciliation": {}
+      },
+      "code": "ap-demo-skill"
+    }
+  ],
+  "traceId": "a1db0619-f4cf-4b87-b9b7-fd54b8d020cd"
+}

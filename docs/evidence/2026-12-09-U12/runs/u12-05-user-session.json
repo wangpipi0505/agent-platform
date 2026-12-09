@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "body": {
+    "code": "OK",
+    "message": "",
+    "data": {
+      "sessionId": "s_311ea0a19cdb4cc6af2aef30055cab9f",
+      "appCode": "ap-build-assistant",
+      "versionNo": 2,
+      "nextTurn": 1,
+      "maxTurns": 40,
+      "turns": [],
+      "messages": [],
+      "eventWatermark": 0
+    },
+    "traceId": "c04f92d2-a915-4104-8e2d-4429f7ccb28f"
+  },
+  "note": "会话创建不设角色门；应用守卫在轮次受理复核"
+}

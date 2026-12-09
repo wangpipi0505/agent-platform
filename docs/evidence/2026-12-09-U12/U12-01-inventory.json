@@ -1,0 +1,388 @@
+{
+  "collectedAt": "2026-12-09T18:03:57.404Z",
+  "gateway": "http://127.0.0.1:18080",
+  "assets": {
+    "ap-build-assistant": {
+      "type": "APPLICATION",
+      "status": "DRAFT",
+      "currentVersionNo": 2,
+      "publishedSkillRefs": [
+        {
+          "code": "ap-list-apps",
+          "enabled": true,
+          "version": 2
+        },
+        {
+          "code": "ap-get-skill-precheck",
+          "enabled": true,
+          "version": 2
+        },
+        {
+          "code": "ap-get-evaluation-report",
+          "enabled": true,
+          "version": 2
+        },
+        {
+          "code": "ap-get-confirmation-counts",
+          "enabled": true,
+          "version": 2
+        },
+        {
+          "code": "ap-create-skill-draft",
+          "enabled": true,
+          "version": 2
+        },
+        {
+          "code": "ap-create-app-draft",
+          "enabled": true,
+          "version": 2
+        },
+        {
+          "code": "ap-run-precheck",
+          "enabled": true,
+          "version": 1
+        },
+        {
+          "code": "ap-run-connection-test",
+          "enabled": true,
+          "version": 1
+        }
+      ],
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      }
+    },
+    "guide-skill-wizard": {
+      "kind": "GUIDE",
+      "skillStatus": "DRAFT",
+      "currentVersion": null,
+      "versions": [
+        {
+          "versionNo": 1,
+          "status": "DRAFT"
+        }
+      ],
+      "readonly": false
+    },
+    "guide-app-orchestration": {
+      "kind": "GUIDE",
+      "skillStatus": "DRAFT",
+      "currentVersion": null,
+      "versions": [
+        {
+          "versionNo": 1,
+          "status": "DRAFT"
+        }
+      ],
+      "readonly": false
+    },
+    "guide-publish-gate": {
+      "kind": "GUIDE",
+      "skillStatus": "DRAFT",
+      "currentVersion": null,
+      "versions": [
+        {
+          "versionNo": 1,
+          "status": "DRAFT"
+        }
+      ],
+      "readonly": false
+    },
+    "guide-troubleshooting": {
+      "kind": "GUIDE",
+      "skillStatus": "DRAFT",
+      "currentVersion": null,
+      "versions": [
+        {
+          "versionNo": 1,
+          "status": "DRAFT"
+        }
+      ],
+      "readonly": false
+    },
+    "ap-list-apps": {
+      "kind": "TOOL",
+      "skillStatus": "PUBLISHED",
+      "currentVersion": 2,
+      "versions": [
+        {
+          "versionNo": 2,
+          "status": "PUBLISHED"
+        },
+        {
+          "versionNo": 1,
+          "status": "ARCHIVED"
+        }
+      ],
+      "execution": {
+        "readonly": true,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false
+      },
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "endpoint": "http://127.0.0.1:18080/admin/apps",
+      "readonly": true
+    },
+    "ap-get-skill-precheck": {
+      "kind": "TOOL",
+      "skillStatus": "PUBLISHED",
+      "currentVersion": 2,
+      "versions": [
+        {
+          "versionNo": 2,
+          "status": "PUBLISHED"
+        },
+        {
+          "versionNo": 1,
+          "status": "ARCHIVED"
+        }
+      ],
+      "execution": {
+        "readonly": true,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false
+      },
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "endpoint": "http://127.0.0.1:18080/admin/skills/{code}/versions",
+      "readonly": true
+    },
+    "ap-get-evaluation-report": {
+      "kind": "TOOL",
+      "skillStatus": "PUBLISHED",
+      "currentVersion": 2,
+      "versions": [
+        {
+          "versionNo": 2,
+          "status": "PUBLISHED"
+        },
+        {
+          "versionNo": 1,
+          "status": "ARCHIVED"
+        }
+      ],
+      "execution": {
+        "readonly": true,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false
+      },
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "endpoint": "http://127.0.0.1:18080/admin/evaluations",
+      "readonly": true
+    },
+    "ap-get-confirmation-counts": {
+      "kind": "TOOL",
+      "skillStatus": "PUBLISHED",
+      "currentVersion": 2,
+      "versions": [
+        {
+          "versionNo": 2,
+          "status": "PUBLISHED"
+        },
+        {
+          "versionNo": 1,
+          "status": "ARCHIVED"
+        }
+      ],
+      "execution": {
+        "readonly": true,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false
+      },
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "endpoint": "http://127.0.0.1:18080/admin/confirmation-center/counts",
+      "readonly": true
+    },
+    "ap-create-skill-draft": {
+      "kind": "TOOL",
+      "skillStatus": "PUBLISHED",
+      "currentVersion": 2,
+      "versions": [
+        {
+          "versionNo": 2,
+          "status": "PUBLISHED"
+        },
+        {
+          "versionNo": 1,
+          "status": "ARCHIVED"
+        }
+      ],
+      "execution": {
+        "readonly": false,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false,
+        "confirmRoles": [
+          "ADMIN"
+        ]
+      },
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "endpoint": "http://127.0.0.1:18080/admin/skills",
+      "readonly": false
+    },
+    "ap-create-app-draft": {
+      "kind": "TOOL",
+      "skillStatus": "PUBLISHED",
+      "currentVersion": 2,
+      "versions": [
+        {
+          "versionNo": 2,
+          "status": "PUBLISHED"
+        },
+        {
+          "versionNo": 1,
+          "status": "ARCHIVED"
+        }
+      ],
+      "execution": {
+        "readonly": false,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false,
+        "confirmRoles": [
+          "ADMIN"
+        ]
+      },
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "endpoint": "http://127.0.0.1:18080/admin/apps",
+      "readonly": false
+    },
+    "ap-run-precheck": {
+      "kind": "TOOL",
+      "skillStatus": "PUBLISHED",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "versionNo": 1,
+          "status": "PUBLISHED"
+        }
+      ],
+      "execution": {
+        "readonly": false,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false,
+        "confirmRoles": [
+          "ADMIN"
+        ]
+      },
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "endpoint": "http://127.0.0.1:18080/admin/apps/{code}/publish/precheck",
+      "readonly": false
+    },
+    "ap-run-connection-test": {
+      "kind": "TOOL",
+      "skillStatus": "PUBLISHED",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "versionNo": 1,
+          "status": "PUBLISHED"
+        }
+      ],
+      "execution": {
+        "readonly": false,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false,
+        "confirmRoles": [
+          "ADMIN"
+        ]
+      },
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "endpoint": "http://127.0.0.1:18080/admin/skills/{code}/drafts/{version}/connection-test",
+      "readonly": false
+    },
+    "ap-demo-skill": {
+      "kind": "TOOL",
+      "skillStatus": "DRAFT",
+      "currentVersion": null,
+      "versions": [
+        {
+          "versionNo": 1,
+          "status": "DRAFT"
+        }
+      ],
+      "execution": {
+        "readonly": true,
+        "idempotent": true,
+        "sideEffect": false,
+        "cancellable": false
+      },
+      "guard": {
+        "roles": [
+          "BUILDER"
+        ],
+        "attributes": {
+          "region": []
+        }
+      },
+      "endpoint": "http://127.0.0.1:18080/admin/apps",
+      "readonly": true
+    }
+  }
+}

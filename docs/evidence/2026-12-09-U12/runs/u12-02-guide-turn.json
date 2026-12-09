@@ -1,0 +1,120 @@
+{
+  "status": 200,
+  "body": {
+    "code": "OK",
+    "message": "",
+    "data": {
+      "runId": "r_cce6b8af43074924b2c9aadae05f811a",
+      "appCode": "ap-build-assistant",
+      "status": "RUNNING",
+      "eventsWatermark": 1,
+      "inputs": {
+        "message": "我想把业务 API 接进来怎么起步"
+      },
+      "output": {},
+      "fileRefs": [],
+      "error": {},
+      "errorRaw": {},
+      "diagnostics": {
+        "error": null,
+        "attempts": [],
+        "toolCalls": [],
+        "timeline": [
+          {
+            "seq": 1,
+            "type": "RUN_STARTED",
+            "label": "运行开始",
+            "at": "2026-12-09T18:00:36.001+00:00",
+            "severity": "info",
+            "payload": {
+              "runId": "r_cce6b8af43074924b2c9aadae05f811a",
+              "environment": "DEMO",
+              "triggerType": "CHAT"
+            }
+          }
+        ],
+        "counts": {
+          "toolCalls": 0,
+          "attempts": 0,
+          "toolRetries": 0,
+          "failedAttempts": 0,
+          "failedToolCalls": 0,
+          "events": 1
+        }
+      },
+      "versionRefs": {
+        "appVer": 2,
+        "traceId": "bce47c25-f9dc-42c4-97c8-e342490e2a58",
+        "modelCfg": {
+          "modelEntryId": 4
+        },
+        "ontology": [],
+        "skillVers": {
+          "ap-list-apps": 41,
+          "ap-run-precheck": 37,
+          "ap-create-app-draft": 46,
+          "ap-create-skill-draft": 45,
+          "ap-get-skill-precheck": 42,
+          "ap-run-connection-test": 38,
+          "ap-get-evaluation-report": 43,
+          "ap-get-confirmation-counts": 44
+        },
+        "flowDefSha": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "promptShas": {},
+        "promptVers": {},
+        "evalReportId": null,
+        "interpreterVer": "1.0"
+      },
+      "observation": {
+        "traceId": "bce47c25-f9dc-42c4-97c8-e342490e2a58",
+        "releaseId": null,
+        "spaceId": null,
+        "capabilityPackages": null
+      },
+      "graph": {},
+      "environment": "DEMO",
+      "demoMode": true,
+      "toolSelection": {
+        "selected": [
+          "ap-list-apps",
+          "ap-get-skill-precheck",
+          "ap-get-evaluation-report",
+          "ap-get-confirmation-counts",
+          "ap-create-skill-draft",
+          "ap-create-app-draft",
+          "ap-run-precheck",
+          "ap-run-connection-test"
+        ]
+      },
+      "nodes": [
+        {
+          "id": 150,
+          "node_def_id": null,
+          "node_type": "AGENT",
+          "status": "READY",
+          "pause_seq": null,
+          "error": {},
+          "output": {},
+          "started_at": null,
+          "ended_at": null,
+          "nodeInstanceId": 150,
+          "nodeDefId": null
+        }
+      ],
+      "events": [
+        {
+          "seq": 1,
+          "type": "RUN_STARTED",
+          "payload": {
+            "runId": "r_cce6b8af43074924b2c9aadae05f811a",
+            "environment": "DEMO",
+            "triggerType": "CHAT"
+          },
+          "created_at": "2026-12-09T18:00:36.001+00:00"
+        }
+      ],
+      "paused": null
+    },
+    "traceId": "bce47c25-f9dc-42c4-97c8-e342490e2a58"
+  }
+}

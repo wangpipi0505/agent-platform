@@ -1,0 +1,46 @@
+[
+  {
+    "seq": 1,
+    "type": "turn/start",
+    "occurredAt": "2026-12-09T18:00:39.098901Z",
+    "data": {
+      "turn": 1
+    }
+  },
+  {
+    "seq": 2,
+    "type": "user/message",
+    "occurredAt": "2026-12-09T18:00:39.098901Z",
+    "data": {
+      "content": {
+        "message": "我的 ap-demo-skill 技能预检为什么没过"
+      }
+    }
+  },
+  {
+    "seq": 5,
+    "type": "tool/call",
+    "occurredAt": "2026-12-09T18:00:40.613209Z",
+    "data": {
+      "args": {
+        "code": "ap-demo-skill"
+      },
+      "name": "ap-get-skill-precheck",
+      "callId": "62",
+      "idempotencyKey": "b27772c0eb3d76098bbe2d4fe5a88ee43095456eb88d75ebb795b01e0957a86d",
+      "skillVersionId": 42
+    }
+  },
+  {
+    "seq": 6,
+    "type": "tool/result",
+    "occurredAt": "2026-12-09T18:00:40.703582Z",
+    "data": {
+      "meta": {
+        "status": "SUCCEEDED",
+        "durationMs": 17
+      },
+      "callId": "62"
+    }
+  }
+]
