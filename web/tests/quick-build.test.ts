@@ -197,7 +197,7 @@ it("fills embed placeholders per app and never embeds secret material", () => {
   expect(proxy).toContain("cred_9");
   expect(proxy.split("\n").length).toBeGreaterThanOrEqual(35);
   expect(html).toContain("assistant.js");
-  expect(html).toContain("AgentPlatformAssistant.init");
+  expect(html).toContain("AIAssistant.init"); // e961097c：全局名对齐 SDK 构建名 window.AIAssistant
   expect(html).toContain("ticket");
   // 未签发时凭据 id 走占位符而非编造。
   const placeholder = buildTicketProxyTemplate({ appCode: "x", allowedOrigins: [] });
