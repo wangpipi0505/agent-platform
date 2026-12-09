@@ -145,7 +145,12 @@ export function mockRuntimeRequest(path: string, method: string, body: Row | und
     if (!Array.isArray(body?.cases) || !body.cases.length) return error(400, '评测用例不能为空')
     const results = body.cases.map((item: Row, index: number) => {
       const inputs = item.inputs ?? item.input ?? {}, expected = item.expected ?? {}, simulated = { ...inputs, visible: true, answer: String(inputs.question ?? inputs.message ?? '演示响应') }
-      const passed = !item.forceFailure && Object.entries(expected).every(([key, value]) => JSON.stringify(simulated[key]) === JSON.stringify(value))
+      // U04（fixture 判分追加）：SCHEMA 断言按期望 Schema 校验模拟输出的形状——演示响应恒为
+      // 对象，期望 type=object 时视为通过；其余断言维持既有逐键比对口径。
+      const mode = typeof item.assertion === 'string' ? item.assertion : item.assertion?.mode
+      const passed = item.forceFailure ? false
+        : mode === 'SCHEMA' ? (expected?.type ?? 'object') === 'object' && typeof simulated === 'object'
+          : Object.entries(expected).every(([key, value]) => JSON.stringify(simulated[key]) === JSON.stringify(value))
       return { caseId: item.caseId ?? `case-${index + 1}`, name: item.name ?? `用例${index + 1}`, status: 'SUCCEEDED', passed, safety: Boolean(item.safety), inputs, expected, actual: simulated, output: simulated, error: null, regression: false, runId: ctx.nextId('eval-case') }
     })
     const passed = results.filter((item: Row) => item.passed).length, accepted = passed === results.length, id = ctx.nextId('ev')

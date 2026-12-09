@@ -17,6 +17,7 @@ import { useDataPageColumns } from "../../../shared/hooks/useDataPageColumns";
 import { useLocalSort } from "../../../shared/hooks/useLocalSort";
 import CopyApplicationDialog from "./resources/CopyApplicationDialog.vue";
 import CreateApplicationDialog from "./resources/CreateApplicationDialog.vue";
+import QuickBuildWizard from "./quick-build/QuickBuildWizard.vue";
 import ResourceDetailPanel from "./resources/ResourceDetailPanel.vue";
 import { dashText, displayTime } from "./resources/resource-format";
 import { useResourceList } from "./resources/useResourceList";
@@ -79,6 +80,8 @@ const copyForm = ref({ code: "", name: "" });
 const copyError = ref("");
 const copying = ref(false);
 const templateSelectionEnabled = import.meta.env.VITE_PROMPT_TEMPLATE_SELECTION !== "false";
+// U04 一站式快速构建向导：入口与「创建智能体」并列（权限同创建）。
+const quickBuildOpen = ref(false);
 
 function create() {
   form.value = {
@@ -93,6 +96,10 @@ function create() {
     promptTemplateRef: { code: "", version: undefined },
   };
   createOpen.value = true;
+}
+
+function onQuickBuildFinished(appCode: string) {
+  if (appCode) void router.push(`/apps/${encodeURIComponent(appCode)}/orchestration/publish`);
 }
 
 async function save() {
@@ -235,6 +242,9 @@ function clearFilters() {
         <el-button type="primary" v-permission="'edit'" @click="create()"
           >创建智能体</el-button
         >
+        <el-button v-permission="'edit'" @click="quickBuildOpen = true"
+          >从接口文档构建</el-button
+        >
       </div>
     </template>
     <template #chips>
@@ -330,6 +340,21 @@ function clearFilters() {
     </el-table>
   </DataPage>
   <ResourceDetailPanel :detail="detail" />
+  <!-- U04 一站式快速构建向导（八步：接口文档→技能→智能体→评测→发布→嵌入片段）；
+       destroy-on-close 保证每次打开重新挂载（中途关闭由向导自身 localStorage 草稿续接）。 -->
+  <el-dialog
+    v-model="quickBuildOpen"
+    title="从接口文档构建"
+    fullscreen
+    destroy-on-close
+    append-to-body
+    class="quick-build-dialog"
+  >
+    <QuickBuildWizard
+      @close="quickBuildOpen = false"
+      @finished="onQuickBuildFinished"
+    />
+  </el-dialog>
   <CreateApplicationDialog
     v-model="createOpen"
     :form="form"
