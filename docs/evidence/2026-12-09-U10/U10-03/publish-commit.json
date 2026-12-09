@@ -1,0 +1,23 @@
+{
+  "http": 200,
+  "elapsedMs": 167,
+  "code": "OK",
+  "message": "",
+  "data": {
+    "appCode": "u10-freeze2-app",
+    "sha256": "c5a2e03b768a34f74c900040d147adfed35652f31f3a1ae4e0bc76b9da0da897",
+    "versionNo": 1,
+    "artifacts": {
+      "apiDocUrl": "/admin/apps/u10-freeze2-app/integration",
+      "ticketUrl": "/your-backend/ticket",
+      "ticketInstructions": "宿主后端持有 ApiKey 并向网关换取短期应用票据；浏览器仅接收 ticket，禁止嵌入长期 ApiKey。",
+      "webAppUrl": "http://127.0.0.1:15174/w/u10-freeze2-app",
+      "embedSnippet": "<script src=\"http://127.0.0.1:15174/assistant.js\"></script>\n<script>\nAIAssistant.init({endpoint:\"http://127.0.0.1:18080\",appCode:\"u10-freeze2-app\",ticket:async()=>{const response=await fetch('/your-backend/ticket',{method:'POST'});if(!response.ok)throw new Error('ticket exchange failed');const body=await response.json();return body.data.ticket;}});\n</script>"
+    },
+    "pin": {
+      "state": "DISABLED",
+      "reason": "未配置 agent.ontology.base-url"
+    }
+  },
+  "traceId": "60d480c7-d13f-4613-9a1f-f2e61b988cbe"
+}

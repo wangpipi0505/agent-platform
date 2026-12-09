@@ -1,0 +1,33 @@
+{
+  "http": 200,
+  "elapsedMs": 9,
+  "code": "OK",
+  "message": "",
+  "data": [
+    {
+      "versionNo": 2,
+      "status": "PUBLISHED",
+      "code": "u10_freeze2_demo",
+      "sha256": "b458f16b657f66a2567f25ef36b60988f5a8d2de9ab15d8b1f9c6f053cb618d8",
+      "variables": [
+        {
+          "name": "goal",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "outputContract": {},
+      "content": "你是U10冻结语义验证助手（v2正文）。任务目标：{{goal}}。\n先给结论，再列出当前生效的模板版本与依据；信息不足时向用户澄清，不虚构版本号。"
+    },
+    {
+      "versionNo": 1,
+      "status": "PUBLISHED",
+      "code": "u10_freeze2_demo",
+      "sha256": "7be21084d1cef093ea9d36043d79d9a35d47f44b87927dd09a0244cdf4582d1f",
+      "variables": [],
+      "outputContract": {},
+      "content": "你是U10冻结语义验证助手。职责：核对提示词模板的冻结语义与引用状态。回答时先给结论，再列出当前生效的模板版本与依据；信息不足时向用户澄清，不虚构版本号。"
+    }
+  ],
+  "traceId": "506a2464-2c61-409e-845d-ba390c8c9a58"
+}

@@ -106,14 +106,15 @@ function identifyVariables() {
         <el-input v-model="form.content" type="textarea" aria-label="模板内容" :rows="8"
           placeholder="告诉模型要做什么、依据什么、怎样输出，以及信息不足时怎么处理。" />
         <p class="field-hint">
-          初稿可直接编辑。要生成另一份，先清空正文。保存后可试渲染，发布版本后供智能体引用。
+          初稿可直接编辑。要生成另一份，先清空正文；也可以保存草稿后，在下方详情面板的「编辑正文」分区继续用「AI
+          生成初稿」迭代。保存后在详情面板登记变量、试渲染并发布版本，发布后供智能体引用。
         </p>
       </el-form-item>
       <el-form-item label="模板变量">
         <div class="variable-list">
           <p class="field-hint">
             普通对话模板可留空。正文需要额外的运行输入时，用
-            <code v-pre>{{topic}}</code> 这样的占位符。变量名称须和运行输入键一致。
+            <code v-pre>{{topic}}</code> 这样的占位符。变量名称须和运行输入键一致；详情面板的变量面板会在保存前拦截未登记的正文变量。
           </p>
           <div v-for="(variable, index) in form.variables" :key="index" class="variable-row">
             <el-input v-model="variable.name" aria-label="变量名称" placeholder="变量名称" />

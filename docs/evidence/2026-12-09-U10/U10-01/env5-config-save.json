@@ -1,0 +1,64 @@
+{
+  "http": 200,
+  "elapsedMs": 14,
+  "code": "OK",
+  "message": "",
+  "data": {
+    "code": "u10-freeze2-app",
+    "name": "U10冻结语义验证应用二",
+    "type": "CHAT",
+    "description": "U10-03 冻结语义取证（第二轮，全新编码）",
+    "domain": "GSA",
+    "status": "DRAFT",
+    "id": 17,
+    "draftId": 8,
+    "draftNo": 1,
+    "bizCategory": "verification",
+    "draftRev": 2,
+    "currentVersionNo": null,
+    "updatedAt": "2026-12-09T14:25:32.633339Z",
+    "tags": [
+      "u10-evidence"
+    ],
+    "config": {
+      "guard": {
+        "roles": [
+          "EDITOR"
+        ],
+        "attributes": {}
+      },
+      "inputs": [
+        {
+          "name": "goal",
+          "type": "STRING",
+          "required": true
+        },
+        {
+          "name": "message",
+          "type": "STRING",
+          "required": true,
+          "minLength": 2
+        }
+      ],
+      "output": {
+        "maxTokens": 256
+      },
+      "promptRefs": [
+        {
+          "code": "u10_freeze2_demo",
+          "sha256": "7be21084d1cef093ea9d36043d79d9a35d47f44b87927dd09a0244cdf4582d1f",
+          "version": 1
+        }
+      ],
+      "modelBinding": {
+        "modelEntryId": 1
+      },
+      "promptSource": "TEMPLATE"
+    },
+    "definition": {},
+    "layout": {},
+    "candidateSha256": "437f9da824f76ef5f1299f63c1db2bbdfa433a46e8f0c9d7f7387339b3529494",
+    "semanticDigest": "ed3e49b04c441896533d67945657bbaac7c5897a34754f5282b8dcb42f100208"
+  },
+  "traceId": "0f8b48d7-626c-4872-b4ac-91eb334f710b"
+}

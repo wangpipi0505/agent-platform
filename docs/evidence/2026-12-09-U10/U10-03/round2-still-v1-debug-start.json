@@ -1,0 +1,106 @@
+{
+  "http": 200,
+  "elapsedMs": 27,
+  "code": "OK",
+  "message": "",
+  "data": {
+    "runId": "r_38bc98d0d6cd491991571e326c2c6839",
+    "appCode": "u10-freeze2-app",
+    "status": "RUNNING",
+    "eventsWatermark": 1,
+    "inputs": {
+      "goal": "冻结验证目标B",
+      "message": "请核对你当前使用的提示词版本"
+    },
+    "output": {},
+    "fileRefs": [],
+    "error": {},
+    "errorRaw": {},
+    "diagnostics": {
+      "error": null,
+      "attempts": [],
+      "toolCalls": [],
+      "timeline": [
+        {
+          "seq": 1,
+          "type": "RUN_STARTED",
+          "label": "运行开始",
+          "at": "2026-12-09T14:25:36.776+00:00",
+          "severity": "info",
+          "payload": {
+            "runId": "r_38bc98d0d6cd491991571e326c2c6839",
+            "environment": "DEMO",
+            "triggerType": "DEBUG"
+          }
+        }
+      ],
+      "counts": {
+        "toolCalls": 0,
+        "attempts": 0,
+        "toolRetries": 0,
+        "failedAttempts": 0,
+        "failedToolCalls": 0,
+        "events": 1
+      }
+    },
+    "versionRefs": {
+      "appVer": 0,
+      "traceId": "bc85789c-c75a-478b-827d-dea146f5ec54",
+      "modelCfg": {
+        "modelEntryId": 1
+      },
+      "ontology": [],
+      "skillVers": {},
+      "flowDefSha": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "promptShas": {
+        "u10_freeze2_demo": {
+          "sha256": "7be21084d1cef093ea9d36043d79d9a35d47f44b87927dd09a0244cdf4582d1f",
+          "version": 1
+        }
+      },
+      "promptVers": {
+        "u10_freeze2_demo": 1
+      },
+      "evalReportId": null,
+      "interpreterVer": "1.0"
+    },
+    "observation": {
+      "traceId": "bc85789c-c75a-478b-827d-dea146f5ec54",
+      "releaseId": null,
+      "spaceId": null,
+      "capabilityPackages": null
+    },
+    "graph": {},
+    "environment": "DEMO",
+    "demoMode": true,
+    "nodes": [
+      {
+        "id": 23,
+        "node_def_id": null,
+        "node_type": "AGENT",
+        "status": "READY",
+        "pause_seq": null,
+        "error": {},
+        "output": {},
+        "started_at": null,
+        "ended_at": null,
+        "nodeInstanceId": 23,
+        "nodeDefId": null
+      }
+    ],
+    "events": [
+      {
+        "seq": 1,
+        "type": "RUN_STARTED",
+        "payload": {
+          "runId": "r_38bc98d0d6cd491991571e326c2c6839",
+          "environment": "DEMO",
+          "triggerType": "DEBUG"
+        },
+        "created_at": "2026-12-09T14:25:36.776+00:00"
+      }
+    ],
+    "paused": null
+  },
+  "traceId": "bc85789c-c75a-478b-827d-dea146f5ec54"
+}

@@ -1,0 +1,133 @@
+{
+  "http": 200,
+  "elapsedMs": 9,
+  "code": "OK",
+  "message": "",
+  "data": {
+    "checkpoint": {
+      "round0": {
+        "text": "base",
+        "usage": {},
+        "admission": {
+          "exact": false,
+          "queuedMs": 4,
+          "inputTokens": 543,
+          "reservedTokens": 799
+        },
+        "toolCalls": [],
+        "actualModel": {
+          "endpoint": "http://127.0.0.1:28410/v1",
+          "modelName": "gpt-4",
+          "providerId": 1,
+          "modelEntryId": 1
+        },
+        "sourceEvidence": {
+          "runId": "r_38bc98d0d6cd491991571e326c2c6839",
+          "factId": 19,
+          "producer": "model",
+          "tenantId": "local-v12",
+          "principalId": "developer-v12",
+          "executionPath": "MODEL_HTTP",
+          "externalTruth": "NOT_ASSESSED",
+          "invocationRef": "node:23:0:output:0:MAIN",
+          "schemaVersion": 1,
+          "producerEnvironment": "DEMO"
+        }
+      }
+    },
+    "request_snapshot": {
+      "runId": "r_38bc98d0d6cd491991571e326c2c6839",
+      "params": {
+        "output": {
+          "maxTokens": 256
+        },
+        "maxOutputTokens": 256
+      },
+      "appCode": "u10-freeze2-app",
+      "callKind": "DEBUG",
+      "manifest": {
+        "stages": [
+          "PREPARE",
+          "RENDER",
+          "MESSAGES",
+          "ACCOUNT",
+          "TRIM",
+          "VALIDATE",
+          "FREEZE"
+        ],
+        "sources": [
+          "frozenAppConfig",
+          "inputs",
+          "persistedHistory"
+        ],
+        "trimLog": [],
+        "admission": "MODEL_GATEWAY_CALIBRATED_TOKENIZER",
+        "measurement": {
+          "exact": false,
+          "tokenizer": "JTOKKIT_WITH_CONSERVATIVE_STRUCTURE",
+          "inputTokens": 386,
+          "safetyTokens": 64,
+          "contextWindow": 8192,
+          "maxOutputTokens": 512,
+          "inputBudgetTokens": 7872,
+          "protectedInputTokens": 386,
+          "reservedOutputTokens": 256
+        },
+        "estimatedTokens": 58,
+        "tokenCountExact": false,
+        "currentUserIndex": 1,
+        "sourceMessagesSha256": "6fe780acfdb0d4708a3fa5aa12d6c6a015b50c6e8579ab7519902cf553d06d78",
+        "projectedMessagesSha256": "6fe780acfdb0d4708a3fa5aa12d6c6a015b50c6e8579ab7519902cf553d06d78"
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "[u10_freeze2_demo]\n你是U10冻结语义验证助手。职责：核对提示词模板的冻结语义与引用状态。回答时先给结论，再列出当前生效的模板版本与依据；信息不足时向用户澄清，不虚构版本号。"
+        },
+        {
+          "role": "user",
+          "content": "请核对你当前使用的提示词版本"
+        }
+      ],
+      "attemptId": 23,
+      "modelEntryId": 1,
+      "invocationRef": "node:23:0:output:0:MAIN",
+      "requiredLabels": null,
+      "modelBindingRef": {
+        "sha256": "5c54108b02e8bff71930b38256a27581e647aa6d0f1c740b2d507daaa93de340",
+        "bindingId": 1
+      },
+      "toolDefinitions": []
+    },
+    "response": {
+      "text": "base",
+      "usage": {},
+      "admission": {
+        "exact": false,
+        "queuedMs": 4,
+        "inputTokens": 543,
+        "reservedTokens": 799
+      },
+      "toolCalls": [],
+      "actualModel": {
+        "endpoint": "http://127.0.0.1:28410/v1",
+        "modelName": "gpt-4",
+        "providerId": 1,
+        "modelEntryId": 1
+      },
+      "sourceEvidence": {
+        "runId": "r_38bc98d0d6cd491991571e326c2c6839",
+        "factId": 19,
+        "producer": "model",
+        "tenantId": "local-v12",
+        "principalId": "developer-v12",
+        "executionPath": "MODEL_HTTP",
+        "externalTruth": "NOT_ASSESSED",
+        "invocationRef": "node:23:0:output:0:MAIN",
+        "schemaVersion": 1,
+        "producerEnvironment": "DEMO"
+      }
+    }
+  },
+  "traceId": "d1d186fc-1cd7-4e37-a9ce-1da51d173a35"
+}

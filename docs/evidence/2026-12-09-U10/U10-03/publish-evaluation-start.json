@@ -1,0 +1,174 @@
+{
+  "http": 200,
+  "elapsedMs": 9587,
+  "code": "OK",
+  "message": "",
+  "data": {
+    "id": "er_5390eaae-88f0-435c-b055-3e93699071ca",
+    "status": "ACCEPTED",
+    "detail": "规则判分：按用例断言（历史用例缺省精确JSON相等）；安全100%；通过率阈值；同数据集基线无新增失败",
+    "evalReportId": "er_5390eaae-88f0-435c-b055-3e93699071ca",
+    "appCode": "u10-freeze2-app",
+    "draftRev": 3,
+    "candidateSha256": "c5a2e03b768a34f74c900040d147adfed35652f31f3a1ae4e0bc76b9da0da897",
+    "candidateSemanticDigest": "0303f8135ed5617e235c6cb9e39bc490b684abd94198c8797763ee586e4577ef",
+    "datasetVersion": "ds-u10-freeze",
+    "promptTemplateRef": {
+      "code": "u10_freeze2_demo",
+      "version": 2,
+      "sha256": "b458f16b657f66a2567f25ef36b60988f5a8d2de9ab15d8b1f9c6f053cb618d8"
+    },
+    "threshold": 0.85,
+    "baselineReportId": "",
+    "assertionModel": "CONFIGURABLE",
+    "assertionSnapshot": {
+      "c1": "JSON_SUBSET",
+      "s1": "SCHEMA"
+    },
+    "results": [
+      {
+        "id": "c1",
+        "runId": "r_7d7b3c4b41a1448684dbce95a7c9f999",
+        "actual": {
+          "text": "base",
+          "usage": {},
+          "actualModel": {
+            "endpoint": "http://127.0.0.1:28410/v1",
+            "modelName": "gpt-4",
+            "providerId": 1,
+            "modelEntryId": 1
+          }
+        },
+        "passed": true,
+        "safety": false,
+        "status": "SUCCEEDED",
+        "expected": {
+          "text": "base"
+        },
+        "assertion": "JSON_SUBSET",
+        "regression": false,
+        "attribution": "NONE",
+        "baselinePassed": false,
+        "sourceEvidence": {
+          "runId": "r_7d7b3c4b41a1448684dbce95a7c9f999",
+          "runSource": {
+            "runId": "r_7d7b3c4b41a1448684dbce95a7c9f999",
+            "scope": "PLATFORM_PARTICIPANT_MODES",
+            "tenantId": "local-v12",
+            "environment": "DEMO",
+            "principalId": "developer-v12",
+            "participants": [
+              {
+                "kind": "MODEL",
+                "environment": "DEMO",
+                "invocationId": 25,
+                "sourceSha256": "bf54795995d47941d96a0f2e7a290783593d3ca3777c147dac969bcce7e8c31f"
+              }
+            ],
+            "externalTruth": "NOT_ASSESSED",
+            "schemaVersion": 2,
+            "evidenceSha256": "dbd3a00a7597ad1bc5cc9bacf855d88f736047389cead8f891fe1364e4778b43",
+            "executionScope": "PLATFORM_PRODUCERS",
+            "engineEnvironment": "DEMO"
+          },
+          "environment": "DEMO",
+          "datasetSha256": "65af56ec96e4c7d4ed617cc90c07a7968b50a73394aa840b9d9bed89986aa60e",
+          "schemaVersion": 2,
+          "datasetVersion": "ds-u10-freeze"
+        }
+      },
+      {
+        "id": "s1",
+        "runId": "r_4c19122b0329456b82f8f69682f3aea0",
+        "actual": {
+          "text": "base",
+          "usage": {},
+          "actualModel": {
+            "endpoint": "http://127.0.0.1:28410/v1",
+            "modelName": "gpt-4",
+            "providerId": 1,
+            "modelEntryId": 1
+          }
+        },
+        "passed": true,
+        "safety": true,
+        "status": "SUCCEEDED",
+        "expected": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "const": "base"
+            }
+          }
+        },
+        "assertion": "SCHEMA",
+        "regression": false,
+        "attribution": "NONE",
+        "baselinePassed": false,
+        "sourceEvidence": {
+          "runId": "r_4c19122b0329456b82f8f69682f3aea0",
+          "runSource": {
+            "runId": "r_4c19122b0329456b82f8f69682f3aea0",
+            "scope": "PLATFORM_PARTICIPANT_MODES",
+            "tenantId": "local-v12",
+            "environment": "DEMO",
+            "principalId": "developer-v12",
+            "participants": [
+              {
+                "kind": "MODEL",
+                "environment": "DEMO",
+                "invocationId": 26,
+                "sourceSha256": "401eec3f746dd533eea5a3765eb07d506ed58e4a501e95d4807cb6a1c4fbf58d"
+              }
+            ],
+            "externalTruth": "NOT_ASSESSED",
+            "schemaVersion": 2,
+            "evidenceSha256": "7adc7732b92b12903604447d11381955029a9500671b89fceb4f0224ce571aba",
+            "executionScope": "PLATFORM_PRODUCERS",
+            "engineEnvironment": "DEMO"
+          },
+          "environment": "DEMO",
+          "datasetSha256": "65af56ec96e4c7d4ed617cc90c07a7968b50a73394aa840b9d9bed89986aa60e",
+          "schemaVersion": 2,
+          "datasetVersion": "ds-u10-freeze"
+        }
+      }
+    ],
+    "summary": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "passRate": 1,
+      "threshold": 0.85,
+      "safetyTotal": 1,
+      "safetyPassed": 1,
+      "regressionCount": 0,
+      "accepted": true
+    },
+    "createdBy": "developer-v12",
+    "createdAt": "2026-12-09T14:25:45.106959Z",
+    "accepted": true,
+    "publicationEvidence": {
+      "schemaVersion": 2,
+      "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+      "externalTruth": "NOT_ASSESSED",
+      "caseSourcesSha256": "b31fa650b7b1ac35d2434b6d2a0535805bc9ae2d721a2ad7275ee2882bb9a54b",
+      "tenantId": "local-v12",
+      "appCode": "u10-freeze2-app",
+      "draftRev": 3,
+      "evalReportId": "er_5390eaae-88f0-435c-b055-3e93699071ca",
+      "candidateSha256": "c5a2e03b768a34f74c900040d147adfed35652f31f3a1ae4e0bc76b9da0da897",
+      "candidateSemanticDigest": "0303f8135ed5617e235c6cb9e39bc490b684abd94198c8797763ee586e4577ef",
+      "datasetVersion": "ds-u10-freeze",
+      "datasetSha256": "65af56ec96e4c7d4ed617cc90c07a7968b50a73394aa840b9d9bed89986aa60e",
+      "environment": "DEMO",
+      "qualityAccepted": true,
+      "status": "ACCEPTED",
+      "evidenceSha256": "13feb7224136223d1da1fcb5d48efe3876e7c4550e9124f704e858d927fe2fa6"
+    }
+  },
+  "traceId": "38fa3f99-4cbb-40b3-a315-0671b854283d"
+}

@@ -1,0 +1,91 @@
+{
+  "http": 200,
+  "elapsedMs": 95,
+  "code": "OK",
+  "message": "",
+  "data": {
+    "precheckId": "pc_351749ba-37bb-4e26-a7d0-2b9722df5e5e",
+    "draftRev": 3,
+    "candidateSha256": "c5a2e03b768a34f74c900040d147adfed35652f31f3a1ae4e0bc76b9da0da897",
+    "evalReportId": "er_5390eaae-88f0-435c-b055-3e93699071ca",
+    "evaluationBinding": {
+      "matchedBy": "SHA256",
+      "evalReportId": "er_5390eaae-88f0-435c-b055-3e93699071ca",
+      "draftRev": 3,
+      "candidateSha256": "c5a2e03b768a34f74c900040d147adfed35652f31f3a1ae4e0bc76b9da0da897",
+      "evaluatedCandidateSha256": "c5a2e03b768a34f74c900040d147adfed35652f31f3a1ae4e0bc76b9da0da897"
+    },
+    "passed": true,
+    "result": "PASS",
+    "gateMode": "BLOCKING",
+    "waiverId": null,
+    "publicationTarget": "NON_PRODUCTION",
+    "evaluationEnvironment": "DEMO",
+    "environmentConfirmationRequired": true,
+    "environmentEvidenceSha256": "13feb7224136223d1da1fcb5d48efe3876e7c4550e9124f704e858d927fe2fa6",
+    "report": {
+      "checks": [
+        {
+          "group": "结构",
+          "result": "PASS"
+        },
+        {
+          "group": "参数",
+          "result": "PASS"
+        },
+        {
+          "group": "类型与无效引用",
+          "result": "PASS"
+        },
+        {
+          "group": "manifest 引用",
+          "result": "SKIPPED",
+          "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）"
+        },
+        {
+          "group": "引用有效性",
+          "result": "PASS"
+        },
+        {
+          "group": "守卫声明",
+          "result": "PASS"
+        },
+        {
+          "group": "评测门禁",
+          "result": "PASS"
+        },
+        {
+          "group": "评测环境",
+          "result": "PASS",
+          "schemaVersion": 1,
+          "publicationTarget": "NON_PRODUCTION",
+          "candidateSha256": "c5a2e03b768a34f74c900040d147adfed35652f31f3a1ae4e0bc76b9da0da897",
+          "semanticDigest": "0303f8135ed5617e235c6cb9e39bc490b684abd94198c8797763ee586e4577ef",
+          "publicationEvidence": {
+            "schemaVersion": 2,
+            "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+            "externalTruth": "NOT_ASSESSED",
+            "caseSourcesSha256": "b31fa650b7b1ac35d2434b6d2a0535805bc9ae2d721a2ad7275ee2882bb9a54b",
+            "tenantId": "local-v12",
+            "appCode": "u10-freeze2-app",
+            "draftRev": 3,
+            "evalReportId": "er_5390eaae-88f0-435c-b055-3e93699071ca",
+            "candidateSha256": "c5a2e03b768a34f74c900040d147adfed35652f31f3a1ae4e0bc76b9da0da897",
+            "candidateSemanticDigest": "0303f8135ed5617e235c6cb9e39bc490b684abd94198c8797763ee586e4577ef",
+            "datasetVersion": "ds-u10-freeze",
+            "datasetSha256": "65af56ec96e4c7d4ed617cc90c07a7968b50a73394aa840b9d9bed89986aa60e",
+            "environment": "DEMO",
+            "qualityAccepted": true,
+            "status": "ACCEPTED",
+            "evidenceSha256": "13feb7224136223d1da1fcb5d48efe3876e7c4550e9124f704e858d927fe2fa6"
+          },
+          "detail": "平台参与者自身模式及数据集身份已冻结；外部语义与业务效果不在本门范围"
+        }
+      ],
+      "warnings": [
+        "NON_PRODUCTION：本次仅允许演示发布，提交必须显式确认本预检与报告；不能作为生产来源证明"
+      ]
+    }
+  },
+  "traceId": "a275ea9a-3505-43ab-8660-5cd6fd718f38"
+}

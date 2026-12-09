@@ -1,0 +1,30 @@
+{
+  "http": 200,
+  "elapsedMs": 12,
+  "code": "OK",
+  "message": "",
+  "data": {
+    "code": "u10-freeze2-app",
+    "name": "U10冻结语义验证应用二",
+    "type": "CHAT",
+    "description": "U10-03 冻结语义取证（第二轮，全新编码）",
+    "domain": "GSA",
+    "status": "DRAFT",
+    "id": 17,
+    "draftId": 8,
+    "draftNo": 1,
+    "bizCategory": "verification",
+    "draftRev": 1,
+    "currentVersionNo": null,
+    "updatedAt": "2026-12-09T14:25:32.613357Z",
+    "tags": [
+      "u10-evidence"
+    ],
+    "config": {},
+    "definition": {},
+    "layout": {},
+    "candidateSha256": "f16b03f4023a9b85e5c91d1ce94732f19f19da4bc69f7b2e2c4580151d814ce1",
+    "semanticDigest": "7d290c2b67f0fbd87f4f8106832ebff476d603cc3cd4a40c0c41b99dd37d90c4"
+  },
+  "traceId": "f1a35caa-4c60-43b3-ae6d-22496556aa4c"
+}

@@ -1,0 +1,16 @@
+{
+  "http": 200,
+  "elapsedMs": 10,
+  "code": "OK",
+  "message": "",
+  "data": {
+    "versionNo": 1,
+    "status": "PUBLISHED",
+    "code": "u10_freeze2_demo",
+    "sha256": "7be21084d1cef093ea9d36043d79d9a35d47f44b87927dd09a0244cdf4582d1f",
+    "variables": [],
+    "outputContract": {},
+    "content": "你是U10冻结语义验证助手。职责：核对提示词模板的冻结语义与引用状态。回答时先给结论，再列出当前生效的模板版本与依据；信息不足时向用户澄清，不虚构版本号。"
+  },
+  "traceId": "7f8f5da8-7c42-402e-864b-11ca7b954223"
+}
