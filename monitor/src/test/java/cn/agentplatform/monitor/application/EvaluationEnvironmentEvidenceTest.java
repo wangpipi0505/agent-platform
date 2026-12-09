@@ -85,6 +85,7 @@ class EvaluationEnvironmentEvidenceTest {
         peer.start();
         String base = "http://127.0.0.1:" + peer.getAddress().getPort();
         service = new EvaluationService(db, manager, base, base);
+        service.caseWaitSeconds = 0; // pending 用例保持原节奏；等待终态行为由 U01 专项覆盖
     }
 
     @AfterEach void close() { if (peer != null) peer.stop(0); SecurityContextHolder.clearContext(); }

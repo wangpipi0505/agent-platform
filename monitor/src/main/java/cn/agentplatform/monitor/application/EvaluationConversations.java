@@ -14,7 +14,13 @@ final class EvaluationConversations {
     private final BiFunction<String,Map<String,Object>,Map<String,Object>> remote;
     private final Function<String,Map<String,Object>> reports;
     private final BiPredicate<String,Map<String,Object>> sources;
-    private static final Set<String> PENDING=Set.of("PENDING","CREATED","READY","RUNNING","WAITING_APPROVAL","WAITING_STEP","WAITING_EXTERNAL");
+    /**
+     * 引擎 run 终态集（U01：pending 判定=终态集取反，出处同 EvaluationService.RUN_TERMINAL_STATES：
+     * engine.run.status CHECK 约束 V200__engine.sql + RunService 取消守卫）；
+     * 凡非终态（含受理中间态异常值/未知值/缺失）一律未完成，不得落 REJECTED 终态。
+     * 检查点自有状态不在其列：NOT_RUN=尚未受理、ERROR=传输失败（沿用既有行内语义）。
+     */
+    private static final Set<String> TERMINAL=Set.of("SUCCEEDED","FAILED","CANCELLED");
     EvaluationConversations(JdbcTemplate db,TransactionTemplate tx,BiFunction<String,Map<String,Object>,Map<String,Object>> remote,Function<String,Map<String,Object>> reports,
             BiPredicate<String,Map<String,Object>> sources) {
         this.db=db; this.tx=tx; this.remote=remote; this.reports=reports; this.sources=sources;
@@ -120,7 +126,7 @@ final class EvaluationConversations {
                     var evidence=object(checkpoint.get("sourceEvidence"));
                     var runSource=Json.tree(run.get("sourceEvidence"));
                     String mode=runSource.path("environment").asText("UNKNOWN");
-                    boolean unfinished=PENDING.contains(runState);
+                    boolean unfinished=!TERMINAL.contains(runState);
                     boolean consistent=!Boolean.TRUE.equals(evidence.get("invalid")) && !runId.isBlank()
                             && dataset.equals(run.get("datasetVersion"))
                             && (evidence.get("runId")==null || runId.equals(evidence.get("runId")));
@@ -144,7 +150,8 @@ final class EvaluationConversations {
                     checkpoint.put("reasonCode",consistent?comparison.code():"EVALUATION_SOURCE_INVALID");
                     aggregate(result,item,checkpoints,dataset,datasetSha,baseline);
                     persist(tenant,id,actor.principalId(),token,results);
-                    if(PENDING.contains(runState)){pending=true; break;}
+                    // U01：等待终态后仍非终态（含未知状态/预算耗尽）→ pending，报告保持 RUNNING 可恢复。
+                    if(!TERMINAL.contains(runState)){pending=true; break;}
                     if(!"SUCCEEDED".equals(runState) || !consistent)break;
                 }
                 aggregate(result,item,checkpoints,dataset,datasetSha,baseline);
@@ -163,7 +170,9 @@ final class EvaluationConversations {
         boolean complete=turns.stream().allMatch(turn->"SUCCEEDED".equals(turn.get("status")));
         boolean passed=complete && turns.stream().allMatch(turn->Boolean.TRUE.equals(turn.get("passed")));
         result.put("safety",item.get("safety")); result.put("passed",passed); result.put("baselinePassed",baseline.contains(item.get("id"))); result.put("regression",baseline.contains(item.get("id"))&&!passed);
-        result.put("status",complete?"SUCCEEDED":turns.stream().anyMatch(turn->"ERROR".equals(turn.get("status")))?"ERROR":turns.stream().anyMatch(turn->PENDING.contains(Objects.toString(turn.get("status"),"")))?"RUNNING":"FAILED");
+        // U01：RUNNING 行=存在未完成的引擎受理状态（终态集取反）；NOT_RUN 是尚未受理的检查点，
+        // 与 ERROR（上一分支已消费）同属检查点自有状态，不据此把整例标成 RUNNING。
+        result.put("status",complete?"SUCCEEDED":turns.stream().anyMatch(turn->"ERROR".equals(turn.get("status")))?"ERROR":turns.stream().anyMatch(turn->{String s=Objects.toString(turn.get("status"),"");return !TERMINAL.contains(s)&&!"NOT_RUN".equals(s);})?"RUNNING":"FAILED");
         result.put("expected",turns.stream().map(turn->turn.get("expected")).toList()); result.put("actual",turns.stream().map(turn->turn.get("actual")).toList()); result.put("attribution",passed?"NONE":"CONVERSATION_FAILURE");
         var evidence=source(dataset,sha); boolean valid=complete; boolean demo=false; var ids=new ArrayList<String>();
         for(var turn:turns){var source=object(turn.get("sourceEvidence")); String mode=Objects.toString(source.get("environment"),"UNKNOWN");

@@ -41,6 +41,16 @@ public class EvaluationService {
     private static final Set<String> EVALUATION_ACTIONS = Set.of(
             "proxy.monitor.post.EvaluationController.evaluate", "proxy.monitor.post.EvaluationController.resume");
 
+    /**
+     * 引擎 run 终态集（U01：pending 判定=终态集取反）。出处=引擎 RunService 状态机：
+     * engine.run.status CHECK 约束（engine-runtime V200__engine.sql：'PENDING','RUNNING',
+     * 'WAITING_STEP','WAITING_APPROVAL','WAITING_EXTERNAL','SUCCEEDED','FAILED','CANCELLED'）
+     * + RunService 取消守卫 status not in ('SUCCEEDED','FAILED','CANCELLED')
+     * （RunService.cancel；同见 GoalVerificationService.TERMINAL_RUN_STATES）。
+     * 凡非终态（含受理中间态异常值/未知值/缺失）一律视为未完成，不得落 REJECTED 终态。
+     */
+    private static final Set<String> RUN_TERMINAL_STATES = Set.of("SUCCEEDED", "FAILED", "CANCELLED");
+
     private final JdbcTemplate db;
     private final TransactionTemplate tx;
     private final RestClient http = client();
@@ -52,6 +62,11 @@ public class EvaluationService {
 
     @Value("${agent.security.mode:dev-hmac}")
     private String securityMode = "dev-hmac";
+
+    // U01：单用例等待引擎 run 终态的预算（秒）；部署可调（evaluation.case-wait-seconds，默认 120），
+    // 包内可见以便测试显式置小、避免真实睡眠拖慢回归。
+    @Value("${evaluation.case-wait-seconds:120}")
+    long caseWaitSeconds = 120;
 
     public boolean iamEnabled() {
         return "iam".equals(securityMode);
@@ -413,7 +428,8 @@ public class EvaluationService {
             String assertionModel) {
         // EXACT（旧报告/开关关闭）忽略 assertion 字段；CONFIGURABLE 按冻结的用例配置判分。
         if (frozenCases.stream().anyMatch(EvaluationConversations::conversation))
-            return new EvaluationConversations(db,tx,(path,body)->call("POST",engineUrl+path,body),this::report,(runId,run)->validRunSource(Json.tree(run.get("sourceEvidence")),runId,run))
+            // 多轮路径与单轮同一等待终态语义（U01）：受理后轮询查询 run 状态直至终态或预算耗尽。
+            return new EvaluationConversations(db,tx,(path,body)->awaitRunTerminal(engineUrl+path,body),this::report,(runId,run)->validRunSource(Json.tree(run.get("sourceEvidence")),runId,run))
                     .execute(id,code,rev,hash,dataset,candidate,frozenCases,threshold,baselinePassed,assertionModel);
         boolean configurable = EvaluationAssertions.MODEL_CONFIGURABLE.equals(assertionModel);
         var priorResults = Json.read(db.queryForObject(
@@ -466,8 +482,8 @@ public class EvaluationService {
                 var runSource = Json.tree(run.get("sourceEvidence"));
                 String environment = runSource.path("environment").asText("UNKNOWN");
                 String runId = Objects.toString(run.get("runId"), "");
-                boolean unfinished = Set.of("PENDING", "CREATED", "READY", "RUNNING", "WAITING_APPROVAL",
-                        "WAITING_STEP", "WAITING_EXTERNAL").contains(runStatus);
+                // U01：pending=终态集取反。受理中间态异常值/未知值（7 值集合之外）不再落入 REJECTED 终态。
+                boolean unfinished = !RUN_TERMINAL_STATES.contains(runStatus);
                 boolean consistent = sourceProtocol && !prior.path("invalid").asBoolean(false) && !runId.isBlank()
                         && dataset.equals(run.get("datasetVersion"));
                 if (!unfinished) consistent &= validRunSource(runSource, runId, run)
@@ -482,15 +498,8 @@ public class EvaluationService {
                 if (!runId.isBlank()) source.put("runId", runId);
                 // A queued run or a submitted external job is unfinished, not a failed
                 // case. Keep the frozen report resumable under its original case requestIds.
-                if (Set.of(
-                                "PENDING",
-                                "CREATED",
-                                "READY",
-                                "RUNNING",
-                                "WAITING_APPROVAL",
-                                "WAITING_STEP",
-                                "WAITING_EXTERNAL")
-                        .contains(runStatus)) pending = true;
+                // U01：等待超时或仍非终态（含未知状态）一律 pending，报告保持 RUNNING 可恢复。
+                if (!RUN_TERMINAL_STATES.contains(runStatus)) pending = true;
                 boolean succeeded = "SUCCEEDED".equals(runStatus);
                 var comparison =
                         succeeded
@@ -612,39 +621,84 @@ public class EvaluationService {
     }
 
     private Map<String, Object> evaluateRun(Map<String, Object> request) {
-        String path = engineUrl + "/internal/evaluations/run";
+        return awaitRunTerminal(engineUrl + "/internal/evaluations/run", request);
+    }
+
+    /**
+     * U01 等待终态（F01：扩既有轮询，不建第二套）：受理后轮询同一幂等入口查询 run 状态
+     * （engine 以(报告,用例[,轮次])钉定请求，重放只读返回 run 当前状态，不产生新 run），
+     * 直至引擎终态（{@link #RUN_TERMINAL_STATES}）或单用例预算耗尽；IAM 与非 IAM 环境一致生效。
+     * 轮询间隔 500ms 起步、×2 退避、上限 2s；预算 evaluation.case-wait-seconds（默认 120s）。
+     * 超时或仍非终态 → 调用方按 pending 处理（报告 RUNNING、completed_at=null、可 resume）。
+     */
+    private Map<String, Object> awaitRunTerminal(String path, Map<String, Object> request) {
         var result = call("POST", path, request);
-        if (!iamEnabled()) return result;
-        long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
-        while (Set.of("PENDING", "QUEUED", "RUNNING").contains(result.get("status"))
-                && System.nanoTime() < deadline) {
+        long deadline = System.nanoTime() + Duration.ofSeconds(caseWaitSeconds).toNanos();
+        long backoff = 500;
+        while (!RUN_TERMINAL_STATES.contains(result.get("status")) && System.nanoTime() < deadline) {
             try {
-                Thread.sleep(Duration.ofMillis(100));
+                Thread.sleep(backoff);
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 throw fail(503, "EVALUATION_INTERRUPTED", "评测等待已中断");
             }
+            backoff = Math.min(backoff * 2, Duration.ofSeconds(2).toMillis());
             // engine pins the request to the report and case so reads cannot create another run.
             result = call("POST", path, request);
         }
         return result;
     }
 
+    /**
+     * 报告列表（U01 去除 N+1）：两条集合查询（报告批量 + 数据集按 (app_code,dataset_version) 键聚合）
+     * 后内存拼装；单次 list() 的 SQL 条数上限 ≤5（实际为 2）。
+     */
     public List<Map<String, Object>> list() {
-        String query = "select id from monitor.evaluation_report where tenant_id=?";
+        String query = "select * from monitor.evaluation_report where tenant_id=?";
         String limit = " order by created_at desc limit 200";
         String tenant = tenant();
         List<Map<String, Object>> rows;
         if (iamEnabled()) {
             var proof = EvaluationCandidateBinding.requirePortal("gateway", "monitor",
                     "proxy.monitor.get.EvaluationController.list", EvaluationCandidateBinding.reports());
-            rows = db.queryForList(query + " and created_by=?" + limit, tenant, proof.actor().principalId());
+            rows = db.query(query + " and created_by=?" + limit, this::reportRow, tenant, proof.actor().principalId());
         } else {
-            rows = db.queryForList(query + limit, tenant);
+            rows = db.query(query + limit, this::reportRow, tenant);
         }
+        var datasets = datasetsByReportKey(rows);
         return rows.stream()
-                .map(r -> report(r.get("id").toString()))
+                .peek(r -> r.put("publicationEvidence",
+                        publicationEvidence(r, datasets.get(r.get("appCode") + "|" + r.get("datasetVersion")))))
                 .toList();
+    }
+
+    /** 按 (app_code,dataset_version) 批量预取数据集行；一条 SQL，键拼装与 list() 消费端一致。 */
+    private Map<String, Map<String, Object>> datasetsByReportKey(List<Map<String, Object>> rows) {
+        var codes = new ArrayList<String>();
+        var versions = new ArrayList<String>();
+        var seen = new HashSet<String>();
+        for (var r : rows) {
+            String key = r.get("appCode") + "|" + r.get("datasetVersion");
+            if (seen.add(key)) {
+                codes.add((String) r.get("appCode"));
+                versions.add((String) r.get("datasetVersion"));
+            }
+        }
+        var datasets = new LinkedHashMap<String, Map<String, Object>>();
+        if (codes.isEmpty()) return datasets;
+        var placeholders = String.join(",", java.util.Collections.nCopies(codes.size(), "(?,?)"));
+        var parameters = new ArrayList<Object>(1 + 2 * codes.size());
+        parameters.add(tenant());
+        for (int i = 0; i < codes.size(); i++) {
+            parameters.add(codes.get(i));
+            parameters.add(versions.get(i));
+        }
+        for (var row : db.queryForList(
+                "select app_code,dataset_version,cases::text,sha256 from monitor.dataset"
+                    + " where tenant_id=? and (app_code,dataset_version) in (" + placeholders + ")",
+                parameters.toArray()))
+            datasets.put(row.get("app_code") + "|" + row.get("dataset_version"), row);
+        return datasets;
     }
 
     public Map<String, Object> portalReport(String id) {
@@ -660,51 +714,54 @@ public class EvaluationService {
         var rows =
                 db.query(
                         "select * from monitor.evaluation_report where tenant_id=? and id=?",
-                        (r, n) -> {
-                            var v = new LinkedHashMap<String, Object>();
-                            for (String k : List.of("id", "status", "detail"))
-                                v.put(k, r.getString(k));
-                            v.put("evalReportId", r.getString("id"));
-                            v.put("appCode", r.getString("app_code"));
-                            v.put("draftRev", r.getLong("draft_rev"));
-                            v.put("candidateSha256", r.getString("candidate_sha256"));
-                            v.put(
-                                    "candidateSemanticDigest",
-                                    r.getString("candidate_semantic_digest"));
-                            v.put("datasetVersion", r.getString("dataset_version"));
-                            // 只读报告持久候选，不以当前模板反推历史引用。
-                            v.put("promptTemplateRef", promptTemplateRef(obj(Json.read(r.getString("candidate"), Map.class))));
-                            v.put("threshold", r.getDouble("threshold"));
-                            v.put("baselineReportId", r.getString("baseline_report_id"));
-                            v.put("assertionModel", r.getString("assertion_model"));
-                            String assertionSnapshot = r.getString("assertion_snapshot");
-                            v.put(
-                                    "assertionSnapshot",
-                                    assertionSnapshot == null
-                                            ? null
-                                            : Json.read(assertionSnapshot, Map.class));
-                            @SuppressWarnings("unchecked")
-                            List<Map<String, Object>> results =
-                                    (List<Map<String, Object>>)
-                                            (List<?>) Json.read(r.getString("results"), List.class);
-                            if (results == null) results = List.of();
-                            boolean accepted = r.getString("status").equals("ACCEPTED");
-                            v.put("results", results);
-                            v.put(
-                                    "summary",
-                                    EvaluationRules.summary(
-                                            results, r.getDouble("threshold"), accepted));
-                            v.put("createdBy", r.getString("created_by"));
-                            v.put("createdAt", r.getTimestamp("created_at").toInstant().toString());
-                            v.put("accepted", accepted);
-                            return v;
-                        },
+                        this::reportRow,
                         tenant(),
                         id);
         if (rows.isEmpty()) throw fail(404, "REPORT_NOT_FOUND", "评测报告不存在");
         var result = rows.getFirst();
         result.put("publicationEvidence", publicationEvidence(result));
         return result;
+    }
+
+    /** 报告行→响应 Map 的映射（report(id) 与 list() 批量路径共用）。 */
+    private Map<String, Object> reportRow(java.sql.ResultSet r, int n) throws java.sql.SQLException {
+        var v = new LinkedHashMap<String, Object>();
+        for (String k : List.of("id", "status", "detail"))
+            v.put(k, r.getString(k));
+        v.put("evalReportId", r.getString("id"));
+        v.put("appCode", r.getString("app_code"));
+        v.put("draftRev", r.getLong("draft_rev"));
+        v.put("candidateSha256", r.getString("candidate_sha256"));
+        v.put(
+                "candidateSemanticDigest",
+                r.getString("candidate_semantic_digest"));
+        v.put("datasetVersion", r.getString("dataset_version"));
+        // 只读报告持久候选，不以当前模板反推历史引用。
+        v.put("promptTemplateRef", promptTemplateRef(obj(Json.read(r.getString("candidate"), Map.class))));
+        v.put("threshold", r.getDouble("threshold"));
+        v.put("baselineReportId", r.getString("baseline_report_id"));
+        v.put("assertionModel", r.getString("assertion_model"));
+        String assertionSnapshot = r.getString("assertion_snapshot");
+        v.put(
+                "assertionSnapshot",
+                assertionSnapshot == null
+                        ? null
+                        : Json.read(assertionSnapshot, Map.class));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> results =
+                (List<Map<String, Object>>)
+                        (List<?>) Json.read(r.getString("results"), List.class);
+        if (results == null) results = List.of();
+        boolean accepted = r.getString("status").equals("ACCEPTED");
+        v.put("results", results);
+        v.put(
+                "summary",
+                EvaluationRules.summary(
+                        results, r.getDouble("threshold"), accepted));
+        v.put("createdBy", r.getString("created_by"));
+        v.put("createdAt", r.getTimestamp("created_at").toInstant().toString());
+        v.put("accepted", accepted);
+        return v;
     }
 
     /** 服务固定的 engine 来源证据；签名/主体入口沿原 HTTP 链，本方法只核精确事实和材料摘要。 */
@@ -724,11 +781,16 @@ public class EvaluationService {
     private Map<String, Object> publicationEvidence(Map<String, Object> report) {
         var data = db.queryForList("select cases::text,sha256 from monitor.dataset where tenant_id=? and app_code=? and dataset_version=?",
                 tenant(), report.get("appCode"), report.get("datasetVersion"));
+        return publicationEvidence(report, data.isEmpty() ? null : data.getFirst());
+    }
+
+    /** 纯函数变体：数据集行由调用方批量预取（U01 list() 去除 N+1），缺行按无数据集处理。 */
+    private Map<String, Object> publicationEvidence(Map<String, Object> report, Map<String, Object> dataset) {
         String environment = "UNKNOWN";
-        String datasetSha = data.isEmpty() ? "" : Objects.toString(data.getFirst().get("sha256"), "");
+        String datasetSha = dataset == null ? "" : Objects.toString(dataset.get("sha256"), "");
         var results = Json.tree(report.get("results"));
-        if (!data.isEmpty()) {
-            var suite = Json.read(data.getFirst().get("cases").toString());
+        if (dataset != null) {
+            var suite = Json.read(dataset.get("cases").toString());
             var ids = new HashSet<String>();
             suite.forEach(c -> ids.add(c.path("id").asText()));
             boolean valid = suite.isArray() && suite.size() > 0 && ids.size() == suite.size()

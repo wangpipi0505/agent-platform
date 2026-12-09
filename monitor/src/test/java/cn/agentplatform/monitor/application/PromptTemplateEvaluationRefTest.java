@@ -54,6 +54,8 @@ class PromptTemplateEvaluationRefTest {
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(120)).build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
         service = new Peer(); service.candidate = candidate("原评测正文");
+        // U01：pending 用例保持原节奏（零等待预算），等待终态行为由 EvaluationPersistenceTest 专项覆盖。
+        service.caseWaitSeconds = 0;
     }
 
     @AfterEach void clear() { SecurityContextHolder.clearContext(); }

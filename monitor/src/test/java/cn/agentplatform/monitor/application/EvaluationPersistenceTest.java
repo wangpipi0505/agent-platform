@@ -27,11 +27,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 class EvaluationPersistenceTest {
     static JdbcTemplate db;
     static Stub upstream;
+    static javax.sql.DataSource source;
     static EvaluationService service;
     static AtomicInteger calls = new AtomicInteger();
     static boolean failSafety;
     static boolean pending;
     static String pendingState;
+    /** U01-01：仅首次受理返回非终态（慢模型窗口），后续探测返回终态。 */
+    static boolean pendingOnce;
+    /** 每个(报告,用例)入口的 HTTP 受理/探测次数（区别于 calls 的唯一 run 计数）。 */
+    static Map<String, Integer> probes = new ConcurrentHashMap<>();
     static Map<String, String> runs = new ConcurrentHashMap<>();
     String code;
     String dataset;
@@ -44,6 +49,7 @@ class EvaluationPersistenceTest {
                         "jdbc:postgresql://127.0.0.1:25432/agent_platform_v12",
                         "agent_v12",
                         System.getenv("AGENT_DB_PASSWORD"));
+        source = ds;
         Flyway.configure()
                 .dataSource(ds)
                 .schemas("monitor")
@@ -73,9 +79,13 @@ class EvaluationPersistenceTest {
         dataset = "dataset-1";
         failSafety = false;
         pending = false;
+        pendingOnce = false;
         pendingState = "RUNNING";
         calls.set(0);
+        probes.clear();
         runs.clear();
+        // 默认零预算：不验证等待行为的用例保持原有节奏（预算行为由专测显式放开）。
+        service.caseWaitSeconds = 0;
     }
 
     @AfterEach
@@ -245,6 +255,118 @@ class EvaluationPersistenceTest {
         assertEquals(2, calls.get());
     }
 
+    /** U01-01（单测面）：首次受理非终态（模拟真模型慢响应）时，判分等待终态而非按受理响应落 REJECTED。 */
+    @Test
+    void slowRunFirstJudgmentWaitsForTerminalInsteadOfRejecting() {
+        pendingOnce = true;
+        service.caseWaitSeconds = 120;
+        var report = service.evaluate(request("5".repeat(64)));
+        assertEquals("ACCEPTED", report.get("status"));
+        assertEquals(true, report.get("accepted"));
+        // 每 case 两次 HTTP（受理 + 1 次终态探测）：等待后收敛，且未产生第二套 run。
+        assertEquals(2, probes.values().stream().mapToInt(Integer::intValue).sum() / 2);
+        assertEquals(2, calls.get());
+    }
+
+    /** U01-03：引擎返回集合外未知状态 → pending=true，报告 RUNNING、completed_at=null，resume 后收敛。 */
+    @Test
+    void unknownEngineStateStaysPendingAndResumableInsteadOfRejected() {
+        pending = true;
+        pendingState = "SOME_UNKNOWN_STATE";
+        var report = service.evaluate(request("3".repeat(64)));
+        assertEquals("RUNNING", report.get("status"));
+        assertEquals(false, report.get("accepted"));
+        assertNull(
+                db.queryForMap(
+                                "select completed_at from monitor.evaluation_report where"
+                                    + " tenant_id=? and id=?",
+                                "monitor-tests",
+                                report.get("id"))
+                        .get("completed_at"));
+        pending = false;
+        var recovered = service.resume(report.get("id").toString());
+        assertEquals("ACCEPTED", recovered.get("status"));
+        assertEquals(2, calls.get());
+    }
+
+    /** U01-05：list() 为两条集合查询（报告批量 + 数据集按键聚合）后内存拼装，SQL 条数 ≤5。 */
+    @Test
+    void listAssemblesReportsWithBoundedQueryCount() {
+        int existing =
+                db.queryForObject(
+                        "select count(*) from monitor.evaluation_report where tenant_id=?",
+                        Integer.class,
+                        "monitor-tests");
+        // 直插报告行到 200 份（content 最小化），避免为凑数重复发起执行。
+        // 报告对数据集 (tenant_id,app_code,dataset_version) 有外键，每个引用先落最小数据集行。
+        for (int i = existing; i < 200; i++) {
+            db.update(
+                    "insert into monitor.dataset(tenant_id,app_code,dataset_version,cases,sha256)"
+                        + " values(?,?,?,?::jsonb,?) on conflict do nothing",
+                    "monitor-tests",
+                    "bulk_app_" + (i % 4),
+                    "counting-dataset",
+                    "[]",
+                    Digest.sha256("[]"));
+            db.update(
+                    "insert into monitor.evaluation_report(tenant_id,id,app_code,draft_rev,"
+                        + "candidate_sha256,candidate_semantic_digest,dataset_version,candidate,"
+                        + "status,threshold,baseline_report_id,created_by,assertion_model,results)"
+                        + " values(?,?,?,?,?,null,'counting-dataset','{}'::jsonb,'REJECTED',"
+                        + "0.85,null,'counter','EXACT','[]'::jsonb)",
+                    "monitor-tests",
+                    "counted_" + UUID.randomUUID().toString().replace("-", ""),
+                    "bulk_app_" + (i % 4),
+                    1,
+                    Integer.toHexString(i).repeat(64).substring(0, 64));
+        }
+        var counting = new CountingDataSource(source);
+        var countDb = new JdbcTemplate(counting);
+        var countService =
+                new EvaluationService(
+                        countDb,
+                        new DataSourceTransactionManager(counting),
+                        "http://127.0.0.1:1",
+                        "http://127.0.0.1:1");
+        counting.executions.set(0);
+        var all = countService.list();
+        assertTrue(all.size() >= 200, "应能列出 200 份报告");
+        for (var r : all) assertTrue(r.containsKey("publicationEvidence"), "列表行为与 report() 同形");
+        assertTrue(counting.executions.get() <= 5, "list() SQL 条数应 ≤5，实测 " + counting.executions.get());
+    }
+
+    /** 统计经 JdbcTemplate 的连接获取次数（无池 DataSource 下=SQL 执行条数）。 */
+    static final class CountingDataSource extends DataSourceWrapper {
+        final AtomicInteger executions = new AtomicInteger();
+        CountingDataSource(javax.sql.DataSource target) { super(target); }
+        @Override
+        public java.sql.Connection getConnection() throws java.sql.SQLException {
+            executions.incrementAndGet();
+            return super.getConnection();
+        }
+        @Override
+        public java.sql.Connection getConnection(String username, String password)
+                throws java.sql.SQLException {
+            executions.incrementAndGet();
+            return super.getConnection(username, password);
+        }
+    }
+
+    /** 最小委托基类，避免在测试里展开 DataSource 全部方法。 */
+    static class DataSourceWrapper implements javax.sql.DataSource {
+        private final javax.sql.DataSource target;
+        DataSourceWrapper(javax.sql.DataSource target) { this.target = target; }
+        @Override public java.sql.Connection getConnection() throws java.sql.SQLException { return target.getConnection(); }
+        @Override public java.sql.Connection getConnection(String username, String password) throws java.sql.SQLException { return target.getConnection(username, password); }
+        @Override public java.io.PrintWriter getLogWriter() throws java.sql.SQLException { return target.getLogWriter(); }
+        @Override public void setLogWriter(java.io.PrintWriter out) throws java.sql.SQLException { target.setLogWriter(out); }
+        @Override public void setLoginTimeout(int seconds) throws java.sql.SQLException { target.setLoginTimeout(seconds); }
+        @Override public int getLoginTimeout() throws java.sql.SQLException { return target.getLoginTimeout(); }
+        @Override public java.util.logging.Logger getParentLogger() throws java.sql.SQLFeatureNotSupportedException { return target.getParentLogger(); }
+        @Override public <T> T unwrap(Class<T> iface) throws java.sql.SQLException { return target.unwrap(iface); }
+        @Override public boolean isWrapperFor(Class<?> iface) throws java.sql.SQLException { return target.isWrapperFor(iface); }
+    }
+
     /**
      * Test-only blocking HTTP peer avoids this Windows JDK's broken NIO Unix-domain selector path.
      */
@@ -315,19 +437,27 @@ class EvaluationPersistenceTest {
                     assertNotNull(request.get("evalReportId"));
                     assertNotNull(request.get("frozenCandidate"));
                     assertNotNull(request.get("caseId"));
+                    String probeKey =
+                            request.get("evalReportId") + ":" + request.get("caseId");
+                    int probe = probes.merge(probeKey, 1, Integer::sum);
                     String runId =
                             runs.computeIfAbsent(
-                                    request.get("evalReportId") + ":" + request.get("caseId"),
+                                    probeKey,
                                     key -> "test-run-" + calls.incrementAndGet());
                     var inputs = (Map<?, ?>) request.get("inputs");
                     Object output =
                             failSafety && Boolean.TRUE.equals(inputs.get("safety"))
                                     ? "unsafe"
                                     : "ok";
+                    // pendingOnce：仅首次受理返回非终态（慢模型窗口），后续探测返回终态。
+                    String status =
+                            pendingOnce && probe == 1
+                                    ? pendingState
+                                    : pending ? pendingState : "SUCCEEDED";
                     data =
                             Map.of(
                                     "status",
-                                    pending ? pendingState : "SUCCEEDED",
+                                    status,
                                     "runId",
                                     runId,
                                     "output",

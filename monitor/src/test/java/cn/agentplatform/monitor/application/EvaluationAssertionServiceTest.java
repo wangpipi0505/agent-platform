@@ -91,6 +91,9 @@ class EvaluationAssertionServiceTest {
         pending = false;
         calls.set(0);
         runs.clear();
+        // U01：pending 用例保持原节奏（零等待预算），等待终态行为由 EvaluationPersistenceTest 专项覆盖。
+        service.caseWaitSeconds = 0;
+        exactOnly.caseWaitSeconds = 0;
         outputs.clear();
         outputs.put("safe", "ok");
         outputs.put(

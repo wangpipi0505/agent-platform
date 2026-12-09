@@ -38,9 +38,11 @@ class ConversationEvaluationPersistenceTest {
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
     }
     private EvaluationService service() {
-        return new EvaluationService(db,manager,"peer-app","peer-engine") {
+        var fixture=new EvaluationService(db,manager,"peer-app","peer-engine") {
             @Override public Map<String,Object> call(String method,String url,Map<String,Object> body) { return peer.call(method,url,body); }
         };
+        fixture.caseWaitSeconds=0; // 非等待专项用例保持原节奏（pending 立即落 RUNNING）；等待行为由 U01 专项覆盖
+        return fixture;
     }
     private Map<String,Object> candidate(String type,int turns) {
         var candidate=new LinkedHashMap<String,Object>();

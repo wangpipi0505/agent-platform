@@ -4,11 +4,16 @@
 //  - 历史已有 role=tool → 第二轮返回总结文本（内嵌工具结果片段，证明结果回填）
 //  - 无 tools → 固定应答 "base"（SSE 流式与非流式都支持）
 // 用法：node scripts/dev-fixture-model.mjs   （PORT 可覆盖，默认 28410）
+// FIXTURE_DELAY_MS：/chat/completions 应答前注入的延迟毫秒数（U01-01 慢模型取证用，
+// 例：FIXTURE_DELAY_MS=2500 模拟真模型 >2s 响应；不影响 /models）。
 import http from "node:http";
 
 const port = Number(process.env.PORT || 28410);
 const CONTENT = process.env.FIXTURE_CONTENT || "base";
+const DELAY_MS = Math.max(0, Number(process.env.FIXTURE_DELAY_MS || 0));
 const NL = "\n";
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // 按技能 inputSchema 合成可通过校验的最小参数（2026-12-08 AP-2 闭环修正：
 // 固定 {keyword,page} 不符 space-target-query 的 {body:{...}} 嵌套 Schema，执行被 PARAM_ERROR 拒绝）。
@@ -56,6 +61,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.endsWith("/chat/completions")) {
     const raw = await readBody(req);
+    if (DELAY_MS > 0) await delay(DELAY_MS); // U01-01：注入慢模型延迟（≥2s 误判窗口复现用），读完请求体后再延迟
     let stream = false;
     let hasToolResult = false;
     let toolDefs = [];
@@ -171,5 +177,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, "127.0.0.1", () => {
-  console.log(`fixture model listening on http://127.0.0.1:${port}/v1 (content="${CONTENT}")`);
+  console.log(
+    `fixture model listening on http://127.0.0.1:${port}/v1 (content="${CONTENT}"${DELAY_MS > 0 ? `, delay=${DELAY_MS}ms` : ""})`,
+  );
 });
