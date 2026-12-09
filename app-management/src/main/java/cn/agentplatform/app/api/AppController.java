@@ -4,7 +4,12 @@ import cn.agentplatform.app.application.*;
 import cn.agentplatform.common.*;
 import cn.agentplatform.common.authority.AuthorityContext;
 import cn.agentplatform.common.authority.AuthorityProperties;
+import cn.agentplatform.common.authority.DraftDebugRunBinding;
 import cn.agentplatform.common.authority.EvaluationCandidateBinding;
+import cn.agentplatform.common.authority.MetadataSelectors;
+import cn.agentplatform.common.authority.PlanImportBinding;
+import cn.agentplatform.common.authority.ServiceCall;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import org.springframework.web.bind.annotation.*;
 
@@ -16,6 +21,7 @@ public class AppController {
     private final TemplateService templates;
     private final AuthorityProperties authorityProperties;
     private final PlatformAccessService platformAccess;
+    private DeployResourceSnapshots resourceSnapshots;
 
     public AppController(AppService apps, TemplateService templates, AuthorityProperties authorityProperties) {
         this(apps, templates, authorityProperties, null);
@@ -56,7 +62,9 @@ public class AppController {
     @GetMapping("/admin/apps")
     public Object list(@RequestParam Map<String, String> filters) {
         if (iam()) {
-            return ApiResponse.ok(apps.list(filters, access().scope(Actor.current(), PlatformAccessService.VIEW)));
+            String capability = "edit".equals(filters.get("access"))
+                    ? PlatformAccessService.BUILD : PlatformAccessService.VIEW;
+            return ApiResponse.ok(apps.list(filters, access().scope(Actor.current(), capability)));
         }
         return ApiResponse.ok(apps.list(filters));
     }
@@ -83,7 +91,17 @@ public class AppController {
     @GetMapping("/admin/apps/{code}")
     public Object get(@PathVariable String code) {
         require(PlatformAccessService.VIEW, code);
-        return ApiResponse.ok(apps.get(code));
+        var detail = apps.get(code);
+        if (!iam()) return ApiResponse.ok(detail);
+        var actor = Actor.current();
+        boolean publish = access().scope(actor, PlatformAccessService.PUBLISH).allows(code);
+        var result = new java.util.LinkedHashMap<>(detail);
+        result.put("workspaceAccess", Map.of(
+                "build", access().scope(actor, PlatformAccessService.BUILD).allows(code),
+                "precheck", publish,
+                "publish", publish && access().scope(actor,
+                        cn.agentplatform.app.application.ReleaseGate.CAPABILITY).allows(code)));
+        return ApiResponse.ok(result);
     }
 
     /** 只读最近pin观测，沿相邻GET的身份边界；租户与应用存在性由现有服务统一校验。 */
@@ -124,10 +142,46 @@ public class AppController {
         return ApiResponse.ok(apps.save(code, b, true));
     }
 
+    @PostMapping("/internal/apps/{code}/draft/plan-import")
+    public Object importPlan(@PathVariable String code, @RequestBody JsonNode request) {
+        var actor = Actor.current();
+        if (iam()) {
+            var verified = AuthorityContext.current();
+            if (!"engine".equals(verified.caller()) || !"app".equals(verified.call().target())
+                    || !PlanImportBinding.WRITE.equals(verified.call().action())
+                    || !PlanImportBinding.draft(code).equals(verified.call().resource())
+                    || verified.operation() == null || !"PORTAL".equals(verified.operation().originKind()))
+                throw AppService.error(403, "AUTHORITY_RESOURCE_MISMATCH", "计划导入授权与目标草稿不匹配");
+            access().requireWorkspaceBuilder(actor, code);
+            var source = request.path("sourceAppCode");
+            if (!source.isTextual() || !source.textValue().matches("[A-Za-z][A-Za-z0-9_-]{0,63}"))
+                throw AppService.error(403, "AUTHORITY_RESOURCE_MISMATCH", "计划导入缺少可信来源应用");
+            access().require(actor, PlatformAccessService.VIEW, source.textValue());
+        } else if (Collections.disjoint(actor.roles(), Set.of("BUILDER", "EDITOR"))) {
+            throw AppService.error(403, "PLAN_IMPORT_ROLE_REQUIRED", "计划导入需要 BUILDER 角色");
+        }
+        return ApiResponse.ok(apps.importPlan(code, request));
+    }
+
     @GetMapping("/admin/apps/{code}/versions")
     public Object versions(@PathVariable String code) {
         require(PlatformAccessService.VIEW, code);
         return ApiResponse.ok(apps.versions(code));
+    }
+
+    @PostMapping("/internal/platform-authorization/draft-debug-run")
+    public Object draftDebugRunAccess(@RequestBody JsonNode request) {
+        if (!iam() || !request.isObject() || request.size() != 2
+                || !request.path("appCode").isTextual() || !request.path("runId").isTextual())
+            throw DraftDebugRunBinding.denied();
+        var actor = Actor.current();
+        String appCode = MetadataSelectors.code(request.path("appCode").textValue());
+        var root = DraftDebugRunBinding.of(request.path("runId").textValue());
+        var call = new ServiceCall("app", DraftDebugRunBinding.ACCESS_ACTION, root);
+        if (!DraftDebugRunBinding.portal(AuthorityContext.current(), "engine", call)) throw DraftDebugRunBinding.denied();
+        var fresh = AuthorityContext.requireFor(actor, root);
+        access().requireDraftDebug(fresh.actor(), appCode);
+        return ApiResponse.ok(Map.of("tenantId", actor.tenantId(), "principalId", actor.principalId(), "allowed", true));
     }
 
     @GetMapping("/admin/apps/{code}/versions/diff")
@@ -170,7 +224,12 @@ public class AppController {
             EvaluationCandidateBinding.requirePublication(code, "gateway", "app",
                     EvaluationCandidateBinding.PRECHECK_ACTION);
         }
-        return ApiResponse.ok(apps.precheck(code));
+        try {
+            return ApiResponse.ok(apps.precheck(code));
+        } catch (AppPublicationService.PrecheckBlocked blocked) {
+            return org.springframework.http.ResponseEntity.status(409).body(new ApiResponse<>(
+                    blocked.code(), blocked.getMessage(), blocked.report(), TraceContextFilter.current()));
+        }
     }
 
     @PostMapping("/admin/apps/{code}/publish/commit")
@@ -242,18 +301,38 @@ public class AppController {
     }
 
     @GetMapping("/internal/apps/{code}/published")
-    public Object published(@PathVariable String code) {
+    public Object published(@PathVariable String code, @RequestParam(required = false) String environment) {
         // Deployment input is validated by common security. A missing frame in IAM must fail;
         // other draft/history handlers remain separate capabilities under the global IAM gate.
-        return ApiResponse.ok(switch (Objects.toString(authorityProperties.mode(), "")) {
+        var published = switch (Objects.toString(authorityProperties.mode(), "")) {
             case "iam" -> apps.publishedAuthorized(code);
             case "dev-hmac", "test" -> apps.published(code);
             default -> throw AppService.error(403, "SECURITY_MODE_INVALID", "安全模式未正确配置");
-        });
+        };
+        if (environment == null) return ApiResponse.ok(published);
+        if (resourceSnapshots == null)
+            throw AppService.error(503, "RUN_CONFIG_UNAVAILABLE", "配置发布定位器未就绪");
+        var view = new LinkedHashMap<>(published);
+        view.putAll(resourceSnapshots.selector(Actor.current(), code, environment, Json.tree(published)));
+        return ApiResponse.ok(view);
+    }
+
+    public Object published(String code) {
+        return published(code, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void resourceSnapshots(DeployResourceSnapshots snapshots) {
+        this.resourceSnapshots = snapshots;
     }
 
     @GetMapping("/internal/skills/{code}/references")
     public Object skillReferences(@PathVariable String code) {
+        if (iam()) {
+            var scope = access().scope(Actor.current(), PlatformAccessService.VIEW);
+            return ApiResponse.ok(apps.references(code).stream()
+                    .filter(reference -> scope.allows(reference.get("app_code").toString())).toList());
+        }
         return ApiResponse.ok(apps.references(code));
     }
 

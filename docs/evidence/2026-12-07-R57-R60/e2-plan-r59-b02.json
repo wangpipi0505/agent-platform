@@ -1,0 +1,368 @@
+{
+  "blockingNoWrite": true,
+  "checks": {
+    "debug.liveIam.initial": {
+      "body": {
+        "code": "SYS-AUTH-403",
+        "data": null,
+        "message": "入口未获授权",
+        "traceId": null
+      },
+      "status": 403
+    },
+    "import.badDigest": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLAN_IMPORT_ROLE_REQUIRED",
+        "data": null,
+        "message": "计划导入需要 BUILDER 角色",
+        "retryable": false,
+        "traceId": "19826755-e7f4-44db-8af2-426c8712c9b2",
+        "userMessage": "计划导入需要 BUILDER 角色"
+      },
+      "status": 403
+    },
+    "import.concurrentA": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLAN_IMPORT_ROLE_REQUIRED",
+        "data": null,
+        "message": "计划导入需要 BUILDER 角色",
+        "retryable": false,
+        "traceId": "c1921da5-7e89-4d48-b8bb-c1e0509276f9",
+        "userMessage": "计划导入需要 BUILDER 角色"
+      },
+      "status": 403
+    },
+    "import.concurrentB": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLAN_IMPORT_ROLE_REQUIRED",
+        "data": null,
+        "message": "计划导入需要 BUILDER 角色",
+        "retryable": false,
+        "traceId": "38f29ab8-77b8-4e21-9a8a-27689a65b213",
+        "userMessage": "计划导入需要 BUILDER 角色"
+      },
+      "status": 403
+    },
+    "import.crossTenant": {
+      "body": {
+        "category": "AUTH",
+        "code": "IAM_AUTHORITY_UNAUTHORIZED",
+        "data": null,
+        "message": "调用方未被可信授权服务认证（401）",
+        "retryable": false,
+        "traceId": "6bd8f652-246a-48b5-8066-4bf3d801b43d",
+        "userMessage": "调用方未被可信授权服务认证（401）"
+      },
+      "status": 401
+    },
+    "import.operator": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLAN_IMPORT_ROLE_REQUIRED",
+        "data": null,
+        "message": "计划导入需要 BUILDER 角色",
+        "retryable": false,
+        "traceId": "aa9d6e48-ad24-4913-afe5-d568865a5973",
+        "userMessage": "计划导入需要 BUILDER 角色"
+      },
+      "status": 403
+    },
+    "import.unsupported": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLAN_IMPORT_ROLE_REQUIRED",
+        "data": null,
+        "message": "计划导入需要 BUILDER 角色",
+        "retryable": false,
+        "traceId": "3cd48442-6e2f-4884-bbbf-1d3d18866675",
+        "userMessage": "计划导入需要 BUILDER 角色"
+      },
+      "status": 403
+    },
+    "import.user": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLAN_IMPORT_ROLE_REQUIRED",
+        "data": null,
+        "message": "计划导入需要 BUILDER 角色",
+        "retryable": false,
+        "traceId": "7db8764c-cae2-44a4-9f58-e5a7a8c17a6d",
+        "userMessage": "计划导入需要 BUILDER 角色"
+      },
+      "status": 403
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-operator": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-user": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.t-r59-cross.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "revision.blocked": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "canConfirm": false,
+          "canExecute": false,
+          "confirmation": {
+            "state": "UNCONFIRMED"
+          },
+          "digest": "829d225c1058ee4cb072c5789603470be290e396f5ab9bc6d4d2117b9dc06fc7",
+          "operationReasonRequired": false,
+          "pendingInputs": [],
+          "planId": "r59-b02-blocked",
+          "revision": 1,
+          "steps": [
+            {
+              "kind": "FLOW",
+              "outputSchemaRef": "value@7",
+              "stepId": "nested",
+              "targetRef": "flow:old"
+            }
+          ],
+          "validationStatus": "INVALID"
+        },
+        "message": "",
+        "traceId": "f08c9054-ad19-4609-8cfe-24e4c412ca29"
+      },
+      "status": 200
+    },
+    "revision.valid": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "canConfirm": false,
+          "canExecute": false,
+          "confirmation": {
+            "state": "UNCONFIRMED"
+          },
+          "digest": "da4dea7391893934867d780e66e9ae6cd79bd5f613168ac572b26f34d73c478d",
+          "operationReasonRequired": false,
+          "pendingInputs": [],
+          "planId": "r59-b02-branch",
+          "revision": 1,
+          "steps": [
+            {
+              "branches": [
+                {
+                  "to": "yes",
+                  "when": "true"
+                },
+                {
+                  "else": "no"
+                }
+              ],
+              "kind": "CONDITION",
+              "stepId": "choose",
+              "targetRef": "expr:true"
+            },
+            {
+              "dependsOn": [
+                "choose"
+              ],
+              "kind": "SKILL",
+              "stepId": "yes",
+              "targetRef": "skill:planning-space-target-query@1#cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd"
+            },
+            {
+              "dependsOn": [
+                "choose"
+              ],
+              "kind": "SKILL",
+              "stepId": "no",
+              "targetRef": "skill:planning-space-target-query@1#cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd"
+            }
+          ],
+          "validationStatus": "INVALID"
+        },
+        "message": "",
+        "traceId": "42e3da90-1021-464c-b0f1-9394e529c50a"
+      },
+      "status": 200
+    },
+    "session.builder": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "capabilities": [
+            "integration.manage",
+            "agent.publish",
+            "agent.build",
+            "skill.manage",
+            "agent.plan.execute",
+            "agent.view",
+            "agent.plan.revise",
+            "runtime.operate",
+            "agent.plan.confirm"
+          ],
+          "principalId": "r60-builder",
+          "roles": [
+            "BUILDER"
+          ],
+          "tenantId": "demo"
+        }
+      },
+      "status": 200
+    },
+    "source.appendBlocked": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "diagnostics": [
+            {
+              "code": "INPUT_BINDINGS_REQUIRED",
+              "message": "inputBindings 必须为对象",
+              "path": "/steps/nested/inputBindings"
+            }
+          ],
+          "digest": "829d225c1058ee4cb072c5789603470be290e396f5ab9bc6d4d2117b9dc06fc7",
+          "pendingInputs": [],
+          "planId": "r59-b02-blocked",
+          "revision": 1,
+          "validationStatus": "INVALID"
+        },
+        "message": "",
+        "traceId": "73edfb32-0f92-4deb-bdf0-0a87889de1c8"
+      },
+      "status": 200
+    },
+    "source.appendValid": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "diagnostics": [
+            {
+              "code": "INPUT_BINDINGS_REQUIRED",
+              "message": "inputBindings 必须为对象",
+              "path": "/steps/choose/inputBindings"
+            },
+            {
+              "code": "INPUT_BINDINGS_REQUIRED",
+              "message": "inputBindings 必须为对象",
+              "path": "/steps/yes/inputBindings"
+            },
+            {
+              "code": "INPUT_BINDINGS_REQUIRED",
+              "message": "inputBindings 必须为对象",
+              "path": "/steps/no/inputBindings"
+            }
+          ],
+          "digest": "da4dea7391893934867d780e66e9ae6cd79bd5f613168ac572b26f34d73c478d",
+          "pendingInputs": [],
+          "planId": "r59-b02-branch",
+          "revision": 1,
+          "validationStatus": "INVALID"
+        },
+        "message": "",
+        "traceId": "bcc2a6bc-d2c6-41e8-832d-ab379997a09a"
+      },
+      "status": 200
+    },
+    "source.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r60-paired-flow-verified",
+          "mode": "PLAN",
+          "purpose": "PLAN",
+          "state": "ACCEPTED",
+          "taskId": "task-359cee5942a542b49723"
+        }
+      },
+      "status": 200
+    },
+    "source.list": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "items": [
+            {
+              "createdAt": "2026-12-07T07:55:45.413321Z",
+              "digest": "829d225c1058ee4cb072c5789603470be290e396f5ab9bc6d4d2117b9dc06fc7",
+              "planId": "r59-b02-blocked",
+              "revision": 1,
+              "validationStatus": "INVALID"
+            },
+            {
+              "createdAt": "2026-12-07T07:55:46.758114Z",
+              "digest": "da4dea7391893934867d780e66e9ae6cd79bd5f613168ac572b26f34d73c478d",
+              "planId": "r59-b02-branch",
+              "revision": 1,
+              "validationStatus": "INVALID"
+            }
+          ],
+          "total": 2
+        },
+        "message": "",
+        "traceId": "fb9ba416-eb57-4f47-908a-43fe87bf4db3"
+      },
+      "status": 200
+    },
+    "source.outsider": {
+      "body": {
+        "category": "AUTH",
+        "code": "TASK_OWNER_DENIED",
+        "data": null,
+        "message": "当前主体无权操作此任务",
+        "retryable": false,
+        "traceId": "81c837a3-14f1-4145-901b-b5ddb0b4f125",
+        "userMessage": "当前主体无权操作此任务"
+      },
+      "status": 403
+    },
+    "source.read": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r60-paired-flow-verified",
+          "mode": "PLAN",
+          "state": "ACCEPTED",
+          "taskId": "task-359cee5942a542b49723"
+        }
+      },
+      "status": 200
+    },
+    "target.afterBlocked": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "1cfaa531b798cc7dfdc2d962cf3894a4baea977454850027eeab4b9cf47c9aae",
+          "code": "r59-b02-target",
+          "definition": {},
+          "draftRev": 1,
+          "layout": {},
+          "type": "FLOW"
+        }
+      },
+      "status": 200
+    },
+    "target.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "1cfaa531b798cc7dfdc2d962cf3894a4baea977454850027eeab4b9cf47c9aae",
+          "code": "r59-b02-target",
+          "definition": {},
+          "draftRev": 1,
+          "layout": {},
+          "type": "FLOW"
+        }
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T07:55:39.780964+00:00"
+}

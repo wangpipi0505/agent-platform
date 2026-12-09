@@ -1,0 +1,40 @@
+
+> test
+> vitest run --maxWorkers=2 tests/graph.test.ts
+
+
+ RUN  v4.1.12 G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web
+
+ ❯ tests/graph.test.ts (4 tests | 1 failed) 7ms
+   × points to nodes and fields for cycles and unresolved edges 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/graph.test.ts > points to nodes and fields for cycles and unresolved edges
+AssertionError: expected [] to deep equally contain ObjectContaining{…}
+
+- Expected:
+ObjectContaining {
+  "nodeId": "loop",
+  "path": "/edges/2/to",
+}
+
++ Received:
+[]
+
+ ❯ tests/graph.test.ts:72:18
+     70|   };
+     71|   const issues = nodeIssues(definition);
+     72|   expect(issues).toContainEqual(expect.objectContaining({ nodeId: "loo…
+       |                  ^
+     73|   expect(issues).toContainEqual(expect.objectContaining({ nodeId: "loo…
+     74|   expect(issues).toContainEqual(expect.objectContaining({ nodeId: "end…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  14:50:10
+   Duration  270ms (transform 51ms, setup 0ms, import 128ms, tests 7ms, environment 0ms)
+

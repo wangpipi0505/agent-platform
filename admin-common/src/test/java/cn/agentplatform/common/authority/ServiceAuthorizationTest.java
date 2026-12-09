@@ -56,6 +56,78 @@ class ServiceAuthorizationTest {
         assertThat(monitor.delegatedPortalRequest(request)).isFalse();
     }
 
+    @Test
+    void draftImportUsesOnlyItsExactServiceEntrypoints() {
+        var routes = new ServiceRoutePolicy();
+        var authority = org.mockito.Mockito.mock(CurrentAuthorityClient.class);
+        var engine = new ServiceAuthorization("engine", routes, authority);
+        var app = new ServiceAuthorization("app", routes, authority);
+        var publicPath = new org.springframework.mock.web.MockHttpServletRequest(
+                "POST", "/admin/apps/fixture-flow/draft/plan-import");
+        var internalPath = new org.springframework.mock.web.MockHttpServletRequest(
+                "POST", "/internal/apps/fixture-flow/draft/plan-import");
+        assertThat(engine.delegatedPortalRequest(publicPath)).isTrue();
+        assertThat(app.delegatedPortalRequest(publicPath)).isFalse();
+        assertThat(app.delegatedPortalRequest(internalPath)).isTrue();
+        assertThat(engine.delegatedPortalRequest(internalPath)).isFalse();
+        publicPath.setMethod("GET");
+        assertThat(engine.delegatedPortalRequest(publicPath)).isFalse();
+        internalPath.setRequestURI("/internal/apps/fixture-flow/draft/plan-import/extra");
+        assertThat(app.delegatedPortalRequest(internalPath)).isFalse();
+    }
+
+    @Test
+    void skillReferencesTicketAllowsOnlyTheSignedSkillAtTheAppReceiver() throws Exception {
+        try (var iam = new LoopbackAuthority(); var gateway = iam.client("gateway"); var skill = iam.client("skill")) {
+            fixture = iam;
+            service = "app";
+            var resource = new ResourceBinding("platform-skill-references", "lookup",
+                    Digest.sha256(Json.canonical(List.of("platform-skill-references", "tenant-a", "alice", "lookup"))));
+            var entry = new ServiceCall("skill", "proxy.skill.get.SkillController.references", resource);
+            var delegated = skill.authorize(gateway.exchange(iam.portal(), entry).value(), entry);
+            var child = skill.forward(delegated, new ServiceCall("app", "skill.references.read", resource)).value();
+            try (var receiver = start(SkillReferenceReceiver.class)) {
+                expect(receiver, "/internal/skills/other/references", child, 403);
+                expect(receiver, "/internal/skills/lookup/references?appCode=other", child, 403);
+                assertThat(business).hasValue(0);
+                expect(receiver, "/internal/skills/lookup/references", child, 200);
+                assertThat(business).hasValue(1);
+            }
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableAutoConfiguration
+    @EnableWebSecurity
+    static class SkillReferenceReceiver {
+        @Bean JwtDecoder decoder() { return new TrustedJwtDecoder(fixture.config("app"), fixture.clock, true); }
+        @Bean(destroyMethod = "close") HttpCurrentAuthorityClient current() { return fixture.client("app"); }
+        @Bean ServiceAuthorization authorization(CurrentAuthorityClient current) {
+            return new ServiceAuthorization("app", policy(), current);
+        }
+        @Bean SecurityFilterChain security(HttpSecurity http, JwtDecoder decoder,
+                                            ServiceAuthorization authorization) throws Exception {
+            return SecurityConfiguration.serviceSecurity(http, decoder, authorization);
+        }
+        @Bean org.springframework.web.servlet.handler.MappedInterceptor receiverGuard(ServiceAuthorization authorization) {
+            return authorization.mappedInterceptor();
+        }
+        @Bean RouteCoverageVerifier coverage(List<RequestMappingInfoHandlerMapping> mapping) {
+            return new RouteCoverageVerifier("app", policy(), mapping);
+        }
+        @Bean SkillReferenceController controller() { return new SkillReferenceController(); }
+        @Bean PlatformErrors errors() { return new PlatformErrors(); }
+    }
+
+    @RestController
+    static class SkillReferenceController {
+        @GetMapping("/internal/skills/{code}/references")
+        String skillReferences(@PathVariable String code) {
+            business.incrementAndGet();
+            return code;
+        }
+    }
+
     static final String RUN="r_11111111111111111111111111111111",OTHER_RUN="r_22222222222222222222222222222222";
     static final String ACCEPTED_SHA=Digest.sha256("snapshot-v1"),OTHER_SHA=Digest.sha256("other-snapshot");
     static final ResourceBinding RESOURCE=RunObservationSelectors.status(RUN,ACCEPTED_SHA);
@@ -130,6 +202,7 @@ class ServiceAuthorizationTest {
             business.incrementAndGet();
             return Actor.current().tenantId() + "/" + Actor.current().principalId() + "/" + code;
         }
+
         @PostMapping({"/v1/runs/{id}/cancel","/admin/runs/{id}/cancel","/admin/debug-runs/{id}/cancel"})
         Object cancel(@PathVariable String id){
             assertThat(id).isEqualTo(RUN);authorization.requireResource(CANCEL_RESOURCE);

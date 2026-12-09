@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "body": {
+    "code": "OK",
+    "message": "",
+    "data": {
+      "grantId": 6,
+      "pluginVersionId": 12,
+      "granteeType": "WORKSPACE",
+      "granteeCode": "r57-verify-b2-flow",
+      "capabilities": [
+        {
+          "ref": "r57-controlled-read-bound@1",
+          "type": "SKILL",
+          "digest": "4736c7b015b8cf0da6f6f41c27d49f079b8ccc54c59b8c0f04906b22c78ee466"
+        }
+      ],
+      "status": "GRANTED",
+      "grantedBy": "r60-admin",
+      "grantedAt": "2026-12-07 08:00:06.81987",
+      "revokedAt": null,
+      "revokeReason": null
+    },
+    "traceId": "554d0d57-9fa4-4264-8f82-2c4e91857d25"
+  }
+}

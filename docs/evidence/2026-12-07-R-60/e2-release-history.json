@@ -1,0 +1,383 @@
+{
+  "versions": [
+    {
+      "status": "SUPERSEDED",
+      "version": 1,
+      "releaseId": "rel-r60-history-v1",
+      "digest": "4a4f1555536d6e2f49f1ae9ab63a57b67c8d44f6d60f11ecb69b19903bd6d0c3"
+    },
+    {
+      "status": "ACTIVE",
+      "version": 2,
+      "releaseId": "rel-r60-history-v2",
+      "digest": "a0c4419cbb60853dbed147de22263ef2cd4e2623ebdf6a28ed890ad3e095a211"
+    }
+  ],
+  "oldExplicit": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "resources": [
+          {
+            "kind": "MODEL",
+            "ref": "demo-provider/demo-model",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "MODEL_READY"
+          },
+          {
+            "kind": "CONTEXT_POLICY",
+            "ref": "contextPolicy",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "CONTEXT_POLICY_PINNED"
+          }
+        ],
+        "appCode": "r60-release-history",
+        "environment": "demo",
+        "configReleaseId": "rel-r60-history-v1",
+        "releaseDigest": "4a4f1555536d6e2f49f1ae9ab63a57b67c8d44f6d60f11ecb69b19903bd6d0c3",
+        "levels": {
+          "startup": [
+            {
+              "kind": "DEPENDENCY",
+              "ref": "app-management",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "skill-registry/catalog-and-artifacts",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "model-gateway/quota",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-service",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "MinIO",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "PostgreSQL",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-client-credential",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            }
+          ],
+          "admission": "OK"
+        },
+        "loadable": true
+      },
+      "traceId": "ddbec751-6138-40ac-b1e4-c608fae90c41"
+    }
+  },
+  "oldDefault": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "resources": [
+          {
+            "kind": "MODEL",
+            "ref": "demo-provider/demo-model",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "MODEL_READY"
+          },
+          {
+            "kind": "CONTEXT_POLICY",
+            "ref": "contextPolicy",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "CONTEXT_POLICY_PINNED"
+          }
+        ],
+        "appCode": "r60-release-history",
+        "environment": "demo",
+        "configReleaseId": "rel-r60-history-v1",
+        "releaseDigest": "4a4f1555536d6e2f49f1ae9ab63a57b67c8d44f6d60f11ecb69b19903bd6d0c3",
+        "levels": {
+          "startup": [
+            {
+              "kind": "DEPENDENCY",
+              "ref": "app-management",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "skill-registry/catalog-and-artifacts",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "model-gateway/quota",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-service",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "MinIO",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "PostgreSQL",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-client-credential",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            }
+          ],
+          "admission": "OK"
+        },
+        "loadable": true
+      },
+      "traceId": "ec84c706-375b-4a3f-8e54-cea358916bca"
+    }
+  },
+  "newExplicit": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "resources": [
+          {
+            "kind": "MODEL",
+            "ref": "demo-provider/demo-model",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "MODEL_READY"
+          },
+          {
+            "kind": "CONTEXT_POLICY",
+            "ref": "contextPolicy",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "CONTEXT_POLICY_PINNED"
+          }
+        ],
+        "appCode": "r60-release-history",
+        "environment": "demo",
+        "configReleaseId": "rel-r60-history-v2",
+        "releaseDigest": "a0c4419cbb60853dbed147de22263ef2cd4e2623ebdf6a28ed890ad3e095a211",
+        "levels": {
+          "startup": [
+            {
+              "kind": "DEPENDENCY",
+              "ref": "app-management",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "skill-registry/catalog-and-artifacts",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "model-gateway/quota",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-service",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "MinIO",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "PostgreSQL",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-client-credential",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            }
+          ],
+          "admission": "OK"
+        },
+        "loadable": true
+      },
+      "traceId": "eb0d8b4e-eb74-4998-a6ac-e6fb44848471"
+    }
+  },
+  "newDefault": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "resources": [
+          {
+            "kind": "MODEL",
+            "ref": "demo-provider/demo-model",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "MODEL_READY"
+          },
+          {
+            "kind": "CONTEXT_POLICY",
+            "ref": "contextPolicy",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "CONTEXT_POLICY_PINNED"
+          }
+        ],
+        "appCode": "r60-release-history",
+        "environment": "demo",
+        "configReleaseId": "rel-r60-history-v2",
+        "releaseDigest": "a0c4419cbb60853dbed147de22263ef2cd4e2623ebdf6a28ed890ad3e095a211",
+        "levels": {
+          "startup": [
+            {
+              "kind": "DEPENDENCY",
+              "ref": "app-management",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "skill-registry/catalog-and-artifacts",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "model-gateway/quota",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-service",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "MinIO",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "PostgreSQL",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-client-credential",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            }
+          ],
+          "admission": "OK"
+        },
+        "loadable": true
+      },
+      "traceId": "e69b77a8-f832-47a2-88e0-429b64d3a0ba"
+    }
+  },
+  "wrongEnv": {
+    "status": 409,
+    "body": {
+      "code": "RELEASE_DIGEST_MISMATCH",
+      "message": "配置发布与当前上下文不符",
+      "data": null,
+      "traceId": "0a199845-8d14-40cc-8116-eb6b3dc5de3b",
+      "userMessage": "配置发布与当前上下文不符",
+      "category": "BUSINESS",
+      "retryable": false
+    }
+  },
+  "scopedCrossApp": {
+    "status": 403,
+    "body": {
+      "code": "RESOURCE_MANIFEST_FORBIDDEN",
+      "message": "当前工作区角色无权读取资源清单",
+      "data": null,
+      "traceId": "12079393-5128-43b9-a8de-2a04681503b4",
+      "userMessage": "当前工作区角色无权读取资源清单",
+      "category": "AUTH",
+      "retryable": false
+    }
+  },
+  "crossTenant": {
+    "mintFailure": "Test ticket failed: 400 INVALID_REQUEST"
+  }
+}

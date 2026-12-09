@@ -43,7 +43,9 @@ import java.util.concurrent.atomic.AtomicReference;
 @EnabledIfEnvironmentVariable(named = "AGENT_DB_PASSWORD", matches = ".+")
 class PluginDiscoveryExecutorTest {
     private static final String DATABASE = "agent_platform_v321b_test";
-    private static final String HOST = "jdbc:postgresql://127.0.0.1:25432/" + DATABASE;
+    private static final String PG = "jdbc:postgresql://127.0.0.1:"
+            + System.getenv().getOrDefault("AGENT_PLUGIN_TEST_DB_PORT", "25432") + "/";
+    private static final String HOST = PG + DATABASE;
     private static final String TENANT = "plugin-discovery-tests";
 
     private static JdbcTemplate db;
@@ -75,7 +77,7 @@ class PluginDiscoveryExecutorTest {
         var admin =
                 new JdbcTemplate(
                         new DriverManagerDataSource(
-                                "jdbc:postgresql://127.0.0.1:25432/postgres", "agent_v12", password));
+                                PG + "postgres", "agent_v12", password));
         if (admin.queryForObject(
                         "select count(*) from pg_database where datname=?", Integer.class, DATABASE)
                 == 0) admin.execute("create database " + DATABASE);
@@ -116,10 +118,9 @@ class PluginDiscoveryExecutorTest {
     @Test
     void triggerAcceptsQueuedAndAsyncExecutorReachesTerminalState() throws Exception {
         long sourceId = registerSource();
-        // 触发接线用默认演示桩执行器（其余用例注入可编程桩）
-        var demoExecutor =
-                new PluginDiscoveryExecutor(db, manager, governance, new DemoPluginSourceScanner());
-        var accepted = demoExecutor.trigger(sourceId);
+        String code = "async-fixture-" + sourceId;
+        stub.result = List.of(new DiscoveredPlugin(code, "Async fixture", "1", Map.of("fixture", true), List.of()));
+        var accepted = executor.trigger(sourceId);
         assertEquals("QUEUED", accepted.get("status"), "受理返回 202 语义的 QUEUED");
         assertTrue(accepted.get("discoveryId").toString().matches("disc_[0-9a-f]{32}"));
         assertEquals(1L, ((Number) accepted.get("batchNo")).longValue());
@@ -132,8 +133,7 @@ class PluginDiscoveryExecutorTest {
             Thread.sleep(50);
             state = status(discoveryId);
         }
-        assertEquals("SUCCEEDED", state, "演示桩扫描应在异步线程内完成发布");
-        // 目录消费 recordDiscoveredVersion：demo 桩插件入库且 manifest.demo=true
+        assertEquals("SUCCEEDED", state, "测试扫描器应在异步线程内完成发布");
         var manifest =
                 Json.read(
                         db.queryForObject(
@@ -142,9 +142,9 @@ class PluginDiscoveryExecutorTest {
                                         + " where p.tenant_id=? and p.code=?",
                                 String.class,
                                 TENANT,
-                                "demo-" + sourceId),
+                                code),
                         Object.class);
-        assertTrue(manifest instanceof Map<?, ?> m && Boolean.TRUE.equals(m.get("demo")), "demo:true 明示演示数据");
+        assertTrue(manifest instanceof Map<?, ?> m && Boolean.TRUE.equals(m.get("fixture")));
         assertNotNull(
                 db.queryForObject(
                         "select last_discovered_at from skill.plugin_source where id=?",
@@ -157,6 +157,8 @@ class PluginDiscoveryExecutorTest {
     void concurrentClaimHasExactlyOneWinnerAndGenerationStaysMonotonic() throws Exception {
         long sourceId = registerSource();
         String discoveryId = queued(sourceId);
+        var scans = new java.util.concurrent.atomic.AtomicInteger();
+        stub.onScan = scans::incrementAndGet;
         var claimants =
                 List.of(
                         executor,
@@ -167,17 +169,14 @@ class PluginDiscoveryExecutorTest {
             var results = new ArrayList<Future<Map<String, Object>>>();
             for (var claimant : claimants)
                 results.add(pool.submit(() -> claimant.execute(discoveryId)));
-            int winners = 0;
             for (var future : results) {
-                Map<String, Object> view;
                 try {
-                    view = future.get();
+                    future.get();
                 } catch (ExecutionException race) {
                     throw new AssertionError("认领不得抛异常（未取得认领应跳过）", race);
                 }
-                if (!Boolean.TRUE.equals(view.get("skipped"))) winners++;
             }
-            assertEquals(1, winners, "原子认领：并发执行器恰一人取得认领并执行");
+            assertEquals(1, scans.get(), "原子认领：仅一个执行器真正扫描来源");
         }
         assertEquals("SUCCEEDED", status(discoveryId), "认领者完成发布");
         assertEquals(1L, generation(discoveryId), "并发认领代次只推进一次");
@@ -292,10 +291,10 @@ class PluginDiscoveryExecutorTest {
         assertEquals("ENABLED", governance.enableVersion(versionId).get("status"));
 
         String bad = queued(sourceId);
-        stub.failure = new RuntimeException("目录扫描超时");
+        stub.failure = ConfiguredPluginSourceScanner.failure("目录扫描超时");
         var failed = executor.execute(bad);
         assertEquals("FAILED", failed.get("status"), "扫描失败→失败终态");
-        assertEquals("DISCOVERY_SCAN_FAILED", errorCode(bad));
+        assertEquals("PLUGIN_SOURCE_READ_FAILED", errorCode(bad));
         assertTrue(errorSummary(bad).contains("目录扫描超时"), "失败原因可展示");
         // 失败保留原目录与启用状态
         assertEquals("ENABLED", db.queryForObject(
@@ -315,6 +314,22 @@ class PluginDiscoveryExecutorTest {
         String pending = queued(sourceId);
         executor.fail(pending, 0, "SCAN_TIMEOUT", "受理后即失败");
         assertEquals("FAILED", status(pending));
+    }
+
+    @Test
+    void temporarilyDisabledSourceInvalidatesInFlightBatchAfterReenable() {
+        long sourceId = registerSource();
+        String discovery = queued(sourceId);
+        String code = uniqueCode("source-epoch");
+        stub.result = List.of(plugin(code));
+        stub.onScan = () -> {
+            governance.disableSource(sourceId);
+            governance.enableSource(sourceId);
+        };
+
+        assertEquals("FAILED", executor.execute(discovery).get("status"));
+        assertEquals("PLUGIN_SOURCE_DISABLED", errorCode(discovery));
+        assertFalse(catalogCodes().contains(code));
     }
 
     @Test

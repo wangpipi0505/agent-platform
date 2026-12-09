@@ -147,7 +147,7 @@ public class TaskController {
   public Object detail(@PathVariable("taskId") String taskId) {
     Actor actor = Actor.current();
     var scope = IntegrationRuntimeRoutes.currentTaskScope(taskId);
-    if (scope != null) return ApiResponse.ok(tasks.detail(tasks.resolveIntegrationTask(taskId, actor, scope), actor));
+    if (scope != null) return ApiResponse.ok(tasks.integrationDetail(taskId, actor, scope));
     var access = ownedAccess(taskId, actor);
     var detail = tasks.detail(access.id(), actor);
     if ("PLAN".equals(detail.get("purpose"))) {
@@ -214,6 +214,13 @@ public class TaskController {
   }
 
   // T2-3：计划 API——修订追加/确认/execute/修订读（主方案 §5.6 三要素；Plans 服务）。
+  @GetMapping("/v1/tasks/{taskId}/plans")
+  public Object listPlans(@PathVariable String taskId,
+          @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize) {
+    var actor = Actor.current();
+    return ApiResponse.ok(plans.list(ownedAccess(taskId, actor).id(), page, pageSize, actor));
+  }
+
   /** POST /v1/tasks/{taskId}/plans：追加计划修订（baseRevision CAS）。 */
   @PostMapping("/v1/tasks/{taskId}/plans")
   public Object appendPlan(@PathVariable("taskId") String taskId, @RequestBody JsonNode req) {
@@ -271,15 +278,14 @@ public class TaskController {
     return ApiResponse.ok(plans.execute(access.id(), req, actor, reason));
   }
 
-  /**
-   * B4-1（台账 §7.5）：POST /admin/apps/{code}/draft/plan-import——计划导入草稿画布桥
-   * （接口稿 §6 权限矩阵 plan-import 行）。{planId,revision,digest,draftBaselineRev}→
-   * {validation{ok,issues},nodeMapping,draftRev}；plan_step→图节点受限映射与不可表达降级
-   * 见 {@link cn.agentplatform.engine.application.Plans#importToCanvas}。
-   */
   @PostMapping("/admin/apps/{code}/draft/plan-import")
   public Object planImport(@PathVariable("code") String code, @RequestBody JsonNode req) {
-    return ApiResponse.ok(plans.importToCanvas(code, req, Actor.current()));
+    var result = plans.importToCanvas(code, req, Actor.current());
+    if (result.path("rejected").asBoolean())
+      return ResponseEntity.unprocessableEntity().body(new ApiResponse<>(
+              "PLAN_IMPORT_NOT_CONVERTIBLE", "计划无法转换成可执行的流程图",
+              java.util.Map.of("validation", result.path("validation")), cn.agentplatform.common.TraceContextFilter.current()));
+    return ApiResponse.ok(result);
   }
 
   /**

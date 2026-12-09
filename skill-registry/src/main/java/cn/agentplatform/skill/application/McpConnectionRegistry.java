@@ -1,6 +1,8 @@
 package cn.agentplatform.skill.application;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.skill.infra.ApprovedConnectionExecution;
+import cn.agentplatform.skill.infra.McpAdapter;
 import cn.agentplatform.skill.infra.McpTransport;
 import cn.agentplatform.skill.infra.McpTransport.Categories;
 import cn.agentplatform.skill.infra.McpTransport.McpEndpointSpec;
@@ -9,6 +11,7 @@ import cn.agentplatform.skill.infra.McpTransport.McpToolDescriptor;
 import cn.agentplatform.skill.infra.McpTransport.McpTransportFailure;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -42,20 +45,25 @@ public class McpConnectionRegistry {
     private final TransactionTemplate tx;
     private final McpTransport transport;
     private final SkillCatalog catalog;
+    private final ApprovedConnectionResolver approvedConnections;
 
-    private static final int MAX_PAGES = 16;
-    private static final int MAX_CURSOR_LENGTH = 1024;
     private static final int MAX_SCHEMA_BYTES = 262144;
 
+    McpConnectionRegistry(JdbcTemplate db, PlatformTransactionManager manager, McpTransport transport, SkillCatalog catalog) {
+        this(db, manager, transport, catalog, null);
+    }
+
+    @Autowired
     public McpConnectionRegistry(
             JdbcTemplate db,
             PlatformTransactionManager manager,
             McpTransport transport,
-            SkillCatalog catalog) {
+            SkillCatalog catalog, ApprovedConnectionResolver approvedConnections) {
         this.db = db;
         this.tx = new TransactionTemplate(manager);
         this.transport = transport;
         this.catalog = catalog;
+        this.approvedConnections = approvedConnections;
     }
 
     private static PlatformException error(int status, String code, String message) {
@@ -87,6 +95,34 @@ public class McpConnectionRegistry {
         Actor.current().requireRole("ADMIN");
     }
 
+    private static int revision(Map<String, Object> row) {
+        return ((Number) row.get("revision")).intValue();
+    }
+
+    private static long batch(Map<String, Object> row) {
+        return ((Number) row.get("batch_no")).longValue();
+    }
+
+    public static String requestId(Map<String, Object> input) {
+        String id = text(input, "requestId");
+        if (id.length() > 128) throw error(400, "INVALID_MCP_CONNECTION", "requestId 最多 128 字符");
+        return id;
+    }
+
+    private static void requireExpected(Map<String, Object> input, String field, long actual, String code) {
+        Object expected = input.get(field);
+        if (!(expected instanceof Number n) || n.longValue() <= 0 || n.doubleValue() != n.longValue())
+            throw error(400, "INVALID_MCP_CONNECTION", field + " 必须为正整数");
+        if (n.longValue() != actual) throw error(409, code, "MCP 连接修订或目录批次已变化");
+    }
+
+    private void storeRevision(String code) {
+        db.update("insert into skill.mcp_connection_revision (tenant_id,connection_code,revision,transport,"
+                + "endpoint_profile_ref,base_endpoint,secret_ref,timeout_ms) select tenant_id,code,revision,transport,"
+                + "endpoint_profile_ref,base_endpoint,secret_ref,timeout_ms from skill.mcp_connection where tenant_id=? and code=?",
+                tenant(), code);
+    }
+
     private static boolean uniqueViolation(Throwable failure) {
         int depth = 0;
         for (Throwable cause = failure; cause != null && depth < 8; cause = cause.getCause(), depth++)
@@ -113,7 +149,7 @@ public class McpConnectionRegistry {
         int timeoutMs = timeoutMs(input.get("timeoutMs"));
         try {
             tx.executeWithoutResult(
-                    status ->
+                    status -> {
                             db.update(
                                     "insert into skill.mcp_connection(tenant_id,code,name,transport,"
                                         + "endpoint_profile_ref,base_endpoint,secret_ref,timeout_ms,created_by)"
@@ -126,7 +162,9 @@ public class McpConnectionRegistry {
                                     endpoint.baseEndpoint(),
                                     secretRef,
                                     timeoutMs,
-                                    Actor.current().principalId()));
+                                    Actor.current().principalId());
+                            storeRevision(code);
+                    });
         } catch (DataIntegrityViolationException race) {
             if (uniqueViolation(race))
                 throw error(409, "MCP_CONNECTION_CONFLICT", "同租户已存在同编码 MCP 连接");
@@ -195,16 +233,14 @@ public class McpConnectionRegistry {
     // ------------------------------------------------------------------ 配置变更
 
     /**
-     * 配置变更（主方案 §6.3：配置变更 revision+1）：端点/凭据/传输任一变更递增修订号；
-     * 仅名称或启停状态变更不动修订号。停用（DISABLED）不拦截改配置，但发布端会拦截停用
-     * 连接的未完成批次（主方案 §6.3 dsh 语义：停用使未完成批次失效）。
+     * 端点、凭据、传输、超时及档案状态的变更递增修订号，冻结新修订并清除旧探针投影。
      */
     public Map<String, Object> updateConfig(String code, Map<String, Object> body) {
         admin();
         var input = object(body);
         return tx.execute(
                 status -> {
-                    var row = connectionRow(code);
+                    var row = connectionRow(code, true);
                     String oldProfile = (String) row.get("endpoint_profile_ref");
                     String oldBase = (String) row.get("base_endpoint");
                     var endpoint = endpointPair(input, oldProfile, oldBase);
@@ -234,18 +270,25 @@ public class McpConnectionRegistry {
                                     : row.get("status").toString();
                     if (!Set.of("DRAFT", "ACTIVE", "DISABLED").contains(targetStatus))
                         throw error(400, "INVALID_MCP_CONNECTION", "status 只允许 DRAFT/ACTIVE/DISABLED");
-                    int oldRevision = ((Number) row.get("revision")).intValue();
+                    int oldRevision = revision(row);
+                    if (input.containsKey("requestId") || input.containsKey("expectedRevision")) {
+                        requestId(input);
+                        requireExpected(input, "expectedRevision", oldRevision, "MCP_CONNECTION_REVISION_STALE");
+                    }
                     boolean configChanged =
                             !transportType.equals(row.get("transport").toString())
                                     || !Objects.equals(endpoint.profileRef(), oldProfile)
                                     || !Objects.equals(endpoint.baseEndpoint(), oldBase)
                                     || !Objects.equals(secretRef, row.get("secret_ref"))
-                                    || timeoutMs != ((Number) row.get("timeout_ms")).intValue();
+                                    || timeoutMs != ((Number) row.get("timeout_ms")).intValue()
+                                    || !targetStatus.equals(row.get("status"));
                     int newRevision = configChanged ? oldRevision + 1 : oldRevision;
                     int updated =
                             db.update(
                                     "update skill.mcp_connection set name=?,transport=?,endpoint_profile_ref=?,"
-                                        + "base_endpoint=?,secret_ref=?,timeout_ms=?,revision=?,status=?,updated_at=now()"
+                                        + "base_endpoint=?,secret_ref=?,timeout_ms=?,revision=?,status=?,updated_at=now(),"
+                                        + " last_test_result=case when ? then null else last_test_result end,"
+                                        + " last_test_at=case when ? then null else last_test_at end"
                                         + " where tenant_id=? and code=? and revision=?",
                                     name,
                                     transportType,
@@ -255,11 +298,14 @@ public class McpConnectionRegistry {
                                     timeoutMs,
                                     newRevision,
                                     targetStatus,
+                                    configChanged,
+                                    configChanged,
                                     tenant(),
                                     code,
                                     oldRevision);
                     if (updated == 0)
                         throw error(409, "MCP_CONNECTION_CONFLICT", "连接配置已被并发修改，请重试");
+                    if (configChanged) storeRevision(code);
                     return connectionView(connectionRow(code));
                 });
     }
@@ -272,13 +318,101 @@ public class McpConnectionRegistry {
         return connectionView(connectionRow(code));
     }
 
+    /** Only the gateway's scoped console action may call these workspace projections. */
+    public Map<String, Object> workspaceConnection(String code, String app) {
+        return workspaceRead(code, app).connection();
+    }
+
+    public Map<String, Object> workspaceTools(String code, String app) {
+        var read = workspaceRead(code, app);
+        var out = new LinkedHashMap<>(read.connection());
+        out.put("tools", read.tools());
+        return out;
+    }
+
+    private record WorkspaceRead(Map<String, Object> connection, List<Map<String, Object>> tools) {}
+
+    private WorkspaceRead workspaceRead(String code, String app) {
+        var head = connectionRow(code);
+        int revision = revision(head);
+        String transport = head.get("transport").toString();
+        String connectionDigest = PluginCapabilityResolver.connectionDigest(code, revision, transport);
+        var grants = db.queryForList("""
+                select c.capability::text
+                  from skill.plugin_grant g
+                  join skill.plugin_version v on v.id=g.plugin_version_id
+                  join skill.plugin p on p.id=v.plugin_id and p.tenant_id=v.tenant_id
+                  join skill.plugin_source s on s.id=v.source_id and s.tenant_id=v.tenant_id
+                  cross join lateral jsonb_array_elements(g.capabilities) c(capability)
+                 where v.tenant_id=? and g.grantee_type='WORKSPACE' and g.grantee_code=? and g.status='GRANTED'
+                   and p.status='ACTIVE' and s.status='ACTIVE' and v.status='ENABLED'
+                   and v.capabilities @> jsonb_build_array(c.capability)
+                """, String.class, tenant(), app);
+        boolean connectionAllowed = false;
+        var tools = new TreeMap<String, Map<String, Object>>();
+        for (String grant : grants) {
+            var capability = Json.read(grant);
+            String type = capability.path("type").asText();
+            String ref = capability.path("ref").asText();
+            String digest = capability.path("digest").asText();
+            if ("MCP_CONNECTION".equals(type) && (code + "@" + revision).equals(ref) && connectionDigest.equals(digest))
+                connectionAllowed = true;
+            if ("SKILL".equals(type)) addWorkspaceTool(tools, code, revision, transport, ref, digest);
+        }
+        if (!connectionAllowed && tools.isEmpty())
+            throw error(403, "SYS-APP-4031", "该工作区没有此 MCP 连接或工具的有效授权");
+        var projection = new LinkedHashMap<String, Object>();
+        for (String key : List.of("code", "name", "transport", "status", "revision")) projection.put(key, head.get(key));
+        if (head.get("last_test_result") != null) {
+            var details = Json.read(head.get("last_test_result").toString());
+            projection.put("lastTestResult", Map.of("ok", details.path("ok").asBoolean("OK".equals(details.path("result").asText())),
+                    "category", details.path("category").asText(), "protocolVersion", details.path("protocolVersion").asText()));
+        }
+        return new WorkspaceRead(projection, List.copyOf(tools.values()));
+    }
+
+    private void addWorkspaceTool(Map<String, Map<String, Object>> output, String code, int revision, String transport,
+            String skillRef, String digest) {
+        String[] ref = skillRef.split("@", -1);
+        if (ref.length != 2 || !ref[1].matches("[1-9][0-9]{0,8}") || !digest.matches("[a-f0-9]{64}")) return;
+        var rows = db.queryForList("""
+                select t.tool_name,t.schema,t.output_schema,t.schema_digest,t.batch_no
+                  from skill.skill_version v
+                  join skill.skill s on s.tenant_id=v.tenant_id and s.code=v.skill_code
+                  join skill.mcp_tool_snapshot t on t.tenant_id=v.tenant_id and t.connection_code=?
+                    and t.connection_revision=? and t.tool_name=v.contract->'mcpBinding'->>'toolName'
+                    and t.schema_digest=v.contract->'mcpBinding'->>'schemaDigest'
+                    and t.batch_no::text=v.contract->'mcpBinding'->>'batchNo'
+                    and t.skill_draft_ref=(v.skill_code || '@' || v.version_no) and t.status='AUTHORIZED'
+                 where v.tenant_id=? and v.skill_code=? and v.version_no=? and v.sha256=?
+                   and v.status in ('PUBLISHED','ARCHIVED') and s.status='PUBLISHED' and s.kind='TOOL'
+                   and v.contract->'mcpBinding'->>'connectionCode'=? and v.contract->'mcpBinding'->>'revision'=?
+                   and v.contract->'mcpBinding'->>'transport'=?
+                """, code, revision, tenant(), ref[0], Integer.parseInt(ref[1]), digest, code, String.valueOf(revision), transport);
+        for (var row : rows) {
+            var tool = new LinkedHashMap<String, Object>();
+            String name = row.get("tool_name").toString();
+            tool.put("toolName", name);
+            tool.put("batchNo", row.get("batch_no"));
+            tool.put("schemaDigest", row.get("schema_digest"));
+            tool.put("inputSchema", Json.read(row.get("schema").toString(), Object.class));
+            if (row.get("output_schema") != null)
+                tool.put("outputSchema", Json.read(row.get("output_schema").toString(), Object.class));
+            output.put(skillRef, tool);
+        }
+    }
+
     private Map<String, Object> connectionRow(String code) {
+        return connectionRow(code, false);
+    }
+
+    private Map<String, Object> connectionRow(String code, boolean locked) {
         var rows =
                 db.queryForList(
                         "select tenant_id,code,name,transport,endpoint_profile_ref,base_endpoint,"
-                            + "secret_ref,timeout_ms,revision,status,batch_no,issued_batch_no,"
+                            + "secret_ref,timeout_ms,revision,status,batch_no,issued_batch_no,issued_test_no,"
                             + "last_test_at,last_test_result,created_by,created_at,updated_at"
-                            + " from skill.mcp_connection where tenant_id=? and code=?",
+                            + " from skill.mcp_connection where tenant_id=? and code=?" + (locked ? " for update" : ""),
                         tenant(),
                         code);
         if (rows.isEmpty()) throw error(404, "MCP_CONNECTION_NOT_FOUND", "MCP 连接不存在");
@@ -308,6 +442,17 @@ public class McpConnectionRegistry {
         view.put("createdBy", row.get("created_by"));
         view.put("createdAt", toString(row.get("created_at")));
         view.put("updatedAt", toString(row.get("updated_at")));
+        var latest = db.queryForList("select * from skill.mcp_discovery_receipt"
+                + " where tenant_id=? and connection_code=? and connection_revision=? order by batch_no desc limit 1",
+                tenant(), row.get("code"), revision(row));
+        view.put("lastDiscovery", latest.isEmpty() ? null : discoveryView(latest.getFirst()));
+        boolean currentCatalog = batch(row) > 0 && Boolean.TRUE.equals(db.queryForObject("select exists ("
+                        + "select 1 from skill.mcp_discovery_receipt where tenant_id=? and connection_code=?"
+                        + " and connection_revision=? and batch_no=? and status='SUCCEEDED' union all"
+                        + " select 1 from skill.mcp_tool_snapshot where tenant_id=? and connection_code=?"
+                        + " and connection_revision=? and batch_no=?)", Boolean.class,
+                tenant(), row.get("code"), revision(row), batch(row), tenant(), row.get("code"), revision(row), batch(row)));
+        view.put("catalogBatchNo", currentCatalog ? batch(row) : null);
         return view;
     }
 
@@ -321,90 +466,65 @@ public class McpConnectionRegistry {
      */
     public Map<String, Object> test(String code) {
         admin();
-        var row = connectionRow(code);
-        requireOperable(row);
-        int boundRevision = ((Number) row.get("revision")).intValue();
-        var spec = spec(row, boundRevision);
+        var row = tx.execute(status -> {
+            var locked = connectionRow(code, true);
+            requireOperable(locked);
+            long testNo = db.queryForObject("update skill.mcp_connection set issued_test_no=issued_test_no+1"
+                    + " where tenant_id=? and code=? returning issued_test_no", Long.class, tenant(), code);
+            locked.put("issued_test_no", testNo);
+            return locked;
+        });
+        int boundRevision = revision(row);
         long started = System.nanoTime();
-        var outcome = probe(spec);
-        var result = outcome.handshake();
-        long latencyMs = (System.nanoTime() - started) / 1_000_000;
+        var catalog = fetch(row);
+        var result = catalog.handshake();
         var projection = new LinkedHashMap<String, Object>();
+        projection.put("ok", result.ok());
         projection.put("result", result.ok() ? "OK" : "FAILED");
-        projection.put("category", result.ok() ? Categories.OK : result.category());
+        projection.put("category", result.category());
         if (result.message() != null) projection.put("message", result.message());
         if (result.protocolVersion() != null) projection.put("protocolVersion", result.protocolVersion());
         if (result.serverInfo() != null) projection.put("serverInfo", result.serverInfo());
-        projection.put("toolCount", outcome.toolCount());
-        projection.put("latencyMs", latencyMs);
-        // 修订守卫写回：revision 已变（配置已变更）的迟到探针结果不落档案。
-        int updated =
-                db.update(
-                        "update skill.mcp_connection set last_test_at=now(),last_test_result=?::jsonb,"
-                            + "updated_at=now() where tenant_id=? and code=? and revision=?"
-                            + " and status<>'DISABLED'",
-                        Json.write(projection),
-                        tenant(),
-                        code,
-                        boundRevision);
-        var view = new LinkedHashMap<String, Object>(projection);
-        view.put("code", code);
-        view.put("revision", boundRevision);
-        view.put("discarded", updated == 0);
-        if (updated == 0) view.put("discardReason", "REVISION_CHANGED");
-        return view;
+        projection.put("toolCount", catalog.tools().size());
+        projection.put("latencyMs", (System.nanoTime() - started) / 1_000_000);
+        int updated = db.update("update skill.mcp_connection set last_test_at=now(),last_test_result=?::jsonb,"
+                + "updated_at=now() where tenant_id=? and code=? and revision=? and issued_test_no=?"
+                + " and status<>'DISABLED'", Json.write(projection), tenant(), code, boundRevision, row.get("issued_test_no"));
+        projection.put("code", code);
+        projection.put("revision", boundRevision);
+        projection.put("discarded", updated == 0);
+        if (updated == 0) projection.put("discardReason",
+                revision(connectionRow(code)) == boundRevision ? "TEST_SUPERSEDED" : "REVISION_CHANGED");
+        return projection;
     }
-
-    /** 握手+完整列举（两段都过才算连通）；列举失败折算为探针失败类别。 */
-    private ProbeOutcome probe(McpEndpointSpec spec) {
-        var handshake = transport.handshake(spec);
-        if (!handshake.ok()) return new ProbeOutcome(handshake, 0);
-        try {
-            return new ProbeOutcome(handshake, collectAllTools(spec).size());
-        } catch (McpTransportFailure failure) {
-            return new ProbeOutcome(McpHandshake.fail(failure.category(), failure.getMessage()), 0);
-        }
-    }
-
-    private record ProbeOutcome(McpHandshake handshake, int toolCount) {}
 
     private void requireOperable(Map<String, Object> row) {
         if ("DISABLED".equals(row.get("status")))
             throw error(409, "MCP_CONNECTION_DISABLED", "停用的连接不受理测试或发现");
-        if (row.get("endpoint_profile_ref") != null)
-            throw error(
-                    409,
-                    "MCP_CONNECTION_PROFILE_UNRESOLVED",
-                    "端点引用（app.connection_profile 复用）解析随接入卡交付；首期按次建连支持直配 base_endpoint");
     }
 
-    private McpEndpointSpec spec(Map<String, Object> row, int boundRevision) {
-        return new McpEndpointSpec(
-                tenant(),
-                row.get("code").toString(),
-                boundRevision,
-                row.get("transport").toString(),
-                Objects.toString(row.get("base_endpoint"), ""),
-                Objects.toString(row.get("secret_ref"), ""),
-                ((Number) row.get("timeout_ms")).intValue());
-    }
-
-    /** 分页全量列举；页数/游标上限与既有 McpAdapter 同界（16 页、游标 1024、循环拒绝）。 */
-    private List<McpToolDescriptor> collectAllTools(McpEndpointSpec spec) {
-        var tools = new ArrayList<McpToolDescriptor>();
-        String cursor = null;
-        var seen = new HashSet<String>();
-        for (int page = 0; ; page++) {
-            if (page >= MAX_PAGES)
-                throw new McpTransportFailure(Categories.PROTOCOL_ERROR, "MCP工具分页超过16页");
-            var list = transport.listTools(spec, cursor);
-            tools.addAll(list.tools());
-            String next = list.nextCursor();
-            if (next == null || next.isBlank()) return tools;
-            if (next.length() > MAX_CURSOR_LENGTH || !seen.add(next))
-                throw new McpTransportFailure(Categories.PROTOCOL_ERROR, "MCP工具分页游标无效或循环");
-            cursor = next;
+    private McpTransport.McpCatalog fetch(Map<String, Object> row) {
+        try {
+            return transport.fetch(spec(row, null, "read"));
+        } catch (McpTransportFailure failure) {
+            return new McpTransport.McpCatalog(McpHandshake.fail(failure.category(), failure.getMessage()), List.of());
         }
+    }
+
+    private McpEndpointSpec spec(Map<String, Object> row, String skillCode, String use) {
+        String profile = (String) row.get("endpoint_profile_ref");
+        var approved = profile == null ? null : profileEndpoint(profile, skillCode, use);
+        String endpoint = approved == null ? (String) row.get("base_endpoint") : approved.baseEndpoint();
+        String ref = approved == null ? (String) row.get("secret_ref") : approved.secretRef();
+        return new McpEndpointSpec(tenant(), row.get("code").toString(), revision(row), row.get("transport").toString(),
+                endpoint, ref, ((Number) row.get("timeout_ms")).intValue(), approved);
+    }
+
+    private ApprovedConnectionExecution profileEndpoint(String reference, String skillCode, String use) {
+        if (approvedConnections == null || !reference.matches("[a-z][a-z0-9-]{2,47}@[1-9][0-9]{0,8}"))
+            throw error(409, "MCP_CONNECTION_PROFILE_UNRESOLVED", "批准端点档案需指定 profileId@revision");
+        var parts = reference.split("@", 2);
+        return approvedConnections.mcpEndpoint(parts[0], Integer.parseInt(parts[1]), skillCode, use);
     }
 
     // ------------------------------------------------------------------ 发现与批次串行发布
@@ -416,46 +536,94 @@ public class McpConnectionRegistry {
      * 发布在 {@link #publishBatch} 拦截（409）。失败发现不落任何快照行，批次号随
      * issued_batch_no 单调消耗，下一次发现必然大于本次。
      */
-    public Map<String, Object> discover(String code) {
-        admin();
-        requireOperable(connectionRow(code));
-        var bound = allocateBatch(code);
-        int boundRevision = ((Number) bound.get("revision")).intValue();
-        long batch = ((Number) bound.get("issued_batch_no")).longValue();
-        var spec = spec(bound, boundRevision);
-        try {
-            var handshake = transport.handshake(spec);
-            if (!handshake.ok())
-                return failedDiscovery(code, boundRevision, batch, handshake.category(), handshake.message());
-            var tools = collectAllTools(spec);
-            var published = publishBatch(code, boundRevision, batch, tools);
-            var view = new LinkedHashMap<String, Object>();
-            view.put("code", code);
-            view.put("status", "SUCCEEDED");
-            view.put("revision", boundRevision);
-            view.put("batchNo", batch);
-            view.put("toolCount", published.toolCount());
-            view.put("added", published.added());
-            view.put("changed", published.changed());
-            view.put("removed", published.removed());
-            view.put("catalogPublished", true);
-            return view;
-        } catch (McpTransportFailure failure) {
-            // 分页不完整不生效：整批作废，上一代目录原样保留（库稿 §4.9 目录发布规则）。
-            return failedDiscovery(code, boundRevision, batch, failure.category(), failure.getMessage());
-        }
+    Map<String, Object> discover(String code) {
+        return discover(code, UUID.randomUUID().toString());
     }
 
-    private Map<String, Object> failedDiscovery(
-            String code, int revision, long batch, String category, String message) {
+    public Map<String, Object> discover(String code, String requestId) {
+        admin();
+        var actor = Actor.current();
+        String digest = Digest.sha256(Json.canonical(List.of("mcp-discover", code)));
+        Map<String, Object> bound;
+        try {
+            bound = tx.execute(status -> {
+                var head = connectionRow(code, true);
+                var previous = receipt(actor, requestId, digest);
+                if (previous != null) return previous;
+                requireOperable(head);
+                var allocated = allocateBatch(code);
+                db.update("insert into skill.mcp_discovery_receipt(tenant_id,connection_code,connection_revision,"
+                        + "batch_no,principal_id,request_id,request_digest,status) values(?,?,?,?,?,?,?,'RUNNING')",
+                        tenant(), code, revision(allocated), allocated.get("issued_batch_no"), actor.principalId(), requestId, digest);
+                return allocated;
+            });
+        } catch (DataIntegrityViolationException race) {
+            if (!uniqueViolation(race)) throw race;
+            var previous = receipt(actor, requestId, digest);
+            if (previous == null) throw race;
+            return discoveryView(previous);
+        }
+        if (bound.containsKey("request_id")) return discoveryView(bound);
+        int boundRevision = revision(bound);
+        long batch = ((Number) bound.get("issued_batch_no")).longValue();
+        try {
+            var catalog = fetch(bound);
+            if (!catalog.handshake().ok()) {
+                completeReceipt(code, boundRevision, batch, catalog.handshake().category(), null);
+            } else {
+                tx.executeWithoutResult(status -> {
+                    var published = publishBatch(code, boundRevision, batch, catalog.tools());
+                    completeReceipt(code, boundRevision, batch, null, Map.of("toolCount", published.toolCount(),
+                            "added", published.added(), "changed", published.changed(), "removed", published.removed()));
+                });
+            }
+        } catch (PlatformException failed) {
+            String category = switch (failed.code()) {
+                case "MCP_CONNECTION_REVISION_STALE", "MCP_DISCOVERY_BATCH_STALE", "MCP_CONNECTION_DISABLED",
+                     "MCP_CONNECTION_PROFILE_UNRESOLVED" -> failed.code();
+                default -> Categories.PROTOCOL_ERROR;
+            };
+            completeReceipt(code, boundRevision, batch, category, null);
+            if (!Categories.PROTOCOL_ERROR.equals(category)) throw failed;
+        }
+        return discoveryView(Objects.requireNonNull(receipt(actor, requestId, digest)));
+    }
+
+    private Map<String, Object> receipt(Actor actor, String requestId, String digest) {
+        var rows = db.queryForList("select * from skill.mcp_discovery_receipt"
+                + " where tenant_id=? and principal_id=? and request_id=?", actor.tenantId(), actor.principalId(), requestId);
+        if (rows.isEmpty()) return null;
+        var row = rows.getFirst();
+        if (!digest.equals(row.get("request_digest"))) throw error(409, "REQUEST_REPLAY", "请求号已用于另一 MCP 连接");
+        return row;
+    }
+
+    private void completeReceipt(String code, int revision, long batch, String category, Map<String, Object> changes) {
+        db.update("update skill.mcp_discovery_receipt set status=?,completed_at=now(),category=?,changes=?::jsonb"
+                + " where tenant_id=? and connection_code=? and connection_revision=? and batch_no=? and status='RUNNING'",
+                changes == null ? "FAILED" : "SUCCEEDED", category, changes == null ? null : Json.write(changes),
+                tenant(), code, revision, batch);
+    }
+
+    private Map<String, Object> discoveryView(Map<String, Object> row) {
         var view = new LinkedHashMap<String, Object>();
-        view.put("code", code);
-        view.put("status", "FAILED");
-        view.put("revision", revision);
-        view.put("batchNo", batch);
-        view.put("category", category);
-        view.put("message", message);
-        view.put("catalogPreserved", true);
+        view.put("code", row.get("connection_code"));
+        view.put("connectionCode", row.get("connection_code"));
+        view.put("revision", row.get("connection_revision"));
+        view.put("batchNo", row.get("batch_no"));
+        view.put("status", row.get("status"));
+        view.put("startedAt", toString(row.get("started_at")));
+        view.put("completedAt", toString(row.get("completed_at")));
+        if (row.get("category") != null) {
+            view.put("category", row.get("category"));
+            view.put("catalogPreserved", true);
+        }
+        if (row.get("changes") != null) {
+            var material = object(Json.read(row.get("changes").toString(), Object.class));
+            view.put("changes", material);
+            view.putAll(material);
+            view.put("catalogPublished", true);
+        }
         return view;
     }
 
@@ -513,13 +681,13 @@ public class McpConnectionRegistry {
                     if (rows.isEmpty())
                         throw error(404, "MCP_CONNECTION_NOT_FOUND", "MCP 连接不存在");
                     var row = rows.getFirst();
+                    if ("DISABLED".equals(row.get("status")))
+                        throw error(409, "MCP_CONNECTION_DISABLED", "停用连接的未完成批次失效");
                     if (((Number) row.get("revision")).intValue() != boundRevision)
                         throw error(
                                 409,
                                 "MCP_CONNECTION_REVISION_STALE",
                                 "发现绑定的修订已过期（连接配置已变更），旧修订发现结果拦截丢弃");
-                    if ("DISABLED".equals(row.get("status")))
-                        throw error(409, "MCP_CONNECTION_DISABLED", "停用连接的未完成批次失效");
                     long publishedBatch = ((Number) row.get("batch_no")).longValue();
                     if (publishedBatch >= boundBatch)
                         throw error(
@@ -528,10 +696,11 @@ public class McpConnectionRegistry {
                                 "发现批次 " + boundBatch + " 不大于已发布批次 " + publishedBatch
                                         + "，旧批次结果不覆盖目录");
                     // 上一代目录（同修订、当前已发布批次）；修订变更后第一代目录为空 → 全部视为新增。
-                    var previous = new LinkedHashMap<String, String>();
+                    var previous = new LinkedHashMap<String, Map<String, Object>>();
                     if (publishedBatch > 0)
                         db.queryForList(
-                                        "select tool_name,schema_digest from skill.mcp_tool_snapshot"
+                                        "select tool_name,schema_digest,schema_digest_version,reviewed_at,skill_draft_ref,status"
+                                            + " from skill.mcp_tool_snapshot"
                                             + " where tenant_id=? and connection_code=? and connection_revision=?"
                                             + " and batch_no=?",
                                         tenant(),
@@ -542,7 +711,7 @@ public class McpConnectionRegistry {
                                         r ->
                                                 previous.put(
                                                         r.get("tool_name").toString(),
-                                                        r.get("schema_digest").toString()));
+                                                        r));
                     var digests = new LinkedHashMap<String, String>();
                     var added = new ArrayList<String>();
                     var changed = new ArrayList<String>();
@@ -551,33 +720,44 @@ public class McpConnectionRegistry {
                         String schemaJson = Json.write(object(tool.inputSchema()));
                         if (schemaJson.getBytes(StandardCharsets.UTF_8).length > MAX_SCHEMA_BYTES)
                             throw error(400, "INVALID_MCP_TOOL_SCHEMA", "工具 " + name + " 的 Schema 超过 256KB 上限");
-                        String digest = Digest.sha256(Json.canonical(object(tool.inputSchema())));
+                        String outputJson = tool.outputSchema() == null ? null : Json.write(tool.outputSchema());
+                        if (outputJson != null && outputJson.getBytes(StandardCharsets.UTF_8).length > MAX_SCHEMA_BYTES)
+                            throw error(400, "INVALID_MCP_TOOL_SCHEMA", "工具 " + name + " 的输出 Schema 超过 256KB 上限");
+                        String digest = McpAdapter.schemaDigest(tool.inputSchema(), tool.outputSchema());
                         if (digests.containsKey(name))
                             throw error(409, "MCP_TOOL_DUPLICATED", "本批次工具名重复: " + name);
                         digests.put(name, digest);
                         String nextStatus;
-                        String previousDigest = previous.get(name);
-                        if (previousDigest == null) {
+                        var old = previous.get(name);
+                        Object reviewedAt = null;
+                        Object draftRef = null;
+                        if (old == null) {
                             nextStatus = "AVAILABLE";
                             added.add(name);
-                        } else if (previousDigest.equals(digest)) {
-                            nextStatus = "AVAILABLE";
+                        } else if (sameToolSchema(old, tool, digest)) {
+                            nextStatus = old.get("status").toString();
+                            reviewedAt = old.get("reviewed_at");
+                            draftRef = old.get("skill_draft_ref");
                         } else {
                             nextStatus = "CHANGED";
                             changed.add(name);
                         }
                         db.update(
                                 "insert into skill.mcp_tool_snapshot(tenant_id,connection_code,"
-                                    + "connection_revision,batch_no,tool_name,schema,schema_digest,status)"
-                                    + " values(?,?,?,?,?,?::jsonb,?,?)",
+                                    + "connection_revision,batch_no,tool_name,schema,output_schema,schema_digest,"
+                                    + "schema_digest_version,status,reviewed_at,skill_draft_ref)"
+                                    + " values(?,?,?,?,?,?::jsonb,?::jsonb,?,2,?,?,?)",
                                 tenant(),
                                 code,
                                 boundRevision,
                                 boundBatch,
                                 name,
                                 schemaJson,
+                                outputJson,
                                 digest,
-                                nextStatus);
+                                nextStatus,
+                                reviewedAt,
+                                draftRef);
                     }
                     var removed = new ArrayList<String>();
                     for (var name : previous.keySet())
@@ -615,6 +795,13 @@ public class McpConnectionRegistry {
                 });
     }
 
+    private boolean sameToolSchema(Map<String, Object> old, McpToolDescriptor tool, String newDigest) {
+        String previousDigest = old.get("schema_digest").toString();
+        if (((Number) old.get("schema_digest_version")).intValue() == 1)
+            return tool.outputSchema() == null && Digest.sha256(Json.canonical(tool.inputSchema())).equals(previousDigest);
+        return newDigest.equals(previousDigest);
+    }
+
     private String validatedToolName(McpToolDescriptor tool) {
         if (tool == null || tool.name() == null || tool.name().isBlank() || tool.name().length() > 160)
             throw error(400, "INVALID_MCP_TOOL", "远端工具名无效（<=160 字符）");
@@ -637,7 +824,7 @@ public class McpConnectionRegistry {
         long catalogBatch = ((Number) row.get("batch_no")).longValue();
         var catalog =
                 db.queryForList(
-                        "select tool_name,schema,schema_digest,status,discovered_at,reviewed_at,"
+                        "select tool_name,schema,output_schema,schema_digest,schema_digest_version,status,discovered_at,reviewed_at,"
                             + "skill_draft_ref from skill.mcp_tool_snapshot"
                             + " where tenant_id=? and connection_code=? and connection_revision=?"
                             + " and batch_no=? order by tool_name",
@@ -649,7 +836,10 @@ public class McpConnectionRegistry {
         view.put("code", code);
         view.put("revision", revision);
         view.put("batchNo", catalogBatch);
-        view.put("catalogBatchNo", catalog.isEmpty() ? null : catalogBatch);
+        var published = db.queryForList("select changes from skill.mcp_discovery_receipt where tenant_id=?"
+                + " and connection_code=? and connection_revision=? and batch_no=? and status='SUCCEEDED'",
+                tenant(), code, revision, catalogBatch);
+        view.put("catalogBatchNo", catalog.isEmpty() && published.isEmpty() ? null : catalogBatch);
         var toolViews = new ArrayList<Map<String, Object>>();
         var currentDigests = new LinkedHashMap<String, String>();
         for (var r : catalog) {
@@ -658,6 +848,9 @@ public class McpConnectionRegistry {
             var item = new LinkedHashMap<String, Object>();
             item.put("toolName", name);
             item.put("schemaDigest", r.get("schema_digest"));
+            item.put("schemaDigestVersion", r.get("schema_digest_version"));
+            item.put("inputSchema", Json.read(r.get("schema").toString(), Object.class));
+            item.put("outputSchema", r.get("output_schema") == null ? null : Json.read(r.get("output_schema").toString(), Object.class));
             item.put("status", r.get("status"));
             item.put("discoveredAt", toString(r.get("discovered_at")));
             item.put("reviewedAt", toString(r.get("reviewed_at")));
@@ -665,6 +858,11 @@ public class McpConnectionRegistry {
             toolViews.add(item);
         }
         view.put("tools", toolViews);
+        if (diff && !published.isEmpty()) {
+            var changes = object(Json.read(published.getFirst().get("changes").toString(), Object.class));
+            view.put("diff", Map.of("added", changes.get("added"), "changed", changes.get("changed"), "removed", changes.get("removed")));
+            return view;
+        }
         if (diff) {
             var previous = new LinkedHashMap<String, String>();
             if (!catalog.isEmpty()) {
@@ -733,16 +931,21 @@ public class McpConnectionRegistry {
                 input.containsKey("decision") ? text(input, "decision") : "APPROVE";
         if (!Set.of("APPROVE", "SUBMIT", "REJECT").contains(decision))
             throw error(400, "INVALID_MCP_REVIEW", "decision 只允许 APPROVE/SUBMIT/REJECT");
-        var row = connectionRow(code);
-        int revision = ((Number) row.get("revision")).intValue();
-        long catalogBatch = ((Number) row.get("batch_no")).longValue();
-        if (catalogBatch == 0)
-            throw error(409, "MCP_CONNECTION_STATE", "尚无已发布目录，先完成一次发现");
-        return tx.execute(
-                status -> {
+        return tx.execute(status -> {
+                    var row = connectionRow(code, true);
+                    requireOperable(row);
+                    int revision = revision(row);
+                    long catalogBatch = batch(row);
+                    if (catalogBatch == 0)
+                        throw error(409, "MCP_DISCOVERY_BATCH_STALE", "尚无已发布目录，先完成一次发现");
+                    if (input.containsKey("requestId")) {
+                        requestId(input);
+                        requireExpected(input, "revision", revision, "MCP_CONNECTION_REVISION_STALE");
+                        requireExpected(input, "batchNo", catalogBatch, "MCP_DISCOVERY_BATCH_STALE");
+                    }
                     var targets =
                             db.queryForList(
-                                    "select tool_name,status,skill_draft_ref from skill.mcp_tool_snapshot"
+                                    "select tool_name,status,skill_draft_ref,schema,output_schema,schema_digest,schema_digest_version from skill.mcp_tool_snapshot"
                                         + " where tenant_id=? and connection_code=? and connection_revision=?"
                                         + " and batch_no=? and tool_name=? for update",
                                     tenant(),
@@ -753,6 +956,8 @@ public class McpConnectionRegistry {
                     if (targets.isEmpty())
                         throw error(404, "MCP_TOOL_NOT_FOUND", "当前目录中没有该工具: " + toolName);
                     var target = targets.getFirst();
+                    if (input.containsKey("requestId") && !text(input, "schemaDigest").equals(target.get("schema_digest")))
+                        throw error(409, "MCP_TOOL_SCHEMA_CHANGED", "审核提交的工具 Schema 摘要已变化");
                     String current = target.get("status").toString();
                     if ("REMOVED".equals(current))
                         throw error(409, "MCP_CONNECTION_STATE", "工具已移除，不能审核: " + toolName);
@@ -793,7 +998,7 @@ public class McpConnectionRegistry {
                             if ("AUTHORIZED".equals(current))
                                 return reviewView(code, revision, catalogBatch, toolName, "AUTHORIZED",
                                         target.get("skill_draft_ref").toString());
-                            String draftRef = createSkillDraft(code, row, toolName, catalogBatch);
+                            String draftRef = createSkillDraft(code, row, toolName, catalogBatch, target);
                             int updated =
                                     db.update(
                                             "update skill.mcp_tool_snapshot set status='AUTHORIZED',"
@@ -819,7 +1024,7 @@ public class McpConnectionRegistry {
             String code, int revision, long batch, String toolName, String status, String draftRef) {
         var fresh =
                 db.queryForList(
-                        "select status,reviewed_at,skill_draft_ref from skill.mcp_tool_snapshot"
+                        "select status,reviewed_at,skill_draft_ref,schema_digest from skill.mcp_tool_snapshot"
                             + " where tenant_id=? and connection_code=? and connection_revision=?"
                             + " and batch_no=? and tool_name=?",
                         tenant(),
@@ -830,6 +1035,8 @@ public class McpConnectionRegistry {
         var r = fresh.getFirst();
         var view = new LinkedHashMap<String, Object>();
         view.put("code", code);
+        view.put("connectionCode", code);
+        view.put("schemaDigest", r.get("schema_digest"));
         view.put("revision", revision);
         view.put("batchNo", batch);
         view.put("toolName", toolName);
@@ -841,59 +1048,59 @@ public class McpConnectionRegistry {
         return view;
     }
 
-    /**
-     * 生成技能草稿（现有入口 {@link SkillCatalog#create}）：MCP 执行契约直接冻结连接端点/凭据
-     * 引用/超时与工具快照 Schema——首期按次建连下调用沿用现有 MCP 执行链路
-     * （skill type=MCP → McpAdapter）。只读为缺省安全面（草稿可编辑后发布）。
-     */
-    private String createSkillDraft(
-            String connectionCode, Map<String, Object> connection, String toolName, long batch) {
-        String baseEndpoint = (String) connection.get("base_endpoint");
-        if (baseEndpoint == null)
-            throw error(
-                    409,
-                    "MCP_CONNECTION_PROFILE_UNRESOLVED",
-                    "端点引用（app.connection_profile 复用）解析随接入卡交付；首期技能草稿需要直配 base_endpoint");
-        var schemaRow =
-                db.queryForList(
-                        "select schema from skill.mcp_tool_snapshot where tenant_id=? and"
-                            + " connection_code=? and tool_name=? order by batch_no desc limit 1",
-                        tenant(),
-                        connectionCode,
-                        toolName);
-        if (schemaRow.isEmpty())
-            throw error(404, "MCP_TOOL_NOT_FOUND", "工具快照不存在: " + toolName);
-        var schema = Json.read(schemaRow.getFirst().get("schema").toString(), Object.class);
+    private String createSkillDraft(String connectionCode, Map<String, Object> connection, String toolName, long batch,
+            Map<String, Object> snapshot) {
+        var spec = spec(connection, null, "read");
         String draftCode = draftCode(connectionCode, toolName);
         var body = new LinkedHashMap<String, Object>();
         body.put("code", draftCode);
-        body.put("name", "MCP " + toolName);
+        body.put("name", ("MCP " + toolName).substring(0, Math.min(128, 4 + toolName.length())));
         body.put("type", "MCP");
-        body.put(
-                "description",
-                "MCP 连接 " + connectionCode + " 工具 " + toolName + "（批次 " + batch + " 差异审核生成）");
-        body.put("endpoint", baseEndpoint);
+        body.put("description", "MCP 连接 " + connectionCode + " 工具 " + toolName);
+        body.put("endpoint", spec.endpoint());
         body.put("toolName", toolName);
-        body.put("timeoutMs", ((Number) connection.get("timeout_ms")).intValue());
-        String secretRef = (String) connection.get("secret_ref");
-        if (secretRef != null && !secretRef.isBlank()) body.put("authRef", secretRef);
-        body.put("inputSchema", schema);
-        body.put("outputSchema", Map.of("type", "object"));
-        body.put(
-                "execution",
-                Map.of("readonly", true, "sideEffect", false, "idempotent", true, "cancellable", false));
-        body.put("guard", Map.of("attributes", Map.of(), "roles", List.of()));
-        try {
-            catalog.create(body);
-        } catch (PlatformException existing) {
-            if ("SKILL_CODE_CONFLICT".equals(existing.code()))
-                throw error(
-                        409,
-                        "MCP_REVIEW_CONFLICT",
-                        "该工具已生成技能草稿（" + draftCode + "）；调整后请删除旧草稿或更换工具");
-            throw existing;
-        }
-        return draftCode;
+        body.put("timeoutMs", spec.timeoutMs());
+        body.put("inputSchema", Json.read(snapshot.get("schema").toString(), Object.class));
+        if (snapshot.get("output_schema") != null)
+            body.put("outputSchema", Json.read(snapshot.get("output_schema").toString(), Object.class));
+        body.put("execution", Map.of("readonly", true, "sideEffect", false, "idempotent", false, "cancellable", false));
+        body.put("guard", Map.of("attributes", Map.of(), "roles", List.of("ADMIN")));
+        return catalog.createReviewedMcpDraft(body, Map.of("connectionCode", connectionCode, "revision", spec.connectionRevision(),
+                "transport", spec.transport(), "toolName", toolName, "batchNo", batch, "schemaDigest", snapshot.get("schema_digest")));
+    }
+
+    public void requireExecutable(Map<String, Object> skill) {
+        executionContract(skill);
+    }
+
+    /** Verify the reviewed exact version before exposing endpoint and credentials to an adapter. */
+    Map<String, Object> executionContract(Map<String, Object> skill) {
+        if (!(skill.get("mcpBinding") instanceof Map<?, ?> binding)) return skill;
+        String code = binding.get("connectionCode").toString();
+        var head = connectionRow(code);
+        if (!"ACTIVE".equals(head.get("status")))
+            throw error(409, "MCP_CONNECTION_DISABLED", "MCP 技能只允许使用启用的连接");
+        var rows = db.queryForList("select r.connection_code as code,r.revision,r.transport,r.endpoint_profile_ref,"
+                + "r.base_endpoint,r.secret_ref,r.timeout_ms,t.schema_digest_version from skill.mcp_connection_revision r"
+                + " join skill.mcp_tool_snapshot t on r.tenant_id=t.tenant_id and r.connection_code=t.connection_code"
+                + " and r.revision=t.connection_revision where r.tenant_id=? and r.connection_code=? and r.revision=?"
+                + " and r.transport=? and t.batch_no=? and t.tool_name=? and t.schema_digest=? and t.skill_draft_ref=?",
+                tenant(), code, binding.get("revision"), binding.get("transport"), binding.get("batchNo"),
+                binding.get("toolName"), binding.get("schemaDigest"), skill.get("code") + "@" + skill.get("versionNo"));
+        if (rows.isEmpty()) throw error(409, "MCP_REVIEW_CONFLICT", "MCP 技能版本缺少审核工具快照");
+        var row = rows.getFirst();
+        var declared = object(skill.get("execution"));
+        String use = Boolean.TRUE.equals(declared.get("sideEffect")) ? "write"
+                : Boolean.TRUE.equals(declared.get("readonly")) ? "read" : "execute";
+        var spec = spec(row, skill.get("code").toString(), use);
+        var runtime = new LinkedHashMap<>(skill);
+        runtime.put("endpoint", spec.endpoint());
+        runtime.put("authRef", Objects.toString(spec.secretRef(), ""));
+        var checked = new LinkedHashMap<String, Object>(object(binding));
+        checked.put("schemaDigestVersion", ((Number) row.get("schema_digest_version")).intValue());
+        runtime.put("mcpBinding", checked);
+        if (spec.approved() != null) runtime.put(ApprovedConnectionExecution.KEY, spec.approved());
+        return runtime;
     }
 
     /**

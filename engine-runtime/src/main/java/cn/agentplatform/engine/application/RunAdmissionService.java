@@ -151,6 +151,12 @@ public class RunAdmissionService {
         return AuthorityContext.requireInitialFor(actor, root);
     }
 
+    RetainedAuthorization draftDebugOpening(DraftDebugBinding.Candidate candidate, Actor actor) {
+        if (!wired()) throw new PlatformException(403, "IAM_ADMISSION_UNAVAILABLE", "受理授权尚未装配");
+        DraftDebugBinding.requirePortal("gateway", "engine", DraftDebugBinding.START_ACTION, candidate);
+        return AuthorityContext.requireInitialFor(actor, candidate.resource());
+    }
+
     RetainedAuthorization evaluationOpening(String code, JsonNode request, Actor actor, boolean turn) {
         if (!wired()) {
             throw new PlatformException(403, "IAM_ADMISSION_UNAVAILABLE", "受理授权尚未装配");

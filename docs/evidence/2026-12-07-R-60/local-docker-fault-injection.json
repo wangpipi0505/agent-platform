@@ -1,0 +1,840 @@
+{
+  "healthy_before": {
+    "status": 200,
+    "body": {
+      "status": "UP",
+      "components": {
+        "db": {
+          "status": "UP",
+          "details": {
+            "database": "PostgreSQL",
+            "validationQuery": "isValid()"
+          }
+        },
+        "diskSpace": {
+          "status": "UP",
+          "details": {
+            "total": 1081101176832,
+            "free": 958236405760,
+            "threshold": 10485760,
+            "path": "/.",
+            "exists": true
+          }
+        },
+        "ping": {
+          "status": "UP"
+        },
+        "redis": {
+          "status": "UP",
+          "details": {
+            "version": "7.4.10"
+          }
+        },
+        "runtimeStartupReadiness": {
+          "status": "UP"
+        },
+        "ssl": {
+          "status": "UP",
+          "details": {
+            "validChains": [],
+            "invalidChains": []
+          }
+        }
+      }
+    }
+  },
+  "initial_healthy_session": {
+    "before": "0|2|0",
+    "response": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "sessionId": "s_a6e342d2ca7040068e51442766677d38",
+          "appCode": "satellite-planning-assistant",
+          "versionNo": 1,
+          "nextTurn": 1,
+          "maxTurns": 200,
+          "turns": [],
+          "messages": [],
+          "eventWatermark": 0,
+          "configReleaseId": "demo-release-satellite-planning-001"
+        },
+        "traceId": "47fea9bf-2ae1-4b21-9a49-05e6c4a19c59"
+      }
+    },
+    "after": "0|3|0"
+  },
+  "model_connection_failed": {
+    "before": "0|3|0",
+    "diagnostics": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "resources": [
+            {
+              "kind": "RULE",
+              "ref": "satellite-cloud-limit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "RULE_ENABLED"
+            },
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "CONNECTION_FAILED",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_ENDPOINT_UNAVAILABLE"
+            },
+            {
+              "kind": "GUIDE",
+              "ref": "satellite-planning-guide@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-target-query@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-plan@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-task-submit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-artifact-export@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_GRANT_ACTIVE"
+            },
+            {
+              "kind": "CONTEXT_POLICY",
+              "ref": "contextPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "CONTEXT_POLICY_PINNED"
+            },
+            {
+              "kind": "MEMORY_POLICY",
+              "ref": "memoryPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MEMORY_POLICY_PINNED"
+            }
+          ],
+          "appCode": "satellite-planning-assistant",
+          "environment": "demo",
+          "configReleaseId": "demo-release-satellite-planning-001",
+          "releaseDigest": "a436fd333b3faf1239313a2ebefa41519f1160fc45a1c206b224f96a288fa7ec",
+          "levels": {
+            "startup": [
+              {
+                "kind": "DEPENDENCY",
+                "ref": "app-management",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "skill-registry/catalog-and-artifacts",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "model-gateway/quota",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-service",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "MinIO",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "PostgreSQL",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-client-credential",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              }
+            ],
+            "admission": "FAILED"
+          },
+          "loadable": false
+        },
+        "traceId": "1b263b00-b3a5-4a22-bc20-e0ca2e4369b6"
+      }
+    },
+    "session": {
+      "status": 422,
+      "body": {
+        "code": "RESOURCE_NOT_LOADABLE",
+        "message": "配置发布所需资源不可装载",
+        "data": {
+          "resources": [
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "CONNECTION_FAILED",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_ENDPOINT_UNAVAILABLE"
+            }
+          ]
+        },
+        "traceId": "13987b44-62aa-42e6-8ec2-40659312ed3c",
+        "userMessage": "配置发布所需资源不可装载",
+        "category": "PARAM",
+        "retryable": false
+      }
+    },
+    "task": {
+      "status": 422,
+      "body": {
+        "code": "RESOURCE_NOT_LOADABLE",
+        "message": "配置发布所需资源不可装载",
+        "data": {
+          "resources": [
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "CONNECTION_FAILED",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_ENDPOINT_UNAVAILABLE"
+            }
+          ]
+        },
+        "traceId": "cc3238f6-7799-42a8-a938-800abc9a3434",
+        "userMessage": "配置发布所需资源不可装载",
+        "category": "PARAM",
+        "retryable": false
+      }
+    },
+    "after": "0|3|0"
+  },
+  "plugin_disabled": {
+    "before": "0|3|0",
+    "diagnostics": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "resources": [
+            {
+              "kind": "RULE",
+              "ref": "satellite-cloud-limit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "RULE_ENABLED"
+            },
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_READY"
+            },
+            {
+              "kind": "GUIDE",
+              "ref": "satellite-planning-guide@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-target-query@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-plan@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-task-submit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-artifact-export@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "DISABLED",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_VERSION_DISABLED"
+            },
+            {
+              "kind": "CONTEXT_POLICY",
+              "ref": "contextPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "CONTEXT_POLICY_PINNED"
+            },
+            {
+              "kind": "MEMORY_POLICY",
+              "ref": "memoryPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MEMORY_POLICY_PINNED"
+            }
+          ],
+          "appCode": "satellite-planning-assistant",
+          "environment": "demo",
+          "configReleaseId": "demo-release-satellite-planning-001",
+          "releaseDigest": "a436fd333b3faf1239313a2ebefa41519f1160fc45a1c206b224f96a288fa7ec",
+          "levels": {
+            "startup": [
+              {
+                "kind": "DEPENDENCY",
+                "ref": "app-management",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "skill-registry/catalog-and-artifacts",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "model-gateway/quota",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-service",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "MinIO",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "PostgreSQL",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-client-credential",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              }
+            ],
+            "admission": "FAILED"
+          },
+          "loadable": false
+        },
+        "traceId": "b3635226-447b-4df3-8f09-0eed2d0d046a"
+      }
+    },
+    "session": {
+      "status": 422,
+      "body": {
+        "code": "RESOURCE_NOT_LOADABLE",
+        "message": "配置发布所需资源不可装载",
+        "data": {
+          "resources": [
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "DISABLED",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_VERSION_DISABLED"
+            }
+          ]
+        },
+        "traceId": "0637ed2e-1e7f-47c6-904d-adc25c1c2458",
+        "userMessage": "配置发布所需资源不可装载",
+        "category": "PARAM",
+        "retryable": false
+      }
+    },
+    "task": {
+      "status": 422,
+      "body": {
+        "code": "RESOURCE_NOT_LOADABLE",
+        "message": "配置发布所需资源不可装载",
+        "data": {
+          "resources": [
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "DISABLED",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_VERSION_DISABLED"
+            }
+          ]
+        },
+        "traceId": "5c3059f6-0bf5-4c88-a34f-cbcba0a909bb",
+        "userMessage": "配置发布所需资源不可装载",
+        "category": "PARAM",
+        "retryable": false
+      }
+    },
+    "after": "0|3|0"
+  },
+  "plugin_grant_revoked": {
+    "before": "0|3|0",
+    "diagnostics": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "resources": [
+            {
+              "kind": "RULE",
+              "ref": "satellite-cloud-limit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "RULE_ENABLED"
+            },
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_READY"
+            },
+            {
+              "kind": "GUIDE",
+              "ref": "satellite-planning-guide@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-target-query@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-plan@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-task-submit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-artifact-export@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "NO_AUTH",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_GRANT_REQUIRED"
+            },
+            {
+              "kind": "CONTEXT_POLICY",
+              "ref": "contextPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "CONTEXT_POLICY_PINNED"
+            },
+            {
+              "kind": "MEMORY_POLICY",
+              "ref": "memoryPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MEMORY_POLICY_PINNED"
+            }
+          ],
+          "appCode": "satellite-planning-assistant",
+          "environment": "demo",
+          "configReleaseId": "demo-release-satellite-planning-001",
+          "releaseDigest": "a436fd333b3faf1239313a2ebefa41519f1160fc45a1c206b224f96a288fa7ec",
+          "levels": {
+            "startup": [
+              {
+                "kind": "DEPENDENCY",
+                "ref": "app-management",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "skill-registry/catalog-and-artifacts",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "model-gateway/quota",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-service",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "MinIO",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "PostgreSQL",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-client-credential",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              }
+            ],
+            "admission": "FAILED"
+          },
+          "loadable": false
+        },
+        "traceId": "98ade738-8289-4d17-9ed9-2bf394540f13"
+      }
+    },
+    "session": {
+      "status": 422,
+      "body": {
+        "code": "RESOURCE_NOT_LOADABLE",
+        "message": "配置发布所需资源不可装载",
+        "data": {
+          "resources": [
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "NO_AUTH",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_GRANT_REQUIRED"
+            }
+          ]
+        },
+        "traceId": "6d721896-4fe6-4b35-b2b5-0d76425f4cad",
+        "userMessage": "配置发布所需资源不可装载",
+        "category": "PARAM",
+        "retryable": false
+      }
+    },
+    "task": {
+      "status": 422,
+      "body": {
+        "code": "RESOURCE_NOT_LOADABLE",
+        "message": "配置发布所需资源不可装载",
+        "data": {
+          "resources": [
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "NO_AUTH",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_GRANT_REQUIRED"
+            }
+          ]
+        },
+        "traceId": "dcf101d3-1719-457e-b029-856605ffc611",
+        "userMessage": "配置发布所需资源不可装载",
+        "category": "PARAM",
+        "retryable": false
+      }
+    },
+    "after": "0|3|0"
+  },
+  "app_down_readiness": {
+    "status": 503,
+    "body": {
+      "status": "DOWN",
+      "components": {
+        "db": {
+          "status": "UP",
+          "details": {
+            "database": "PostgreSQL",
+            "validationQuery": "isValid()"
+          }
+        },
+        "diskSpace": {
+          "status": "UP",
+          "details": {
+            "total": 1081101176832,
+            "free": 958236303360,
+            "threshold": 10485760,
+            "path": "/.",
+            "exists": true
+          }
+        },
+        "ping": {
+          "status": "UP"
+        },
+        "redis": {
+          "status": "UP",
+          "details": {
+            "version": "7.4.10"
+          }
+        },
+        "runtimeStartupReadiness": {
+          "status": "DOWN",
+          "details": {
+            "resources": [
+              {
+                "kind": "DEPENDENCY",
+                "ref": "app-management",
+                "status": "CONNECTION_FAILED",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_UNAVAILABLE"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "skill-registry/catalog-and-artifacts",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "model-gateway/quota",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-service",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "MinIO",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "PostgreSQL",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-client-credential",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              }
+            ]
+          }
+        },
+        "ssl": {
+          "status": "UP",
+          "details": {
+            "validChains": [],
+            "invalidChains": []
+          }
+        }
+      }
+    }
+  },
+  "authoritative_snapshot_unavailable": {
+    "before": "0|3|0",
+    "diagnostics": {
+      "status": 503,
+      "body": {
+        "code": "RUN_CONFIG_UNAVAILABLE",
+        "message": "权威发布快照服务暂不可用",
+        "data": null,
+        "traceId": "c8b4c96e-bdd6-4712-b132-cc949d09c07f",
+        "userMessage": "权威发布快照服务暂不可用",
+        "category": "TRANSPORT",
+        "retryable": false
+      }
+    },
+    "session": {
+      "status": 503,
+      "body": {
+        "code": "RUN_CONFIG_UNAVAILABLE",
+        "message": "权威发布快照服务暂不可用",
+        "data": null,
+        "traceId": "4ee35d99-d638-4278-946f-56ab39e0f0b1",
+        "userMessage": "权威发布快照服务暂不可用",
+        "category": "TRANSPORT",
+        "retryable": false
+      }
+    },
+    "task": {
+      "status": 503,
+      "body": {
+        "code": "RUN_CONFIG_UNAVAILABLE",
+        "message": "权威发布快照服务暂不可用",
+        "data": null,
+        "traceId": "d906c37a-75d7-4e86-abae-96ce18fea8bb",
+        "userMessage": "权威发布快照服务暂不可用",
+        "category": "TRANSPORT",
+        "retryable": false
+      }
+    },
+    "after": "0|3|0"
+  },
+  "restored_readiness": {
+    "status": 200,
+    "body": {
+      "status": "UP",
+      "components": {
+        "db": {
+          "status": "UP",
+          "details": {
+            "database": "PostgreSQL",
+            "validationQuery": "isValid()"
+          }
+        },
+        "diskSpace": {
+          "status": "UP",
+          "details": {
+            "total": 1081101176832,
+            "free": 958236196864,
+            "threshold": 10485760,
+            "path": "/.",
+            "exists": true
+          }
+        },
+        "ping": {
+          "status": "UP"
+        },
+        "redis": {
+          "status": "UP",
+          "details": {
+            "version": "7.4.10"
+          }
+        },
+        "runtimeStartupReadiness": {
+          "status": "UP"
+        },
+        "ssl": {
+          "status": "UP",
+          "details": {
+            "validChains": [],
+            "invalidChains": []
+          }
+        }
+      }
+    }
+  },
+  "restored_healthy_session": {
+    "before": "0|3|0",
+    "response": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "sessionId": "s_b7ab54e223f94b41ab0fe0aba4c26efb",
+          "appCode": "satellite-planning-assistant",
+          "versionNo": 1,
+          "nextTurn": 1,
+          "maxTurns": 200,
+          "turns": [],
+          "messages": [],
+          "eventWatermark": 0,
+          "configReleaseId": "demo-release-satellite-planning-001"
+        },
+        "traceId": "6d0133a4-f452-4b0c-92ac-ee9597a59979"
+      }
+    },
+    "after": "0|4|0"
+  }
+}

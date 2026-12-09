@@ -1,0 +1,313 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] agent-platform                                                     [pom]
+[INFO] admin-common                                                       [jar]
+[INFO] platform-gateway                                                   [jar]
+[INFO] app-management                                                     [jar]
+[INFO] authority-service                                                  [jar]
+[INFO] 
+[INFO] ------------------< cn.agentplatform:agent-platform >-------------------
+[INFO] Building agent-platform 0.1.0-SNAPSHOT                             [1/5]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ agent-platform ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] 
+[INFO] -------------------< cn.agentplatform:admin-common >--------------------
+[INFO] Building admin-common 0.1.0-SNAPSHOT                               [2/5]
+[INFO]   from admin-common\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ admin-common ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ admin-common ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 1 resource from ..\contracts to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ admin-common ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 88 source files with javac [debug parameters release 21] to target\classes
+[WARNING] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/admin-common/src/main/java/cn/agentplatform/common/SecurityConfiguration.java:[254,49] org.springframework.security.web.util.matcher �е� org.springframework.security.web.util.matcher.AntPathRequestMatcher �ѹ�ʱ, �ұ��Ϊ��ɾ��
+[WARNING] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/admin-common/src/main/java/cn/agentplatform/common/SecurityConfiguration.java:[255,49] org.springframework.security.web.util.matcher �е� org.springframework.security.web.util.matcher.AntPathRequestMatcher �ѹ�ʱ, �ұ��Ϊ��ɾ��
+[WARNING] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/admin-common/src/main/java/cn/agentplatform/common/SecurityConfiguration.java:[256,49] org.springframework.security.web.util.matcher �е� org.springframework.security.web.util.matcher.AntPathRequestMatcher �ѹ�ʱ, �ұ��Ϊ��ɾ��
+[WARNING] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/admin-common/src/main/java/cn/agentplatform/common/SecurityConfiguration.java:[257,49] org.springframework.security.web.util.matcher �е� org.springframework.security.web.util.matcher.AntPathRequestMatcher �ѹ�ʱ, �ұ��Ϊ��ɾ��
+[WARNING] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/admin-common/src/main/java/cn/agentplatform/common/SecurityConfiguration.java:[258,49] org.springframework.security.web.util.matcher �е� org.springframework.security.web.util.matcher.AntPathRequestMatcher �ѹ�ʱ, �ұ��Ϊ��ɾ��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/admin-common/src/main/java/cn/agentplatform/common/Json.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/admin-common/src/main/java/cn/agentplatform/common/Json.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ admin-common ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ admin-common ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 51 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/admin-common/src/test/java/cn/agentplatform/common/authority/GatewayRunAuthorizationTest.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/admin-common/src/test/java/cn/agentplatform/common/authority/GatewayRunAuthorizationTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- jar:3.4.2:test-jar (finite-test-fixtures) @ admin-common ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\target\admin-common-0.1.0-SNAPSHOT-tests.jar
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ admin-common ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.agentplatform.common.authority.PlatformBuildRoutesTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.278 s -- in cn.agentplatform.common.authority.PlatformBuildRoutesTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ admin-common ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\target\admin-common-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] -----------------< cn.agentplatform:platform-gateway >------------------
+[INFO] Building platform-gateway 0.1.0-SNAPSHOT                           [3/5]
+[INFO]   from platform-gateway\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ platform-gateway ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ platform-gateway ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 0 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ platform-gateway ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 27 source files with javac [debug parameters release 21] to target\classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/platform-gateway/src/main/java/cn/agentplatform/gateway/infra/PortalEventsMaterialVerifier.java: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\platform-gateway\src\main\java\cn\agentplatform\gateway\infra\PortalEventsMaterialVerifier.javaʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/platform-gateway/src/main/java/cn/agentplatform/gateway/infra/PortalEventsMaterialVerifier.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ platform-gateway ---
+[INFO] Copying 2 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ platform-gateway ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 35 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/platform-gateway/src/test/java/cn/agentplatform/common/authority/GatewayPublishedChainPostgresTest.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/platform-gateway/src/test/java/cn/agentplatform/common/authority/GatewayPublishedChainPostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ platform-gateway ---
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ platform-gateway ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\platform-gateway\target\platform-gateway-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.0:repackage (repackage) @ platform-gateway ---
+[INFO] Replacing main artifact G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\platform-gateway\target\platform-gateway-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\platform-gateway\target\platform-gateway-0.1.0-SNAPSHOT.jar.original
+[INFO] 
+[INFO] ------------------< cn.agentplatform:app-management >-------------------
+[INFO] Building app-management 0.1.0-SNAPSHOT                             [4/5]
+[INFO]   from app-management\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ app-management ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ app-management ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 35 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ app-management ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 110 source files with javac [debug parameters release 21] to target\classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/main/java/cn/agentplatform/app/domain/CapabilityPackage.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/main/java/cn/agentplatform/app/domain/CapabilityPackage.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/main/java/cn/agentplatform/app/application/AppService.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/main/java/cn/agentplatform/app/application/AppService.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ app-management ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ app-management ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 69 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/test/java/cn/agentplatform/app/application/AppDemoSeedV901PostgresTest.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/test/java/cn/agentplatform/app/application/AppDemoSeedV901PostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ app-management ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.agentplatform.app.application.PlatformPageMatrixPostgresTest
+17:17:37.016 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_1109_engine_test (PostgreSQL 16.15)
+17:17:37.070 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "app" ...
+17:17:37.080 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "app"."flyway_schema_history" ...
+17:17:37.166 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "app": null
+17:17:37.167 [main] WARN org.flywaydb.core.internal.command.DbMigrate -- outOfOrder mode is active. Migration of schema "app" may not be reproducible.
+17:17:37.176 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "100 - application"
+17:17:37.179 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "app" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+17:17:37.249 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "101 - integration"
+17:17:37.277 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "102 - separate application draft"
+17:17:37.311 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "103 - freeze candidate models"
+17:17:37.316 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "104 - integration policy revision"
+17:17:37.316 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "105 - publish gate"
+17:17:37.338 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "106 - publish pin"
+17:17:37.349 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "107 - identity mapping"
+17:17:37.375 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "108 - capability package intake"
+17:17:37.383 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "109 - capability package resolution"
+17:17:37.383 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "110 - capability applications"
+17:17:37.406 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "111 - connection profiles and env bindings"
+17:17:37.438 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "112 - connection profile grants"
+17:17:37.458 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "113 - assistant experience and config release"
+17:17:37.500 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "114 - semantic bindings"
+17:17:37.516 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "115 - config release semantic refs"
+17:17:37.516 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "116 - onboarding templates"
+17:17:37.549 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "117 - precise skill connection grantee"
+17:17:37.549 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "118 - onboarding sessions"
+17:17:37.583 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "119 - onboarding cancel reason"
+17:17:37.583 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "120 - onboarding import sources"
+17:17:37.609 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "121 - onboarding import step"
+17:17:37.612 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "122 - workspace manifest"
+17:17:37.621 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "123 - rule assets"
+17:17:37.643 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "124 - platform user role"
+17:17:37.649 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "125 - platform role audit"
+17:17:37.671 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "126 - platform capability defaults"
+17:17:37.675 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "127 - platform capability audit"
+17:17:37.683 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "128 - owned plan capabilities"
+17:17:37.683 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "129 - candidate skill snapshot"
+17:17:37.683 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "130 - release authorization"
+17:17:37.710 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "131 - role page matrix"
+17:17:37.737 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "132 - plan import receipts"
+17:17:37.749 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "901 - demo seed"
+17:17:37.775 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 34 migrations to schema "app", now at version v901 (execution time 00:00.475s)
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.245 s -- in cn.agentplatform.app.application.PlatformPageMatrixPostgresTest
+[INFO] Running cn.agentplatform.app.application.PlatformRoleStorageTest
+[WARNING] Tests run: 4, Failures: 0, Errors: 0, Skipped: 4, Time elapsed: 0.001 s -- in cn.agentplatform.app.application.PlatformRoleStorageTest
+[INFO] Running cn.agentplatform.app.infra.ConfigReleaseFlowTest
+17:17:39.031 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_1109_engine_test (PostgreSQL 16.15)
+17:17:39.055 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 35 migrations (execution time 00:00.021s)
+17:17:39.083 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "app": 901
+17:17:39.083 [main] WARN org.flywaydb.core.internal.command.DbMigrate -- outOfOrder mode is active. Migration of schema "app" may not be reproducible.
+17:17:39.083 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Schema "app" is up to date. No migration necessary.
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.34 s -- in cn.agentplatform.app.infra.ConfigReleaseFlowTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 18, Failures: 0, Errors: 0, Skipped: 4
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ app-management ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\target\app-management-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.0:repackage (repackage) @ app-management ---
+[INFO] Replacing main artifact G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\target\app-management-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\target\app-management-0.1.0-SNAPSHOT.jar.original
+[INFO] 
+[INFO] -----------------< cn.agentplatform:authority-service >-----------------
+[INFO] Building authority-service 0.1.0-SNAPSHOT                          [5/5]
+[INFO]   from authority-service\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ authority-service ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ authority-service ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ authority-service ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 25 source files with javac [debug parameters release 21] to target\classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/authority-service/src/main/java/cn/agentplatform/authority/api/TicketService.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/authority-service/src/main/java/cn/agentplatform/authority/api/TicketService.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ authority-service ---
+[INFO] Copying 1 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ authority-service ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 44 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/authority-service/src/test/java/cn/agentplatform/authority/SessionEndpointTest.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/authority-service/src/test/java/cn/agentplatform/authority/SessionEndpointTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ authority-service ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.agentplatform.common.authority.DelegatedForwardContractTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.0)
+
+2026-12-07T17:17:56.615+08:00  INFO 19864 --- [authority-service] [           main] c.a.c.a.DelegatedForwardContractTest     : Starting DelegatedForwardContractTest using Java 21.0.12 with PID 19864 (started by Administrator in G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\authority-service)
+2026-12-07T17:17:56.618+08:00  INFO 19864 --- [authority-service] [           main] c.a.c.a.DelegatedForwardContractTest     : The following 1 profile is active: "test"
+2026-12-07T17:17:57.373+08:00  INFO 19864 --- [authority-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-12-07T17:17:57.380+08:00  INFO 19864 --- [authority-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-07T17:17:57.380+08:00  INFO 19864 --- [authority-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.41]
+2026-12-07T17:17:57.411+08:00  INFO 19864 --- [authority-service] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-07T17:17:57.411+08:00  INFO 19864 --- [authority-service] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 788 ms
+2026-12-07T17:17:57.466+08:00  INFO 19864 --- [authority-service] [           main] c.a.authority.client.ClientRegistry      : authority.clients enabled=[gateway, app, engine, skill]
+2026-12-07T17:17:57.519+08:00  INFO 19864 --- [authority-service] [           main] c.a.authority.route.RouteDirectory       : authority.routes rows=380 enabled=363 disabled=17 workload=7
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\Administrator\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.5\byte-buddy-agent-1.17.5.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+2026-12-07T17:17:58.970+08:00  INFO 19864 --- [authority-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 61758 (http) with context path '/'
+2026-12-07T17:17:58.972+08:00  INFO 19864 --- [authority-service] [           main] c.a.authority.config.IssuerResolver      : authority.issuer configured issuer=https://authority.test bind=127.0.0.1
+2026-12-07T17:17:58.981+08:00  INFO 19864 --- [authority-service] [           main] c.a.c.a.DelegatedForwardContractTest     : Started DelegatedForwardContractTest in 2.608 seconds (process running for 3.151)
+2026-12-07T17:17:59.368+08:00  INFO 19864 --- [authority-service] [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-07T17:17:59.368+08:00  INFO 19864 --- [authority-service] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-07T17:17:59.368+08:00  INFO 19864 --- [authority-service] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+2026-12-07T17:17:59.484+08:00  INFO 19864 --- [authority-service] [omcat-handler-1] agent.authority.audit                    : delegation.audit endpoint=decision outcome=permit operation=authorize caller=skill target=skill action=proxy.skill.post.McpConnectionController.discover decision_id=dec-7726496e-e9d3-4e72-860e-c94adee6a164 subject_caller=gateway ticket_jti=tkt-bootstrap grant_ref=grant-1 subject=tenant-a/alice
+2026-12-07T17:17:59.501+08:00  INFO 19864 --- [authority-service] [omcat-handler-1] agent.authority.audit                    : authority.audit endpoint=decision outcome=permit client_id=skill operation=authorize target=skill action=proxy.skill.post.McpConnectionController.discover nonce=4593d0bc-2349-411d-8a68-d8ca4b4e8767
+2026-12-07T17:17:59.527+08:00  INFO 19864 --- [authority-service] [omcat-handler-3] agent.authority.audit                    : delegation.audit endpoint=decision outcome=permit operation=forward caller=skill target=app action=app.connection.resolve decision_id=dec-7726496e-e9d3-4e72-860e-c94adee6a164 next_decision_id=dec-98aa5175-1f89-4f99-954c-a985479debdb grant_ref=grant-1
+2026-12-07T17:17:59.530+08:00  INFO 19864 --- [authority-service] [omcat-handler-3] agent.authority.audit                    : authority.audit endpoint=token outcome=permit client_id=skill operation=forward target=app action=app.connection.resolve nonce=da6c49b7-5937-4a00-9290-13e0af0fb24b
+2026-12-07T17:17:59.639+08:00  INFO 19864 --- [authority-service] [omcat-handler-8] agent.authority.audit                    : delegation.audit endpoint=decision outcome=permit operation=authorize caller=skill target=skill action=proxy.skill.post.SkillController.create decision_id=dec-87806e32-542a-4c96-924a-971955e74f6d subject_caller=gateway ticket_jti=tkt-bootstrap grant_ref=grant-1 subject=tenant-a/alice
+2026-12-07T17:17:59.651+08:00  INFO 19864 --- [authority-service] [omcat-handler-8] agent.authority.audit                    : authority.audit endpoint=decision outcome=permit client_id=skill operation=authorize target=skill action=proxy.skill.post.SkillController.create nonce=7eb6715c-e4db-4bca-b991-9c981dec1c41
+2026-12-07T17:17:59.653+08:00  INFO 19864 --- [authority-service] [mcat-handler-10] agent.authority.audit                    : delegation.audit endpoint=decision outcome=deny operation=forward caller=skill target=app action=app.connection.resolve decision_id=dec-87806e32-542a-4c96-924a-971955e74f6d status=403 code=SYS-AUTH-403 reason=FORWARD_ESCALATION
+2026-12-07T17:17:59.653+08:00  INFO 19864 --- [authority-service] [mcat-handler-10] agent.authority.audit                    : authority.audit endpoint=token outcome=deny client_id=skill operation=forward target=app action=app.connection.resolve status=403 code=SYS-AUTH-403 reason=FORWARD_ESCALATION
+2026-12-07T17:17:59.700+08:00  INFO 19864 --- [authority-service] [mcat-handler-13] agent.authority.audit                    : authority.audit endpoint=decision outcome=deny client_id=engine operation=authorize_workload target=engine action=proxy.engine.post.RunController.run status=403 code=SYS-AUTH-403 reason=ticket.authority_mode != workload
+2026-12-07T17:17:59.738+08:00  INFO 19864 --- [authority-service] [mcat-handler-15] agent.authority.audit                    : delegation.audit endpoint=decision outcome=permit operation=authorize caller=engine target=engine action=proxy.engine.post.RunController.run decision_id=dec-5d8065ed-2da8-45cb-82b1-372f35d85bf5 subject_caller=gateway ticket_jti=tkt-bootstrap grant_ref=grant-1 subject=tenant-a/alice
+2026-12-07T17:17:59.740+08:00  INFO 19864 --- [authority-service] [mcat-handler-15] agent.authority.audit                    : authority.audit endpoint=decision outcome=permit client_id=engine operation=authorize target=engine action=proxy.engine.post.RunController.run nonce=a429173d-9cf3-4419-a779-e7416775c0c2
+2026-12-07T17:17:59.750+08:00  INFO 19864 --- [authority-service] [mcat-handler-17] agent.authority.audit                    : delegation.audit endpoint=decision outcome=permit operation=forward caller=engine target=skill action=skill.process.cancel decision_id=dec-5d8065ed-2da8-45cb-82b1-372f35d85bf5 next_decision_id=dec-cea7c143-3c42-4b87-9688-b97aef24afbc grant_ref=grant-1
+2026-12-07T17:17:59.751+08:00  INFO 19864 --- [authority-service] [mcat-handler-17] agent.authority.audit                    : authority.audit endpoint=token outcome=permit client_id=engine operation=forward target=skill action=skill.process.cancel nonce=2c8af592-6d6b-4575-915f-6d0f88232e68
+2026-12-07T17:17:59.784+08:00  INFO 19864 --- [authority-service] [mcat-handler-23] agent.authority.audit                    : delegation.audit endpoint=decision outcome=permit operation=authorize caller=engine target=engine action=proxy.engine.post.RunController.run decision_id=dec-90ebbbe6-782d-4a62-b542-7b722bde9928 subject_caller=gateway ticket_jti=tkt-bootstrap grant_ref=grant-1 subject=tenant-a/alice
+2026-12-07T17:17:59.784+08:00  INFO 19864 --- [authority-service] [mcat-handler-23] agent.authority.audit                    : authority.audit endpoint=decision outcome=permit client_id=engine operation=authorize target=engine action=proxy.engine.post.RunController.run nonce=escalate
+2026-12-07T17:17:59.784+08:00  INFO 19864 --- [authority-service] [mcat-handler-24] agent.authority.audit                    : delegation.audit endpoint=decision outcome=deny operation=forward caller=engine target=model action=proxy.engine.post.RunController.run decision_id=dec-90ebbbe6-782d-4a62-b542-7b722bde9928 status=403 code=SYS-AUTH-403 reason=FORWARD_ESCALATION
+2026-12-07T17:17:59.784+08:00  INFO 19864 --- [authority-service] [mcat-handler-24] agent.authority.audit                    : authority.audit endpoint=token outcome=deny client_id=engine operation=forward target=model action=proxy.engine.post.RunController.run status=403 code=SYS-AUTH-403 reason=FORWARD_ESCALATION
+2026-12-07T17:17:59.800+08:00  INFO 19864 --- [authority-service] [mcat-handler-25] agent.authority.audit                    : delegation.audit endpoint=decision outcome=deny operation=authorize caller=engine target=engine action=run.wake decision_id=null status=403 code=SYS-AUTH-403 reason=ROUTE_NOT_REGISTERED
+2026-12-07T17:17:59.800+08:00  INFO 19864 --- [authority-service] [mcat-handler-25] agent.authority.audit                    : authority.audit endpoint=decision outcome=deny client_id=engine operation=authorize target=engine action=run.wake status=403 code=SYS-AUTH-403 reason=ROUTE_NOT_REGISTERED
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.649 s -- in cn.agentplatform.common.authority.DelegatedForwardContractTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ authority-service ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\authority-service\target\authority-service-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.0:repackage (repackage) @ authority-service ---
+[INFO] Replacing main artifact G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\authority-service\target\authority-service-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\authority-service\target\authority-service-0.1.0-SNAPSHOT.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for agent-platform 0.1.0-SNAPSHOT:
+[INFO] 
+[INFO] agent-platform ..................................... SUCCESS [  0.293 s]
+[INFO] admin-common ....................................... SUCCESS [  6.540 s]
+[INFO] platform-gateway ................................... SUCCESS [  3.154 s]
+[INFO] app-management ..................................... SUCCESS [ 21.030 s]
+[INFO] authority-service .................................. SUCCESS [  5.946 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  37.298 s
+[INFO] Finished at: 2026-12-07T17:18:00+08:00
+[INFO] ------------------------------------------------------------------------

@@ -67,7 +67,11 @@ public final class PlatformAccessClient {
         requireDecision(ConsoleReadRoutes.ACCESS, ticket, subject, body);
     }
 
-    private void requireDecision(String path, ServiceTicket ticket, SubjectKey subject, java.util.Map<String, String> body) {
+    public void requireDraftDebug(ServiceTicket ticket, SubjectKey subject, DraftDebugBinding.Candidate candidate) {
+        requireDecision(DraftDebugBinding.ACCESS, ticket, subject, candidate.selectors());
+    }
+
+    private void requireDecision(String path, ServiceTicket ticket, SubjectKey subject, java.util.Map<String, ?> body) {
         try {
             var envelope = app.post().uri(path)
                     .headers(headers -> headers.setBearerAuth(ticket.value()))
@@ -83,6 +87,15 @@ public final class PlatformAccessClient {
         } catch (RestClientResponseException failure) {
             if (failure.getStatusCode().value() == 403 && platformDenial(failure.getResponseBodyAsString()))
                 throw new PlatformException(403, "PLATFORM_CAPABILITY_DENIED", "当前平台授权不允许此操作");
+            if (DraftDebugBinding.ACCESS.equals(path)) {
+                String code = errorCode(failure.getResponseBodyAsString());
+                if (failure.getStatusCode().value() == 409 && DraftDebugBinding.STALE.equals(code))
+                    throw DraftDebugBinding.stale();
+                if (failure.getStatusCode().value() == 409 && DraftDebugBinding.FLOW_REQUIRED.equals(code))
+                    throw DraftDebugBinding.flowRequired();
+                if (failure.getStatusCode().value() == 404 && "APP_NOT_FOUND".equals(code))
+                    throw new PlatformException(404, "APP_NOT_FOUND", "应用不存在");
+            }
         } catch (RestClientException failure) {
             throw unavailable();
         }
@@ -90,10 +103,14 @@ public final class PlatformAccessClient {
     }
 
     private static boolean platformDenial(String body) {
+        return "PLATFORM_CAPABILITY_DENIED".equals(errorCode(body));
+    }
+
+    private static String errorCode(String body) {
         try {
-            return "PLATFORM_CAPABILITY_DENIED".equals(Json.read(body).path("code").asText());
+            return Json.read(body).path("code").asText();
         } catch (RuntimeException invalid) {
-            return false;
+            return "";
         }
     }
 

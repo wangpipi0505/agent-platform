@@ -3,10 +3,13 @@ package cn.agentplatform.gateway.api;
 import cn.agentplatform.common.*;
 import cn.agentplatform.common.authority.AuthorityProperties;
 import cn.agentplatform.common.authority.CurrentAuthorityClient;
+import cn.agentplatform.common.authority.DraftDebugBinding;
+import cn.agentplatform.common.authority.DraftDebugRunBinding;
 import cn.agentplatform.common.authority.EvaluationCandidateBinding;
 import cn.agentplatform.common.authority.GatewayIngressBoundary;
 import cn.agentplatform.common.authority.ConsoleReadRoutes;
 import cn.agentplatform.common.authority.PlatformBuildRoutes;
+import cn.agentplatform.common.authority.PlanImportBinding;
 import cn.agentplatform.common.authority.PlatformAccessClient;
 import cn.agentplatform.common.authority.IntegrationRuntimeRoutes;
 import cn.agentplatform.common.authority.IntegrationTaskRoutes;
@@ -15,6 +18,7 @@ import cn.agentplatform.common.authority.PortalRuntimeRoutes;
 import cn.agentplatform.common.authority.PortalTaskRoutes;
 import cn.agentplatform.common.authority.ServiceCall;
 import cn.agentplatform.common.authority.ServiceRoutePolicy;
+import cn.agentplatform.common.authority.SkillReferenceRoutes;
 import cn.agentplatform.gateway.application.IntegrationAccess;
 import cn.agentplatform.gateway.application.PublishedRunProxy;
 import cn.agentplatform.gateway.application.PublishedMetadataClient;
@@ -96,6 +100,20 @@ public class GatewayController {
         this.platformAccess = client;
     }
 
+    private static <T> T readRunConfig(java.util.function.Supplier<T> read) {
+        try {
+            return read.get();
+        } catch (PlatformException failure) {
+            if (failure.status() == 503 && Set.of("APP_METADATA_UNAVAILABLE", "DEPENDENCY_UNAVAILABLE").contains(failure.code()))
+                throw unavailableRunConfig();
+            throw failure;
+        }
+    }
+
+    private static PlatformException unavailableRunConfig() {
+        return new PlatformException(503, "RUN_CONFIG_UNAVAILABLE", "权威发布快照服务暂不可用");
+    }
+
     @RequestMapping({"/admin/**", "/v1/**"})
     public void proxy(HttpServletRequest req, HttpServletResponse res) throws IOException {
         if ("iam".equals(deployment.mode())) {
@@ -110,10 +128,10 @@ public class GatewayController {
             if (integrationSource != null && integrationApp != null) {
                 var metadata = taskMetadata == null ? null : taskMetadata.getIfAvailable();
                 if (metadata == null)
-                    throw new PlatformException(503, "DEPENDENCY_UNAVAILABLE", "应用发布查询暂不可用");
+                    throw unavailableRunConfig();
                 var subject = new SubjectKey(integrationSource.getClaimAsString("tenant_id"), integrationSource.getSubject());
-                var version = metadata.lookupIntegration(integrationSource.getTokenValue(), subject,
-                        integrationApp, req.getHeader("Origin"));
+                var version = readRunConfig(() -> metadata.lookupIntegration(integrationSource.getTokenValue(), subject,
+                        integrationApp, req.getHeader("Origin")));
                 var call = IntegrationTaskRoutes.startCall(integrationApp, version.resource());
                 var ticket = integration.exchangeRuntime(req, call);
                 res.setHeader("Cache-Control", "no-store");
@@ -132,6 +150,19 @@ public class GatewayController {
                 var ticket = integration.exchangeRuntime(req, call);
                 res.setHeader("Cache-Control", "no-store");
                 forward(req, res, call.target(), ticket.value(), body);
+                return;
+            }
+            if (DraftDebugBinding.starts(req.getMethod(), req.getRequestURI())) {
+                startDraftDebug(req, res);
+                return;
+            }
+            var debugControl = DraftDebugRunBinding.match(req.getMethod(), req.getRequestURI());
+            if (debugControl != null) {
+                if (req.getQueryString() != null) throw DraftDebugRunBinding.denied();
+                var source = GatewayIngressBoundary.claimRuntime(req);
+                var ticket = authority.orElseThrow().exchange(source.sourceToken(), debugControl.call());
+                res.setHeader("Cache-Control", "no-store");
+                forward(req, res, "engine", ticket.value());
                 return;
             }
             var ownedTask = PortalTaskRoutes.match(req.getMethod(), req.getRequestURI());
@@ -172,6 +203,16 @@ public class GatewayController {
             if (buildTemplate != null) {
                 var source = GatewayIngressBoundary.claimRuntime(req);
                 var call = PlatformBuildRoutes.call(serviceRoutes, req.getMethod(), buildTemplate, source.subject());
+                if (SkillReferenceRoutes.PORTAL.equals(buildTemplate)) {
+                    if (req.getQueryString() != null)
+                        throw new PlatformException(403, "SYS-AUTH-403", "技能引用请求参数不匹配");
+                    String code = SkillReferenceRoutes.skillCode("skill", req.getMethod(), req.getRequestURI());
+                    call = new ServiceCall(call.target(), call.action(), SkillReferenceRoutes.resource(source.subject(), code));
+                }
+                if (PlanImportBinding.TEMPLATE.equals(buildTemplate)) {
+                    String code = req.getRequestURI().split("/")[3];
+                    call = new ServiceCall(call.target(), call.action(), PlanImportBinding.draft(code));
+                }
                 if (EvaluationCandidateBinding.publicationTemplate(buildTemplate)) {
                     String code = req.getRequestURI().split("/")[3];
                     call = new ServiceCall(call.target(), call.action(), EvaluationCandidateBinding.publication(code));
@@ -203,16 +244,26 @@ public class GatewayController {
                 if ("proxy.engine.post.TaskController.create".equals(call.action())) {
                     var metadata = taskMetadata == null ? null : taskMetadata.getIfAvailable();
                     if (metadata == null)
-                        throw new PlatformException(503, "DEPENDENCY_UNAVAILABLE", "应用发布查询暂不可用");
-                    var version = metadata.lookup(source.sourceToken(), source.subject(), call.resource().id());
+                        throw unavailableRunConfig();
+                    String appCode = call.resource().id();
+                    var version = readRunConfig(() -> metadata.lookup(source.sourceToken(), source.subject(), appCode));
                     call = new ServiceCall(call.target(), call.action(), version.resource());
                 } else if (!PortalRuntimeRoutes.QUERY_KIND.equals(call.resource().kind())) {
+                    boolean sessionAdmission = Set.of("proxy.engine.post.ChatSessionController.create",
+                            PortalRuntimeRoutes.TURN_ACTION).contains(call.action());
                     if (platformAccess == null)
-                        throw new PlatformException(503, "PLATFORM_ACCESS_UNAVAILABLE", "平台授权暂不可用");
+                        throw sessionAdmission ? unavailableRunConfig()
+                                : new PlatformException(503, "PLATFORM_ACCESS_UNAVAILABLE", "平台授权暂不可用");
                     // The matched route fixes the app code; reads and reconnects need a current grant too.
                     String appCode = req.getRequestURI().split("/", 5)[3];
                     var lookup = PlatformBuildRoutes.call(serviceRoutes, "GET", PlatformBuildRoutes.SESSION, source.subject());
-                    platformAccess.requireApplicationView(client.exchange(source.sourceToken(), lookup), source.subject(), appCode);
+                    try {
+                        platformAccess.requireApplicationView(client.exchange(source.sourceToken(), lookup), source.subject(), appCode);
+                    } catch (PlatformException failure) {
+                        if (sessionAdmission && "PLATFORM_ACCESS_UNAVAILABLE".equals(failure.code()))
+                            throw unavailableRunConfig();
+                        throw failure;
+                    }
                 }
                 var ticket = client.exchange(source.sourceToken(), call);
                 forward(req, res, call.target(), ticket.value());
@@ -324,6 +375,35 @@ public class GatewayController {
             throw new PlatformException(400, "TASK_REQUEST_INVALID", "集成任务中断仅接受空正文或空对象");
         }
         return new byte[]{'{', '}'};
+    }
+
+    private void startDraftDebug(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        var portal = GatewayIngressBoundary.claimRuntime(req);
+        try {
+            if (req.getContentType() == null
+                    || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(req.getContentType())))
+                throw DraftDebugBinding.invalid();
+        } catch (org.springframework.http.InvalidMediaTypeException invalid) {
+            throw DraftDebugBinding.invalid();
+        }
+        int limit = Math.min(requestLimit(req), DraftDebugBinding.START_MAX_BYTES);
+        if (req.getContentLengthLong() > limit)
+            throw new PlatformException(413, "PAYLOAD_TOO_LARGE", "草稿调试请求超过大小限制");
+        byte[] body = req.getInputStream().readNBytes(limit + 1);
+        if (body.length > limit)
+            throw new PlatformException(413, "PAYLOAD_TOO_LARGE", "草稿调试请求超过大小限制");
+        var candidate = DraftDebugBinding.start(body).candidate();
+        var client = authority.orElseThrow(() -> new PlatformException(
+                503, "DEPENDENCY_UNAVAILABLE", "草稿调试授权服务暂不可用"));
+        if (platformAccess == null)
+            throw new PlatformException(503, "PLATFORM_ACCESS_UNAVAILABLE", "平台授权暂不可用");
+        var access = serviceRoutes.require("gateway", "app", "POST", DraftDebugBinding.ACCESS);
+        var accessCall = new ServiceCall(access.target(), access.action(), candidate.resource());
+        platformAccess.requireDraftDebug(client.exchange(portal.sourceToken(), accessCall), portal.subject(), candidate);
+        var entry = serviceRoutes.require("gateway", "engine", "POST", DraftDebugBinding.START);
+        var startCall = new ServiceCall(entry.target(), entry.action(), candidate.resource());
+        res.setHeader("Cache-Control", "no-store");
+        forward(req, res, entry.target(), client.exchange(portal.sourceToken(), startCall).value(), body);
     }
 
     private void evaluate(HttpServletRequest req, HttpServletResponse res, String template) throws IOException {

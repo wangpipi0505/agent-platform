@@ -271,6 +271,16 @@ class GatewayPublishedRunProxyTest {
                             x.getResponseHeaders().set("Content-Encoding", "gzip");
                         if (post && mode.equals("trailer"))
                             x.getResponseHeaders().set("Trailer", "private");
+                        if (post && mode.equals("resource-admission-failed")) {
+                            b = """
+                                    {"code":"RESOURCE_NOT_LOADABLE","message":"upstream private detail",
+                                     "data":{"resources":[{"kind":"PLUGIN","ref":"bundle@1","status":"DISABLED",
+                                     "stage":"ADMISSION","reasonCode":"PLUGIN_VERSION_DISABLED"}]},"traceId":null}
+                                    """.getBytes(StandardCharsets.UTF_8);
+                            x.sendResponseHeaders(422, b.length);
+                            x.getResponseBody().write(b);
+                            return;
+                        }
                         if (post && mode.startsWith("status-")) {
                             x.sendResponseHeaders(Integer.parseInt(mode.substring(7)), -1);
                             return;
@@ -463,6 +473,130 @@ class GatewayPublishedRunProxyTest {
     }
 
     @Test
+    void draftDebugStartsOnlyAfterExactWorkspaceBuilderCheck() throws Exception {
+        var accessCount = new AtomicInteger();
+        var starts = new AtomicInteger();
+        var candidate = "a".repeat(64);
+        var valid = """
+                {"appCode":"Demo","draftRev":7,"candidateSha256":"%s","mode":"STEP",
+                 "inputs":{"value":4},"breakpoints":["check"],"mocks":[]}
+                """.formatted(candidate);
+        app.createContext("/internal/platform-authorization/draft-debug", exchange -> {
+            try (exchange) {
+                accessCount.incrementAndGet();
+                var selected = Json.mapper().readTree(exchange.getRequestBody());
+                var claims = testTicketClaims(exchange.getRequestHeaders().getFirst("Authorization"));
+                assertThat(claims.path("action").asText()).isEqualTo("app.draft-debug.access");
+                assertThat(claims.path("resource").path("kind").asText()).isEqualTo("draft-debug-candidate");
+                assertThat(claims.path("resource").path("id").asText()).isEqualTo(
+                        selected.path("appCode").asText() + "@" + selected.path("draftRev").asText());
+                assertThat(claims.path("resource").path("version_digest").asText()).isEqualTo(candidate);
+                assertThat(selected.size()).isEqualTo(3);
+                if ("Other".equals(selected.path("appCode").asText())) {
+                    replyForDebug(exchange, 403, "{\"code\":\"PLATFORM_CAPABILITY_DENIED\"}");
+                } else if (selected.path("draftRev").asLong() != 7) {
+                    replyForDebug(exchange, 409, "{\"code\":\"DRAFT_DEBUG_CANDIDATE_STALE\"}");
+                } else {
+                    replyForDebug(exchange, 200,
+                            "{\"code\":\"OK\",\"data\":{\"allowed\":true,\"tenantId\":\"tenant-a\",\"principalId\":\"alice\"}}");
+                }
+            }
+        });
+        app.createContext("/admin/debug-runs", exchange -> {
+            try (exchange) {
+                starts.incrementAndGet();
+                var claims = testTicketClaims(exchange.getRequestHeaders().getFirst("Authorization"));
+                assertThat(claims.path("action").asText()).isEqualTo("proxy.engine.post.RunController.debug");
+                assertThat(claims.path("resource").path("id").asText()).isEqualTo("Demo@7");
+                assertThat(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)).isEqualTo(valid);
+                replyForDebug(exchange, 200, "{\"code\":\"OK\",\"data\":{\"runId\":\"r_debug_fixture\"}}");
+            }
+        });
+        try {
+            String token = "Bearer " + iam.portal();
+            var accepted = request("POST", "/admin/debug-runs", token, valid);
+            assertThat(accepted.statusCode()).as(accepted.body()).isEqualTo(200);
+            assertThat(accepted.body()).contains("r_debug_fixture");
+            assertThat(request("POST", "/admin/debug-runs", token, valid.replace("\"Demo\"", "\"Other\""))
+                    .statusCode()).isEqualTo(403);
+            var stale = request("POST", "/admin/debug-runs", token, valid.replace("\"draftRev\":7", "\"draftRev\":6"));
+            assertThat(stale.statusCode()).as(stale.body()).isEqualTo(409);
+            assertThat(stale.body()).contains("DRAFT_DEBUG_CANDIDATE_STALE");
+            assertThat(request("POST", "/admin/debug-runs?appCode=Other", token, valid).statusCode()).isEqualTo(403);
+            for (String malformed : List.of(valid + " {}", valid.replace("\"mode\":", "\"mode\":\"FULL\",\"mode\":"),
+                    valid.replace("\"inputs\":", "\"definition\":{},\"inputs\":"),
+                    valid.replace("\"STEP\"", "\"RUN_TO_END\""), valid.replace("{\"value\":4}", "[]"))) {
+                assertThat(request("POST", "/admin/debug-runs", token, malformed).statusCode()).isEqualTo(400);
+            }
+            assertThat(request("POST", "/admin/debug-runs", token,
+                    valid.replace("\"value\":4", "\"value\":\"" + "x".repeat(300_000) + "\"")).statusCode())
+                    .isEqualTo(413);
+            assertThat(accessCount).hasValue(3);
+            assertThat(starts).hasValue(1);
+        } finally {
+            app.removeContext("/internal/platform-authorization/draft-debug");
+            app.removeContext("/admin/debug-runs");
+        }
+    }
+
+    @Test
+    void debugControlDelegationIsPinnedToExactVerbAndRunPath() throws Exception {
+        String id = "r_" + "1".repeat(32);
+        String prefix = "/admin/debug-runs/" + id + "/";
+        var calls = new AtomicInteger();
+        app.createContext(prefix, exchange -> {
+            try (exchange) {
+                calls.incrementAndGet();
+                String operation = exchange.getRequestURI().getPath().substring(prefix.length());
+                var claims = testTicketClaims(exchange.getRequestHeaders().getFirst("Authorization"));
+                String method = "draft-state".equals(operation) ? "GET" : "POST";
+                assertThat(exchange.getRequestMethod()).isEqualTo(method);
+                assertThat(claims.path("action").asText()).isEqualTo(
+                        "proxy.engine." + method.toLowerCase(Locale.ROOT) + ".RunController."
+                                + ("draft-state".equals(operation) ? "draftDebugState" : operation));
+                var signed = claims.path("resource");
+                assertThat(signed.path("kind").asText()).isEqualTo("draft-debug-run");
+                assertThat(signed.path("id").asText()).isEqualTo(id);
+                assertThat(signed.path("version_digest").asText()).isEqualTo(Digest.sha256("draft-debug-run.v1:" + id));
+                assertThat(exchange.getRequestURI().getRawQuery()).isNull();
+                replyForDebug(exchange, 200, "{\"code\":\"OK\",\"data\":{\"runId\":\"" + id + "\"}}");
+            }
+        });
+        try {
+            String token = "Bearer " + iam.portal();
+            assertThat(request("GET", prefix + "draft-state", token, "").statusCode()).isEqualTo(200);
+            assertThat(request("GET", prefix + "status", token, "").statusCode()).isEqualTo(403);
+            assertThat(request("POST", prefix + "resume", token,
+                    "{\"nodeInstanceId\":2,\"pauseSeq\":4,\"requestId\":\"resume-fixture\",\"action\":\"NEXT_NODE\"}")
+                    .statusCode()).isEqualTo(200);
+            assertThat(request("POST", prefix + "cancel", token, "").statusCode()).isEqualTo(200);
+            assertThat(request("GET", prefix + "draft-state?appCode=Other", token, "").statusCode()).isEqualTo(403);
+            assertThat(request("GET", prefix + "resume", token, "").statusCode()).isEqualTo(403);
+            assertThat(request("POST", prefix + "status", token, "").statusCode()).isEqualTo(403);
+            assertThat(request("GET", prefix + "variables", token, "").statusCode()).isEqualTo(403);
+            assertThat(request("GET", prefix + "events", token, "").statusCode()).isEqualTo(403);
+            assertThat(request("GET", "/admin/debug-runs/r_" + "A".repeat(32) + "/status", token, "")
+                    .statusCode()).isEqualTo(403);
+            assertThat(calls).hasValue(3);
+        } finally {
+            app.removeContext(prefix);
+        }
+    }
+
+    private static com.fasterxml.jackson.databind.JsonNode testTicketClaims(String authorization) {
+        String middle = authorization.substring("Bearer ".length()).split("\\.")[1];
+        return Json.read(new String(Base64.getUrlDecoder().decode(middle), StandardCharsets.UTF_8));
+    }
+
+    private static void replyForDebug(com.sun.net.httpserver.HttpExchange exchange, int status, String body)
+            throws java.io.IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json");
+        exchange.sendResponseHeaders(status, bytes.length);
+        exchange.getResponseBody().write(bytes);
+    }
+
+    @Test
     void actualIamControllerRejectsQueryBeforeAnyLegacyOrAuthorityBusinessSend() throws Exception {
         int before = iam.authorityCalls();
         var r =
@@ -562,6 +696,18 @@ class GatewayPublishedRunProxyTest {
         assertThat(queries).hasValue(0);
         assertThat(posts).hasValue(0);
         assertThat(iam.authorityCalls()).isZero();
+    }
+
+    @Test
+    void publishedRunPreservesVerifiedResourceAdmissionFailure() throws Exception {
+        responseMode = "resource-admission-failed";
+        var result = request("POST", "/admin/apps/Demo/runs", "Bearer " + iam.portal(), "{}");
+        assertThat(result.statusCode()).isEqualTo(422);
+        var error = Json.read(result.body());
+        assertThat(error.path("code").asText()).isEqualTo("RESOURCE_NOT_LOADABLE");
+        assertThat(error.path("data").path("resources").get(0).path("ref").asText()).isEqualTo("bundle@1");
+        assertThat(result.body()).doesNotContain("upstream private detail");
+        awaitIdle();
     }
 
     @Test

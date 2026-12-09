@@ -1,0 +1,38 @@
+{
+  "candidate": "a5",
+  "code": "r59-browser-fixture-a5",
+  "checks": {
+    "appCreated": 200,
+    "baselineStatus": 200,
+    "baselineCode": "OK",
+    "initialRev": 2,
+    "addUndoRedo": true
+  },
+  "sizes": [
+    {
+      "width": 1440,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 1024,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 768,
+      "controlsVisible": true,
+      "focus": true
+    }
+  ],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps/r59-browser-fixture-a5": 200,
+    "/admin/model-entries": 403
+  },
+  "failure": {
+    "step": "connect ports and land validation on invalid node",
+    "type": "Error",
+    "assertion": "drag failed to link nodes"
+  }
+}

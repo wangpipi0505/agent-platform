@@ -75,6 +75,7 @@ public final class Routes {
         // B4-1：计划导入草稿画布桥（接口稿 §6 plan-import 行）——BUILDER 角色门、digest 一致性
         // 与受限映射由 engine 承接；提前于 /admin/apps 配置面前缀，未登记子路径不入新方向。
         if (path.matches("/admin/apps/[A-Za-z0-9_-]+/draft/plan-import")) return "engine";
+        if (path.matches("/admin/apps/[A-Za-z][A-Za-z0-9_-]{0,63}/flow-models")) return "model";
         if (path.equals("/admin/release-gate") || path.equals("/admin/release-gate/decisions")) return "app";
         if (path.startsWith("/admin/apps")
                 || path.startsWith("/admin/flows")

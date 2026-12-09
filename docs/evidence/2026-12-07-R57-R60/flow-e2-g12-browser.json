@@ -1,0 +1,55 @@
+{
+  "candidate": "g12",
+  "code": "r59-browser-fixture-g12",
+  "checks": {
+    "appCreated": 200,
+    "baselineStatus": 200,
+    "baselineCode": "OK",
+    "initialRev": 2,
+    "addUndoRedo": true,
+    "ports": [
+      {
+        "x": 605.5328369140625,
+        "y": 425.002685546875,
+        "tag": "circle",
+        "port": "out",
+        "magnet": "true"
+      },
+      {
+        "x": 838.603759765625,
+        "y": 444.75445556640625,
+        "tag": "circle",
+        "port": "in",
+        "magnet": "passive"
+      }
+    ],
+    "dragLink": false,
+    "keyboardLink": true,
+    "issueNodeFocused": true,
+    "delete": true,
+    "disabledTypesAbsent": true,
+    "nodeTypes": []
+  },
+  "sizes": [
+    {
+      "width": 1440,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 1024,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 768,
+      "controlsVisible": true,
+      "focus": true
+    }
+  ],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps/r59-browser-fixture-g12": 200,
+    "/admin/apps/r59-browser-fixture-g12/flow-models": 200
+  }
+}

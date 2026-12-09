@@ -1,0 +1,27 @@
+{
+  "candidate": "g02",
+  "code": "r59-browser-fixture-g02",
+  "checks": {
+    "targetCreated": 200,
+    "selectedTarget": true,
+    "importStatus": 200,
+    "importedDraftRev": 2
+  },
+  "sizes": [],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps": 200,
+    "/v1/tasks/task-acb16dab90224a8ab354/plans": 200,
+    "/v1/tasks/task-acb16dab90224a8ab354/plans/r59-c03-branch/revisions/1": 200,
+    "/admin/apps/r59-browser-fixture-g02": 200,
+    "/admin/flows/r59-browser-fixture-g02": 200,
+    "/admin/apps/r59-browser-fixture-g02/flow-models": 200,
+    "/admin/skills": 200,
+    "/admin/apps/r59-browser-fixture-g02/draft/plan-import": 200
+  },
+  "ui": "◈ 智能体平台\n构建与管理\n智能体\n▾\n智能体管理\n任务与运行\n▾\n运行监控\n构建资产\n▾\n技能库\n提示词模板\n规则管理\n集成与治理\n▾\n集成控制台\n平台管理\n▾\n确认中心\n评测中心\n独立环境 · v1.2\n智能体工作区\n/\nE2 计划归入画布 g02\n刷新\n搜索\nCtrl K\n☀ 亮色\n显示密度\n标准\nr60-builder\n退出\nE2 计划归入画布 g02\nr59-browser-fixture-g02\n草稿\n草稿 2\n·\n尚未发布\n预检\n概览\n编排\n调试\n发布集成\n正式运行\n运行记录\n计划 r59-c03-branch · 修订 1 · 目标草稿修订 2\n导入此计划\n添加节点 ▾\n适应画布\n连线\n拖动连接桩连线 · Ctrl+S 保存 · Delete 删除\n保存编排\nSTART\ninfer\nchoose\nyes\nno\nEND\n节点属性\n\n点击节点配置属性",
+  "failure": {
+    "step": "import the chosen source revision in the target workspace",
+    "type": "TimeoutError"
+  }
+}

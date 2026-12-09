@@ -17,10 +17,16 @@ import java.util.UUID;
 public class PlanConditions {
     private final TraceStore store;
     private final RuntimeClients clients;
+    private ResourceManifestService resourceManifest;
 
     public PlanConditions(TraceStore store, RuntimeClients clients) {
         this.store = store;
         this.clients = clients;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void resourceManifest(ResourceManifestService manifest) {
+        resourceManifest = manifest;
     }
 
     void prepare(Map<String, Object> task, Map<String, Object> step, Actor actor) {
@@ -33,11 +39,16 @@ public class PlanConditions {
         if (!TraceStore.json(step.get("input_bindings")).isEmpty())
             throw new PlatformException(409, "PLAN_BINDING_UNSUPPORTED", "条件输入须由固定依赖确定");
         String app = task.get("app_code").toString();
-        var published = clients.publishedForRuntime(app, actor);
+        String release = task.get("config_release_id").toString();
+        boolean legacy = release.startsWith("appver-");
+        var published = legacy || resourceManifest == null ? clients.publishedForRuntime(app, actor)
+                : clients.publishedForRuntime(app, actor, resourceManifest.environment());
         long version = published.path("appVersionId").asLong(published.path("versionId").asLong());
         String digest = published.path("candidateSha256").asText();
-        if (version <= 0 || !task.get("config_release_id").equals("appver-" + version)
-                || !task.get("config_digest").equals(digest))
+        boolean samePublication = legacy ? release.equals("appver-" + version) && task.get("config_digest").equals(digest)
+                : release.equals(published.path("configReleaseId").asText())
+                    && task.get("config_digest").equals(published.path("releaseDigest").asText());
+        if (version <= 0 || !samePublication)
             throw new PlatformException(409, "APP_PUBLICATION_CHANGED", "条件步骤的发布版本已变化");
         long id = TraceStore.number(task, "id");
         String stepId = step.get("step_id").toString();

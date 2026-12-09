@@ -37,6 +37,20 @@ class AppPublicationGoalContractTest {
         ref.put("sha256","2".repeat(64));
         assertThatThrownBy(() -> service.publicationSkills(app)).isInstanceOf(IllegalArgumentException.class);
     }
+    @Test void flowPrecheckNamesMissingExpressionAndInvalidOutputSource() {
+        var flow = Map.<String, Object>of("type", "FLOW");
+        var missingExpression = Map.<String, Object>of("nodes", List.of(Map.of("id", "calc", "type", "CODE")));
+        assertThatThrownBy(() -> service.parameterChecks(flow, Map.of(), missingExpression))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("calc.expression");
+
+        var graph = new java.util.LinkedHashMap<String, Object>();
+        graph.put("nodes", List.of(Map.of("id", "real-node", "type", "CODE", "expression", "7")));
+        graph.put("outputs", List.of(Map.of("name", "value", "from", "${$.real-node.output}")));
+        assertThatCode(() -> service.typeChecks(Map.of(), graph)).doesNotThrowAnyException();
+        graph.put("outputs", List.of(Map.of("name", "value", "from", "${missing-node.output}")));
+        assertThatThrownBy(() -> service.typeChecks(Map.of(), graph))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("outputs[0].from", "missing-node");
+    }
 
     @Test void precheckRequiresEnabledReadonlySkill() {
         when(port.skillUrl()).thenReturn("http://not-called.invalid");

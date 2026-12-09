@@ -1,0 +1,12 @@
+r58-7c0143c7-sse-profile|2|1|SUCCEEDED||r58-7c0143c7-sse-profile-first|{"added": ["echo", "old_status"], "changed": [], "removed": [], "toolCount": 2}
+r58-7c0143c7-stream-profile|2|1|SUCCEEDED||r58-7c0143c7-stream-profile-first|{"added": ["echo", "old_status"], "changed": [], "removed": [], "toolCount": 2}
+r58-7c0143c7-sse-profile|2|ACTIVE|1|2024-11-05|OK
+r58-7c0143c7-stream-profile|2|ACTIVE|1|2025-06-18|OK
+mcp__r58-7c0143c7-sse-profile__echo|1|DRAFT|{"batchNo": 1, "revision": 2, "toolName": "echo", "transport": "SSE_LEGACY", "schemaDigest": "61b54147bf97fd6c39dcf364343f74b4646b413dd51b6c3f22de304b68346801", "connectionCode": "r58-7c0143c7-sse-profile"}|||||||
+mcp__r58-7c0143c7-stream-profile__echo|1|DRAFT|{"batchNo": 1, "revision": 2, "toolName": "echo", "transport": "STREAMABLE_HTTP", "schemaDigest": "aafde4b4710d1b73688f2ac01b6a5c7bcb57c4b0bf12bce0a5a29939953bb19b", "connectionCode": "r58-7c0143c7-stream-profile"}|||||||
+r58-7c0143c7-p-sse-profile|1|APPROVED|MCP|["tools/list", "tools/call"]|["read"]
+r58-7c0143c7-p-stream-profile|1|APPROVED|MCP|["tools/list", "tools/call"]|["read"]
+r58-7c0143c7-p-sse-profile|1|APPROVED|e2|r58-7c0143c7-p-sse-profile|1
+r58-7c0143c7-p-stream-profile|1|APPROVED|e2|r58-7c0143c7-p-stream-profile|1
+r58-7c0143c7-p-sse-profile|1|1|skill.mcp__r58-7c0143c7-sse-profile__echo|["read"]|f
+r58-7c0143c7-p-stream-profile|1|2|skill.mcp__r58-7c0143c7-stream-profile__echo|["read"]|f

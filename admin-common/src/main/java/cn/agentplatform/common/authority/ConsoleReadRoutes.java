@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 public final class ConsoleReadRoutes {
     public static final String ACCESS = "/internal/platform-authorization/console-read";
     public static final String KIND = "platform-console-read";
+    public static final String FLOW_MODELS = "/admin/apps/{code}/flow-models";
     private static final String CODE = "[A-Za-z][A-Za-z0-9_-]{0,63}";
     private static final String ID = "[A-Za-z0-9][A-Za-z0-9_-]{0,127}";
     private static final String EXPERIENCES = "/admin/apps/{code}/experiences";
@@ -49,6 +50,8 @@ public final class ConsoleReadRoutes {
                     PLATFORM, false, "/onboarding/templates"),
             tenant("app", "/admin/connection-profiles", INTEGRATION, "/integration/console"),
             tenant("app", "/admin/integration-profiles", INTEGRATION, "/integration/console"),
+            match("app", "/admin/integration-profiles/{profileId}", "/admin/integration-profiles/" + CODE,
+                    INTEGRATION, false, "/integration/console"),
             tenant("app", "/admin/environment-bindings", INTEGRATION, "/integration/console"),
             match("app", EXPERIENCES, "/admin/apps/" + CODE + "/experiences", INTEGRATION, true,
                     "/integration/console"),
@@ -56,6 +59,14 @@ public final class ConsoleReadRoutes {
                     "/integration/console", "/approvals"),
             match("app", "/admin/config-releases/{releaseId}", "/admin/config-releases/" + ID, INTEGRATION, false,
                     "/integration/console", "/approvals"),
+            match("skill", "/admin/plugins", "/admin/plugins", RUNTIME, true, "/assets/plugins", "/runs"),
+            match("skill", "/admin/plugins/{versionId}/grants", "/admin/plugins/" + NUMBER + "/grants",
+                    RUNTIME, true, "/assets/plugins", "/runs"),
+            match("skill", "/admin/mcp-connections/{id}", "/admin/mcp-connections/" + CODE,
+                    RUNTIME, true, "/assets/mcp", "/runs"),
+            match("skill", "/admin/mcp-connections/{id}/tools", "/admin/mcp-connections/" + CODE + "/tools",
+                    RUNTIME, true, "/assets/mcp", "/runs"),
+            match("model", FLOW_MODELS, "/admin/apps/" + CODE + "/flow-models", "agent.build", true),
             match("engine", "/admin/runs/page", "/admin/runs/page", RUNTIME, true, "/runs"),
             match("engine", "/admin/console/tasks/{id}", "/admin/console/tasks/task-[a-f0-9]{20}", RUNTIME, true,
                     "/tasks"),
@@ -85,8 +96,16 @@ public final class ConsoleReadRoutes {
                 .orElseThrow(AuthorityProtocol::denied);
     }
 
+    public static boolean workspaceAssetRead(Route route) {
+        return "skill".equals(route.target()) && route.applicationScoped();
+    }
+
     public static String application(Route route, HttpServletRequest request) {
         var values = request.getParameterValues("appCode");
+        if (FLOW_MODELS.equals(route.template())) {
+            if (request.getQueryString() != null) throw AuthorityProtocol.denied();
+            return request.getRequestURI().split("/", 5)[3];
+        }
         if (EXPERIENCES.equals(route.template())) {
             String app = request.getRequestURI().split("/", 5)[3];
             if (values != null && (values.length != 1 || !app.equals(values[0]))) throw AuthorityProtocol.denied();

@@ -1,0 +1,158 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] agent-platform                                                     [pom]
+[INFO] admin-common                                                       [jar]
+[INFO] app-management                                                     [jar]
+[INFO] 
+[INFO] ------------------< cn.agentplatform:agent-platform >-------------------
+[INFO] Building agent-platform 0.1.0-SNAPSHOT                             [1/3]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ agent-platform ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] 
+[INFO] -------------------< cn.agentplatform:admin-common >--------------------
+[INFO] Building admin-common 0.1.0-SNAPSHOT                               [2/3]
+[INFO]   from admin-common\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ admin-common ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ admin-common ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 1 resource from ..\contracts to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ admin-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ admin-common ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ admin-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- jar:3.4.2:test-jar (finite-test-fixtures) @ admin-common ---
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ admin-common ---
+[INFO] 
+[INFO] ------------------< cn.agentplatform:app-management >-------------------
+[INFO] Building app-management 0.1.0-SNAPSHOT                             [3/3]
+[INFO]   from app-management\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ app-management ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ app-management ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 34 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ app-management ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ app-management ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ app-management ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 67 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/test/java/cn/agentplatform/app/application/AppDemoSeedV901PostgresTest.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/test/java/cn/agentplatform/app/application/AppDemoSeedV901PostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ app-management ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.agentplatform.app.infra.PlanImportPersistenceTest
+14:24:19.591 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_1109_plan_test (PostgreSQL 16.15)
+14:24:19.637 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "app" ...
+14:24:19.642 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "app"."flyway_schema_history" ...
+14:24:19.706 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "app": null
+14:24:19.706 [main] WARN org.flywaydb.core.internal.command.DbMigrate -- outOfOrder mode is active. Migration of schema "app" may not be reproducible.
+14:24:19.718 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "100 - application"
+14:24:19.721 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "app" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+14:24:19.789 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "101 - integration"
+14:24:19.808 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "102 - separate application draft"
+14:24:19.843 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "103 - freeze candidate models"
+14:24:19.855 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "104 - integration policy revision"
+14:24:19.859 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "105 - publish gate"
+14:24:19.872 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "106 - publish pin"
+14:24:19.888 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "107 - identity mapping"
+14:24:19.907 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "108 - capability package intake"
+14:24:19.923 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "109 - capability package resolution"
+14:24:19.929 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "110 - capability applications"
+14:24:19.941 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "111 - connection profiles and env bindings"
+14:24:19.972 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "112 - connection profile grants"
+14:24:19.989 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "113 - assistant experience and config release"
+14:24:20.032 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "114 - semantic bindings"
+14:24:20.049 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "115 - config release semantic refs"
+14:24:20.063 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "116 - onboarding templates"
+14:24:20.082 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "117 - precise skill connection grantee"
+14:24:20.090 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "118 - onboarding sessions"
+14:24:20.115 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "119 - onboarding cancel reason"
+14:24:20.118 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "120 - onboarding import sources"
+14:24:20.132 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "121 - onboarding import step"
+14:24:20.135 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "122 - workspace manifest"
+14:24:20.147 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "123 - rule assets"
+14:24:20.167 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "124 - platform user role"
+14:24:20.188 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "125 - platform role audit"
+14:24:20.199 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "126 - platform capability defaults"
+14:24:20.204 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "127 - platform capability audit"
+14:24:20.214 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "128 - owned plan capabilities"
+14:24:20.219 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "129 - candidate skill snapshot"
+14:24:20.222 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "130 - release authorization"
+14:24:20.237 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "131 - role page matrix"
+14:24:20.261 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "app" to version "901 - demo seed"
+14:24:20.282 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 33 migrations to schema "app", now at version v901 (execution time 00:00.441s)
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 1.047 s <<< FAILURE! -- in cn.agentplatform.app.infra.PlanImportPersistenceTest
+[ERROR] cn.agentplatform.app.infra.PlanImportPersistenceTest.storesImportReceiptsWhenUpgradingADatabaseWithTheDemoMigration -- Time elapsed: 1.032 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: not <null>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:152)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertNotNull.failNull(AssertNotNull.java:49)
+	at org.junit.jupiter.api.AssertNotNull.assertNotNull(AssertNotNull.java:35)
+	at org.junit.jupiter.api.AssertNotNull.assertNotNull(AssertNotNull.java:30)
+	at org.junit.jupiter.api.Assertions.assertNotNull(Assertions.java:304)
+	at cn.agentplatform.app.infra.PlanImportPersistenceTest.storesImportReceiptsWhenUpgradingADatabaseWithTheDemoMigration(PlanImportPersistenceTest.java:20)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   PlanImportPersistenceTest.storesImportReceiptsWhenUpgradingADatabaseWithTheDemoMigration:20 expected: not <null>
+[INFO] 
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for agent-platform 0.1.0-SNAPSHOT:
+[INFO] 
+[INFO] agent-platform ..................................... SUCCESS [  0.212 s]
+[INFO] admin-common ....................................... SUCCESS [  0.890 s]
+[INFO] app-management ..................................... FAILURE [  5.258 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  6.644 s
+[INFO] Finished at: 2026-12-07T14:24:20+08:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.3:test (default-test) on project app-management: There are test failures.
+[ERROR] 
+[ERROR] See G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[ERROR] 
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :app-management

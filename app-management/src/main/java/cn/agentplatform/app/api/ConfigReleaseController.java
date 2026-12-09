@@ -1,6 +1,7 @@
 package cn.agentplatform.app.api;
 
 import cn.agentplatform.app.application.IntegrationConfigReleases;
+import cn.agentplatform.app.application.PlatformAccessService;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.ApiResponse;
 
@@ -19,13 +20,25 @@ import java.util.*;
 public class ConfigReleaseController {
 
     private final IntegrationConfigReleases releases;
+    private final PlatformAccessService access;
 
     public ConfigReleaseController(IntegrationConfigReleases releases) {
+        this(releases, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ConfigReleaseController(IntegrationConfigReleases releases, PlatformAccessService access) {
         this.releases = releases;
+        this.access = access;
     }
 
     private void admin() {
         Actor.current().requireRole("ADMIN");
+    }
+
+    private void requireWrite(String suffix) {
+        if (access == null) admin();
+        else access.requireConnectionProfileWrite(Actor.current(), "/admin/config-releases" + suffix);
     }
 
     @GetMapping
@@ -36,7 +49,7 @@ public class ConfigReleaseController {
 
     @PostMapping
     public Object create(@RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("");
         return ApiResponse.ok(releases.create(body));
     }
 
@@ -48,25 +61,25 @@ public class ConfigReleaseController {
 
     @PostMapping("/{releaseId}/validate")
     public Object validate(@PathVariable String releaseId, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/{releaseId}/validate");
         return ApiResponse.ok(releases.validate(releaseId, body));
     }
 
     @PostMapping("/{releaseId}/approve")
     public Object approve(@PathVariable String releaseId, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/{releaseId}/approve");
         return ApiResponse.ok(releases.approve(releaseId, body));
     }
 
     @PostMapping("/{releaseId}/activate")
     public Object activate(@PathVariable String releaseId, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/{releaseId}/activate");
         return ApiResponse.ok(releases.activate(releaseId, body));
     }
 
     @PostMapping("/{releaseId}/disable")
     public Object disable(@PathVariable String releaseId, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/{releaseId}/disable");
         return ApiResponse.ok(releases.disable(releaseId, body));
     }
 }

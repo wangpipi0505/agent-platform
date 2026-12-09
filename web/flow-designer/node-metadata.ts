@@ -18,9 +18,10 @@ const names: Record<string, string> = {
   AGENT: "智能体循环",
   ONTOLOGY: "本体调用（待配置）",
 };
-export const nodeTypes = schema.properties.nodes.items.properties.type.enum.map(
-  (type) => ({ type, label: names[type] || type }),
-);
+const reservedNodeTypes = new Set(["AGENT", "ONTOLOGY"]);
+export const nodeTypes = schema.properties.nodes.items.properties.type.enum
+  .filter((type) => !reservedNodeTypes.has(type))
+  .map((type) => ({ type, label: names[type] || type }));
 export function rowsFromMap(value: Record<string, any> = {}): MappingRow[] {
   return Object.entries(value || {}).map(([key, v]) => ({
     key,
@@ -81,6 +82,7 @@ export function nodeIssues(definition: any) {
   for (const n of definition.nodes || []) {
     const add = (message: string) =>
       issues.push({ nodeId: n.id, message, path: "" });
+    if (reservedNodeTypes.has(n.type)) add("此节点在当前版本不可执行，请替换或移除");
     if (
       ["SKILL", "RETRIEVE"].includes(n.type) &&
       (!n.skillRef?.code || !n.skillRef?.version)

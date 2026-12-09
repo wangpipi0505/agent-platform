@@ -288,13 +288,7 @@ public final class PublishedRunProxy implements AutoCloseable {
                 synchronized (this) {
                     live();
                 }
-                var version =
-                        metadata.lookup(
-                                portal.sourceToken(),
-                                portal.subject(),
-                                portal.appCode(),
-                                deadline,
-                                cancellation);
+                var version = publishedVersion(portal);
                 synchronized (this) {
                     live();
                 }
@@ -335,7 +329,10 @@ public final class PublishedRunProxy implements AutoCloseable {
                                     }
                                 });
                 var node = JSON.readTree(result.body());
-                if (node == null
+                byte[] responseBody;
+                if (result.status() != 200) {
+                    responseBody = admissionFailure(result.status(), node);
+                } else if (node == null
                         || !node.isObject()
                         || node.size() != 4
                         || !"OK".equals(node.path("code").asText())
@@ -343,18 +340,21 @@ public final class PublishedRunProxy implements AutoCloseable {
                         || !node.path("data").isObject()
                         || !(node.path("traceId").isNull() || node.path("traceId").isTextual()))
                     throw unavailable();
+                else responseBody = result.body();
                 synchronized (this) {
                     live();
                     main.requireVerified();
                     if (state != State.UPSTREAM) return;
-                    output = result.body();
+                    output = responseBody;
+                    responseStatus = result.status();
                     success = true;
                     state = State.WRITING;
                 }
                 installWriter();
             } catch (PlatformException e) {
                 if (e.status() == 404 && "APP_NOT_FOUND".equals(e.code())
-                        || e.status() == 409 && Set.of("APP_UNAVAILABLE", "APP_PUBLICATION_CHANGED").contains(e.code())) {
+                        || e.status() == 409 && Set.of("APP_UNAVAILABLE", "APP_PUBLICATION_CHANGED").contains(e.code())
+                        || e.status() == 503 && "RUN_CONFIG_UNAVAILABLE".equals(e.code())) {
                     fail(e.status(), e.code(), e.getMessage());
                 } else {
                     fail(e.status());
@@ -362,6 +362,46 @@ public final class PublishedRunProxy implements AutoCloseable {
             } catch (Exception e) {
                 fail(503);
             }
+        }
+
+        private PublishedMetadataClient.PublishedVersion publishedVersion(GatewayIngressBoundary.PortalRequest portal) {
+            try {
+                return metadata.lookup(portal.sourceToken(), portal.subject(), portal.appCode(), deadline, cancellation);
+            } catch (PlatformException error) {
+                if (error.status() == 503 && Set.of("APP_METADATA_UNAVAILABLE", "DEPENDENCY_UNAVAILABLE").contains(error.code()))
+                    throw new PlatformException(503, "RUN_CONFIG_UNAVAILABLE", "权威发布快照服务暂不可用");
+                throw error;
+            }
+        }
+
+        /** Only registered release failures can carry bounded resource facts from the engine. */
+        private byte[] admissionFailure(int status, JsonNode node) {
+            String code = status == 422 ? "RESOURCE_NOT_LOADABLE" : "RUN_CONFIG_UNAVAILABLE";
+            String message = status == 422 ? "配置发布所需资源不可装载" : "权威发布快照服务暂不可用";
+            if (node == null || !node.isObject() || !code.equals(node.path("code").textValue())) throw unavailable();
+            var data = node.path("data");
+            if (status == 503 && data.isNull())
+                return Json.write(new ApiResponse<>(code, message, null, null))
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            var resources = data.path("resources");
+            if (data.size() != 1 || !resources.isArray() || resources.isEmpty() || resources.size() > 128)
+                throw unavailable();
+            var checked = new ArrayList<Map<String, String>>();
+            for (var item : resources) {
+                String kind = item.path("kind").asText();
+                String ref = item.path("ref").asText();
+                String state = item.path("status").asText();
+                String stage = item.path("stage").asText();
+                String reason = item.path("reasonCode").asText();
+                if (!kind.matches("[A-Z_]{1,32}") || ref.isBlank() || ref.length() > 256
+                        || ref.chars().anyMatch(Character::isISOControl)
+                        || !Set.of("MISSING", "DISABLED", "NO_AUTH", "CONNECTION_FAILED").contains(state)
+                        || !(status == 422 ? "ADMISSION" : "STARTUP").equals(stage)
+                        || !reason.matches("[A-Z0-9_-]{1,80}")) throw unavailable();
+                checked.add(Map.of("kind", kind, "ref", ref, "status", state, "stage", stage, "reasonCode", reason));
+            }
+            return Json.write(new ApiResponse<>(code, message, Map.of("resources", checked), null))
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8);
         }
 
         private void installWriter() {

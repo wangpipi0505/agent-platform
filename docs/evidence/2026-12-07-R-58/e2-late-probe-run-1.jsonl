@@ -1,0 +1,7 @@
+{"check": "isolated-ticket", "jti": "tt-c3ae6569e6a54002ab67dd41cd50151e", "role": "ADMIN", "subject": "r60-admin"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "POST", "route": "/admin/mcp-connections", "traceId": "bd915e43-17a0-48a4-a918-6b8c294ed503"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "PUT", "route": "/admin/mcp-connections/r58-c86976a8-late-test", "traceId": "ac20959f-5f1e-4581-8304-c4f0014a8047"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "PUT", "route": "/admin/mcp-connections/r58-c86976a8-late-test", "traceId": "b57a47d9-4854-483c-8089-69f4bde060fd"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "POST", "route": "/admin/mcp-connections/r58-c86976a8-late-test/test", "traceId": "7dd6c407-47d8-4790-861a-ba4d8a829c20"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "GET", "route": "/admin/mcp-connections/r58-c86976a8-late-test", "traceId": "f7b0ebbd-407a-4204-8b11-7e60a7a04ceb"}
+{"check": "MCP-05", "headRevision": 3, "label": "in-flight connection test", "test": {"category": "OK", "code": "r58-c86976a8-late-test", "discardReason": "REVISION_CHANGED", "discarded": true, "latencyMs": 1816, "ok": true, "protocolVersion": "2025-03-26", "result": "OK", "revision": 2, "serverInfo": {"name": "r58-e2-peer", "version": "1"}, "toolCount": 2}}

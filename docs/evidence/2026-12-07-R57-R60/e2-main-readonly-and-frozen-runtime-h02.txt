@@ -1,0 +1,13 @@
+Main E2 eight business containers 0
+agent-platform-app agent-platform-v12/app-management:prompt-description-20261202-4cbb9bf2 Up 5 days (healthy)
+agent-platform-authority agent-platform-v12/authority-service:prompt-description-20261202-4cbb9bf2 Up 5 days (healthy)
+agent-platform-engine agent-platform-v12/engine-runtime:cand-20261201-edaced1b Up 6 days (healthy)
+agent-platform-frontend agent-platform-v12/frontend:workspace-runtime-20261202-10e5606e-login Up 5 days (healthy)
+agent-platform-gateway agent-platform-v12/platform-gateway:prompt-description-20261202-4cbb9bf2 Up 5 days (healthy)
+agent-platform-model agent-platform-v12/model-gateway:prompt-description-20261202-427b94f1 Up 5 days (healthy)
+agent-platform-monitor agent-platform-v12/monitor:cand-20261201-edaced1b Up 6 days (healthy)
+agent-platform-skill agent-platform-v12/skill-registry:cand-20261201-edaced1b Up 6 days (healthy)
+Main E2 console health 0
+200
+Candidate externally executed release facts 0
+{"nodes": [{"id": "start", "status": "SUCCEEDED"}, {"id": "end", "status": "SUCCEEDED"}], "runId": "r_1197ef95d85747f2b707301d4c61d941", "scope": "app-version", "output": {"value": 7}, "status": "SUCCEEDED", "candidate": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347", "appVersion": 1, "fixedFlowRef": "r59-f01-flow", "configRelease": "r59-h01-config"}

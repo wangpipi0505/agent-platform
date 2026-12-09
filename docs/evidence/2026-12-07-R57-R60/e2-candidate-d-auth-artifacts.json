@@ -1,0 +1,34 @@
+{
+  "baseProject": "1109-r57-r60-20261207",
+  "sourceBase": "c4eab37717bc09ea93c48ecd13fe4fc0e0d1e032",
+  "changedSourceSha256": "7d177a29d9f73955487266a8ff724602dde3b05fcf4fb994fc099558fe202462",
+  "directory": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-d-auth",
+  "jars": {
+    "authority-service": "891d52a9cfb9f94aea9c60e45c58561e564f1d545c600f833ca9b9fe73e2396d"
+  },
+  "images": {
+    "authority-service": "sha256:d8bbc0eff56728387dba2db00a2756d0251ac128266ab016455239e054a4527d"
+  },
+  "supersededImageIds": {
+    "authority-service": "sha256:5ff8c16bb143900b332aae20ea6b86446ec5a711694006b4440198216192ebe6"
+  },
+  "resolvedComposeServices": [
+    "r60-network",
+    "pg",
+    "authority-service",
+    "minio",
+    "bucket-init",
+    "engine-runtime",
+    "model-gateway",
+    "platform-gateway",
+    "identity-fixture",
+    "monitor",
+    "app-management",
+    "runtime-edge",
+    "frontend",
+    "model-provider-fixture",
+    "redis",
+    "skill-registry"
+  ],
+  "overlay": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-d-auth/overlay.json"
+}

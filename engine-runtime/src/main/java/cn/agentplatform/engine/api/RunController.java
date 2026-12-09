@@ -171,12 +171,22 @@ public class RunController {
         return ApiResponse.ok(service.resume(id, req, Actor.current()));
     }
 
+    @GetMapping("/admin/debug-runs/{id}/draft-state")
+    public Object draftDebugState(@PathVariable String id) {
+        return ApiResponse.ok(service.draftDebugStatus(id, Actor.current()));
+    }
+
     @PostMapping({
         "/admin/debug-runs/{id}/cancel",
         "/admin/runs/{id}/cancel",
         "/v1/runs/{id}/cancel"
     })
     public Object cancel(@PathVariable String id) {
+        var attributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (service.iamEnabled() && attributes instanceof org.springframework.web.context.request.ServletRequestAttributes servlet
+                && "/admin/debug-runs/{id}/cancel".equals(servlet.getRequest().getAttribute(
+                        org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)))
+            return ApiResponse.ok(service.cancelDraftDebug(id, Actor.current()));
         return ApiResponse.ok(service.cancel(id, Actor.current()));
     }
 

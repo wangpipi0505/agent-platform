@@ -43,7 +43,7 @@ public class TaskAgentExecution {
     }
 
     void startIntegration(String code, JsonNode inputs, Actor actor, java.util.function.LongUnaryOperator createTask) {
-        runs.createForTask(code, inputs, Set.of(), actor,
+        runs.createForIntegrationTask(code, inputs, actor,
                 runId -> steps.admit(createTask.applyAsLong(runId), runId, actor));
     }
 }

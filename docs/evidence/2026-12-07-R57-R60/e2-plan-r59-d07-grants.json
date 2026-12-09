@@ -1,0 +1,68 @@
+{
+  "checks": {
+    "grant.before": {
+      "body": {
+        "code": "OK",
+        "data": [
+          {
+            "appScope": [
+              "satellite-planning-assistant",
+              "r57-precheck-flow"
+            ],
+            "expiresAt": null,
+            "grantedBy": "r60-fixture",
+            "role": "BUILDER",
+            "status": "ACTIVE",
+            "subject": "r60-scoped-builder"
+          }
+        ],
+        "message": "",
+        "traceId": "b24fe662-9cb7-4d24-9a7b-181825e7ef49"
+      },
+      "status": 200
+    },
+    "grant.enableSourceAndTarget": {
+      "apps": [
+        "r60-paired-flow-verified",
+        "r59-d07-scoped-target"
+      ],
+      "code": "FIXTURE_SCOPE_CAS_FAILED",
+      "status": 500
+    },
+    "grant.restore": {
+      "apps": [
+        "satellite-planning-assistant",
+        "r57-precheck-flow"
+      ],
+      "code": "FIXTURE_SCOPE_CAS_FAILED",
+      "status": 500
+    },
+    "mint.demo.r60-admin": {
+      "code": "OK",
+      "error": null,
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "error": null,
+      "status": 200
+    },
+    "mint.demo.r60-scoped-builder": {
+      "code": "OK",
+      "error": null,
+      "status": 200
+    },
+    "scoped.targetCreate": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "draftRev": 1
+        }
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "scopeFixtureMethod": "isolated E2 PG grant injection; normal mutation API has separate directory 503 evidence",
+  "time": "2026-12-07T08:46:25.154910+00:00"
+}

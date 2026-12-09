@@ -1,0 +1,36 @@
+{
+  "candidate": "e2-recovery",
+  "code": "r59-browser-fixture-e2-recovery",
+  "checks": {
+    "appCreated": 200,
+    "baselineStatus": 200,
+    "baselineCode": "OK",
+    "initialRev": 2
+  },
+  "sizes": [
+    {
+      "width": 1440,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 1024,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 768,
+      "controlsVisible": true,
+      "focus": true
+    }
+  ],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps/r59-browser-fixture-e2-recovery": 200,
+    "/admin/apps/r59-browser-fixture-e2-recovery/flow-models": 200
+  },
+  "failure": {
+    "step": "restore second unsaved drag",
+    "type": "TimeoutError"
+  }
+}

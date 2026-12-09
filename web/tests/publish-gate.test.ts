@@ -288,6 +288,23 @@ describe("isGateRejection", () => {
   });
 });
 
+it("uses the failed precheck's reported groups and keeps evaluation separate from graph errors", () => {
+  const view = gate.summarizeGateState({
+    rejection: {
+      status: 409, code: "EVAL_GATE_BLOCKED", message: "候选评测未通过",
+      data: { precheckId: "current", checks: [
+        { group: "结构", result: "PASS" },
+        { group: "技能引用", result: "N/A" },
+        { group: "评测门禁", result: "BLOCKED", detail: "缺少报告" },
+      ] },
+    },
+    isAdmin: true,
+  });
+  expect(view.failing).toEqual([]);
+  expect(view.gateCheck?.detail).toBe("缺少报告");
+  expect(view.canApplyWaiver).toBe(true);
+});
+
 describe("AppPublishPanel gate actions", () => {
   type Api = (path: string, method?: string, body?: unknown) => Promise<unknown>;
   async function flush() {

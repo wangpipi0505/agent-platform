@@ -86,6 +86,9 @@ export interface PlanRevisionView {
   confirmation: TaskPlanRef["confirmation"];
   canConfirm: boolean;
   canExecute: boolean;
+  createdAt?: string;
+  steps?: PlanDemoStep[];
+  pendingInputs?: unknown[];
 }
 export async function planRevision(
   taskId: string,
@@ -105,6 +108,9 @@ export async function planRevision(
       confirmation: (view?.confirmation ?? { state: "UNCONFIRMED" }) as TaskPlanRef["confirmation"],
       canConfirm: !!view?.canConfirm,
       canExecute: !!view?.canExecute,
+      createdAt: typeof view?.createdAt === "string" ? view.createdAt : undefined,
+      steps: Array.isArray(view?.steps) ? view.steps.map(planStep) : [],
+      pendingInputs: Array.isArray(view?.pendingInputs) ? view.pendingInputs : [],
     };
   } catch {
     return null;
@@ -143,6 +149,7 @@ export interface PlanDemoRevision {
   createdAt: string;
   /** 升序排列；steps 即该修订固化的步骤清单（修订间按 stepId 差集对比）。 */
   steps: PlanDemoStep[];
+  pendingInputs?: unknown[];
 }
 
 export interface PlanDemoDetail {
@@ -167,33 +174,52 @@ export function diffPlanSteps(
   };
 }
 
-/**
- * 管理台计划详情（真实端点）：修订读 GET /v1/tasks/{taskId}/plans/{planId}/revisions/{revision}。
- * 诚实边界：plan→steps 固化清单无读取端点（修订读返回 digest/校验/确认投影），steps 如实为空；
- * 无 task/revision 上下文（route 仅 planId）时无法定位修订，返回 null（页面空态如实呈现）。
- */
+function planStep(value: any): PlanDemoStep {
+  return {
+    stepId: String(value.stepId ?? ""),
+    kind: value.kind,
+    targetRef: String(value.targetRef ?? ""),
+    dependsOn: Array.isArray(value.dependsOn) ? value.dependsOn.map(String) : [],
+    state: String(value.state ?? "—"),
+    inputBindings: Array.isArray(value.inputBindings) ? value.inputBindings
+      : Object.entries(value.inputBindings ?? {}).map(([input, binding]) => {
+          const expression = typeof binding === "string" ? binding : JSON.stringify(binding);
+          return { input, source: expression.startsWith("${input.") ? "TASK_INPUT"
+              : expression.startsWith("${") ? "STEP_OUTPUT" : "CONSTANT", value: expression };
+        }),
+  };
+}
+
+/** 计划详情从任务下的修订列表及固定修订读取，保留无列表时的深链能力。 */
 export async function fetchPlanDetail(
   planId: string,
   opts: { taskId?: string; revision?: number; appCode?: string; goal?: string } = {},
 ): Promise<PlanDemoDetail | null> {
   const taskId = String(opts.taskId ?? "");
-  const revision = Number(opts.revision ?? 0);
-  if (!taskId || !Number.isInteger(revision) || revision <= 0) return null;
-  const view = await planRevision(taskId, planId, revision);
+  if (!taskId) return null;
+  const listed = await useApi()<{ items: { planId: string; revision: number }[] }>(
+    `/v1/tasks/${encodeURIComponent(taskId)}/plans?pageSize=100`,
+  ).catch(() => null);
+  const revisionNumbers = new Set((listed?.items ?? [])
+    .filter((row) => row.planId === planId).map((row) => row.revision));
+  const requested = Number(opts.revision ?? 0);
+  if (Number.isInteger(requested) && requested > 0) revisionNumbers.add(requested);
+  if (!revisionNumbers.size) return null;
+  const selected = requested > 0 ? requested : Math.max(...revisionNumbers);
+  const view = await planRevision(taskId, planId, selected);
   if (!view) return null;
-  const mapped: PlanDemoRevision = {
-    revision: view.revision,
-    digest: view.digest,
-    validationStatus: view.validationStatus,
-    confirmation: view.confirmation,
-    createdAt: "",
-    steps: [],
-  };
+  const loaded = await Promise.all([...revisionNumbers].sort((a, b) => a - b)
+    .map((revision) => revision === selected ? view : planRevision(taskId, planId, revision)));
+  const revisions: PlanDemoRevision[] = loaded.filter((item) => item !== null).map((item) => ({
+    revision: item.revision, digest: item.digest, validationStatus: item.validationStatus,
+    confirmation: item.confirmation, createdAt: item.createdAt ?? "", steps: item.steps ?? [],
+    pendingInputs: item.pendingInputs ?? [],
+  }));
   return {
     planId: view.planId,
     taskId,
     appCode: String(opts.appCode ?? ""),
     goal: String(opts.goal ?? ""),
-    revisions: [mapped],
+    revisions,
   };
 }

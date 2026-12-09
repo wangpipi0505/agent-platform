@@ -1,0 +1,98 @@
+{
+  "candidate": "g09",
+  "code": "r59-browser-fixture-g09",
+  "checks": {
+    "targetCreated": 200,
+    "selectedTarget": true,
+    "importStatus": 200,
+    "visibleSvgText": [
+      "START",
+      "infer",
+      "choose",
+      "yes",
+      "no",
+      "END"
+    ],
+    "importedDraftRev": 2,
+    "sourceRef": {
+      "digest": "976d2db2eea790cbd314a3b3abd5cf89c8817ffa8db33599f44a61f05f07f7d0",
+      "planId": "r59-c03-branch",
+      "revision": 1,
+      "nodeMapping": {
+        "edges": [
+          {
+            "to": "n_infer",
+            "from": "start"
+          },
+          {
+            "to": "n_choose",
+            "from": "n_infer"
+          },
+          {
+            "to": "n_yes",
+            "from": "n_choose"
+          },
+          {
+            "to": "n_no",
+            "from": "n_choose"
+          },
+          {
+            "to": "end",
+            "from": "n_yes"
+          },
+          {
+            "to": "end",
+            "from": "n_no"
+          }
+        ],
+        "nodes": [
+          {
+            "type": "LLM",
+            "nodeId": "n_infer",
+            "stepId": "infer"
+          },
+          {
+            "type": "CONDITION",
+            "nodeId": "n_choose",
+            "stepId": "choose"
+          },
+          {
+            "type": "SKILL",
+            "nodeId": "n_yes",
+            "stepId": "yes"
+          },
+          {
+            "type": "SKILL",
+            "nodeId": "n_no",
+            "stepId": "no"
+          }
+        ]
+      }
+    },
+    "persistedNodes": [
+      "start",
+      "n_infer",
+      "n_choose",
+      "n_yes",
+      "n_no",
+      "end"
+    ],
+    "sameSourceDigest": true,
+    "openedWithRev2": true,
+    "workspaceReopened": true
+  },
+  "sizes": [],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps": 200,
+    "/v1/tasks/task-acb16dab90224a8ab354/plans": 200,
+    "/admin/confirmation-center/counts": 200,
+    "/v1/tasks/task-acb16dab90224a8ab354/plans/r59-c03-branch/revisions/1": 200,
+    "/admin/apps/r59-browser-fixture-g09": 200,
+    "/admin/flows/r59-browser-fixture-g09": 200,
+    "/admin/prompt-templates": 200,
+    "/admin/apps/r59-browser-fixture-g09/flow-models": 200,
+    "/admin/skills": 200,
+    "/admin/apps/r59-browser-fixture-g09/draft/plan-import": 200
+  }
+}

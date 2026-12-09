@@ -1,0 +1,17 @@
+{
+  "services": {
+    "r58-mcp-peer": {
+      "image": "r60-e2-20261207/fixture:python314",
+      "pull_policy": "never",
+      "network_mode": "service:r60-network",
+      "volumes": ["./fixtures/r58:/opt/r58:ro"],
+      "command": ["python", "-B", "/opt/r58/e2_mcp_peer.py"],
+      "healthcheck": {
+        "test": ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:19470/facts', timeout=1).close()"],
+        "interval": "2s",
+        "timeout": "2s",
+        "retries": 8
+      }
+    }
+  }
+}

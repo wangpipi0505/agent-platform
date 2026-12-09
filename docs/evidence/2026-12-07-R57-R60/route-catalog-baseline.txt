@@ -1,0 +1,48 @@
+G-9 路由目录比对：admin-common/src/main/resources/agent-service-authority.json
+服务                   handler  目录行  MISSING  PORTAL  排除  STALE
+app-management(app)         137     141       10       0     0     11
+engine-runtime(engine)       91      93        2       0     0      2
+skill-registry(skill)        67      70        0       0     0      1
+monitor(monitor)             20      22        0       0     0      1
+model-gateway(model)         27      28        0       0     0      1
+platform-gateway(gateway)        7       8        0       0     0      1
+
+MISSING（服务票据面上有 handler 无目录行，阻断：运行期会抛 ROUTE_COVERAGE_MISSING）：
+  app POST /  <= app-management/src/main/java/cn/agentplatform/app/api/AppController.java:153 refreeze()
+  app GET /  <= app-management/src/main/java/cn/agentplatform/app/api/IntegrationController.java:53 origins()
+  app POST /  <= app-management/src/main/java/cn/agentplatform/app/api/IntegrationController.java:62 verify()
+  app POST /  <= app-management/src/main/java/cn/agentplatform/app/api/IntegrationController.java:72 issueSource()
+  app POST /  <= app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java:50 buildWrite()
+  app POST /  <= app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java:61 consoleRead()
+  app GET /  <= app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java:71 runtime()
+  app GET /  <= app-management/src/main/java/cn/agentplatform/app/api/PublishedMetadataController.java:20 integrationPublished()
+  app GET /  <= app-management/src/main/java/cn/agentplatform/app/api/ReleaseGateController.java:22 state()
+  app POST /  <= app-management/src/main/java/cn/agentplatform/app/api/ReleaseGateController.java:27 decide()
+  engine GET /v1/skills  <= engine-runtime/src/main/java/cn/agentplatform/engine/api/GuideDirectoryController.java:30 skills()
+  engine GET /  <= engine-runtime/src/main/java/cn/agentplatform/engine/api/TaskController.java:297 downloadResult()
+
+STALE（有目录行无 handler，仅警告：可能是代理/下线/外部入口）：
+  app POST /internal/platform-authorization/build-write  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java
+  app GET /admin/release-gate  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/ReleaseGateController.java
+  app POST /admin/release-gate/decisions  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/ReleaseGateController.java
+  app GET /internal/platform-authorization/runtime  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java::runtime
+  app POST /admin/apps/{}/model-bindings/refreeze  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/AppController.java
+  app GET /internal/integration-origins  mode=workload  source=app-management/src/main/java/cn/agentplatform/app/api/IntegrationController.java:42
+  app POST /internal/integration-credentials/{}/verify  mode=workload  source=app-management/src/main/java/cn/agentplatform/app/api/IntegrationController.java::verify
+  app POST /internal/integration-credentials/{}/tickets  mode=workload  source=app-management/src/main/java/cn/agentplatform/app/api/IntegrationController.java::issueSource
+  app GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  app GET /internal/apps/{}/integration-published-metadata  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/PublishedMetadataController.java
+  app POST /internal/platform-authorization/console-read  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java:60
+  engine GET /v1/runs/{}/artifacts/{}/download  mode=delegated  source=engine-runtime/src/main/java/cn/agentplatform/engine/api/TaskController.java
+  engine GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  skill GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  monitor GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  model GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  gateway GET /admin/runs/{}/events  mode=delegated  source=admin-common/src/main/java/cn/agentplatform/common/authority/HttpCurrentAuthorityClient.java:621
+
+注意（排除表里没有匹配到缺失 handler 的条目，可能已失效）：
+  app POST /internal/iam/integration-policy/resolve
+
+合计：handler 349 / 目录行 362 / MISSING 12 / PORTAL_SURFACE 0 / EXCLUDED 0 / STALE 17
+
+失败：12 个服务票据面 handler 没有目录行。补 `admin-service-authority.json` 对应行：有真实调用方的按 delegated+caller 登记，无调用方的登记为 disabled+caller null+reason；不要为了过检查凭空给 caller。

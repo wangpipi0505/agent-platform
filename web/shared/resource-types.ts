@@ -210,6 +210,7 @@ export interface AppDetail {
   bizCategory: string
   tags: string[]
   candidateSha256: string
+  workspaceAccess?: { build: boolean; precheck: boolean; publish: boolean }
   /** 动态声明保持 unknown：inputs/output/config 由运行时按声明校验。 */
   inputs?: unknown
   output?: unknown

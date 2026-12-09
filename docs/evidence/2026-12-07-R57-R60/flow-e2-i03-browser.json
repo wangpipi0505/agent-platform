@@ -1,0 +1,245 @@
+{
+  "candidate": "i03",
+  "code": "r59-browser-fixture-i03",
+  "checks": {
+    "appCreated": 200,
+    "baselineStatus": 200,
+    "baselineCode": "OK",
+    "initialRev": 2,
+    "nodeTypes": [
+      "拖动连接桩连线 · Ctrl+S 保存 · Delete 删除",
+      "开始 · START",
+      "结束 · END",
+      "模型推理 · LLM",
+      "技能调用 · SKILL",
+      "条件分支 · CONDITION",
+      "表达式转换 · CODE",
+      "检索技能 · RETRIEVE",
+      "人工确认 · CONFIRM"
+    ],
+    "disabledTypesAbsent": true,
+    "addUndoRedo": true,
+    "ports": [
+      {
+        "x": 605.5328369140625,
+        "y": 425.002685546875,
+        "tag": "circle",
+        "port": "out",
+        "magnet": "true"
+      },
+      {
+        "x": 838.603759765625,
+        "y": 444.75445556640625,
+        "tag": "circle",
+        "port": "in",
+        "magnet": "passive"
+      }
+    ],
+    "dragLink": false,
+    "dragEdgeCount": 1,
+    "pointerFacts": [
+      {
+        "name": "pointerdown",
+        "x": 610.964599609375,
+        "y": 430.4344177246094,
+        "target": "path",
+        "targetPort": null,
+        "atPoint": [
+          [
+            "circle",
+            "out",
+            "x6-port-body"
+          ],
+          [
+            "rect",
+            null,
+            null
+          ],
+          [
+            "svg",
+            null,
+            "x6-graph-svg"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph-grid"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph-background"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph x6-graph-pannable"
+          ]
+        ]
+      },
+      {
+        "name": "mousedown",
+        "x": 610,
+        "y": 430,
+        "target": "path",
+        "targetPort": null,
+        "atPoint": [
+          [
+            "circle",
+            "out",
+            "x6-port-body"
+          ],
+          [
+            "rect",
+            null,
+            null
+          ],
+          [
+            "svg",
+            null,
+            "x6-graph-svg"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph-grid"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph-background"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph x6-graph-pannable"
+          ]
+        ]
+      },
+      {
+        "name": "pointerup",
+        "x": 844.0355224609375,
+        "y": 450.1861877441406,
+        "target": "circle",
+        "targetPort": "in",
+        "node": "n_fc72a9c4",
+        "atPoint": [
+          [
+            "circle",
+            "in",
+            "x6-port-body"
+          ],
+          [
+            "rect",
+            null,
+            null
+          ],
+          [
+            "svg",
+            null,
+            "x6-graph-svg"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph-grid"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph-background"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph x6-graph-pannable"
+          ]
+        ]
+      },
+      {
+        "name": "mouseup",
+        "x": 844,
+        "y": 450,
+        "target": "circle",
+        "targetPort": "in",
+        "node": "n_fc72a9c4",
+        "atPoint": [
+          [
+            "circle",
+            "in",
+            "x6-port-body"
+          ],
+          [
+            "rect",
+            null,
+            null
+          ],
+          [
+            "svg",
+            null,
+            "x6-graph-svg"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph-grid"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph-background"
+          ],
+          [
+            "DIV",
+            null,
+            "x6-graph x6-graph-pannable"
+          ]
+        ]
+      }
+    ],
+    "graphDom": [
+      [
+        "start",
+        true
+      ],
+      [
+        "end",
+        true
+      ],
+      [
+        "n_fc72a9c4",
+        true
+      ]
+    ],
+    "keyboardLink": true,
+    "issueNodeFocused": true,
+    "delete": true
+  },
+  "sizes": [
+    {
+      "width": 1440,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 1024,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 768,
+      "controlsVisible": true,
+      "focus": true
+    }
+  ],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps/r59-browser-fixture-i03": 200,
+    "/admin/apps/r59-browser-fixture-i03/flow-models": 200
+  },
+  "failure": {
+    "step": "delete added node",
+    "type": "Error",
+    "assertion": "authoring checks failed"
+  }
+}

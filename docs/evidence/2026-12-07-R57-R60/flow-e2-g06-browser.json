@@ -1,0 +1,45 @@
+{
+  "candidate": "g06",
+  "code": "r59-browser-fixture-g06",
+  "checks": {
+    "appCreated": 200,
+    "baselineStatus": 200,
+    "baselineCode": "OK",
+    "initialRev": 2,
+    "focusedSave": true,
+    "issues": [
+      "编排已保存 · 草稿修订 2"
+    ],
+    "uiErrors": []
+  },
+  "sizes": [
+    {
+      "width": 1440,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 1024,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 768,
+      "controlsVisible": true,
+      "focus": true
+    }
+  ],
+  "mutations": [
+    "/admin/flows/r59-browser-fixture-g06"
+  ],
+  "pageErrors": [],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps/r59-browser-fixture-g06": 200,
+    "/admin/apps/r59-browser-fixture-g06/flow-models": 200
+  },
+  "failure": {
+    "step": "save recovered layout using keyboard",
+    "type": "TimeoutError"
+  }
+}

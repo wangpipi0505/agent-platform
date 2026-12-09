@@ -59,9 +59,12 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
         String path = request.getRequestURI();
         var consoleRead = ConsoleReadRoutes.match(method, path);
         if (consoleRead != null && serviceId.equals(consoleRead.target())) return true;
+        if (PlanImportBinding.appCode(serviceId, method, path) != null) return true;
         return switch (serviceId) {
             case "app" -> PlatformBuildRoutes.serves(serviceId, method, path) || IntegrationRuntimeRoutes.metadata(method, path);
             case "engine" -> PortalRuntimeRoutes.publishedRunApp(method, path) != null
+                    || DraftDebugBinding.starts(method, path)
+                    || DraftDebugRunBinding.match(method, path) != null
                     || PortalTaskRoutes.match(method, path) != null
                     || PortalRuntimeRoutes.matches(method, path) || IntegrationRuntimeRoutes.taskRead(method, path)
                     || IntegrationRuntimeRoutes.taskCancel(method, path) || IntegrationRuntimeRoutes.resultFileRead(method, path);
@@ -124,6 +127,7 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
 
     private boolean requiresBuildLookup(HttpServletRequest request) {
         return ("skill".equals(serviceId) || "monitor".equals(serviceId))
+                && SkillReferenceRoutes.skillCode(serviceId, request.getMethod(), request.getRequestURI()) == null
                 && PlatformBuildRoutes.serves(serviceId, request.getMethod(), request.getRequestURI());
     }
     /** Only opens the exact HTTP health candidate; preHandle still requires its registered method. */
@@ -183,6 +187,70 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
         if(!(attributes instanceof ServletRequestAttributes servlet))throw AuthorityProtocol.denied();
         var request=servlet.getRequest();
         Object template=request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        var debugControl = DraftDebugRunBinding.match(request.getMethod(), request.getRequestURI());
+        if ("engine".equals(serviceId) && (debugControl != null || DraftDebugRunBinding.KIND.equals(call.resource().kind()))) {
+            if (debugControl == null || request.getQueryString() != null) throw AuthorityProtocol.denied();
+            AuthorityProtocol.same(debugControl.template(), template);
+            AuthorityProtocol.same(debugControl.call(), call);
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same("gateway", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same("PORTAL", operation.path("source_kind").asText());
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
+        }
+        if ("app".equals(serviceId) && DraftDebugRunBinding.ACCESS.equals(template)) {
+            AuthorityProtocol.same(DraftDebugRunBinding.ACCESS, request.getRequestURI());
+            AuthorityProtocol.same("POST", request.getMethod());
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same("engine", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same(DraftDebugRunBinding.ACCESS_ACTION, call.action());
+            AuthorityProtocol.same(DraftDebugRunBinding.of(call.resource().id()), call.resource());
+            AuthorityProtocol.same("PORTAL", operation.path("source_kind").asText());
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
+            if (request.getQueryString() != null) throw AuthorityProtocol.denied();
+        }
+        String skillReferenceCode = SkillReferenceRoutes.skillCode(serviceId, request.getMethod(), request.getRequestURI());
+        if (skillReferenceCode != null || SkillReferenceRoutes.KIND.equals(call.resource().kind())) {
+            boolean read = "app".equals(serviceId);
+            if (skillReferenceCode == null || request.getQueryString() != null) throw AuthorityProtocol.denied();
+            AuthorityProtocol.same(read ? SkillReferenceRoutes.INTERNAL : SkillReferenceRoutes.PORTAL, template);
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same(read ? "skill" : "gateway", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
+            AuthorityProtocol.same("PORTAL", operation.path("source_kind").asText());
+            AuthorityProtocol.same(read ? SkillReferenceRoutes.READ_ACTION : SkillReferenceRoutes.ENTRY_ACTION, call.action());
+            var subject = new SubjectKey(jwt.getClaimAsString("tenant_id"), jwt.getSubject());
+            AuthorityProtocol.same(SkillReferenceRoutes.resource(subject, skillReferenceCode), call.resource());
+        }
+        if ("app".equals(serviceId) && (DraftDebugBinding.ACCESS.equals(template) || DraftDebugBinding.READ.equals(template))) {
+            boolean read = DraftDebugBinding.READ.equals(template);
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same(read ? "engine" : "gateway", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same("PORTAL", operation.path("source_kind").asText());
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
+            AuthorityProtocol.same(DraftDebugBinding.KIND, call.resource().kind());
+            AuthorityProtocol.same(read ? DraftDebugBinding.READ_ACTION : DraftDebugBinding.ACCESS_ACTION, call.action());
+            if (read) {
+                String code = DraftDebugBinding.readApp(request.getMethod(), request.getRequestURI());
+                if (code == null) throw AuthorityProtocol.denied();
+                AuthorityProtocol.same(DraftDebugBinding.readSelectors(code, request.getQueryString()).resource(), call.resource());
+            } else {
+                AuthorityProtocol.same("POST", request.getMethod());
+                AuthorityProtocol.same(DraftDebugBinding.ACCESS, request.getRequestURI());
+                if (request.getQueryString() != null) throw AuthorityProtocol.denied();
+            }
+        }
+        String planImportApp = PlanImportBinding.appCode(serviceId, request.getMethod(), request.getRequestURI());
+        if (planImportApp != null || "app-flow-draft".equals(call.resource().kind())) {
+            if (planImportApp == null || request.getQueryString() != null) throw AuthorityProtocol.denied();
+            boolean receiver = "app".equals(serviceId);
+            AuthorityProtocol.same(receiver ? PlanImportBinding.INTERNAL_TEMPLATE : PlanImportBinding.TEMPLATE, template);
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same(receiver ? "engine" : "gateway", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
+            AuthorityProtocol.same("PORTAL", operation.path("source_kind").asText());
+            AuthorityProtocol.same(receiver ? PlanImportBinding.WRITE : PlanImportBinding.ENTER, call.action());
+            AuthorityProtocol.same(PlanImportBinding.draft(planImportApp), call.resource());
+        }
         if ("app".equals(serviceId) && IntegrationRuntimeRoutes.metadata(request.getMethod(), request.getRequestURI())) {
             AuthorityProtocol.same("delegated", mode);
             AuthorityProtocol.same("gateway", jwt.getClaimAsString("caller"));
@@ -293,6 +361,11 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
             } else if (PlatformBuildRoutes.SESSION.equals(template)) {
                 AuthorityProtocol.same(PlatformBuildRoutes.SESSION, request.getRequestURI());
                 AuthorityProtocol.same(PlatformBuildRoutes.sessionCall(routes, jwt.getClaimAsString("caller"), subject), call);
+            } else if (PlatformBuildRoutes.isMcpProfileResolve(call, subject)) {
+                AuthorityProtocol.same("skill", jwt.getClaimAsString("caller"));
+                AuthorityProtocol.same("GET", request.getMethod());
+                AuthorityProtocol.same(PlatformBuildRoutes.MCP_PROFILE_RESOLVE_PATH, template);
+                if (request.getQueryString() != null) throw AuthorityProtocol.denied();
             } else {
                 var buildTemplate = PlatformBuildRoutes.template(request.getMethod(), request.getRequestURI());
                 AuthorityProtocol.same(template, buildTemplate);

@@ -8,6 +8,11 @@ RUN javac --release 21 HealthProbe.java
 
 FROM ${JAVA_RUNTIME_IMAGE}
 ARG SERVICE
+USER root
+RUN if [ "$SERVICE" = skill-registry ] && ! command -v git >/dev/null 2>&1; then \
+      apt-get update && apt-get install -y --no-install-recommends git \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
 WORKDIR /opt/agent
 COPY --from=health-build /build/HealthProbe.class /opt/health/HealthProbe.class
 COPY ${SERVICE}/target/${SERVICE}-0.1.0-SNAPSHOT.jar /opt/agent/service.jar

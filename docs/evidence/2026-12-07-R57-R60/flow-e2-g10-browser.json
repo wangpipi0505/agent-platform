@@ -1,0 +1,52 @@
+{
+  "candidate": "g10",
+  "code": "r59-browser-fixture-g10",
+  "checks": {
+    "appCreated": 200,
+    "baselineStatus": 200,
+    "baselineCode": "OK",
+    "initialRev": 2,
+    "focusedSave": true,
+    "issues": [
+      "编排已保存 · 草稿修订 2"
+    ],
+    "uiErrors": [],
+    "draftRev": 2,
+    "candidateSha256": "a009a8ba45a7b06976465a7635b28154b1cb1215780d9f4024b381c1cf1e6142",
+    "layoutChanged": true,
+    "businessGraphPreserved": true,
+    "cleanReloadAndRecovery": true,
+    "debugRevisionMatches": true,
+    "publishRevisionMatches": true
+  },
+  "sizes": [
+    {
+      "width": 1440,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 1024,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 768,
+      "controlsVisible": true,
+      "focus": true
+    }
+  ],
+  "mutations": [
+    "/admin/flows/r59-browser-fixture-g10"
+  ],
+  "pageErrors": [],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps/r59-browser-fixture-g10": 200,
+    "/admin/apps/r59-browser-fixture-g10/flow-models": 200
+  },
+  "failure": {
+    "step": "scope controls for a read-only operator",
+    "type": "TimeoutError"
+  }
+}

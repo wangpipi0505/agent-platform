@@ -1,0 +1,121 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] agent-platform                                                     [pom]
+[INFO] admin-common                                                       [jar]
+[INFO] engine-runtime                                                     [jar]
+[INFO] 
+[INFO] ------------------< cn.agentplatform:agent-platform >-------------------
+[INFO] Building agent-platform 0.1.0-SNAPSHOT                             [1/3]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ agent-platform ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] 
+[INFO] -------------------< cn.agentplatform:admin-common >--------------------
+[INFO] Building admin-common 0.1.0-SNAPSHOT                               [2/3]
+[INFO]   from admin-common\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ admin-common ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ admin-common ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 1 resource from ..\contracts to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ admin-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ admin-common ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ admin-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- jar:3.4.2:test-jar (finite-test-fixtures) @ admin-common ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\target\admin-common-0.1.0-SNAPSHOT-tests.jar
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ admin-common ---
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ admin-common ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\target\admin-common-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] ------------------< cn.agentplatform:engine-runtime >-------------------
+[INFO] Building engine-runtime 0.1.0-SNAPSHOT                             [3/3]
+[INFO]   from engine-runtime\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ engine-runtime ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ engine-runtime ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 44 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ engine-runtime ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 125 source files with javac [debug parameters release 21] to target\classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/main/java/cn/agentplatform/engine/infra/RunAuthorityStore.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/main/java/cn/agentplatform/engine/infra/RunAuthorityStore.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/main/java/cn/agentplatform/engine/application/GoalVerificationService.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/main/java/cn/agentplatform/engine/application/GoalVerificationService.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ engine-runtime ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\engine-runtime\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ engine-runtime ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 184 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/test/java/cn/agentplatform/engine/infra/ModelInputMaterialPostgresTest.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/test/java/cn/agentplatform/engine/infra/ModelInputMaterialPostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/test/java/cn/agentplatform/engine/infra/FlowMaterialStatusPostgresTest.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/test/java/cn/agentplatform/engine/infra/FlowMaterialStatusPostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ engine-runtime ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.agentplatform.engine.application.RunAdmissionServiceTest
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\Administrator\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.5\byte-buddy-agent-1.17.5.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.125 s -- in cn.agentplatform.engine.application.RunAdmissionServiceTest
+[INFO] Running cn.agentplatform.engine.domain.DraftDebugFlowTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in cn.agentplatform.engine.domain.DraftDebugFlowTest
+[INFO] Running cn.agentplatform.engine.infra.DraftDebugPersistencePostgresTest
+17:05:52.357 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_draft_debug_test (PostgreSQL 16.15)
+17:05:52.415 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 45 migrations (execution time 00:00.040s)
+17:05:52.440 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "engine": 901
+17:05:52.441 [main] WARN org.flywaydb.core.internal.command.DbMigrate -- outOfOrder mode is active. Migration of schema "engine" may not be reproducible.
+17:05:52.442 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Schema "engine" is up to date. No migration necessary.
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.269 s -- in cn.agentplatform.engine.infra.DraftDebugPersistencePostgresTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ engine-runtime ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\engine-runtime\target\engine-runtime-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.0:repackage (repackage) @ engine-runtime ---
+[INFO] Replacing main artifact G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\engine-runtime\target\engine-runtime-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\engine-runtime\target\engine-runtime-0.1.0-SNAPSHOT.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for agent-platform 0.1.0-SNAPSHOT:
+[INFO] 
+[INFO] agent-platform ..................................... SUCCESS [  0.251 s]
+[INFO] admin-common ....................................... SUCCESS [  1.151 s]
+[INFO] engine-runtime ..................................... SUCCESS [ 15.965 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  17.751 s
+[INFO] Finished at: 2026-12-07T17:05:53+08:00
+[INFO] ------------------------------------------------------------------------

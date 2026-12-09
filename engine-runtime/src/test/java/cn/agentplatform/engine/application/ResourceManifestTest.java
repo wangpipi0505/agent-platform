@@ -1,150 +1,127 @@
 package cn.agentplatform.engine.application;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-import cn.agentplatform.common.*;
-import cn.agentplatform.engine.infra.EngineTestDatabase;
-import cn.agentplatform.engine.infra.TraceStore;
-
+import cn.agentplatform.common.Actor;
+import cn.agentplatform.common.Digest;
+import cn.agentplatform.common.Json;
+import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.engine.infra.RuntimeClients;
 import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.jupiter.api.Test;
 
-import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
-import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
-/**
- * A3-8 定向测试（台账 §7.4）：轻量装载两级清单+resource-manifest 端点。
- * 验收（主方案 §6.8/1109 §5.3）：A12 四项注入核验——模型不可达/插件停用/授权缺失/快照服务
- * 不可达，核对报错对象与阶段；RESOURCE_NOT_LOADABLE 定位对象与阶段不进入执行。
- */
-@EnabledIfEnvironmentVariable(named = "ENGINE_PG_TEST", matches = "true")
 class ResourceManifestTest {
+    private static final Actor BUILDER = new Actor("tenant", "builder", Set.of("BUILDER"), Map.of());
+    private static final Actor USER = new Actor("tenant", "user", Set.of("USER"), Map.of());
+    private static final String DIGEST = Digest.sha256("current configuration release");
+    private static final String CANDIDATE = Digest.sha256("published candidate");
+    private static final String APP = "with-no-session";
 
-    static JdbcTemplate db;
-    static TraceStore store;
-    static ResourceManifestService manifest;
-    static final Actor builder = new Actor("engine-test", "alice", Set.of("BUILDER"), Map.of());
-    static final Actor user = new Actor("engine-test", "mallory", Set.of("USER"), Map.of());
+    private final AtomicBoolean reachable = new AtomicBoolean(true);
+    private final RuntimeClients clients = new RuntimeClients() {
+        @Override
+        public JsonNode get(String service, String path, Actor actor) {
+            assertEquals("app", service);
+            assertTrue(path.startsWith("/internal/apps/" + APP + "/deploy-resource-snapshot?"));
+            if (!reachable.get()) throw new PlatformException(503, "APP_PUBLISHED_UNAVAILABLE", "upstream down");
+            if (!path.contains(DIGEST)) throw new PlatformException(404, "CONFIG_RELEASE_NOT_FOUND", "unknown");
+            return response();
+        }
 
-    @BeforeAll
-    static void connect() throws Exception {
-        var ds =
-                new DriverManagerDataSource(
-                        EngineTestDatabase.url(),
-                        EngineTestDatabase.user(),
-                        EngineTestDatabase.password());
-        db = new JdbcTemplate(ds);
-        store = new TraceStore(db, new DataSourceTransactionManager(ds));
-        org.flywaydb.core.Flyway.configure()
-                .dataSource(ds)
-                .schemas("engine")
-                .defaultSchema("engine")
-                .locations("classpath:db/migration")
-                .load()
-                .migrate();
-        manifest = new ResourceManifestService(store);
-    }
+        @Override
+        public JsonNode post(String service, String path, Object body, Actor actor) {
+            assertEquals("/internal/deploy/resources/check", path);
+            var entries = Json.mapper().createArrayNode();
+            for (var ref : Json.tree(body).path("resources")) {
+                String kind = ref.path("kind").asText();
+                String status = resourceStatuses.getOrDefault(kind, "OK");
+                entries.addObject().put("kind", kind).put("ref", ref.path("ref").asText())
+                        .put("status", status).put("stage", "ADMISSION").put("reasonCode", kind + "_" + status);
+            }
+            return Json.tree(Map.of("resources", entries));
+        }
+    };
+    private Map<String, String> resourceStatuses = Map.of();
 
-    @BeforeEach
-    @AfterEach
-    void clean() {
-        db.update("delete from engine.chat_session where app_code='h38-app'");
-    }
-
-    /** 夹具：钉住发布快照的会话（manifest 四分区）。 */
-    void pinnedSession(String manifestJson) {
-        db.update(
-                "insert into engine.chat_session(public_id,tenant_id,principal_id,app_code,snapshot,config_release_id,config_digest)"
-                    + " values(?,'engine-test','alice','h38-app',?::jsonb,'rel-h38',?)",
-                "h38_" + UUID.randomUUID(),
-                Json.write(Map.of("config", Json.read(manifestJson, JsonNode.class))),
-                Digest.sha256("rel-h38"));
+    private ResourceManifestService service() {
+        return new ResourceManifestService(clients, mock(RuntimeStartupReadiness.class), "staging");
     }
 
     @Test
-    void manifestAggregatesResourcesBySection() {
-        pinnedSession(
-                "{\"model\":{\"defaultBinding\":{\"providerCode\":\"p1\",\"modelName\":\"m1\"}},"
-                    + "\"skills\":{\"guideRefs\":[\"g1@1\"],\"toolGrants\":[{\"skillCode\":\"lookup\",\"version\":3}]},"
-                    + "\"memoryPolicy\":{\"readScopes\":[\"PRIVATE\"]},"
-                    + "\"contextPolicy\":{\"maxTurns\":100}}");
-        var out = manifest.manifest("h38-app", null, null, builder);
-        assertEquals("h38-app", out.get("appCode"));
+    void releaseDigestIsRequiredAndUnknownReleaseIsNotAnEmptySuccess() {
+        var manifest = service();
+        assertEquals(400, assertThrows(PlatformException.class,
+                () -> manifest.manifest(APP, null, null, BUILDER)).status());
+        var unknown = assertThrows(PlatformException.class,
+                () -> manifest.manifest(APP, Digest.sha256("missing-release"), null, BUILDER));
+        assertEquals(404, unknown.status());
+        assertEquals("CONFIG_RELEASE_NOT_FOUND", unknown.code());
+    }
+
+    @Test
+    void manifestUsesTheFixedReleaseWithoutAHistoricalSession() {
+        var out = service().manifest(APP, DIGEST, null, BUILDER);
+        assertEquals("release-1", out.get("configReleaseId"));
+        assertEquals(DIGEST, out.get("releaseDigest"));
+        assertEquals("staging", out.get("environment"));
         assertEquals(true, out.get("loadable"));
-        var resources = (java.util.List<?>) out.get("resources");
-        assertTrue(resources.size() >= 5, "模型+2技能+记忆+上下文 至少 5 条");
-        assertTrue(
-                resources.stream()
-                        .anyMatch(r -> ((cn.agentplatform.engine.application.ResourceManifestService.ResourceEntry) r).kind().equals("MODEL")),
-                "模型条目在位");
-        assertTrue(
-                resources.stream()
-                        .anyMatch(r -> ((cn.agentplatform.engine.application.ResourceManifestService.ResourceEntry) r).kind().equals("CONTEXT_POLICY")),
-                "上下文策略在位");
+        assertTrue(Json.tree(out.get("resources")).toString().contains("provider/model"));
     }
 
     @Test
-    void releaseDigestMismatchNamesObjectAndStage() {
-        pinnedSession("{\"model\":{\"defaultBinding\":{\"providerCode\":\"p1\",\"modelName\":\"m1\"}}}");
-        var mismatch =
-                assertThrows(
-                        PlatformException.class,
-                        () -> manifest.manifest("h38-app", "wrong-digest", null, builder));
-        assertEquals(409, mismatch.status());
-        assertTrue(mismatch.getMessage().contains("发布快照"), "报错定位对象=发布快照");
+    void snapshotOutageIs503AndUserGetsRoleDenial() {
+        var service = service();
+        reachable.set(false);
+        var forbidden = assertThrows(PlatformException.class, () -> service.manifest(APP, DIGEST, null, USER));
+        assertEquals("RESOURCE_MANIFEST_FORBIDDEN", forbidden.code());
+        var unavailable = assertThrows(PlatformException.class, () -> service.manifest(APP, DIGEST, null, BUILDER));
+        assertEquals(503, unavailable.status());
+        assertEquals("RUN_CONFIG_UNAVAILABLE", unavailable.code());
     }
 
     @Test
-    void malformedSkillRefIsMissingWithStage() {
-        pinnedSession("{\"skills\":{\"toolGrants\":[{\"skillCode\":\"\",\"version\":3}]}}");
-        var out = manifest.manifest("h38-app", null, null, builder);
-        assertEquals(false, out.get("loadable"), "空 skillCode=MISSING→不可装载");
-        var notLoadable = (Map<?, ?>) out.get("resourceNotLoadable");
-        assertEquals("RESOURCE_NOT_LOADABLE", notLoadable.get("code"));
-        assertTrue(((java.util.List<?>) notLoadable.get("objects")).stream()
-                .anyMatch(o -> o.toString().contains("SKILL")));
-        assertTrue(((java.util.List<?>) notLoadable.get("stages")).stream()
-                .anyMatch(s -> "受理".equals(s)));
+    void failedResourcesReturn422WithExactObjectAndStage() {
+        var published = Json.tree(Map.of("configReleaseId", "release-1", "releaseDigest", DIGEST,
+                "versionNo", 3, "candidateSha256", CANDIDATE));
+        var service = service();
+        for (var failure : Map.of("MODEL", "CONNECTION_FAILED", "PLUGIN", "DISABLED",
+                "SKILL", "NO_AUTH").entrySet()) {
+            resourceStatuses = Map.of(failure.getKey(), failure.getValue());
+            assertEquals(false, service.manifest(APP, DIGEST, "staging", BUILDER).get("loadable"));
+            var rejected = assertThrows(ResourceManifestService.ResourceRejected.class,
+                    () -> service.requireAdmission(APP, null, BUILDER, null, published));
+            assertEquals(422, rejected.status());
+            assertEquals(1, rejected.resources().size());
+            assertEquals(failure.getKey(), rejected.resources().getFirst().kind());
+            assertEquals(failure.getValue(), rejected.resources().getFirst().status());
+            assertEquals("ADMISSION", rejected.resources().getFirst().stage());
+        }
+        resourceStatuses = Map.of();
+        assertEquals("release-1", service.requireAdmission(APP, null, BUILDER, null, published).releaseId());
     }
 
-    @Test
-    void malformedRuleRefBlocksAdmission() {
-        pinnedSession("{\"rules\":[\"invalid-ref-no-version\"]}");
-        var out = manifest.manifest("h38-app", null, null, builder);
-        assertEquals(false, out.get("loadable"));
-        var resources = (java.util.List<?>) out.get("resources");
-        assertTrue(
-                resources.stream()
-                        .anyMatch(
-                                r -> {
-                                    var e = (cn.agentplatform.engine.application.ResourceManifestService.ResourceEntry) r;
-                                    return "RULE".equals(e.kind()) && "MISSING".equals(e.status());
-                                }),
-                "规则引用形状非法=MISSING");
-    }
-
-    @Test
-    void roleGateRejectsNonPrivilegedCallers() {
-        pinnedSession("{}");
-        assertThrows(
-                PlatformException.class,
-                () -> manifest.manifest("h38-app", null, null, user));
-    }
-
-    @Test
-    void startupChecklistPresentWithNaStages() {
-        pinnedSession("{}");
-        var out = manifest.manifest("h38-app", null, null, builder);
-        var levels = (Map<?, ?>) out.get("levels");
-        var startup = (java.util.List<?>) levels.get("startup");
-        assertTrue(startup.size() >= 4, "启动清单四项（快照接口/插件目录/MCP 目录/配额）");
-        assertTrue(
-                startup.stream()
-                        .anyMatch(i -> "N/A".equals(((Map<?, ?>) i).get("status"))),
-                "跨服务核验 N/A 留痕（诚实口径）");
+    private static JsonNode response() {
+        var manifest = Json.read("""
+                {"model":{"defaultBinding":{"providerCode":"provider","modelName":"model"}},
+                 "skills":{"toolGrants":[{"skillCode":"lookup","version":1}]},
+                 "plugins":[{"pluginCode":"package","version":"1.0","capabilities":["SKILL:lookup"]}],
+                 "contextPolicy":{"maxTurns":5,"contextBudget":3000}}
+                """);
+        var out = Json.object();
+        out.put("appCode", APP).put("configReleaseId", "release-1").put("releaseDigest", DIGEST)
+                .put("environment", "staging").put("appVersion", 3).put("candidateSha256", CANDIDATE)
+                .put("manifestRevision", 2).put("manifestDigest", Digest.sha256(Json.canonical(manifest)));
+        out.set("manifest", manifest);
+        out.set("modelReferences", Json.tree(List.of()));
+        out.set("appResourceChecks", Json.tree(List.of()));
+        out.set("environmentBindingRevs", Json.tree(List.of(Map.of("kind", "integration-profile",
+                "profileId", "profile", "profileRev", 1, "environment", "staging"))));
+        return out;
     }
 }

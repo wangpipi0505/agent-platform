@@ -16,6 +16,12 @@ public class AgentDriver {
     private final RuntimeClients clients;
     private final ContextAssembler assembler;
     private final ChunkBus chunks;
+    private PluginDispatchGuard pluginDispatch;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void pluginDispatch(PluginDispatchGuard guard) {
+        this.pluginDispatch = guard;
+    }
 
     public AgentDriver(TraceStore s, RuntimeClients c, ContextAssembler a) {
         this(s, c, a, new ChunkBus());
@@ -633,6 +639,8 @@ public class AgentDriver {
                                 false));
             }
             interceptors.preDispatch(code, version, args, actor);
+            if (pluginDispatch != null)
+                pluginDispatch.check(actor, Objects.toString(run.get("app_code")), TraceStore.json(run.get("snapshot")), frozenSkill);
             result = clients.post("skill", "/internal/skills/" + code + "/execute", req, actor);
         } catch (org.springframework.web.client.RestClientException transport) {
             var authority =

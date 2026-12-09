@@ -65,6 +65,8 @@ public class AppPublicationService {
 
         String skillUrl();
 
+        default boolean exactSkillReads() { return false; }
+
         String gateMode();
 
         boolean waiverEnabled();
@@ -80,6 +82,10 @@ public class AppPublicationService {
         AppPublicationStore store();
 
         default void requireReleaseAuthorization(String code) {}
+
+        default JsonNode resolvePlugins(String code, Collection<?> plugins) {
+            throw new PlatformException(503, "PLUGIN_REGISTRY_UNAVAILABLE", "当前插件与授权事实暂不可核验");
+        }
 
         Map<String, Object> load(String code);
 
@@ -110,6 +116,23 @@ public class AppPublicationService {
         this.port = port;
         this.db = port.db();
         this.tx = port.tx();
+    }
+
+    public static final class PrecheckBlocked extends cn.agentplatform.common.PlatformException {
+        private final Map<String, Object> report;
+
+        PrecheckBlocked(String code, String message, String precheckId, List<Map<String, Object>> checks) {
+            super(409, code, message);
+            var display = checks.stream().map(check -> Map.of(
+                    "group", Objects.toString(check.get("group"), ""),
+                    "result", Objects.toString(check.get("result"), ""),
+                    "detail", Objects.toString(check.get("detail"), ""))).toList();
+            report = Map.of("precheckId", precheckId, "checks", display);
+        }
+
+        public Map<String, Object> report() {
+            return report;
+        }
     }
 
     public Map<String, Object> precheck(String code) {
@@ -290,14 +313,15 @@ public class AppPublicationService {
                 waiverId);
         // 依赖故障在任何模式都拦截：不确定候选状态时的"放宽"等于没有门禁，且豁免不得代替可用性判断。
         if (!environmentAllowed)
-            throw AppService.error(409, "EVALUATION_ENVIRONMENT_BLOCKED", "演示或未知来源评测不能用于当前发布目标；请重新评测，普通豁免无效");
+            throw new PrecheckBlocked("EVALUATION_ENVIRONMENT_BLOCKED",
+                    "评测来源不能用于当前发布目标，请在目标环境重新评测", id, checks);
         if ("ERROR".equals(gateResult) || (gate.blocking() && "BLOCKED".equals(gateResult)))
-            throw AppService.error(409, "EVAL_GATE_BLOCKED", gateDetail);
+            throw new PrecheckBlocked("EVAL_GATE_BLOCKED", gateDetail, id, checks);
         // manifest 引用失效在报告落库后阻断：检查快照已进 publish_report，阻断清单指明失效对象。
         if (manifestBlock != null)
-            throw AppService.error(409, "MANIFEST_REF_BLOCKED",
+            throw new PrecheckBlocked("MANIFEST_REF_BLOCKED",
                 "manifest 引用失效，发布被阻断（manifestRevision=" + manifestBlock.manifestRevision()
-                        + "）: " + String.join("; ", manifestBlock.refs()));
+                        + "）: " + String.join("; ", manifestBlock.refs()), id, checks);
         var result = new LinkedHashMap<String, Object>();
         result.put("precheckId", id);
         result.put("draftRev", rev);
@@ -331,8 +355,8 @@ public class AppPublicationService {
     /**
      * A3-1（app V122）发布预检扩展：manifest 引用核验（接口稿 §3.5）。应用有 manifest 头修订时，
      * 规则引用（code@version）在本服务库内核验——主档 ENABLED 且版本 PUBLISHED，失效进入阻断清单
-     * 并指明对象；技能（guideRefs/toolGrants）与插件引用的目录在 skill-registry，app-management
-     * 本地没有技能/插件目录，跨服务核验不在本卡范围（A3-1 卡面口径），预检记 N/A 留痕不阻断——
+     * 并指明对象；R-57 插件引用交由 skill-registry 核验确切版本、状态及工作区授权。
+     * 独立技能（guideRefs/toolGrants）继续沿 A3-1 预检口径记 N/A，
      * 运行端受理按钉住版本装载并逐项定位失败对象（主方案 §6.8）。应用没有 manifest 时整组
      * SKIPPED（存量发布口径不变）。检查条目照既有 checks 形状（group/result/detail）。
      *
@@ -376,7 +400,7 @@ public class AppPublicationService {
             ruleEntry.put("detail", "manifest 未引用规则");
         }
         checks.add(ruleEntry);
-        // 技能与插件引用：目录在 skill-registry（跨服务），本卡核验不了 → N/A，如实留痕不阻断。
+        // 独立技能的目录仍按 A3-1 留痕；插件能力在下方调用同一注册中心事实。
         var skillEntry = new LinkedHashMap<String, Object>();
         skillEntry.put("group", "manifest 技能引用");
         skillEntry.put("result", "N/A");
@@ -389,12 +413,33 @@ public class AppPublicationService {
         checks.add(skillEntry);
         var pluginEntry = new LinkedHashMap<String, Object>();
         pluginEntry.put("group", "manifest 插件引用");
-        pluginEntry.put("result", "N/A");
         pluginEntry.put("manifestRevision", revision);
-        pluginEntry.put(
-                "detail",
-                "插件启用与授权目录在 skill-registry（跨服务），A3-1 卡内记 N/A 不阻断；"
-                        + "停用拦截后续调用与受理期装载定位由插件治理链路负责（主方案 §6.2/§6.8）");
+        if (manifest.get("plugins") instanceof Collection<?> plugins && !plugins.isEmpty()) {
+            var failures = new ArrayList<String>();
+            try {
+                var facts = port.resolvePlugins(code, plugins);
+                var expected = plugins.iterator();
+                for (JsonNode fact : facts) {
+                    if (!expected.hasNext()) throw new IllegalStateException("unexpected plugin resolution");
+                    var reference = Json.tree(expected.next());
+                    if (!reference.path("pluginCode").equals(fact.path("pluginCode"))
+                            || !reference.path("version").equals(fact.path("version")))
+                        throw new IllegalStateException("plugin resolution identity mismatch");
+                    if (!"OK".equals(fact.path("status").asText()))
+                        failures.add("插件 " + fact.path("pluginCode").asText() + "@" + fact.path("version").asText()
+                                + " " + fact.path("status").asText() + " " + fact.path("reasonRef").asText());
+                }
+                if (expected.hasNext()) throw new IllegalStateException("missing plugin resolution");
+            } catch (PlatformException | IllegalStateException unavailable) {
+                failures.add("当前插件与授权事实暂不可核验");
+            }
+            blocked.addAll(failures);
+            pluginEntry.put("result", failures.isEmpty() ? "PASS" : "BLOCKED");
+            pluginEntry.put("detail", failures.isEmpty() ? "已核验固定插件版本和工作区授权" : String.join("; ", failures));
+        } else {
+            pluginEntry.put("result", "SKIPPED");
+            pluginEntry.put("detail", "manifest 未引用插件");
+        }
         checks.add(pluginEntry);
         return blocked.isEmpty() ? null : new ManifestBlock(List.copyOf(blocked), revision);
     }
@@ -629,15 +674,23 @@ public class AppPublicationService {
             throw new IllegalArgumentException("对话应用缺少modelBinding");
         for (var node : AppService.objects(definition.get("nodes"))) {
             String type = Objects.toString(node.get("type"), "");
-            if (type.isBlank()) throw new IllegalArgumentException("节点缺少type");
+            String id = Objects.toString(node.get("id"), "节点");
+            if (type.isBlank()) throw new IllegalArgumentException(id + ".type: 缺少节点类型");
+            if ("CODE".equals(type) && (!(node.get("expression") instanceof String expression) || expression.isBlank()))
+                throw new IllegalArgumentException(id + ".expression: 缺少转换表达式");
             if (Set.of("SKILL", "TOOL").contains(type)) {
                 if (!node.containsKey("skillRef"))
-                    throw new IllegalArgumentException("技能节点缺少skillRef");
-                var skill = resolveSkill(AppService.object(node.get("skillRef")));
+                    throw new IllegalArgumentException(id + ".skillRef: 缺少技能版本");
+                Map<String, Object> skill;
+                try {
+                    skill = resolveSkill(AppService.object(node.get("skillRef")));
+                } catch (IllegalArgumentException | PlatformException error) {
+                    throw new IllegalArgumentException(id + ".skillRef: " + error.getMessage(), error);
+                }
                 AppRules.validateValue(
                         AppService.object(skill.get("inputSchema")),
                         node.getOrDefault("args", Map.of()),
-                        Objects.toString(node.get("id")) + ".args",
+                        id + ".args",
                         true);
             }
         }
@@ -671,18 +724,28 @@ public class AppPublicationService {
                     throw new IllegalArgumentException("参数映射类型不兼容");
             }
         }
-        var referencePattern = java.util.regex.Pattern.compile("\\$\\{([A-Za-z_][A-Za-z0-9_]*)\\.");
         for (var node : AppService.objects(definition.get("nodes"))) {
-            var matcher = referencePattern.matcher(Json.write(node));
-            while (matcher.find()) {
-                String scope = matcher.group(1);
-                if (!Set.of("input", "context", "error").contains(scope) && !ids.contains(scope))
-                    throw new IllegalArgumentException("变量引用不存在节点或作用域: " + scope);
-            }
+            checkFlowReferences(node, "nodes." + node.get("id"), ids);
+        }
+        var outputs = AppService.objects(definition.get("outputs"));
+        for (int index = 0; index < outputs.size(); index++) {
+            checkFlowReferences(outputs.get(index).get("from"), "outputs[" + index + "].from", ids);
         }
         cn.agentplatform.common.goal.GoalContract.requireBindings(Json.tree(config));
         validateSchema(config.get("inputSchema"));
         validateSchema(config.get("outputSchema"));
+    }
+
+    private static final java.util.regex.Pattern FLOW_REFERENCE =
+            java.util.regex.Pattern.compile("\\$\\{(?:\\$\\.)?([A-Za-z0-9_-]+)\\.");
+
+    private static void checkFlowReferences(Object value, String location, Set<String> nodeIds) {
+        var matcher = FLOW_REFERENCE.matcher(Json.write(value));
+        while (matcher.find()) {
+            String scope = matcher.group(1);
+            if (!Set.of("input", "context", "error").contains(scope) && !nodeIds.contains(scope))
+                throw new IllegalArgumentException(location + ": 变量引用不存在节点或作用域: " + scope);
+        }
     }
 
     /**
@@ -750,13 +813,13 @@ public class AppPublicationService {
     private Map<String, Object> resolveSkill(Map<String, Object> ref) {
         String code = AppService.text(ref, "code");
         long version = AppService.number(ref, "version");
-        if ("PLAN".equals(ref.get("usage"))) {
+        if ("PLAN".equals(ref.get("usage")) || port.exactSkillReads()) {
             cn.agentplatform.common.authority.MetadataSelectors.code(code);
             var selected = port.remote(port.skillUrl(), "/internal/skills/" + code + "?version=" + version
                     + "&requireRegistered=true&view=publication");
             if (!code.equals(selected.get("code")) || version != AppService.number(selected, "versionNo")
                     || !Boolean.TRUE.equals(selected.get("registered")) || !"PUBLISHED".equals(selected.get("status")))
-                throw new IllegalArgumentException("技能注册记录与计划指定版本不符");
+                throw new IllegalArgumentException("技能注册记录与指定版本不符");
             return selected;
         }
         var skill = port.remote(port.skillUrl(), "/internal/skills/" + code);

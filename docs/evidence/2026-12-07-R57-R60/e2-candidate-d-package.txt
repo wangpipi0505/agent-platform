@@ -1,0 +1,213 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] agent-platform                                                     [pom]
+[INFO] admin-common                                                       [jar]
+[INFO] platform-gateway                                                   [jar]
+[INFO] app-management                                                     [jar]
+[INFO] engine-runtime                                                     [jar]
+[INFO] model-gateway                                                      [jar]
+[INFO] 
+[INFO] ------------------< cn.agentplatform:agent-platform >-------------------
+[INFO] Building agent-platform 0.1.0-SNAPSHOT                             [1/6]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ agent-platform ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] 
+[INFO] -------------------< cn.agentplatform:admin-common >--------------------
+[INFO] Building admin-common 0.1.0-SNAPSHOT                               [2/6]
+[INFO]   from admin-common\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ admin-common ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ admin-common ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 1 resource from ..\contracts to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ admin-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ admin-common ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ admin-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- jar:3.4.2:test-jar (finite-test-fixtures) @ admin-common ---
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ admin-common ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ admin-common ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\target\admin-common-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] -----------------< cn.agentplatform:platform-gateway >------------------
+[INFO] Building platform-gateway 0.1.0-SNAPSHOT                           [3/6]
+[INFO]   from platform-gateway\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ platform-gateway ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ platform-gateway ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 0 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ platform-gateway ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 27 source files with javac [debug parameters release 21] to target\classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/platform-gateway/src/main/java/cn/agentplatform/gateway/infra/PortalEventsMaterialVerifier.java: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\platform-gateway\src\main\java\cn\agentplatform\gateway\infra\PortalEventsMaterialVerifier.javaʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/platform-gateway/src/main/java/cn/agentplatform/gateway/infra/PortalEventsMaterialVerifier.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ platform-gateway ---
+[INFO] Copying 2 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ platform-gateway ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 35 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/platform-gateway/src/test/java/cn/agentplatform/common/authority/GatewayPublishedChainPostgresTest.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/platform-gateway/src/test/java/cn/agentplatform/common/authority/GatewayPublishedChainPostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ platform-gateway ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ platform-gateway ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\platform-gateway\target\platform-gateway-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.0:repackage (repackage) @ platform-gateway ---
+[INFO] Replacing main artifact G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\platform-gateway\target\platform-gateway-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\platform-gateway\target\platform-gateway-0.1.0-SNAPSHOT.jar.original
+[INFO] 
+[INFO] ------------------< cn.agentplatform:app-management >-------------------
+[INFO] Building app-management 0.1.0-SNAPSHOT                             [4/6]
+[INFO]   from app-management\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ app-management ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ app-management ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 35 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ app-management ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 109 source files with javac [debug parameters release 21] to target\classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/main/java/cn/agentplatform/app/domain/CapabilityPackage.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/main/java/cn/agentplatform/app/domain/CapabilityPackage.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/main/java/cn/agentplatform/app/application/AppService.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/main/java/cn/agentplatform/app/application/AppService.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ app-management ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ app-management ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 68 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/test/java/cn/agentplatform/app/application/AppDemoSeedV901PostgresTest.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/app-management/src/test/java/cn/agentplatform/app/application/AppDemoSeedV901PostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ app-management ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ app-management ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\target\app-management-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.0:repackage (repackage) @ app-management ---
+[INFO] Replacing main artifact G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\target\app-management-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\app-management\target\app-management-0.1.0-SNAPSHOT.jar.original
+[INFO] 
+[INFO] ------------------< cn.agentplatform:engine-runtime >-------------------
+[INFO] Building engine-runtime 0.1.0-SNAPSHOT                             [5/6]
+[INFO]   from engine-runtime\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ engine-runtime ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ engine-runtime ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 42 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ engine-runtime ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 125 source files with javac [debug parameters release 21] to target\classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/main/java/cn/agentplatform/engine/infra/RunAuthorityStore.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/main/java/cn/agentplatform/engine/infra/RunAuthorityStore.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/main/java/cn/agentplatform/engine/application/GoalVerificationService.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/main/java/cn/agentplatform/engine/application/GoalVerificationService.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ engine-runtime ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\engine-runtime\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ engine-runtime ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 182 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/test/java/cn/agentplatform/engine/infra/ModelInputMaterialPostgresTest.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/test/java/cn/agentplatform/engine/infra/ModelInputMaterialPostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/test/java/cn/agentplatform/engine/infra/FlowMaterialStatusPostgresTest.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/engine-runtime/src/test/java/cn/agentplatform/engine/infra/FlowMaterialStatusPostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ engine-runtime ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ engine-runtime ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\engine-runtime\target\engine-runtime-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.0:repackage (repackage) @ engine-runtime ---
+[INFO] Replacing main artifact G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\engine-runtime\target\engine-runtime-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\engine-runtime\target\engine-runtime-0.1.0-SNAPSHOT.jar.original
+[INFO] 
+[INFO] -------------------< cn.agentplatform:model-gateway >-------------------
+[INFO] Building model-gateway 0.1.0-SNAPSHOT                              [6/6]
+[INFO]   from model-gateway\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ model-gateway ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ model-gateway ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 7 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ model-gateway ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 32 source files with javac [debug parameters release 21] to target\classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/model-gateway/src/main/java/cn/agentplatform/model/application/InitialModelInputVerifier.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/model-gateway/src/main/java/cn/agentplatform/model/application/InitialModelInputVerifier.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/model-gateway/src/main/java/cn/agentplatform/model/application/ModelCalls.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/model-gateway/src/main/java/cn/agentplatform/model/application/ModelCalls.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ model-gateway ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\model-gateway\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ model-gateway ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 29 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/model-gateway/src/test/java/cn/agentplatform/model/application/ModelNoSendStatisticsPostgresTest.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /G:/207/��Ŀ/�㷨���鹤��/����/_worktrees/upgrade-20261103/agent-platform/model-gateway/src/test/java/cn/agentplatform/model/application/ModelNoSendStatisticsPostgresTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ model-gateway ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ model-gateway ---
+[INFO] Building jar: G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\model-gateway\target\model-gateway-0.1.0-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.0:repackage (repackage) @ model-gateway ---
+[INFO] Replacing main artifact G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\model-gateway\target\model-gateway-0.1.0-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\model-gateway\target\model-gateway-0.1.0-SNAPSHOT.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for agent-platform 0.1.0-SNAPSHOT:
+[INFO] 
+[INFO] agent-platform ..................................... SUCCESS [  0.232 s]
+[INFO] admin-common ....................................... SUCCESS [  1.165 s]
+[INFO] platform-gateway ................................... SUCCESS [ 13.017 s]
+[INFO] app-management ..................................... SUCCESS [  6.236 s]
+[INFO] engine-runtime ..................................... SUCCESS [ 12.237 s]
+[INFO] model-gateway ...................................... SUCCESS [  8.664 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  41.894 s
+[INFO] Finished at: 2026-12-07T16:16:18+08:00
+[INFO] ------------------------------------------------------------------------

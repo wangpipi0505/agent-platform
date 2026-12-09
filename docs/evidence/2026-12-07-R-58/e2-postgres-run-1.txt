@@ -1,0 +1,19 @@
+r58-5e23623b-compat|2|1|FAILED|MCP_DISCOVERY_BATCH_STALE|r58-5e23623b-race-early|
+r58-5e23623b-compat|2|2|SUCCEEDED||r58-5e23623b-race-late|{"added": ["echo", "old_status"], "changed": [], "removed": [], "toolCount": 2}
+r58-5e23623b-compat|2|3|FAILED|MCP_CONNECTION_REVISION_STALE|r58-5e23623b-race-rev-2|
+r58-5e23623b-compat|3|4|FAILED|MCP_CONNECTION_DISABLED|r58-5e23623b-race-rev-3|
+r58-5e23623b-refused|2|1|FAILED|UNREACHABLE|r58-5e23623b-fail-refused|
+r58-5e23623b-sse|2|1|SUCCEEDED||r58-5e23623b-legacy-direct-first|{"added": ["echo", "old_status"], "changed": [], "removed": [], "toolCount": 2}
+r58-5e23623b-stream|2|1|SUCCEEDED||r58-5e23623b-stream-direct-first|{"added": ["echo", "old_status"], "changed": [], "removed": [], "toolCount": 2}
+r58-5e23623b-stream|2|2|FAILED|AUTH_FAILED|r58-5e23623b-fail-rejectAuth|
+r58-5e23623b-stream|2|3|FAILED|PROTOCOL_ERROR|r58-5e23623b-fail-badProtocol|
+r58-5e23623b-stream|2|4|FAILED|PROTOCOL_ERROR|r58-5e23623b-fail-failPage|
+r58-5e23623b-stream|2|5|FAILED|TIMEOUT|r58-5e23623b-fail-delayOnce|
+r58-5e23623b-stream|2|6|SUCCEEDED||r58-5e23623b-stream-direct-changed|{"added": ["new_status"], "changed": ["echo"], "removed": ["old_status"], "toolCount": 2}
+r58-5e23623b-compat|4|DISABLED|2||
+r58-5e23623b-refused|2|ACTIVE|0||
+r58-5e23623b-sse|2|ACTIVE|1|2024-11-05|OK
+r58-5e23623b-stream|2|ACTIVE|6|2025-06-18|OK
+mcp__r58-5e23623b-sse__echo|1|DRAFT|{"batchNo": 1, "revision": 2, "toolName": "echo", "transport": "SSE_LEGACY", "schemaDigest": "61b54147bf97fd6c39dcf364343f74b4646b413dd51b6c3f22de304b68346801", "connectionCode": "r58-5e23623b-sse"}|||||||
+mcp__r58-5e23623b-stream__echo|1|DRAFT|{"batchNo": 1, "revision": 2, "toolName": "echo", "transport": "STREAMABLE_HTTP", "schemaDigest": "aafde4b4710d1b73688f2ac01b6a5c7bcb57c4b0bf12bce0a5a29939953bb19b", "connectionCode": "r58-5e23623b-stream"}|||||||
+mcp__r58-5e23623b-stream__echo|2|DRAFT|{"batchNo": 6, "revision": 2, "toolName": "echo", "transport": "STREAMABLE_HTTP", "schemaDigest": "09427eed04aae3b4465bbb224c4ef8b52e1661c05ebf5ad1f646810d670f700a", "connectionCode": "r58-5e23623b-stream"}|||||||

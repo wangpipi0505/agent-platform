@@ -136,12 +136,16 @@ public class PlannedExecution {
         long id = TraceStore.number(task, "id");
         if (!"ACCEPTED".equals(lock(id))) throw new DuplicateAdmission();
         var run = store.db().queryForMap("""
-                select r.snapshot,r.app_version_id from engine.run r where r.id=? and r.app_code=?
+                select r.snapshot,r.app_version_id,r.config_release_id,r.config_digest
+                from engine.run r where r.id=? and r.app_code=?
                 and r.tenant_id=? and r.principal_id=?
                 """, runId, task.get("app_code"), task.get("tenant_id"), task.get("principal_id"));
         var snapshot = TraceStore.json(run.get("snapshot"));
-        if (!task.get("config_release_id").equals("appver-" + run.get("app_version_id"))
-                || !task.get("config_digest").equals(snapshot.path("candidateSha256").asText()))
+        boolean exactRelease = task.get("config_release_id").equals(run.get("config_release_id"))
+                && task.get("config_digest").equals(run.get("config_digest"));
+        boolean legacyVersion = task.get("config_release_id").equals("appver-" + run.get("app_version_id"))
+                && task.get("config_digest").equals(snapshot.path("candidateSha256").asText());
+        if (!exactRelease && !legacyVersion)
             throw new PlatformException(409, "APP_PUBLICATION_CHANGED", "计划固定的发布版本已变化");
         verifyTarget(snapshot, kind, target, task.get("app_code").toString());
         int attached = store.db().update("""

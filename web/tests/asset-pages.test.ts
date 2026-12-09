@@ -58,15 +58,41 @@ const apiPluginsStub = {
     mockPlugins.setPluginEnabled(versionId, enabled, reason),
   triggerDiscovery: async (sourceId: string) => mockPlugins.triggerDiscovery(sourceId),
 };
+const retainedMcpDrafts = new Map<string, string>();
 const apiMcpStub = {
   createMcpConnection: async (req: Record<string, unknown>) => mockMcp.createMcpConnection(req),
-  discoverMcpTools: async (id: string) => mockMcp.discoverMcpTools(id),
+  discoverMcpTools: async (id: string) => {
+    const result = mockMcp.discoverMcpTools(id);
+    if ('error' in result) return result;
+    const directory = mockMcp.listMcpTools(id, { diff: true });
+    return { ...result, status: 'SUCCEEDED', changes: directory.diff };
+  },
   getMcpConnection: async (id: string) => mockMcp.getMcpConnection(id),
   listMcpConnections: async () => mockMcp.listMcpConnections(),
-  listMcpTools: async (id: string, query?: Record<string, unknown>) =>
-    mockMcp.listMcpTools(id, query ?? {}),
-  reviewMcpTools: async (id: string, req: Record<string, unknown>) =>
-    mockMcp.reviewMcpTools(id, req),
+  listMcpTools: async (id: string, query?: Record<string, unknown>) => {
+    const result = mockMcp.listMcpTools(id, query ?? {});
+    if ('error' in result) return result;
+    const snapshots = result.diff ?? { added: [], changed: [], removed: [] };
+    return {
+      ...result,
+      catalogBatchNo: result.batchNo,
+      tools: result.tools.map((tool: any) => ({
+        ...tool, schemaDigest: 'fixture-digest', skillDraftRef: retainedMcpDrafts.get(tool.toolName),
+      })),
+      diff: {
+        added: snapshots.added.map((tool: any) => tool.toolName),
+        changed: snapshots.changed.map((tool: any) => tool.toolName),
+        removed: snapshots.removed.map((tool: any) => tool.toolName),
+      },
+    };
+  },
+  reviewMcpTools: async (id: string, req: Record<string, unknown>) => {
+    const result = mockMcp.reviewMcpTools(id, req);
+    if ('error' in result) return result;
+    const reference = result.skillDraftRef.code + '@1';
+    retainedMcpDrafts.set(String(req.toolName), reference);
+    return { ...result, skillDraftRef: reference };
+  },
   testMcpConnection: async (id: string) => mockMcp.testMcpConnection(id),
   updateMcpConnection: async (id: string, req: Record<string, unknown>) =>
     mockMcp.updateMcpConnection(id, req),
@@ -365,7 +391,7 @@ describe('资产管理四页 setup（真实 SFC，渲染桩）', () => {
     expect(plugins.state.DISCOVERY_LABEL).toMatchObject({ QUEUED: '已排队', RUNNING: '发现中', SUCCEEDED: '成功', FAILED: '失败' });
     // MCP 页：失败类别文案齐全（连通测试返回具体失败类别的展示口径）
     const mcp = mountMcp();
-    expect(Object.keys(mcp.state.FAILURE_LABEL).sort()).toEqual(['AUTH', 'ENDPOINT_UNREACHABLE', 'PROTOCOL', 'TIMEOUT']);
+    expect(Object.keys(mcp.state.FAILURE_LABEL).sort()).toEqual(['AUTH_FAILED', 'PROTOCOL_ERROR', 'TIMEOUT', 'UNREACHABLE']);
   });
 
   it('记忆页：列表→正文→编辑（CAS 表单）→DRAFT 审批走 confirmDanger', async () => {
@@ -400,14 +426,14 @@ describe('资产管理四页 setup（真实 SFC，渲染桩）', () => {
     await page.state.testConnection(row);
     expect(page.toast.success).toHaveBeenCalledWith(expect.stringContaining('连通正常'));
     await page.state.discover(row);
-    expect(page.toast.info).toHaveBeenCalledWith(expect.stringContaining('发现批次'));
-    expect(page.toast.success).toHaveBeenCalledWith(expect.stringContaining('目录版本 batch_no='));
+    expect(page.toast.success).toHaveBeenCalledWith(expect.stringContaining('批次'));
     await page.state.openDiff(row);
     expect(page.state.diffTools.length).toBeGreaterThan(0);
     expect(page.state.diffResult!.added.length).toBeGreaterThan(0);
     // 审核生成技能草稿
-    await page.state.reviewTool(page.state.diffResult!.added[0]);
-    expect(page.state.draftRefOf(page.state.diffResult!.added[0].toolName)).toMatchObject({ code: expect.any(String) });
+    const name = page.state.diffResult!.added[0];
+    await page.state.reviewTool(page.state.diffTools.find((tool: any) => tool.toolName === name));
+    expect(page.state.diffTools.find((tool: any) => tool.toolName === name)?.skillDraftRef).toMatch(/@1$/);
   });
 });
 

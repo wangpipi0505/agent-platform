@@ -1,0 +1,22 @@
+{
+  "composeValidationExitCode": 0,
+  "minimalServices": [
+    "app-management",
+    "authority-service",
+    "bucket-init",
+    "engine-runtime",
+    "minio",
+    "model-gateway",
+    "pg",
+    "platform-gateway",
+    "redis",
+    "runtime-edge",
+    "skill-registry"
+  ],
+  "fullProfileServices": [
+    "frontend",
+    "monitor"
+  ],
+  "engineGate": true,
+  "skillGate": true
+}

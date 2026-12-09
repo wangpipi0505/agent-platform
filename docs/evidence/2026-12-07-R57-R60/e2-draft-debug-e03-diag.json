@@ -1,0 +1,60 @@
+{
+  "checks": {
+    "draft.current": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "2db892a47769fa28bdc33e1dac622e50af1d1bd8af75ccbe1a6de0f5f0605986",
+          "draftRev": 2
+        }
+      },
+      "status": 200
+    },
+    "draft.debug-FULL": {
+      "body": {
+        "category": "AUTH",
+        "code": "SYS-AUTH-403",
+        "data": null,
+        "message": "身份或授权验证未通过",
+        "retryable": false,
+        "traceId": "3883b25a-3977-4d5f-8803-9f763492dbd6",
+        "userMessage": "身份或授权验证未通过"
+      },
+      "status": 403
+    },
+    "draft.debug-STEP": {
+      "body": {
+        "category": "AUTH",
+        "code": "SYS-AUTH-403",
+        "data": null,
+        "message": "身份或授权验证未通过",
+        "retryable": false,
+        "traceId": "19fd5592-b2b1-42ad-b01b-3a063b0b415b",
+        "userMessage": "身份或授权验证未通过"
+      },
+      "status": 403
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "pg.sequence-FULL": {
+      "body": {
+        "after": "19",
+        "before": "18",
+        "code": "FIXTURE_SEQUENCE"
+      },
+      "status": 200
+    },
+    "pg.sequence-STEP": {
+      "body": {
+        "after": "20",
+        "before": "19",
+        "code": "FIXTURE_SEQUENCE"
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T08:53:44.698645+00:00"
+}

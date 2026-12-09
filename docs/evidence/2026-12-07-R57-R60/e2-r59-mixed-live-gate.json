@@ -1,0 +1,205 @@
+{
+  "checks": {
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "mixed.FULL": {
+      "body": {
+        "category": "PARAM",
+        "code": "DRAFT_DEBUG_REQUEST_INVALID",
+        "data": null,
+        "message": "草稿调试请求参数无效",
+        "retryable": false,
+        "traceId": "491d6b05-a735-4c3d-b0f9-7f6f8e352c84",
+        "userMessage": "草稿调试请求参数无效"
+      },
+      "status": 400
+    },
+    "mixed.STEP": {
+      "body": {
+        "category": "PARAM",
+        "code": "DRAFT_DEBUG_REQUEST_INVALID",
+        "data": null,
+        "message": "草稿调试请求参数无效",
+        "retryable": false,
+        "traceId": "08f1260b-ed31-4c57-80c1-34f72030522b",
+        "userMessage": "草稿调试请求参数无效"
+      },
+      "status": 400
+    },
+    "mixed.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "参数",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "模型不支持工具调用",
+              "group": "引用有效性",
+              "result": "ERROR"
+            },
+            {
+              "detail": "应用未声明技能所需角色: planning-space-target-query",
+              "group": "守卫声明",
+              "result": "ERROR"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_93e7daf1-e32a-4f7a-a306-820a2e81dd5e"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "6ab056ab-df44-4dc7-92e1-46fb30a380c6"
+      },
+      "status": 409
+    },
+    "mixed.read": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "03fedbc8f0e7e5a607e4a953209cab65cbe279fd5dd288f6d0f66bf16b65fad1",
+          "code": "r59-browser-fixture-g09",
+          "definition": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "n_infer"
+              },
+              {
+                "from": "n_infer",
+                "to": "n_choose"
+              },
+              {
+                "from": "n_choose",
+                "to": "n_yes"
+              },
+              {
+                "from": "n_choose",
+                "to": "n_no"
+              },
+              {
+                "from": "n_yes",
+                "to": "end"
+              },
+              {
+                "from": "n_no",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "n_infer",
+                "modelOverride": {
+                  "modelEntryId": 1
+                },
+                "name": "infer",
+                "promptRef": {
+                  "templateCode": "r60-prompt",
+                  "version": 1
+                },
+                "type": "LLM"
+              },
+              {
+                "branches": [
+                  {
+                    "to": "n_yes",
+                    "when": "true"
+                  },
+                  {
+                    "else": "n_no"
+                  }
+                ],
+                "id": "n_choose",
+                "name": "choose",
+                "type": "CONDITION"
+              },
+              {
+                "id": "n_yes",
+                "name": "yes",
+                "skillRef": {
+                  "code": "planning-space-target-query",
+                  "sha256": "cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd",
+                  "version": 1
+                },
+                "type": "SKILL"
+              },
+              {
+                "id": "n_no",
+                "name": "no",
+                "skillRef": {
+                  "code": "planning-space-target-query",
+                  "sha256": "cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd",
+                  "version": 1
+                },
+                "type": "SKILL"
+              },
+              {
+                "id": "end",
+                "type": "END"
+              }
+            ],
+            "outputs": [],
+            "trigger": "TASK"
+          },
+          "draftRev": 2
+        }
+      },
+      "status": 200
+    },
+    "mixed.readAgain": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "03fedbc8f0e7e5a607e4a953209cab65cbe279fd5dd288f6d0f66bf16b65fad1",
+          "code": "r59-browser-fixture-g09",
+          "draftRev": 2
+        }
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "sameDraft": true,
+  "time": "2026-12-07T09:44:00.887685+00:00"
+}

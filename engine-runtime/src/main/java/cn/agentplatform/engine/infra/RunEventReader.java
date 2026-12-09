@@ -202,7 +202,7 @@ public final class RunEventReader {
             same(inputScope.material().payloadSha256(),w.digest(inputs));
             cn.agentplatform.engine.domain.InitialChatRules.requireSources(snapshot,inputs);
             cn.agentplatform.engine.application.FrozenModels.reference(snapshot,cn.agentplatform.engine.domain.InitialChatRules.entryId(snapshot));
-        }else GraphRules.requirePublishedFlow(snapshot);
+        }else TraceStore.requireStoredFlowShape(b, snapshot);
         if(snapshot.hasNonNull("debugSnapshot")||snapshot.hasNonNull("evalCandidate")||snapshot.hasNonNull("controlledDraftId")||snapshot.path("config").hasNonNull("dataSources")||refs.has("ontology")&&(!refs.path("ontology").isArray()||!refs.path("ontology").isEmpty()))throw denied();
         for(var material:initial)MaterialScopeStore.requireObservedInitial(w,b,scopes.get(material.sha()),snapshot);
         WindowInfo facts=null;JsonNode state=null;

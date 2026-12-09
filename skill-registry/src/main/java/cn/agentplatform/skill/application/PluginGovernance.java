@@ -10,8 +10,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.sql.SQLException;
+import java.net.URI;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Supplier;
 
 /**
  * A3-2 插件治理数据面（接口稿 §5.6 插件/MCP 表；库稿 §4.8 五表；主方案 §6.2）。
@@ -61,6 +63,46 @@ public class PluginGovernance {
         Actor.current().requireRole("ADMIN");
     }
 
+    public Map<String, Object> withReceipt(String operation, String resource, Map<String, Object> body,
+                                           Supplier<Map<String, Object>> action) {
+        admin();
+        if (body == null || !(body.get("requestId") instanceof String requestId)
+                || requestId.isBlank() || requestId.length() > 128)
+            throw error(400, "INVALID_PLUGIN_REQUEST", "requestId 必填且不能超过 128 字符");
+        var actor = Actor.current();
+        var key = List.of(actor.tenantId(), actor.principalId(), operation, requestId);
+        var parameters = new LinkedHashMap<>(body);
+        parameters.remove("requestId");
+        String digest = Digest.sha256(Json.canonical(List.of(resource, parameters)));
+        return tx.execute(status -> {
+            // Serialize replays before acquiring any source or plugin version lock.
+            db.query("select pg_advisory_xact_lock(hashtextextended(?,0))", rs -> {}, Json.canonical(key));
+            var existing = db.queryForList("""
+                    select request_digest,response from skill.plugin_request_receipt
+                    where tenant_id=? and principal_id=? and operation=? and request_id=?
+                    """, key.toArray());
+            if (!existing.isEmpty()) {
+                var receipt = existing.getFirst();
+                if (!digest.equals(receipt.get("request_digest")))
+                    throw error(409, "REQUEST_REPLAY", "同一 requestId 对应不同插件操作参数");
+                return object(Json.read(receipt.get("response").toString(), Object.class));
+            }
+            var response = action.get();
+            Object sourceId = switch (operation) {
+                case "SOURCE_CREATE", "SOURCE_ENABLE", "SOURCE_DISABLE" -> response.get("id");
+                case "DISCOVER" -> Long.valueOf(resource);
+                default -> null;
+            };
+            String reason = parameters.get("reason") instanceof String value && value.length() <= 512 ? value : null;
+            db.update("""
+                    insert into skill.plugin_request_receipt(tenant_id,principal_id,operation,request_id,request_digest,
+                        source_id,discovery_id,batch_no,response,reason,trace_id) values(?,?,?,?,?,?,?,?,?::jsonb,?,?)
+                    """, key.get(0), key.get(1), key.get(2), key.get(3), digest, sourceId,
+                    response.get("discoveryId"), response.get("batchNo"), Json.write(response), reason, TraceContextFilter.current());
+            return response;
+        });
+    }
+
     private static boolean uniqueViolation(Throwable failure) {
         int depth = 0;
         for (Throwable cause = failure; cause != null && depth < 8; cause = cause.getCause(), depth++)
@@ -83,21 +125,35 @@ public class PluginGovernance {
             throw error(400, "INVALID_PLUGIN_SOURCE", "sourceType 未登记: " + sourceType);
         String location = text(body, "location");
         if (location.length() > 4096) throw error(400, "INVALID_PLUGIN_SOURCE", "location 过长");
+        if ("REGISTRY".equals(sourceType)) {
+            try {
+                URI uri = URI.create(location);
+                if (!"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getRawUserInfo() != null
+                        || uri.getRawQuery() != null || uri.getRawFragment() != null)
+                    throw new IllegalArgumentException();
+            } catch (IllegalArgumentException invalid) {
+                throw error(400, "INVALID_PLUGIN_SOURCE", "Registry 仅允许不携带凭据的 HTTPS 清单地址");
+            }
+        }
+        String secretRef = body.get("secretRef") == null ? null : text(body, "secretRef");
+        if (secretRef != null && (!"REGISTRY".equals(sourceType)
+                || !secretRef.matches("env:AGENT_SECRET_[A-Z0-9_]+|vault:[a-f0-9-]{36}")))
+            throw error(400, "INVALID_PLUGIN_SOURCE", "仅 HTTPS Registry 可登记合法凭据引用");
         try {
             long id =
                     tx.execute(
                             status ->
                                     db.queryForObject(
                                             "insert into"
-                                                + " skill.plugin_source(tenant_id,code,name,source_type,location,created_by)"
-                                                + " values(?,?,?,?,?,?) returning id",
+                                                + " skill.plugin_source(tenant_id,code,name,source_type,location,created_by,secret_ref)"
+                                                + " values(?,?,?,?,?,?,?) returning id",
                                             Long.class,
                                             tenant(),
                                             code,
                                             name,
                                             sourceType,
                                             location,
-                                            Actor.current().principalId()));
+                                            Actor.current().principalId(), secretRef));
             return source(id);
         } catch (DataIntegrityViolationException race) {
             if (uniqueViolation(race))
@@ -157,7 +213,7 @@ public class PluginGovernance {
                                     id);
                     if (rows.isEmpty()) throw error(404, "PLUGIN_SOURCE_NOT_FOUND", "插件来源不存在");
                     db.update(
-                            "update skill.plugin_source set status='DISABLED' where tenant_id=? and id=?",
+                            "update skill.plugin_source set status='DISABLED',revision=revision+1 where tenant_id=? and id=? and status<>'DISABLED'",
                             tenant(),
                             id);
                 });
@@ -192,12 +248,15 @@ public class PluginGovernance {
      */
     public Map<String, Object> triggerDiscovery(long sourceId) {
         admin();
-        var sourceRow = sourceRow(sourceId);
-        if (!"ACTIVE".equals(sourceRow.get("status")))
-            throw error(409, "PLUGIN_SOURCE_DISABLED", "停用的来源不能触发发现");
         String discoveryId = "disc_" + UUID.randomUUID().toString().replace("-", "");
         return tx.execute(
                 status -> {
+                    var sources = db.queryForList("select status,revision from skill.plugin_source where tenant_id=? and id=? for update",
+                            tenant(), sourceId);
+                    if (sources.isEmpty()) throw error(404, "PLUGIN_SOURCE_NOT_FOUND", "插件来源不存在");
+                    var sourceRow = sources.getFirst();
+                    if (!"ACTIVE".equals(sourceRow.get("status")))
+                        throw error(409, "PLUGIN_SOURCE_DISABLED", "停用的来源不能触发发现");
                     long batch =
                             db.queryForObject(
                                     "select coalesce(max(batch_no),0)+1 from skill.plugin_discovery"
@@ -205,12 +264,12 @@ public class PluginGovernance {
                                     Long.class,
                                     sourceId);
                     db.update(
-                            "insert into skill.plugin_discovery(discovery_id,tenant_id,source_id,batch_no,status)"
-                                    + " values(?,?,?,?,'QUEUED')",
+                            "insert into skill.plugin_discovery(discovery_id,tenant_id,source_id,batch_no,status,source_revision)"
+                                    + " values(?,?,?,?,'QUEUED',?)",
                             discoveryId,
                             tenant(),
                             sourceId,
-                            batch);
+                            batch, sourceRow.get("revision"));
                     var result = new LinkedHashMap<String, Object>();
                     result.put("discoveryId", discoveryId);
                     result.put("status", "QUEUED");
@@ -484,7 +543,11 @@ public class PluginGovernance {
     // ---------------------------------------------------------------- 版本与授权
 
     public List<Map<String, Object>> listPlugins(String status, Long sourceId) {
-        admin();
+        return listPlugins(status, sourceId, null);
+    }
+
+    public List<Map<String, Object>> listPlugins(String status, Long sourceId, String appCode) {
+        boolean admin = readAccess(appCode);
         var args = new ArrayList<Object>(List.of(tenant()));
         String filter = " where p.tenant_id=?";
         if (status != null) {
@@ -494,20 +557,105 @@ public class PluginGovernance {
             args.add(status);
         }
         if (sourceId != null) {
-            filter += " and p.source_id=?";
+            filter += " and v.source_id=?";
             args.add(sourceId);
         }
+        if (!admin) filter += " and p.status='ACTIVE' and exists (select 1 from skill.plugin_source s "
+                + "where s.id=v.source_id and s.tenant_id=v.tenant_id and s.status='ACTIVE')";
         return db.queryForList(
                         "select v.id as version_id,v.plugin_id,p.code as plugin_code,p.name as plugin_name,"
                                 + "v.version,v.status,v.manifest_digest,v.capabilities,v.source_id,"
-                                + "v.discovered_at,v.enabled_at,v.disabled_reason"
+                                + "v.discovered_at,v.enabled_at,v.disabled_reason,d.discovery_id as confirmation_discovery_id"
                                 + " from skill.plugin_version v join skill.plugin p on p.id=v.plugin_id"
+                                + " left join lateral (select discovery_id from skill.plugin_discovery h"
+                                + " where h.tenant_id=v.tenant_id and h.source_id=v.source_id and h.status='SUCCEEDED'"
+                                + " and (h.changes->'added' @> jsonb_build_array(jsonb_build_object('versionId',v.id))"
+                                + " or h.changes->'changed' @> jsonb_build_array(jsonb_build_object('versionId',v.id)))"
+                                + " order by h.batch_no desc limit 1) d on true"
                                 + filter
                                 + " order by p.code,v.version",
                         args.toArray())
                 .stream()
-                .map(this::versionView)
+                .map(row -> {
+                    var view = versionView(row);
+                    if (admin && row.get("confirmation_discovery_id") != null)
+                        view.put("confirmationDiscoveryId", row.get("confirmation_discovery_id"));
+                    return view;
+                })
+                .filter(row -> admin || restrictCapabilities(row, appCode))
                 .toList();
+    }
+
+    private boolean restrictCapabilities(Map<String, Object> row, String appCode) {
+        if (!"ENABLED".equals(row.get("status"))) return false;
+        var grants = db.queryForList("""
+                select capabilities::text from skill.plugin_grant where plugin_version_id=? and status='GRANTED'
+                and ((grantee_type='TENANT' and grantee_code=?) or (grantee_type='WORKSPACE' and grantee_code=?))
+                """, String.class, row.get("versionId"), tenant(), appCode);
+        if (grants.isEmpty()) return false;
+        var allowed = new LinkedHashSet<Object>();
+        for (String grant : grants) allowed.addAll(Json.read(grant, List.class));
+        row.put("capabilities", allowed);
+        return true;
+    }
+
+    public Map<String, Object> listGrants(long versionId, String appCode, int page, int pageSize) {
+        boolean admin = readAccess(appCode);
+        if (page < 1 || pageSize < 1 || pageSize > 100)
+            throw error(400, "INVALID_PLUGIN_REQUEST", "授权分页参数无效");
+        version(versionId);
+        var args = new ArrayList<Object>(List.of(versionId, tenant()));
+        String scope = """
+                from skill.plugin_grant g join skill.plugin_version v on v.id=g.plugin_version_id
+                where g.plugin_version_id=? and v.tenant_id=?
+                """;
+        if (!admin) {
+            scope += " and g.status='GRANTED' and ((g.grantee_type='WORKSPACE' and g.grantee_code=?)"
+                    + " or (g.grantee_type='TENANT' and g.grantee_code=v.tenant_id))";
+            args.add(appCode);
+        }
+        long total = db.queryForObject("select count(*) " + scope, Long.class, args.toArray());
+        if (!admin && total == 0)
+            throw error(404, "PLUGIN_GRANT_NOT_FOUND", "当前工作区没有可读取的插件授权");
+        args.add(pageSize);
+        args.add((page - 1L) * pageSize);
+        var items = db.queryForList("select g.id " + scope + " order by g.id limit ? offset ?", Long.class, args.toArray())
+                .stream().map(this::grant).toList();
+        return Map.of("items", items, "total", total);
+    }
+
+    private boolean readAccess(String appCode) {
+        var actor = Actor.current();
+        if (appCode == null && actor.roles().contains("ADMIN")) return true;
+        if (appCode == null || !appCode.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+                || Collections.disjoint(actor.roles(), Set.of("ADMIN", "BUILDER", "OPERATOR")))
+            throw error(403, "SYS-APP-4031", "插件读取需要已授权的工作区");
+        return false;
+    }
+
+    public Map<String, Object> enableConfirmedVersion(long versionId, Map<String, Object> body) {
+        return withReceipt("VERSION_ENABLE", Long.toString(versionId), body, () -> {
+            var row = versionRow(versionId);
+            if (!"ENABLED".equals(row.get("status")) && !"REVOKED".equals(row.get("status"))) {
+                String discoveryId = Objects.toString(body.get("discoveryId"), "");
+                var batches = db.queryForList("""
+                        select changes from skill.plugin_discovery where discovery_id=? and tenant_id=?
+                        and source_id=? and status='SUCCEEDED'
+                        """, discoveryId, tenant(), row.get("source_id"));
+                if (batches.isEmpty() || !Objects.equals(row.get("manifest_digest"), body.get("manifestDigest"))
+                        || !diffContainsVersion(batches.getFirst().get("changes"), versionId))
+                    throw error(409, "PLUGIN_DIFF_NOT_SHOWN", "请查看并确认该版本和摘要的发现差异");
+            }
+            return enableVersion(versionId);
+        });
+    }
+
+    private static boolean diffContainsVersion(Object changes, long versionId) {
+        var diff = Json.read(Objects.toString(changes, "{}"));
+        for (String group : List.of("added", "changed"))
+            for (var entry : diff.path(group))
+                if (entry.path("versionId").asLong() == versionId) return true;
+        return false;
     }
 
     /** 启用（DISCOVERED/DISABLED→ENABLED）：停用拦截后续调用；REVOKED 为终态不可启用。 */
@@ -571,18 +719,22 @@ public class PluginGovernance {
             throw error(400, "INVALID_PLUGIN_GRANT", "granteeType 只允许 TENANT 或 WORKSPACE");
         String granteeCode = text(body, "granteeCode");
         if (granteeCode.length() > 64) throw error(400, "INVALID_PLUGIN_GRANT", "granteeCode 过长");
-        var requested = validateCapabilities(body.get("capabilities") instanceof List<?> l
-                ? l.stream()
-                        .map(x -> object(x))
-                        .toList()
-                : null);
-        if (requested.isEmpty()) throw error(400, "INVALID_PLUGIN_GRANT", "授权能力子集不能为空");
+        if ("TENANT".equals(granteeType) && !tenant().equals(granteeCode))
+            throw error(403, "SYS-APP-4031", "不能向另一个租户授予插件能力");
+        if (!(body.get("capabilities") instanceof List<?> selections) || selections.isEmpty())
+            throw error(400, "INVALID_PLUGIN_GRANT", "授权能力子集不能为空");
         return tx.execute(
                 status -> {
                     var row = versionRow(versionId);
                     if (!"ENABLED".equals(row.get("status")))
                         throw error(409, "PLUGIN_STATE", "仅已启用版本可授权；治理流程为校验启用后授权");
                     var members = Json.read(row.get("capabilities").toString(), List.class);
+                    var requested = validateCapabilities(selections.stream().map(selection -> {
+                        if (!(selection instanceof String selector)) return object(selection);
+                        for (Object member : members)
+                            if (selector.equals(PluginCapabilityResolver.selector(Json.tree(member)))) return object(member);
+                        throw error(400, "PLUGIN_GRANT_NOT_SUBSET", "授权能力必须为版本能力清单的子集");
+                    }).toList());
                     for (var capability : requested)
                         if (!containsCapability(members, capability))
                             throw error(400, "PLUGIN_GRANT_NOT_SUBSET", "授权能力必须为版本能力清单的子集: " + capability);
@@ -741,7 +893,7 @@ public class PluginGovernance {
     private Map<String, Object> versionRow(long versionId) {
         var rows =
                 db.queryForList(
-                        "select id,plugin_id,version,source_id,status,capabilities from skill.plugin_version"
+                        "select id,plugin_id,version,source_id,status,capabilities,manifest_digest from skill.plugin_version"
                                 + " where tenant_id=? and id=? for update",
                         tenant(),
                         versionId);

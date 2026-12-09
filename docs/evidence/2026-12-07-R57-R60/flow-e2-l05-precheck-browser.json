@@ -1,0 +1,31 @@
+{
+  "candidate": "L",
+  "code": "r59-l-browser-validation",
+  "checks": {
+    "structure": {
+      "status": 409,
+      "shown": "结构\n\t\nERROR\n\t\n图存在环; START不可有入边，END不可有出边",
+      "workspaceCorrection": true,
+      "releaseVisible": false
+    },
+    "missing": {
+      "status": 409,
+      "shown": "参数\n\t\nERROR\n\t\ncalc.expression: 缺少转换表达式",
+      "workspaceCorrection": true,
+      "releaseVisible": false
+    },
+    "mapping": {
+      "status": 409,
+      "shown": "类型与无效引用\n\t\nERROR\n\t\noutputs[0].from: 变量引用不存在节点或作用域: missing-node",
+      "workspaceCorrection": true,
+      "releaseVisible": false
+    },
+    "reference": {
+      "status": 409,
+      "shown": "参数\n\t\nERROR\n\t\nretired.skillRef: 技能版本不存在",
+      "workspaceCorrection": true,
+      "releaseVisible": false
+    }
+  },
+  "verified": true
+}

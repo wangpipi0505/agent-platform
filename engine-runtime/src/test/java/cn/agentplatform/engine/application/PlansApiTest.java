@@ -593,6 +593,9 @@ class PlansApiTest {
         var rev = plans.appendRevision(tid, appendReq("plan-t3", 0), actor);
         String digest = rev.get("digest").toString();
         var before = plans.revisionDetail(tid, "plan-t3", 1, actor);
+        assertFalse(((com.fasterxml.jackson.databind.JsonNode) before.get("steps")).isEmpty());
+        assertNotNull(before.get("pendingInputs"));
+        assertEquals(1L, plans.list(tid, 1, 20, actor).get("total"));
         assertEquals("UNCONFIRMED", ((Map<?, ?>) before.get("confirmation")).get("state"));
         assertEquals(false, before.get("canExecute"));
         plans.confirm(tid, "plan-t3", 1, Json.tree(Map.of("requestId", "c-3", "digest", digest)), actor);

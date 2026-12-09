@@ -1,0 +1,196 @@
+{
+  "checks": {
+    "grant.before": {
+      "body": {
+        "code": "OK",
+        "data": [
+          {
+            "appScope": [
+              "satellite-planning-assistant",
+              "r57-precheck-flow"
+            ],
+            "expiresAt": null,
+            "grantedBy": "r60-fixture",
+            "role": "BUILDER",
+            "status": "ACTIVE",
+            "subject": "r60-scoped-builder"
+          }
+        ],
+        "message": "",
+        "traceId": "3f3385da-bbd3-43c3-99f1-8fa7d81b19e2"
+      },
+      "status": 200
+    },
+    "grant.enableSourceAndTarget": {
+      "apps": [
+        "r60-paired-flow-verified",
+        "r59-e02-scoped-target"
+      ],
+      "code": "FIXTURE_SCOPE_CHANGED",
+      "status": 200
+    },
+    "grant.removeSource": {
+      "apps": [
+        "r59-e02-scoped-target"
+      ],
+      "code": "FIXTURE_SCOPE_CHANGED",
+      "status": 200
+    },
+    "grant.removeTarget": {
+      "apps": [
+        "r60-paired-flow-verified"
+      ],
+      "code": "FIXTURE_SCOPE_CHANGED",
+      "status": 200
+    },
+    "grant.restore": {
+      "apps": [
+        "satellite-planning-assistant",
+        "r57-precheck-flow"
+      ],
+      "code": "FIXTURE_SCOPE_CHANGED",
+      "status": 200
+    },
+    "mint.demo.r60-admin": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-scoped-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "scoped.firstImport": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "draftRev": 2,
+          "nodeMapping": {
+            "edges": [
+              {
+                "from": "start",
+                "to": "n_tool"
+              },
+              {
+                "from": "n_tool",
+                "to": "end"
+              }
+            ],
+            "nodes": [
+              {
+                "nodeId": "n_tool",
+                "stepId": "tool",
+                "type": "SKILL"
+              }
+            ]
+          },
+          "validation": {
+            "issues": [],
+            "ok": true
+          }
+        },
+        "message": "",
+        "traceId": "f071731d-6b59-4bfb-b1d0-a374836f62d3"
+      },
+      "status": 200
+    },
+    "scoped.readBack": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "draftRev": 2,
+          "planImportSource": {
+            "digest": "f897d91ec412df52ef3e2d929989cdbbfade36f0b33ec2c5e2cfd1e6abee99fc",
+            "nodeMapping": {
+              "edges": [
+                {
+                  "from": "start",
+                  "to": "n_tool"
+                },
+                {
+                  "from": "n_tool",
+                  "to": "end"
+                }
+              ],
+              "nodes": [
+                {
+                  "nodeId": "n_tool",
+                  "stepId": "tool",
+                  "type": "SKILL"
+                }
+              ]
+            },
+            "planId": "r59-e02-scoped",
+            "revision": 1
+          }
+        }
+      },
+      "status": 200
+    },
+    "scoped.replayAfterSourceRemoved": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLAN_IMPORT_FORBIDDEN",
+        "data": null,
+        "message": "当前权限不允许导入该草稿",
+        "retryable": false,
+        "traceId": "9a66173d-50ec-4069-8b8a-8b009d1bdee9",
+        "userMessage": "当前权限不允许导入该草稿"
+      },
+      "status": 403
+    },
+    "scoped.replayAfterTargetRemoved": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLAN_IMPORT_FORBIDDEN",
+        "data": null,
+        "message": "当前权限不允许导入该草稿",
+        "retryable": false,
+        "traceId": "7f7c7d7a-f492-4cd4-ae22-c1463e15b475",
+        "userMessage": "当前权限不允许导入该草稿"
+      },
+      "status": 403
+    },
+    "scoped.sourceCreate": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "taskId": "task-86bf27d833f54bc49b49"
+        }
+      },
+      "status": 200
+    },
+    "scoped.sourceRevise": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "diagnostics": [],
+          "digest": "f897d91ec412df52ef3e2d929989cdbbfade36f0b33ec2c5e2cfd1e6abee99fc",
+          "pendingInputs": [],
+          "planId": "r59-e02-scoped",
+          "revision": 1,
+          "validationStatus": "VALID"
+        },
+        "message": "",
+        "traceId": "200e97f4-f245-4634-af60-4f4a3a77627d"
+      },
+      "status": 200
+    },
+    "scoped.targetCreate": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "draftRev": 1
+        }
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "scopeFixtureMethod": "isolated E2 PG grant injection; normal mutation API has separate directory 503 evidence",
+  "scopedReplayNoWrite": true,
+  "time": "2026-12-07T08:51:42.847041+00:00"
+}

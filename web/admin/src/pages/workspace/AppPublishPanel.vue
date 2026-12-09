@@ -24,13 +24,16 @@ const props = defineProps<{
   app: AppDetail;
   code: string;
   busy: boolean;
+  canBuild: boolean;
+  canPrecheck: boolean;
+  canPublish: boolean;
   precheck?: PublishPrecheck | null;
   precheckStale: boolean;
   published: PublishedPointer | null;
   evaluation: EvaluationSnapshot | null;
   evaluationWorking: boolean;
   evaluationNeedsCheck: boolean;
-  /** 预检 409 EVAL_GATE_BLOCKED 时由页面捕获并传入；body 不含 checks 明细（只落审计行）。 */
+  /** 评测或 manifest 阻断时保留当次预检的检查项。 */
   gateBlocked?: GateRejection | null;
   /** 仅控制前端可见性；豁免申请与撤销最终由后端 requireRole("ADMIN") 校验。 */
   isAdmin?: boolean;
@@ -84,6 +87,26 @@ const handoff = computed(() => {
   const release = activeRelease.value;
   if (!release) return "";
   const scope = release.activationScope || "production";
+  if (props.app.type === "FLOW") return [
+    "POST {平台网关}/embed/ticket",
+    "Authorization: ApiKey <业务系统专用凭据>",
+    "Origin: https://<业务系统域名>",
+    "Content-Type: application/json",
+    JSON.stringify({ appCode: props.code, userId: "<已登录用户>" }),
+    "",
+    `POST {平台网关}/v1/apps/${props.code}/tasks`,
+    "Authorization: Bearer <短票>",
+    "Content-Type: application/json",
+    JSON.stringify({ mode: "AGENT", requestId: "<本次请求号>", goal: "<任务目标>", inputs: {} }),
+    "",
+    "GET {平台网关}/v1/tasks/{taskId}",
+    "GET {平台网关}/v1/tasks/{taskId}/events",
+    "GET {平台网关}/v1/tasks/{taskId}/result",
+    "",
+    "// 固定发布：" + release.releaseId,
+    "// 配置摘要：" + (release.digest || "未知"),
+    "// 环境作用域：" + scope,
+  ].join("\n");
   return [
     "// 1) 业务后端用自身凭据换取 300 秒运行短票（凭据只保存在后端）",
     "POST {业务后端}/embed/ticket",
@@ -147,6 +170,7 @@ const gate = computed(() =>
     isAdmin: props.isAdmin,
   }),
 );
+const displayedChecks = computed(() => props.gateBlocked?.data?.checks ?? props.precheck?.report?.checks ?? []);
 
 const demoConfirmationAvailable = computed(() => props.precheck?.publicationTarget === "NON_PRODUCTION"
   && props.precheck.evaluationEnvironment === "DEMO" && props.precheck.environmentConfirmationRequired === true
@@ -265,9 +289,9 @@ const webappBase = (() => {
       <h2>1. 检查当前草稿</h2>
       <p class="muted">预检不会产生版本。配置发生变化时，请重新预检并评测。</p>
       <el-button
+        v-if="canPrecheck"
         :type="!precheck ? 'primary' : 'default'"
         :loading="busy"
-        v-permission="'edit'"
         @click="emit('check')"
         >运行发布预检</el-button
       >
@@ -297,8 +321,8 @@ const webappBase = (() => {
         配置已变更，当前预检结果已过期；请重新运行发布预检后再发布。
       </div>
       <el-table
-        v-if="precheck"
-        :data="precheck.report?.checks || []"
+        v-if="displayedChecks.length"
+        :data="displayedChecks"
         style="margin-top: 1rem"
       >
         <el-table-column prop="group" label="检查组" />
@@ -423,6 +447,7 @@ const webappBase = (() => {
       </el-collapse>
     </div>
     <EvaluationPanel
+      v-if="canBuild"
       :key="code"
       :app-code="code"
       :draft-rev="app.draftRev"
@@ -431,7 +456,7 @@ const webappBase = (() => {
       @activity="emit('activity', $event)"
       @bind="emit('bind')"
     />
-    <div v-if="precheck" class="panel">
+    <div v-if="precheck && canPublish" class="panel">
       <h2>3. 确认发布</h2>
       <p class="muted">
         服务端检查评测报告与候选摘要一致性。错误或过期报告将阻断发布。
@@ -454,7 +479,6 @@ const webappBase = (() => {
           evaluationNeedsCheck ||
           (!!evaluation && evaluation.status !== 'ACCEPTED')
         "
-        v-permission="'edit'"
         @click="emit('commit')"
         >{{ demoConfirmationAvailable ? '确认非生产演示发布' : '确认发布版本' }}</el-button
       >

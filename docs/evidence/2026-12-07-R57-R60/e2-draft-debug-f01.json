@@ -1,0 +1,1893 @@
+{
+  "checks": {
+    "debug.cancel": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "accepted": true
+        },
+        "message": "",
+        "traceId": "fb37b9e8-68aa-4648-94cc-ee090a3ff3f7"
+      },
+      "status": 200
+    },
+    "debug.cancelPause": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 2,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 41,
+              "nodeDefId": "start",
+              "nodeInstanceId": 41,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": 2,
+              "started_at": null,
+              "status": "WAITING_STEP"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 42,
+              "nodeDefId": "end",
+              "nodeInstanceId": 42,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": {
+            "allowedActions": [
+              "NEXT_NODE",
+              "RUN_TO_END",
+              "CANCEL"
+            ],
+            "nodeDefId": "start",
+            "nodeInstanceId": 41,
+            "pauseSeq": 2
+          },
+          "runId": "r_cd038abf62e8415db1a90b74cd85e498",
+          "status": "WAITING_STEP"
+        }
+      },
+      "status": 200
+    },
+    "debug.cancelPause.0": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 2,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 41,
+              "nodeDefId": "start",
+              "nodeInstanceId": 41,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": 2,
+              "started_at": null,
+              "status": "WAITING_STEP"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 42,
+              "nodeDefId": "end",
+              "nodeInstanceId": 42,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": {
+            "allowedActions": [
+              "NEXT_NODE",
+              "RUN_TO_END",
+              "CANCEL"
+            ],
+            "nodeDefId": "start",
+            "nodeInstanceId": 41,
+            "pauseSeq": 2
+          },
+          "runId": "r_cd038abf62e8415db1a90b74cd85e498",
+          "status": "RUNNING"
+        }
+      },
+      "status": 200
+    },
+    "debug.cancelPause.1": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 2,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 41,
+              "nodeDefId": "start",
+              "nodeInstanceId": 41,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": 2,
+              "started_at": null,
+              "status": "WAITING_STEP"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 42,
+              "nodeDefId": "end",
+              "nodeInstanceId": 42,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": {
+            "allowedActions": [
+              "NEXT_NODE",
+              "RUN_TO_END",
+              "CANCEL"
+            ],
+            "nodeDefId": "start",
+            "nodeInstanceId": 41,
+            "pauseSeq": 2
+          },
+          "runId": "r_cd038abf62e8415db1a90b74cd85e498",
+          "status": "WAITING_STEP"
+        }
+      },
+      "status": 200
+    },
+    "debug.cancelled": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 3,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": "2026-12-07T09:02:05.376+00:00",
+              "error": {},
+              "id": 41,
+              "nodeDefId": "start",
+              "nodeInstanceId": 41,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": 2,
+              "started_at": null,
+              "status": "CANCELLED"
+            },
+            {
+              "ended_at": "2026-12-07T09:02:05.376+00:00",
+              "error": {},
+              "id": 42,
+              "nodeDefId": "end",
+              "nodeInstanceId": 42,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "CANCELLED"
+            }
+          ],
+          "output": {},
+          "paused": null,
+          "runId": "r_cd038abf62e8415db1a90b74cd85e498",
+          "status": "CANCELLED"
+        }
+      },
+      "status": 200
+    },
+    "debug.cancelled.0": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 3,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": "2026-12-07T09:02:05.376+00:00",
+              "error": {},
+              "id": 41,
+              "nodeDefId": "start",
+              "nodeInstanceId": 41,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": 2,
+              "started_at": null,
+              "status": "CANCELLED"
+            },
+            {
+              "ended_at": "2026-12-07T09:02:05.376+00:00",
+              "error": {},
+              "id": 42,
+              "nodeDefId": "end",
+              "nodeInstanceId": 42,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "CANCELLED"
+            }
+          ],
+          "output": {},
+          "paused": null,
+          "runId": "r_cd038abf62e8415db1a90b74cd85e498",
+          "status": "CANCELLED"
+        }
+      },
+      "status": 200
+    },
+    "debug.finish": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "status": "RUNNING"
+        },
+        "message": "",
+        "traceId": "224d8f83-4db6-4da6-b585-61c641c3e27a"
+      },
+      "status": 200
+    },
+    "debug.fullTerminal": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 8,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 125,
+              "ended_at": "2026-12-07T09:02:01.937+00:00",
+              "error": {},
+              "id": 39,
+              "nodeDefId": "start",
+              "nodeInstanceId": 39,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:02:01.812+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "durationMs": 192,
+              "ended_at": "2026-12-07T09:02:02.287+00:00",
+              "error": {},
+              "id": 40,
+              "nodeDefId": "end",
+              "nodeInstanceId": 40,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:02:02.095+00:00",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "output": {
+            "value": 7
+          },
+          "paused": null,
+          "runId": "r_b7b8e4f4cdc343b29afe6bff0979e30c",
+          "status": "SUCCEEDED"
+        }
+      },
+      "status": 200
+    },
+    "debug.fullTerminal.0": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 2,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 39,
+              "nodeDefId": "start",
+              "nodeInstanceId": 39,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:02:01.812+00:00",
+              "status": "RUNNING"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 40,
+              "nodeDefId": "end",
+              "nodeInstanceId": 40,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": null,
+          "runId": "r_b7b8e4f4cdc343b29afe6bff0979e30c",
+          "status": "RUNNING"
+        }
+      },
+      "status": 200
+    },
+    "debug.fullTerminal.1": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 8,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 125,
+              "ended_at": "2026-12-07T09:02:01.937+00:00",
+              "error": {},
+              "id": 39,
+              "nodeDefId": "start",
+              "nodeInstanceId": 39,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:02:01.812+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "durationMs": 192,
+              "ended_at": "2026-12-07T09:02:02.287+00:00",
+              "error": {},
+              "id": 40,
+              "nodeDefId": "end",
+              "nodeInstanceId": 40,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:02:02.095+00:00",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "output": {
+            "value": 7
+          },
+          "paused": null,
+          "runId": "r_b7b8e4f4cdc343b29afe6bff0979e30c",
+          "status": "SUCCEEDED"
+        }
+      },
+      "status": 200
+    },
+    "debug.next": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "status": "RUNNING"
+        },
+        "message": "",
+        "traceId": "f78391dd-91e8-4d44-8cfc-e5a7cef3d693"
+      },
+      "status": 200
+    },
+    "debug.operatorCannotSeeState": {
+      "body": {
+        "category": "AUTH",
+        "code": "DRAFT_DEBUG_ACCESS_DENIED",
+        "data": null,
+        "message": "当前授权不允许操作此草稿调试",
+        "retryable": false,
+        "traceId": "a7de5b13-fd78-49c5-adea-959203538d27",
+        "userMessage": "当前授权不允许操作此草稿调试"
+      },
+      "status": 403
+    },
+    "debug.operatorCannotStart": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLATFORM_CAPABILITY_DENIED",
+        "data": null,
+        "message": "当前平台授权不允许此操作",
+        "retryable": false,
+        "traceId": "e118493e-2dae-4a4b-9610-12209d6c4538",
+        "userMessage": "当前平台授权不允许此操作"
+      },
+      "status": 403
+    },
+    "debug.pauseAtEnd": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 7,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 213,
+              "ended_at": "2026-12-07T09:01:56.672+00:00",
+              "error": {},
+              "id": 37,
+              "nodeDefId": "start",
+              "nodeInstanceId": 37,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": 2,
+              "started_at": "2026-12-07T09:01:56.459+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 38,
+              "nodeDefId": "end",
+              "nodeInstanceId": 38,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": 7,
+              "started_at": null,
+              "status": "WAITING_STEP"
+            }
+          ],
+          "output": {},
+          "paused": {
+            "allowedActions": [
+              "NEXT_NODE",
+              "RUN_TO_END",
+              "CANCEL"
+            ],
+            "nodeDefId": "end",
+            "nodeInstanceId": 38,
+            "pauseSeq": 7
+          },
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "WAITING_STEP"
+        }
+      },
+      "status": 200
+    },
+    "debug.pauseAtEnd.0": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 3,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 37,
+              "nodeDefId": "start",
+              "nodeInstanceId": 37,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": 2,
+              "started_at": null,
+              "status": "READY"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 38,
+              "nodeDefId": "end",
+              "nodeInstanceId": 38,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": null,
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "RUNNING"
+        }
+      },
+      "status": 200
+    },
+    "debug.pauseAtEnd.1": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 7,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 213,
+              "ended_at": "2026-12-07T09:01:56.672+00:00",
+              "error": {},
+              "id": 37,
+              "nodeDefId": "start",
+              "nodeInstanceId": 37,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": 2,
+              "started_at": "2026-12-07T09:01:56.459+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 38,
+              "nodeDefId": "end",
+              "nodeInstanceId": 38,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": 7,
+              "started_at": null,
+              "status": "WAITING_STEP"
+            }
+          ],
+          "output": {},
+          "paused": {
+            "allowedActions": [
+              "NEXT_NODE",
+              "RUN_TO_END",
+              "CANCEL"
+            ],
+            "nodeDefId": "end",
+            "nodeInstanceId": 38,
+            "pauseSeq": 7
+          },
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "RUNNING"
+        }
+      },
+      "status": 200
+    },
+    "debug.pauseAtEnd.2": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 7,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 213,
+              "ended_at": "2026-12-07T09:01:56.672+00:00",
+              "error": {},
+              "id": 37,
+              "nodeDefId": "start",
+              "nodeInstanceId": 37,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": 2,
+              "started_at": "2026-12-07T09:01:56.459+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 38,
+              "nodeDefId": "end",
+              "nodeInstanceId": 38,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": 7,
+              "started_at": null,
+              "status": "WAITING_STEP"
+            }
+          ],
+          "output": {},
+          "paused": {
+            "allowedActions": [
+              "NEXT_NODE",
+              "RUN_TO_END",
+              "CANCEL"
+            ],
+            "nodeDefId": "end",
+            "nodeInstanceId": 38,
+            "pauseSeq": 7
+          },
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "WAITING_STEP"
+        }
+      },
+      "status": 200
+    },
+    "debug.pauseAtStart": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 2,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 37,
+              "nodeDefId": "start",
+              "nodeInstanceId": 37,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": 2,
+              "started_at": null,
+              "status": "WAITING_STEP"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 38,
+              "nodeDefId": "end",
+              "nodeInstanceId": 38,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": {
+            "allowedActions": [
+              "NEXT_NODE",
+              "RUN_TO_END",
+              "CANCEL"
+            ],
+            "nodeDefId": "start",
+            "nodeInstanceId": 37,
+            "pauseSeq": 2
+          },
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "WAITING_STEP"
+        }
+      },
+      "status": 200
+    },
+    "debug.pauseAtStart.0": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 2,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 37,
+              "nodeDefId": "start",
+              "nodeInstanceId": 37,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": 2,
+              "started_at": null,
+              "status": "WAITING_STEP"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 38,
+              "nodeDefId": "end",
+              "nodeInstanceId": 38,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": {
+            "allowedActions": [
+              "NEXT_NODE",
+              "RUN_TO_END",
+              "CANCEL"
+            ],
+            "nodeDefId": "start",
+            "nodeInstanceId": 37,
+            "pauseSeq": 2
+          },
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "WAITING_STEP"
+        }
+      },
+      "status": 200
+    },
+    "debug.rejectStalePause": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "stale": true
+        },
+        "message": "",
+        "traceId": "8fe659a8-33ec-4f89-a11d-d48138d120d6"
+      },
+      "status": 200
+    },
+    "debug.resumeReceiptReplayed": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "deduped": true
+        },
+        "message": "",
+        "traceId": "7a7cfd52-f36b-42a3-a0e7-776a3490f19d"
+      },
+      "status": 200
+    },
+    "debug.startCancellable": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "runId": "r_cd038abf62e8415db1a90b74cd85e498",
+          "status": "PENDING"
+        }
+      },
+      "status": 200
+    },
+    "debug.startFull": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "runId": "r_b7b8e4f4cdc343b29afe6bff0979e30c",
+          "status": "PENDING"
+        }
+      },
+      "status": 200
+    },
+    "debug.startStep": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "paused": null,
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "PENDING"
+        }
+      },
+      "status": 200
+    },
+    "debug.stepTerminal": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 12,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 213,
+              "ended_at": "2026-12-07T09:01:56.672+00:00",
+              "error": {},
+              "id": 37,
+              "nodeDefId": "start",
+              "nodeInstanceId": 37,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": 2,
+              "started_at": "2026-12-07T09:01:56.459+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "durationMs": 218,
+              "ended_at": "2026-12-07T09:02:00.245+00:00",
+              "error": {},
+              "id": 38,
+              "nodeDefId": "end",
+              "nodeInstanceId": 38,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": 7,
+              "started_at": "2026-12-07T09:02:00.027+00:00",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "output": {
+            "value": 7
+          },
+          "paused": null,
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "SUCCEEDED"
+        }
+      },
+      "status": 200
+    },
+    "debug.stepTerminal.0": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 8,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 213,
+              "ended_at": "2026-12-07T09:01:56.672+00:00",
+              "error": {},
+              "id": 37,
+              "nodeDefId": "start",
+              "nodeInstanceId": 37,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": 2,
+              "started_at": "2026-12-07T09:01:56.459+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 38,
+              "nodeDefId": "end",
+              "nodeInstanceId": 38,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": 7,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": null,
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "RUNNING"
+        }
+      },
+      "status": 200
+    },
+    "debug.stepTerminal.1": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "error": {},
+          "eventsWatermark": 12,
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 213,
+              "ended_at": "2026-12-07T09:01:56.672+00:00",
+              "error": {},
+              "id": 37,
+              "nodeDefId": "start",
+              "nodeInstanceId": 37,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": 2,
+              "started_at": "2026-12-07T09:01:56.459+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "durationMs": 218,
+              "ended_at": "2026-12-07T09:02:00.245+00:00",
+              "error": {},
+              "id": 38,
+              "nodeDefId": "end",
+              "nodeInstanceId": 38,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": 7,
+              "started_at": "2026-12-07T09:02:00.027+00:00",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "output": {
+            "value": 7
+          },
+          "paused": null,
+          "runId": "r_5636ebc2523542eaa9aa8569476c8521",
+          "status": "SUCCEEDED"
+        }
+      },
+      "status": 200
+    },
+    "debug.unknownBreakpoint": {
+      "body": {
+        "category": "PARAM",
+        "code": "DRAFT_DEBUG_REQUEST_INVALID",
+        "data": null,
+        "message": "草稿调试请求参数无效",
+        "retryable": false,
+        "traceId": "91b5a1ce-8679-452b-9dc7-a3af4abe940e",
+        "userMessage": "草稿调试请求参数无效"
+      },
+      "status": 400
+    },
+    "debug.unscopedPublicationView": {
+      "body": {
+        "code": "SYS-AUTH-403",
+        "data": null,
+        "message": "入口未获授权",
+        "traceId": null
+      },
+      "status": 403
+    },
+    "debug.wrongRevision": {
+      "body": {
+        "category": "BUSINESS",
+        "code": "DRAFT_DEBUG_CANDIDATE_STALE",
+        "data": null,
+        "message": "草稿已变更，请刷新后重新调试",
+        "retryable": false,
+        "traceId": "5108c910-8027-4a49-b0c7-8c1b7b94e349",
+        "userMessage": "草稿已变更，请刷新后重新调试"
+      },
+      "status": 409
+    },
+    "draft.candidate": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "definition": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "draftRev": 2,
+          "workspaceAccess": {
+            "build": true,
+            "precheck": true,
+            "publish": false
+          }
+        }
+      },
+      "status": 200
+    },
+    "draft.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "draftRev": 1
+        }
+      },
+      "status": 200
+    },
+    "draft.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "draftRev": 2
+        }
+      },
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-operator": {
+      "code": "OK",
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T09:01:50.453325+00:00"
+}

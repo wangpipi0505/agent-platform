@@ -1,0 +1,99 @@
+{
+  "status": 200,
+  "body": {
+    "code": "OK",
+    "message": "",
+    "data": {
+      "releaseDigest": "74112849c6a5b884e550ebe2a5521c11d019012841e4498f73263d5358d92063",
+      "configReleaseId": "rel-r57-plugin-verified",
+      "environment": "demo",
+      "appCode": "r57-precheck-flow",
+      "resources": [
+        {
+          "kind": "MODEL",
+          "ref": "demo-provider/demo-model",
+          "status": "OK",
+          "stage": "ADMISSION",
+          "reasonCode": "MODEL_READY"
+        },
+        {
+          "kind": "SKILL",
+          "ref": "r57-controlled-read@1",
+          "status": "OK",
+          "stage": "ADMISSION",
+          "reasonCode": "SKILL_VERSION_READY"
+        },
+        {
+          "kind": "PLUGIN",
+          "ref": "r57-directory@1.0.0",
+          "status": "OK",
+          "stage": "ADMISSION",
+          "reasonCode": "PLUGIN_GRANT_ACTIVE"
+        },
+        {
+          "kind": "CONTEXT_POLICY",
+          "ref": "contextPolicy",
+          "status": "OK",
+          "stage": "ADMISSION",
+          "reasonCode": "CONTEXT_POLICY_PINNED"
+        }
+      ],
+      "loadable": true,
+      "levels": {
+        "startup": [
+          {
+            "kind": "DEPENDENCY",
+            "ref": "app-management",
+            "status": "OK",
+            "stage": "STARTUP",
+            "reasonCode": "DEPENDENCY_READY"
+          },
+          {
+            "kind": "DEPENDENCY",
+            "ref": "skill-registry/catalog-and-artifacts",
+            "status": "OK",
+            "stage": "STARTUP",
+            "reasonCode": "DEPENDENCY_READY"
+          },
+          {
+            "kind": "DEPENDENCY",
+            "ref": "model-gateway/quota",
+            "status": "OK",
+            "stage": "STARTUP",
+            "reasonCode": "DEPENDENCY_READY"
+          },
+          {
+            "kind": "DEPENDENCY",
+            "ref": "authority-service",
+            "status": "OK",
+            "stage": "STARTUP",
+            "reasonCode": "DEPENDENCY_READY"
+          },
+          {
+            "kind": "DEPENDENCY",
+            "ref": "MinIO",
+            "status": "OK",
+            "stage": "STARTUP",
+            "reasonCode": "DEPENDENCY_READY"
+          },
+          {
+            "kind": "DEPENDENCY",
+            "ref": "PostgreSQL",
+            "status": "OK",
+            "stage": "STARTUP",
+            "reasonCode": "DEPENDENCY_READY"
+          },
+          {
+            "kind": "DEPENDENCY",
+            "ref": "authority-client-credential",
+            "status": "OK",
+            "stage": "STARTUP",
+            "reasonCode": "DEPENDENCY_READY"
+          }
+        ],
+        "admission": "OK"
+      }
+    },
+    "traceId": "cd55fd22-d523-43ba-94e4-b2502b21a729"
+  }
+}

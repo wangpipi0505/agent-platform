@@ -1,0 +1,21 @@
+{"check": "isolated-ticket", "jti": "tt-559936477bc34b91954534fe2a7210bb", "role": "ADMIN", "subject": "r60-admin"}
+{"check": "isolated-ticket", "jti": "tt-2847095e0e68414891e746d25909e90f", "role": "BUILDER", "subject": "r60-scoped-builder"}
+{"check": "gateway", "code": "SYS-APP-4031", "http": 403, "method": "GET", "route": "/admin/mcp-connections/r58-5e23623b-stream/tools?appCode=r57-precheck-flow", "traceId": "0987450c-6f3b-4442-84fc-99b472a9cf7a"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "GET", "route": "/admin/mcp-connections/r58-5e23623b-stream", "traceId": "c6fe4201-010a-4cc6-ac76-4437aac37f72"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "POST", "route": "/admin/plugin-sources", "traceId": "7ec812df-abdd-415a-bd8e-8d196b92c466"}
+{"check": "gateway", "code": "OK", "http": 202, "method": "POST", "route": "/admin/plugin-sources/6/discover", "traceId": "c0823525-7268-455e-94c3-98e1351b9ba3"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "GET", "route": "/admin/plugin-sources/6/discoveries/disc_de77bc505ee64fa996a6da2ff09e8abf", "traceId": "4ff6fb73-f97b-45d4-9137-0bab10b5a85d"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "GET", "route": "/admin/plugins?source=6", "traceId": "dd1475e0-f3ac-47c2-9637-4a0df0413e48"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "POST", "route": "/admin/plugins/10/enable", "traceId": "5e80afc1-3bad-46cf-8ef8-f55c7af6d956"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "POST", "route": "/admin/plugins/10/grants", "traceId": "18937fc0-4387-4f47-9c04-d4b9cfac554b"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "GET", "route": "/admin/mcp-connections/r58-5e23623b-stream?appCode=r57-precheck-flow", "traceId": "43bc5a42-50dd-4dfd-8d65-d625bfc09619"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "GET", "route": "/admin/mcp-connections/r58-5e23623b-stream/tools?appCode=r57-precheck-flow", "traceId": "ee55af81-7579-499d-bfb5-5ee71b37adb2"}
+{"check": "gateway", "code": "SYS-APP-4031", "http": 403, "method": "GET", "route": "/admin/mcp-connections/r58-5e23623b-stream/tools?appCode=satellite-planning-assistant", "traceId": "cdef78cc-12ee-4969-8c96-bc64eb1e1437"}
+{"check": "gateway", "code": "PLATFORM_CAPABILITY_DENIED", "http": 403, "method": "GET", "route": "/admin/mcp-connections/r58-5e23623b-stream/tools?appCode=r58-6fe36cd7-forged", "traceId": "36f54441-7074-432d-95eb-885e7c0889f2"}
+{"app": "r57-precheck-flow", "capability": {"digest": "96c36b9734572927fc588ca50c7b944e72f0242ef12958690fbff0f132bd25b1", "ref": "r58-5e23623b-stream@2", "type": "MCP_CONNECTION"}, "check": "MCP-06", "connection": {"code": "r58-5e23623b-stream", "lastTestResult": {"category": "OK", "ok": true, "protocolVersion": "2025-06-18"}, "name": "r58-5e23623b-stream", "revision": 2, "status": "ACTIVE", "transport": "STREAMABLE_HTTP"}, "grant": 3, "label": "workspace exact connection-only read", "otherApp": "satellite-planning-assistant", "tools": {"code": "r58-5e23623b-stream", "lastTestResult": {"category": "OK", "ok": true, "protocolVersion": "2025-06-18"}, "name": "r58-5e23623b-stream", "revision": 2, "status": "ACTIVE", "tools": [], "transport": "STREAMABLE_HTTP"}}
+{"check": "isolated-ticket", "jti": "tt-20bab731a9974bb9b38b3013a1370de4", "role": "ADMIN", "subject": "r60-admin"}
+{"check": "isolated-ticket", "jti": "tt-163ec9ffd36b441f820955364881c340", "role": "BUILDER", "subject": "r60-scoped-builder"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "GET", "route": "/admin/mcp-connections/r58-5e23623b-stream/tools?appCode=r57-precheck-flow", "traceId": "f62d22c3-e34d-43ba-a061-746c11261217"}
+{"check": "gateway", "code": "OK", "http": 200, "method": "DELETE", "route": "/admin/plugins/grants/3", "traceId": "dd2b2f35-94c8-4fbb-b3af-ebe825487310"}
+{"check": "gateway", "code": "SYS-APP-4031", "http": 403, "method": "GET", "route": "/admin/mcp-connections/r58-5e23623b-stream/tools?appCode=r57-precheck-flow", "traceId": "55c7f6e6-4089-4188-8586-2da6d1da5382"}
+{"app": "r57-precheck-flow", "calls": 0, "check": "MCP-06", "label": "workspace revoke denies further reads"}

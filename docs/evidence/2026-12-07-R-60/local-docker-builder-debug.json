@@ -1,0 +1,12 @@
+{
+  "activeGrant": "[\"satellite-planning-assistant\", \"r60-paired-flow-verified\"]",
+  "status": 403,
+  "body": {
+    "code": "SYS-AUTH-403",
+    "message": "入口未获授权",
+    "data": null,
+    "traceId": null
+  },
+  "runsBefore": "2",
+  "runsAfter": "2"
+}

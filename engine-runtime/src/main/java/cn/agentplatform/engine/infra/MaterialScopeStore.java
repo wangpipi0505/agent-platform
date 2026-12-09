@@ -549,6 +549,21 @@ public final class MaterialScopeStore {
         proof.requireVerified();
         requireReader(b, proof.current());
         MaterialAuthorization.require(s, proof.current(), clock);
+        return readCheckedValue(b, s, proof);
+    }
+
+    Payload readDraftDebugValue(Binding binding, MaterialScopeV1 scope, RetainedAuthorization proof) {
+        AuthorityContext.requireBound(proof);
+        var current = proof.current();
+        var call = new ServiceCall("engine", "proxy.engine.get.RunController.draftDebugState",
+                DraftDebugRunBinding.of(binding.publicId()));
+        if (!DraftDebugBinding.KIND.equals(binding.root().kind()) || !binding.owner().equals(current.delegation().subject())
+                || !DraftDebugRunBinding.portal(current, "gateway", call)) throw denied();
+        MaterialAuthorization.require(scope, current, clock);
+        return readCheckedValue(binding, scope, proof);
+    }
+
+    private Payload readCheckedValue(Binding b, MaterialScopeV1 s, RetainedAuthorization proof) {
         var r = s.material();
         if ("model-input".equals(r.kind())) {
             // Admission and execution are different purposes. Both already proved this exact

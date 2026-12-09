@@ -4,6 +4,7 @@ import cn.agentplatform.common.*;
 import cn.agentplatform.common.authority.*;
 import cn.agentplatform.common.authority.HttpCurrentAuthorityClient.RetainedAuthorization;
 import cn.agentplatform.engine.domain.InitialChatRules;
+import cn.agentplatform.engine.domain.GraphRules;
 import cn.agentplatform.engine.domain.RunObservationMetadata;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.sql.*;
@@ -23,22 +24,28 @@ public final class RunAuthorityStore {
 
     public long createPublished(RetainedAuthorization admission,JsonNode snapshot,JsonNode inputs,JsonNode refs,
             JsonNode budget,String mode,String requestId,Set<String> labels){
-        return create(admission,snapshot,inputs,refs,budget,mode,requestId,labels,false,null);
+        return create(admission,snapshot,inputs,refs,budget,mode,requestId,labels,false,null,null);
     }
     public long createPublishedFirstChat(RetainedAuthorization admission,JsonNode snapshot,JsonNode inputs,JsonNode refs,
             JsonNode budget,String mode,String requestId,Set<String> labels){
-        return create(admission,snapshot,inputs,refs,budget,mode,requestId,labels,true,null);
+        return create(admission,snapshot,inputs,refs,budget,mode,requestId,labels,true,null,null);
     }
     public long createEvaluation(RetainedAuthorization admission, JsonNode snapshot, JsonNode request,
                                  JsonNode refs, JsonNode budget) {
         object(request);
         return create(admission, snapshot, request.path("inputs"), refs, budget, "FULL",
-                text(request, "requestId"), InitialChatRules.evaluationLabels(snapshot), false, request);
+                text(request, "requestId"), InitialChatRules.evaluationLabels(snapshot), false, request, null);
+    }
+
+    public long createDraftDebug(RetainedAuthorization admission, JsonNode snapshot, DraftDebugBinding.Start request,
+                                JsonNode refs, JsonNode budget) {
+        return create(admission, snapshot, request.inputs(), refs, budget, request.mode(), null, Set.of(), false, null, request);
     }
     private long create(RetainedAuthorization admission,JsonNode snapshot,JsonNode inputs,JsonNode refs,
-            JsonNode budget,String mode,String requestId,Set<String> labels,boolean firstChat,JsonNode evaluation){
+            JsonNode budget,String mode,String requestId,Set<String> labels,boolean firstChat,JsonNode evaluation,
+            DraftDebugBinding.Start debug){
         requireWrite(source);
-        try{return createBound(admission,snapshot,inputs,refs,budget,mode,requestId,labels,firstChat,evaluation);}
+        try{return createBound(admission,snapshot,inputs,refs,budget,mode,requestId,labels,firstChat,evaluation,debug);}
         catch(RuntimeException|Error failure){
             // Spring 6.2.7 DataSourceTransactionObject.isRollbackOnly reads this exact holder.
             // A caller catching an authorization failure must not commit a partially admitted run.
@@ -47,7 +54,8 @@ public final class RunAuthorityStore {
         }
     }
     private long createBound(RetainedAuthorization admission,JsonNode snapshot,JsonNode inputs,JsonNode refs,
-            JsonNode budget,String mode,String requestId,Set<String> labels,boolean firstChat,JsonNode evaluation){
+            JsonNode budget,String mode,String requestId,Set<String> labels,boolean firstChat,JsonNode evaluation,
+            DraftDebugBinding.Start debug){
         AuthorityContext.requireBound(admission);
         // No REQUIRES_NEW: the run, admission, every scope and caller's subsequent node share rollback.
         var current=admission.current();requirePurpose(current,false);
@@ -56,12 +64,27 @@ public final class RunAuthorityStore {
         boolean portalSession = PortalRuntimeRoutes.isSessionTurn(current);
         if (portalSession) InitialChatRules.requirePortalSources(snapshot, inputs);
         else if (firstChat) InitialChatRules.requireSources(snapshot, inputs);
+        else if ("INTEGRATION".equals(current.operation().originKind())) {
+            var flowRef = snapshot.at("/config/flowRef");
+            if (!flowRef.isTextual() || flowRef.asText().isBlank() || flowRef.asText().length() > 160
+                    || !flowRef.equals(snapshot.at("/manifest/flowRef"))) throw denied();
+            if (GraphRules.hasIntegrationFlowSkill(snapshot)) GraphRules.requireIntegrationFlowSkills(snapshot);
+            else GraphRules.requirePublishedFlow(snapshot);
+        }
         String code=MetadataSelectors.code(text(snapshot,"appCode"));
         Long no = null, version = null, revision = null;
         ResourceBinding root;
         String candidate = text(snapshot, "candidateSha256");
         hash(candidate);
-        if (evaluation == null) {
+        if (debug != null) {
+            same(DraftDebugBinding.START_ACTION, current.call().action());
+            GraphRules.requireDraftDebugFlow(snapshot);
+            revision = positive(snapshot.get("draftRev"));
+            root = DraftDebugBinding.of(code, revision, candidate);
+            same(root, debug.candidate().resource());
+            same(debug.breakpoints(), snapshot.at("/debugControls/breakpoints"));
+            same(debug.mocks(), snapshot.at("/debugControls/mocks"));
+        } else if (evaluation == null) {
             no = positive(snapshot.get("versionNo"));
             version = snapshot.has("appVersionId") ? positive(snapshot.get("appVersionId")) : positive(snapshot.get("versionId"));
             if (snapshot.has("versionId") && positive(snapshot.get("versionId")) != version) throw denied();
@@ -79,17 +102,19 @@ public final class RunAuthorityStore {
             same(root, EvaluationCandidateBinding.from(evaluation));
         }
         same(root,current.call().resource());
-        if(!"FULL".equals(mode)||requestId!=null&&(requestId.isBlank()||requestId.length()>128)||labels==null)throw denied();
+        if(!("FULL".equals(mode) || debug != null && "STEP".equals(mode))
+                ||requestId!=null&&(requestId.isBlank()||requestId.length()>128)||labels==null)throw denied();
         labels.forEach(RunAuthorityStore::nonblank);validateBudget(snapshot,budget);
         // External sources and historical references need their own scopes before this seam can accept them.
         if(snapshot.hasNonNull("debugSnapshot")||snapshot.hasNonNull("evalCandidate")||snapshot.hasNonNull("controlledDraftId")
                 || !refs.path("ontology").isMissingNode()&&(!refs.path("ontology").isArray()||!refs.path("ontology").isEmpty())
                 || snapshot.path("config").hasNonNull("dataSources")||inputs.hasNonNull("materialRefs")||inputs.hasNonNull("historyRefs"))throw denied();
         String publicId="r_"+UUID.randomUUID().toString().replace("-","");
-        String trigger = evaluation != null ? "EVALUATION" : firstChat ? "CHAT" : "TASK";
-        String candidateRef = evaluation == null ? null : Json.write(Map.of("appCode", code, "draftRev", revision,
+        String trigger = debug != null ? "DEBUG" : evaluation != null ? "EVALUATION" : firstChat ? "CHAT" : "TASK";
+        String candidateRef = revision == null ? null : Json.write(Map.of("appCode", code, "draftRev", revision,
                 "candidateSha256", candidate));
-        long id=db.queryForObject("insert into engine.run(public_id,app_code,app_version_id,trigger_type,status,principal_id,tenant_id,input_ref,version_refs,guard_ctx,budget,snapshot,inputs,mode,request_id,eval_candidate) values(?,?,?,?,'PENDING',?,?,?,?::jsonb,?::jsonb,?::jsonb,?::jsonb,?::jsonb,?,?,?::jsonb) returning id",Long.class,
+        String candidateColumn = debug != null ? "debug_candidate" : "eval_candidate";
+        long id=db.queryForObject("insert into engine.run(public_id,app_code,app_version_id,trigger_type,status,principal_id,tenant_id,input_ref,version_refs,guard_ctx,budget,snapshot,inputs,mode,request_id,"+candidateColumn+") values(?,?,?,?,'PENDING',?,?,?,?::jsonb,?::jsonb,?::jsonb,?::jsonb,?::jsonb,?,?,?::jsonb) returning id",Long.class,
             publicId,code,version,trigger,initial.principalId(),initial.tenantId(),"pg:run/"+publicId+"/input",Json.write(refs),Json.write(Map.of("tenantId",initial.tenantId(),"principalId",initial.principalId(),"roles",current.actor().roles(),"attributes",current.actor().attributes(),"snapshotAt",clock.instant().toString())),Json.write(budget),Json.write(snapshot),Json.write(inputs),mode,requestId,candidateRef);
         String snapshotSha=MaterialScopeStore.payloadDigest(db,"run-snapshot",id);
         db.update("insert into engine.run_authority(run_id,tenant_id,principal_id,grant_ref,grant_expires_at,initial_ceiling,resource_digest,source_kind,origin_authentication_id,app_version_id,app_version_no,root_kind,root_id,initial_ceiling_sha256,accepted_snapshot_sha256,admission_decision_id,authorization_version,operation_id,candidate_rev) values(?,?,?,?,?,?::jsonb,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -207,6 +232,7 @@ public final class RunAuthorityStore {
         var rows = db.queryForList("""
                 select r.id,r.public_id,r.tenant_id as run_tenant,r.principal_id as run_principal,
                     r.app_code,r.app_version_id as run_version,r.trigger_type,%s,
+                    (to_jsonb(r)->'debug_candidate')::text as debug_candidate,
                     r.snapshot #>> '{chatSession,sessionId}' as session_id,
                     a.tenant_id,a.principal_id,a.initial_ceiling,a.root_kind,a.root_id,a.candidate_rev,
                     a.app_version_id,a.app_version_no,a.initial_ceiling_sha256,a.accepted_snapshot_sha256,
@@ -228,12 +254,18 @@ public final class RunAuthorityStore {
         String sourceKind = str(r, "source_kind");
         if ("INTEGRATION".equals(sourceKind)) {
             same("app-version", kind);
-            same("CHAT", str(r, "trigger_type"));
+            if (!Set.of("CHAT", "TASK").contains(str(r, "trigger_type"))) throw denied();
         } else same("PORTAL", sourceKind);
         String initialSha=str(r,"initial_ceiling_sha256"),snapshotSha=str(r,"accepted_snapshot_sha256"),candidate=str(r,"resource_digest");
         hash(initialSha);hash(snapshotSha);hash(candidate);same(initialSha,MaterialAuthorization.ceilingSha256(initial));
         var root = new ResourceBinding(kind, str(r, "root_id"), candidate);
-        if (EvaluationCandidateBinding.KIND.equals(kind)) {
+        if (DraftDebugBinding.KIND.equals(kind)) {
+            if (observation) throw denied();
+            same("DEBUG", str(r, "trigger_type"));
+            same(null, r.get("run_version"));
+            same(root, DraftDebugBinding.of(str(r, "app_code"), positive(Json.tree(r.get("candidate_rev"))), candidate));
+            same(root, DraftDebugBinding.parseSelectors(Json.read(str(r, "debug_candidate"))).resource());
+        } else if (EvaluationCandidateBinding.KIND.equals(kind)) {
             if (observation) throw denied();
             same("EVALUATION", str(r, "trigger_type"));
             same(null, r.get("run_version"));
@@ -347,7 +379,11 @@ public final class RunAuthorityStore {
                 && IntegrationTaskRoutes.submitRoles(a.actor().roles());
         boolean session = PortalRuntimeRoutes.isSessionTurn(a)
                 && PortalRuntimeRoutes.SESSION_KIND.equals(a.call().resource().kind());
-        if(localOnly ? !local : !(main || evaluation || integrated || session))throw denied();
+        boolean debug = "gateway".equals(a.caller()) && "engine".equals(a.call().target())
+                && DraftDebugBinding.START_ACTION.equals(a.call().action())
+                && DraftDebugBinding.KIND.equals(a.call().resource().kind())
+                && "PORTAL".equals(a.operation().sourceKind()) && "PORTAL".equals(a.operation().originKind());
+        if(localOnly ? !local : !(main || evaluation || integrated || session || debug))throw denied();
         same(a.call().resource(),a.operation().resource());
     }
     static void requireWrite(DataSource source){

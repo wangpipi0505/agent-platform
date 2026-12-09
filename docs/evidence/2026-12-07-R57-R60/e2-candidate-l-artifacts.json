@@ -1,0 +1,34 @@
+{
+  "baseProject": "1109-r57-r60-20261207",
+  "sourceBase": "c4eab37717bc09ea93c48ecd13fe4fc0e0d1e032",
+  "changedSourceSha256": "60640e8a7f657256904f0c9e3a409d2974aae2fc6b691bb1ea5e9d24be4b8855",
+  "directory": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-l",
+  "jars": {
+    "app-management": "6879a8806044ec0df9177fa3cdfac140f86e7add52850a60e60c2f77df53b1bc"
+  },
+  "images": {
+    "app-management": "sha256:7f9a4a73fe0ecb31b901d01c41b33c877515a13795b81096399fd895e8d52201"
+  },
+  "supersededImageIds": {
+    "app-management": "sha256:b1b7387cc82cd1ce87ba29c838f98788c36e8a9cbacc0063da5edb9b29c1781d"
+  },
+  "resolvedComposeServices": [
+    "r60-network",
+    "runtime-edge",
+    "frontend",
+    "pg",
+    "authority-service",
+    "model-gateway",
+    "platform-gateway",
+    "minio",
+    "bucket-init",
+    "engine-runtime",
+    "identity-fixture",
+    "redis",
+    "skill-registry",
+    "app-management",
+    "monitor",
+    "model-provider-fixture"
+  ],
+  "overlay": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-l/overlay.json"
+}

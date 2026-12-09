@@ -1,0 +1,686 @@
+{
+  "services": {
+    "gateway": {
+      "status": 200,
+      "body": {
+        "status": "UP",
+        "components": {
+          "diskSpace": {
+            "status": "UP",
+            "details": {
+              "total": 2953356427264,
+              "free": 2336665395200,
+              "threshold": 10485760,
+              "path": "/.",
+              "exists": true
+            }
+          },
+          "ping": {
+            "status": "UP"
+          },
+          "ssl": {
+            "status": "UP",
+            "details": {
+              "validChains": [],
+              "invalidChains": []
+            }
+          }
+        }
+      }
+    },
+    "app": {
+      "status": 200,
+      "body": {
+        "status": "UP",
+        "components": {
+          "data": {
+            "status": "UP",
+            "details": {
+              "dataSourceType": "PostgreSQL 16.16",
+              "database": "r60",
+              "flywayVersion": 901,
+              "environment": "REAL",
+              "demoMode": false,
+              "devAuth": false,
+              "rowCounts": {
+                "app.application": 10,
+                "app.app_version": 9,
+                "app.publish_commit": 0,
+                "app.lifecycle_log": 10
+              }
+            }
+          },
+          "db": {
+            "status": "UP",
+            "details": {
+              "database": "PostgreSQL",
+              "validationQuery": "isValid()"
+            }
+          },
+          "diskSpace": {
+            "status": "UP",
+            "details": {
+              "total": 2953356427264,
+              "free": 2336665395200,
+              "threshold": 10485760,
+              "path": "/.",
+              "exists": true
+            }
+          },
+          "ping": {
+            "status": "UP"
+          },
+          "ssl": {
+            "status": "UP",
+            "details": {
+              "validChains": [],
+              "invalidChains": []
+            }
+          }
+        }
+      }
+    },
+    "engine": {
+      "status": 200,
+      "body": {
+        "status": "UP",
+        "components": {
+          "db": {
+            "status": "UP",
+            "details": {
+              "database": "PostgreSQL",
+              "validationQuery": "isValid()"
+            }
+          },
+          "diskSpace": {
+            "status": "UP",
+            "details": {
+              "total": 2953356427264,
+              "free": 2336665395200,
+              "threshold": 10485760,
+              "path": "/.",
+              "exists": true
+            }
+          },
+          "ping": {
+            "status": "UP"
+          },
+          "redis": {
+            "status": "UP",
+            "details": {
+              "version": "7.4.12"
+            }
+          },
+          "runtimeStartupReadiness": {
+            "status": "UP"
+          },
+          "ssl": {
+            "status": "UP",
+            "details": {
+              "validChains": [],
+              "invalidChains": []
+            }
+          }
+        }
+      }
+    },
+    "skill": {
+      "status": 200,
+      "body": {
+        "status": "UP",
+        "components": {
+          "db": {
+            "status": "UP",
+            "details": {
+              "database": "PostgreSQL",
+              "validationQuery": "isValid()"
+            }
+          },
+          "deploySkillReadiness": {
+            "status": "UP",
+            "details": {
+              "enabledPluginVersions": 3,
+              "activeMcpConnections": 4,
+              "artifactBucket": "READY"
+            }
+          },
+          "diskSpace": {
+            "status": "UP",
+            "details": {
+              "total": 2953356427264,
+              "free": 2336665395200,
+              "threshold": 10485760,
+              "path": "/.",
+              "exists": true
+            }
+          },
+          "ping": {
+            "status": "UP"
+          },
+          "ssl": {
+            "status": "UP",
+            "details": {
+              "validChains": [],
+              "invalidChains": []
+            }
+          }
+        }
+      }
+    },
+    "model": {
+      "status": 200,
+      "body": {
+        "status": "UP",
+        "components": {
+          "db": {
+            "status": "UP",
+            "details": {
+              "database": "PostgreSQL",
+              "validationQuery": "isValid()"
+            }
+          },
+          "diskSpace": {
+            "status": "UP",
+            "details": {
+              "total": 2953356427264,
+              "free": 2336665395200,
+              "threshold": 10485760,
+              "path": "/.",
+              "exists": true
+            }
+          },
+          "ping": {
+            "status": "UP"
+          },
+          "redis": {
+            "status": "UP",
+            "details": {
+              "version": "7.4.12"
+            }
+          },
+          "ssl": {
+            "status": "UP",
+            "details": {
+              "validChains": [],
+              "invalidChains": []
+            }
+          }
+        }
+      }
+    },
+    "monitor": {
+      "status": 200,
+      "body": {
+        "status": "UP",
+        "components": {
+          "db": {
+            "status": "UP",
+            "details": {
+              "database": "PostgreSQL",
+              "validationQuery": "isValid()"
+            }
+          },
+          "diskSpace": {
+            "status": "UP",
+            "details": {
+              "total": 2953356427264,
+              "free": 2336665395200,
+              "threshold": 10485760,
+              "path": "/.",
+              "exists": true
+            }
+          },
+          "ping": {
+            "status": "UP"
+          },
+          "ssl": {
+            "status": "UP",
+            "details": {
+              "validChains": [],
+              "invalidChains": []
+            }
+          }
+        }
+      }
+    }
+  },
+  "roles": {
+    "ADMIN": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "releaseDigest": "a436fd333b3faf1239313a2ebefa41519f1160fc45a1c206b224f96a288fa7ec",
+          "configReleaseId": "demo-release-satellite-planning-001",
+          "environment": "demo",
+          "appCode": "satellite-planning-assistant",
+          "resources": [
+            {
+              "kind": "RULE",
+              "ref": "satellite-cloud-limit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "RULE_ENABLED"
+            },
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_READY"
+            },
+            {
+              "kind": "GUIDE",
+              "ref": "satellite-planning-guide@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-target-query@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-plan@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-task-submit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-artifact-export@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_GRANT_ACTIVE"
+            },
+            {
+              "kind": "CONTEXT_POLICY",
+              "ref": "contextPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "CONTEXT_POLICY_PINNED"
+            },
+            {
+              "kind": "MEMORY_POLICY",
+              "ref": "memoryPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MEMORY_POLICY_PINNED"
+            }
+          ],
+          "loadable": true,
+          "levels": {
+            "startup": [
+              {
+                "kind": "DEPENDENCY",
+                "ref": "app-management",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "skill-registry/catalog-and-artifacts",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "model-gateway/quota",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-service",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "MinIO",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "PostgreSQL",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-client-credential",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              }
+            ],
+            "admission": "OK"
+          }
+        },
+        "traceId": "63b2a917-92cf-4399-9043-73d5f80a1445"
+      }
+    },
+    "BUILDER": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "releaseDigest": "a436fd333b3faf1239313a2ebefa41519f1160fc45a1c206b224f96a288fa7ec",
+          "configReleaseId": "demo-release-satellite-planning-001",
+          "environment": "demo",
+          "appCode": "satellite-planning-assistant",
+          "resources": [
+            {
+              "kind": "RULE",
+              "ref": "satellite-cloud-limit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "RULE_ENABLED"
+            },
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_READY"
+            },
+            {
+              "kind": "GUIDE",
+              "ref": "satellite-planning-guide@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-target-query@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-plan@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-task-submit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-artifact-export@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_GRANT_ACTIVE"
+            },
+            {
+              "kind": "CONTEXT_POLICY",
+              "ref": "contextPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "CONTEXT_POLICY_PINNED"
+            },
+            {
+              "kind": "MEMORY_POLICY",
+              "ref": "memoryPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MEMORY_POLICY_PINNED"
+            }
+          ],
+          "loadable": true,
+          "levels": {
+            "startup": [
+              {
+                "kind": "DEPENDENCY",
+                "ref": "app-management",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "skill-registry/catalog-and-artifacts",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "model-gateway/quota",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-service",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "MinIO",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "PostgreSQL",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-client-credential",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              }
+            ],
+            "admission": "OK"
+          }
+        },
+        "traceId": "b6b8053f-de96-4956-9ba3-e805ff6155fa"
+      }
+    },
+    "OPERATOR": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "releaseDigest": "a436fd333b3faf1239313a2ebefa41519f1160fc45a1c206b224f96a288fa7ec",
+          "configReleaseId": "demo-release-satellite-planning-001",
+          "environment": "demo",
+          "appCode": "satellite-planning-assistant",
+          "resources": [
+            {
+              "kind": "RULE",
+              "ref": "satellite-cloud-limit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "RULE_ENABLED"
+            },
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_READY"
+            },
+            {
+              "kind": "GUIDE",
+              "ref": "satellite-planning-guide@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-target-query@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-space-plan@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-task-submit@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "SKILL",
+              "ref": "planning-artifact-export@1",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "SKILL_VERSION_READY"
+            },
+            {
+              "kind": "PLUGIN",
+              "ref": "demo-capability-pack@1.0.0",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "PLUGIN_GRANT_ACTIVE"
+            },
+            {
+              "kind": "CONTEXT_POLICY",
+              "ref": "contextPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "CONTEXT_POLICY_PINNED"
+            },
+            {
+              "kind": "MEMORY_POLICY",
+              "ref": "memoryPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MEMORY_POLICY_PINNED"
+            }
+          ],
+          "loadable": true,
+          "levels": {
+            "startup": [
+              {
+                "kind": "DEPENDENCY",
+                "ref": "app-management",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "skill-registry/catalog-and-artifacts",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "model-gateway/quota",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-service",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "MinIO",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "PostgreSQL",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-client-credential",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              }
+            ],
+            "admission": "OK"
+          }
+        },
+        "traceId": "5a39aad7-8485-4378-a4ab-c69ba426f0a3"
+      }
+    },
+    "USER": {
+      "status": 403,
+      "body": {
+        "code": "RESOURCE_MANIFEST_FORBIDDEN",
+        "message": "当前工作区角色无权读取资源清单",
+        "data": null,
+        "traceId": "08121a26-7ad5-4680-8100-0027c33e4fc7",
+        "userMessage": "当前工作区角色无权读取资源清单",
+        "category": "AUTH",
+        "retryable": false
+      }
+    }
+  },
+  "effectiveApp": "satellite-planning-assistant",
+  "releaseDigest": "a436fd333b3faf1239313a2ebefa41519f1160fc45a1c206b224f96a288fa7ec"
+}

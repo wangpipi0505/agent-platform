@@ -1,0 +1,19 @@
+{
+  "candidate": "e4-plan",
+  "code": "r59-browser-fixture-e4-plan",
+  "checks": {
+    "targetCreated": 200
+  },
+  "sizes": [],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps": 200,
+    "/v1/tasks/task-acb16dab90224a8ab354/plans": 200,
+    "/v1/tasks/task-acb16dab90224a8ab354/plans/r59-c03-branch/revisions/1": 200
+  },
+  "ui": "◈ 智能体平台\n构建与管理\n智能体\n▾\n智能体管理\n任务与运行\n▾\n运行监控\n构建资产\n▾\n技能库\n提示词模板\n规则管理\n集成与治理\n▾\n集成控制台\n平台管理\n▾\n确认中心\n评测中心\n独立环境 · v1.2\n任务与运行\n/\n计划详情\n刷新\n搜索\nCtrl K\n☀ 亮色\n显示密度\n标准\nr60-builder\n退出\n任务与运行\n/\n计划详情\n选择有编辑权的流程工作区\n计划 planId\nr59-c03-branch\n来源任务\ntask-acb16dab90224a8ab354\n智能体\nr60-paired-flow-verified\n目标\n当前修订\n修订 1 976d2db2eea790cbd314a3b3abd5cf89c8817ffa8db33599f44a61f05f07f7d0\n校验通过\n未确认\n\n管理台只读视图：用户确认与选定版本执行在助手端计划卡完成，本页不含任何操作入口。\n\n步骤（修订 1）\n查看修订\n修订 1\n976d2db2eea790cbd314a3b3abd5cf89",
+  "failure": {
+    "step": "find target workspace in the selection list",
+    "type": "TimeoutError"
+  }
+}

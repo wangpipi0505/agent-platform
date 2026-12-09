@@ -1,0 +1,67 @@
+# Overlay for compose-test.yaml on a dedicated Linux/host-network acceptance machine.
+name: agent-platform-r60-lightweight
+
+services:
+  pg:
+    container_name: !reset null
+  redis:
+    container_name: !reset null
+  authority-service:
+    container_name: !reset null
+  platform-gateway:
+    container_name: !reset null
+  app-management:
+    container_name: !reset null
+  engine-runtime:
+    container_name: !reset null
+    environment:
+      AGENT_RUNTIME_LIGHTWEIGHT: "true"
+      AGENT_INTEGRATION_ENVIRONMENT: ${R60_ENVIRONMENT:-demo}
+      AGENT_RUNTIME_MINIO_ENDPOINT: http://127.0.0.1:9000
+      AGENT_RUNTIME_APP_HEALTH_URL: http://127.0.0.1:18181/actuator/health
+      AGENT_RUNTIME_SKILL_HEALTH_URL: http://127.0.0.1:18183/actuator/health
+      AGENT_RUNTIME_MODEL_HEALTH_URL: http://127.0.0.1:18184/actuator/health
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: always
+    depends_on:
+      bucket-init: {condition: service_completed_successfully}
+  skill-registry:
+    container_name: !reset null
+    environment:
+      AGENT_RUNTIME_LIGHTWEIGHT: "true"
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: always
+    depends_on:
+      bucket-init: {condition: service_completed_successfully}
+  model-gateway:
+    container_name: !reset null
+  monitor:
+    profiles: [complete]
+  frontend:
+    profiles: [complete]
+  minio:
+    image: ${R60_MINIO_IMAGE:?Set a pinned MinIO image}
+    network_mode: host
+    command: ["server", "--address", "127.0.0.1:9000", "--console-address", "127.0.0.1:9001", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?Set a dedicated MinIO access key}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Set a dedicated MinIO secret key}
+    volumes:
+      - r60_minio:/data
+  bucket-init:
+    image: ${R60_MINIO_CLIENT_IMAGE:?Set a pinned MinIO client image}
+    network_mode: host
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - 'for attempt in $$(seq 1 20); do if mc alias set runtime http://127.0.0.1:9000 "$$ACCESS_KEY" "$$SECRET_KEY" && mc mb --ignore-existing "runtime/agent-platform"; then exit 0; fi; sleep 1; done; exit 1'
+    environment:
+      ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set a dedicated MinIO access key}
+      SECRET_KEY: ${MINIO_SECRET_KEY:?Set a dedicated MinIO secret key}
+    depends_on: [minio]
+  runtime-edge:
+    image: ${R60_EDGE_IMAGE:?Set a pinned Nginx image}
+    network_mode: host
+    volumes:
+      - ./nginx-lightweight.conf:/etc/nginx/nginx.conf:ro
+    depends_on: [platform-gateway]
+
+volumes:
+  r60_minio: {}

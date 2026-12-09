@@ -1,0 +1,24 @@
+{
+  "checks": {
+    "mint.demo.r60-admin": {
+      "code": "INVALID_REQUEST",
+      "message": null,
+      "reason": null,
+      "status": 400
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "message": null,
+      "reason": null,
+      "status": 200
+    },
+    "mint.demo.r60-scoped-builder": {
+      "code": "OK",
+      "message": null,
+      "reason": null,
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T08:17:08.165320+00:00"
+}

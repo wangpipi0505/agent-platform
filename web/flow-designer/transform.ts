@@ -51,9 +51,11 @@ export function mergeGraph(
   definition: Definition,
   layout: Record<string, any> = {},
 ) {
+  const nodes = definition.nodes || [];
+  const positions = defaultPositions(nodes, definition.edges || []);
   return {
     cells: [
-      ...(definition.nodes || []).map((n: any, i: number) => ({
+      ...nodes.map((n: any) => ({
         id: n.id,
         shape: "rect",
         width: 164,
@@ -67,13 +69,13 @@ export function mergeGraph(
             rx: 6,
             ry: 6,
           },
-          label: { fill: "var(--ink)", fontSize: 13 },
+          label: { fill: "var(--ink)", fontSize: 16 },
         },
-        position: layout[n.id] || { x: 80 + i * 210, y: 100 },
+        position: layout[n.id] || positions.get(n.id),
         data: n,
         ports: {
           groups: {
-            in: { position: "left", attrs: { circle: { r: 5, magnet: true } } },
+            in: { position: "left", attrs: { circle: { r: 5, magnet: "passive" } } },
             out: {
               position: "right",
               attrs: { circle: { r: 5, magnet: true } },
@@ -94,4 +96,32 @@ export function mergeGraph(
       })),
     ],
   };
+}
+
+function defaultPositions(nodes: Definition["nodes"], edges: Definition["edges"]) {
+  const links = new Map<string, string[]>(nodes.map(({ id }) => [id, []]));
+  const incoming = new Map<string, number>(nodes.map(({ id }) => [id, 0]));
+  for (const { from, to } of edges) {
+    if (!links.has(from) || !incoming.has(to)) continue;
+    links.get(from)!.push(to);
+    incoming.set(to, incoming.get(to)! + 1);
+  }
+  const levels = new Map<string, number>();
+  const ready = nodes.filter(({ id }) => incoming.get(id) === 0).map(({ id }) => id);
+  for (let i = 0; i < ready.length; i++) {
+    const id = ready[i];
+    for (const next of links.get(id)!) {
+      levels.set(next, Math.max(levels.get(next) ?? 0, (levels.get(id) ?? 0) + 1));
+      const remaining = incoming.get(next)! - 1;
+      incoming.set(next, remaining);
+      if (!remaining) ready.push(next);
+    }
+  }
+  const rows = new Map<number, number>();
+  return new Map(nodes.map(({ id }) => {
+    const column = levels.get(id) ?? 0;
+    const row = rows.get(column) ?? 0;
+    rows.set(column, row + 1);
+    return [id, { x: 80 + column * 240, y: 100 + row * 120 }];
+  }));
 }

@@ -119,6 +119,8 @@ export function createApi(
       error.traceId = envelope.traceId || response.headers.get('X-Trace-Id') || undefined;
       error.status = response.status;
       error.code = envelope.code;
+      if (["PLAN_IMPORT_NOT_CONVERTIBLE", "EVAL_GATE_BLOCKED", "EVALUATION_ENVIRONMENT_BLOCKED", "MANIFEST_REF_BLOCKED"].includes(error.code))
+        error.data = envelope.data;
       error.category = response.status === 401 || response.status === 403 ? 'AUTH' : envelope.category;
       // 仅携带服务端明确布尔值；鉴权拒绝恒为不可重试，不新增自动重发行为。
       error.retryable = response.status === 401 || response.status === 403

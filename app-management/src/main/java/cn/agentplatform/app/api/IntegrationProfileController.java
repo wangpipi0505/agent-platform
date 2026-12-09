@@ -1,6 +1,7 @@
 package cn.agentplatform.app.api;
 
 import cn.agentplatform.app.application.IntegrationProfiles;
+import cn.agentplatform.app.application.PlatformAccessService;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.ApiResponse;
 
@@ -19,13 +20,25 @@ import java.util.*;
 public class IntegrationProfileController {
 
     private final IntegrationProfiles profiles;
+    private final PlatformAccessService access;
 
     public IntegrationProfileController(IntegrationProfiles profiles) {
+        this(profiles, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public IntegrationProfileController(IntegrationProfiles profiles, PlatformAccessService access) {
         this.profiles = profiles;
+        this.access = access;
     }
 
     private void admin() {
         Actor.current().requireRole("ADMIN");
+    }
+
+    private void requireWrite(String suffix) {
+        if (access == null) admin();
+        else access.requireConnectionProfileWrite(Actor.current(), "/admin/integration-profiles" + suffix);
     }
 
     @GetMapping
@@ -36,7 +49,7 @@ public class IntegrationProfileController {
 
     @PostMapping
     public Object create(@RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("");
         return ApiResponse.ok(profiles.create(body));
     }
 
@@ -48,19 +61,19 @@ public class IntegrationProfileController {
 
     @PostMapping("/{profileId}/versions")
     public Object revise(@PathVariable String profileId, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/{profileId}/versions");
         return ApiResponse.ok(profiles.revise(profileId, body));
     }
 
     @PostMapping("/{profileId}/approve")
     public Object approve(@PathVariable String profileId, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/{profileId}/approve");
         return ApiResponse.ok(profiles.approve(profileId, body));
     }
 
     @PostMapping("/{profileId}/disable")
     public Object disable(@PathVariable String profileId, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/{profileId}/disable");
         return ApiResponse.ok(profiles.disable(profileId, body));
     }
 }

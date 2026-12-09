@@ -18,24 +18,30 @@ import { guard, type ApiFailure } from "./api-task";
 
 export type { ApiFailure };
 
-export type McpTransport = "STDIO" | "HTTP" | "SSE";
-export type McpStatus = "UNTESTED" | "CONNECTED" | "FAILED";
-export type McpFailureCategory = "AUTH" | "TIMEOUT" | "PROTOCOL" | "ENDPOINT_UNREACHABLE";
+export type McpTransport = "STREAMABLE_HTTP" | "SSE_LEGACY";
+export type McpStatus = "DRAFT" | "ACTIVE" | "DISABLED";
+export type McpFailureCategory = "AUTH_FAILED" | "TIMEOUT" | "PROTOCOL_ERROR" | "UNREACHABLE";
 export type McpToolChangeType = "ADDED" | "CHANGED" | "REMOVED";
 
 export interface McpTool {
   toolName: string;
+  schemaDigest: string;
+  skillDraftRef?: string;
   changeType?: McpToolChangeType;
   [key: string]: unknown;
 }
-export interface MockMcpConnection {
+export interface McpConnection {
   id: string;
   name: string;
   endpoint: string;
   transport: McpTransport;
-  revision?: number;
+  revision: number;
+  endpointProfileRef?: string | null;
+  timeoutMs?: number;
   status?: McpStatus;
   lastTest?: Record<string, unknown> | null;
+  lastDiscovery?: { status: string; category?: string; batchNo: number } | null;
+  catalogBatchNo?: number | null;
   tools?: McpTool[];
   [key: string]: unknown;
 }
@@ -62,35 +68,36 @@ function rememberId(id: string) {
   if (id) writeKnownIds([...readKnownIds(), id]);
 }
 
-function normalizeConnection(row: any): MockMcpConnection {
+function normalizeConnection(row: any): McpConnection {
   return {
     ...(row ?? {}),
     id: String(row?.id ?? row?.connectionId ?? row?.connection_id ?? row?.code ?? ""),
     name: String(row?.name ?? ""),
     endpoint: String(row?.endpoint ?? row?.base_endpoint ?? row?.baseEndpoint ?? ""),
-    transport: (row?.transport ?? "HTTP") as McpTransport,
+    transport: (row?.transport ?? "STREAMABLE_HTTP") as McpTransport,
     revision: Number(row?.revision ?? 0),
-    status: (row?.status ?? "UNTESTED") as McpStatus,
-    lastTest: row?.lastTest ?? row?.last_test ?? null,
+    status: (row?.status ?? "DRAFT") as McpStatus,
+    lastTest: row?.lastTestResult ?? row?.lastTest ?? row?.last_test ?? null,
   };
 }
 
-/** 页面表单 transport（STDIO/HTTP/SSE）→ 服务端登记枚举（STREAMABLE_HTTP/SSE_LEGACY）。
- *  STDIO 非远程传输档：按 STREAMABLE_HTTP 登记并在页面如显原文（M5-2 诚实登记）。 */
-function mapTransport(transport: McpTransport): string {
-  if (transport === "SSE") return "SSE_LEGACY";
-  return "STREAMABLE_HTTP";
+interface McpConnectionInput {
+  name: string;
+  transport: McpTransport;
+  endpoint?: string;
+  endpointProfileRef?: string;
+  secretRef?: string;
+  timeoutMs: number;
+  status?: McpStatus;
 }
 
-/** 服务端 code 形状 [A-Za-z][A-Za-z0-9_-]{0,63}：页面表单无 code 字段，由名称派生。 */
-function deriveCode(name: string): string {
-  const slug = String(name ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
-  const candidate = /^[A-Za-z]/.test(slug) ? slug : `mcp-${slug}`;
-  return candidate || `mcp-${Date.now().toString(36)}`;
+function config(input: McpConnectionInput) {
+  const { endpoint, endpointProfileRef, ...rest } = input;
+  return { ...rest, ...(endpointProfileRef ? { endpointProfileRef } : { baseEndpoint: endpoint }) };
 }
 
 /** 连接列表（真实端点聚合）：本地已知 id 逐条 GET；404 的 id 从索引剔除（如如实降级）。 */
-export async function listMcpConnections(): Promise<MockMcpConnection[]> {
+export async function listMcpConnections(): Promise<McpConnection[]> {
   const api = useApi();
   const ids = readKnownIds();
   const rows = await Promise.all(
@@ -98,34 +105,29 @@ export async function listMcpConnections(): Promise<MockMcpConnection[]> {
       try {
         return normalizeConnection(await api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}`));
       } catch (e: any) {
-        return e?.status === 404 ? null : normalizeConnection({ id });
+        if (e?.status === 404) return null;
+        throw e;
       }
     }),
   );
-  const found = rows.filter((row): row is MockMcpConnection => row !== null);
+  const found = rows.filter((row): row is McpConnection => row !== null);
   writeKnownIds(found.map((row) => row.id));
   return found;
 }
 
 /** 单条（真实端点）。 */
-export async function getMcpConnection(id: string): Promise<MockMcpConnection | ApiFailure> {
+export async function getMcpConnection(id: string): Promise<McpConnection | ApiFailure> {
   const api = useApi();
   return guard(async () => normalizeConnection(await api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}`)));
 }
 
 /** 登记（真实端点）：新 id 记入本地索引（列表可见）；transport/code/baseEndpoint/timeoutMs 由页面
  *  表单值映射派生（服务端字段对：endpointProfileRef 与 baseEndpoint 二选一；timeoutMs 必填正整数）。 */
-export async function createMcpConnection(req: { name: string; endpoint: string; transport: McpTransport }) {
+export async function createMcpConnection(req: McpConnectionInput & { code: string }) {
   const api = useApi();
   return guard(async () => {
     const row = normalizeConnection(
-      await api<any>("/admin/mcp-connections", "POST", {
-        code: deriveCode(req.name),
-        name: req.name,
-        baseEndpoint: req.endpoint,
-        transport: mapTransport(req.transport),
-        timeoutMs: 30000,
-      }),
+      await api<any>("/admin/mcp-connections", "POST", { ...config(req), requestId: crypto.randomUUID() }),
     );
     rememberId(row.id);
     return row;
@@ -135,22 +137,22 @@ export async function createMcpConnection(req: { name: string; endpoint: string;
 /** 配置变更（真实端点）：端点/凭据/传输任一变更 revision+1。 */
 export async function updateMcpConnection(
   id: string,
-  req: { name?: string; endpoint?: string; transport?: McpTransport },
+  req: McpConnectionInput & { expectedRevision: number },
 ) {
   const api = useApi();
-  return guard(async () => normalizeConnection(await api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}`, "PUT", req)));
+  return guard(async () => normalizeConnection(await api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}`, "PUT", { ...config(req), requestId: crypto.randomUUID() })));
 }
 
-/** 连通测试（真实端点）：失败带类别（AUTH/TIMEOUT/PROTOCOL/ENDPOINT_UNREACHABLE）。 */
+/** Test the currently registered connection revision. */
 export async function testMcpConnection(id: string) {
   const api = useApi();
-  return guard(async () => api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}/test`, "POST", {}));
+  return guard(async () => api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}/test`, "POST", { requestId: crypto.randomUUID() }));
 }
 
 /** 触发发现（真实端点）：批次串行（batch_no）。 */
 export async function discoverMcpTools(id: string) {
   const api = useApi();
-  return guard(async () => api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}/discover`, "POST", {}));
+  return guard(async () => api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}/discover`, "POST", { requestId: crypto.randomUUID() }));
 }
 
 /** 目录快照/差异（真实端点）：diff=true 返回 ADDED/CHANGED/REMOVED。 */
@@ -162,9 +164,9 @@ export async function listMcpTools(id: string, query: { diff?: boolean } = {}) {
 }
 
 /** 审核生成技能草稿（真实端点）：skillDraftRef。 */
-export async function reviewMcpTools(id: string, req: { toolName: string }) {
+export async function reviewMcpTools(id: string, req: { toolName: string; revision: number; batchNo: number; schemaDigest: string }) {
   const api = useApi();
   return guard(async () =>
-    api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}/tools/review`, "POST", req),
+    api<any>(`/admin/mcp-connections/${encodeURIComponent(id)}/tools/review`, "POST", { ...req, requestId: crypto.randomUUID() }),
   );
 }

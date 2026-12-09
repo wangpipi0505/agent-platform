@@ -148,7 +148,8 @@ public class RunSnapshotService {
                         .asLong(config.path("modelBinding").path("modelEntryId").asLong());
         if (primary > 0) ids.add(primary);
         for (JsonNode node : snapshot.path("definition").path("nodes")) {
-            long id = node.path("modelOverride").path("modelEntryId").asLong();
+            var override = node.path("modelOverride");
+            long id = override.path("modelEntryId").asLong(override.path("modelBinding").path("modelEntryId").asLong());
             if (id > 0) ids.add(id);
         }
         if (ids.isEmpty()) return;
@@ -349,6 +350,7 @@ public class RunSnapshotService {
                                                             "parameters",
                                                             skill.path("inputSchema")))));
                     // 档案归属声明随工具冻结（config.tools[].profiles），未声明不落键。
+                    ((com.fasterxml.jackson.databind.node.ObjectNode) entry).put("version", version);
                     if (ref.path("profiles").isArray() && !ref.path("profiles").isEmpty())
                         ((com.fasterxml.jackson.databind.node.ObjectNode) entry)
                                 .set("profiles", ref.path("profiles").deepCopy());

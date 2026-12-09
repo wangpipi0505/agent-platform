@@ -1,0 +1,323 @@
+{
+  "diagnosis": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "resources": [
+          {
+            "kind": "CONNECTION",
+            "ref": "r60-facts-connection@1/r60-facts-binding@1",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "CONNECTION_BINDING_APPROVED"
+          },
+          {
+            "kind": "RULE",
+            "ref": "r60-rule@1",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "RULE_ENABLED"
+          },
+          {
+            "kind": "TEMPLATE",
+            "ref": "r60-prompt@1",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "TEMPLATE_OK"
+          },
+          {
+            "kind": "MODEL",
+            "ref": "demo-provider/demo-model",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "MODEL_READY"
+          },
+          {
+            "kind": "GUIDE",
+            "ref": "satellite-planning-guide@1",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "SKILL_VERSION_READY"
+          },
+          {
+            "kind": "SKILL",
+            "ref": "planning-space-target-query@1",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "SKILL_VERSION_READY"
+          },
+          {
+            "kind": "PLUGIN",
+            "ref": "demo-capability-pack@1.0.0",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "PLUGIN_GRANT_ACTIVE"
+          },
+          {
+            "kind": "CONTEXT_POLICY",
+            "ref": "contextPolicy",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "CONTEXT_POLICY_PINNED"
+          },
+          {
+            "kind": "MEMORY_POLICY",
+            "ref": "memoryPolicy",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "MEMORY_POLICY_PINNED"
+          }
+        ],
+        "appCode": "r60-fact-composite",
+        "environment": "demo",
+        "configReleaseId": "rel-r60-fact-composite",
+        "releaseDigest": "a96d0122c848d6e3eb72a44b224ffecd4e311cb4d3d87422fb12b1fe2e1dc8f1",
+        "levels": {
+          "startup": [
+            {
+              "kind": "DEPENDENCY",
+              "ref": "app-management",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "skill-registry/catalog-and-artifacts",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "model-gateway/quota",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-service",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "MinIO",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "PostgreSQL",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-client-credential",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            }
+          ],
+          "admission": "OK"
+        },
+        "loadable": true
+      },
+      "traceId": "2e70dd53-a292-447e-980d-310f5a5bd1a2"
+    }
+  },
+  "admission": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "runId": "r_922395d6cb584bf98d98ec28cacf5f92",
+        "appCode": "r60-fact-composite",
+        "status": "PENDING",
+        "eventsWatermark": 0,
+        "inputs": {
+          "value": 7
+        },
+        "output": {},
+        "fileRefs": [],
+        "error": {},
+        "errorRaw": {},
+        "versionRefs": {
+          "appVer": 1,
+          "traceId": "73ecb2e1-5642-4c4d-aec9-7bad8e534719",
+          "modelCfg": null,
+          "ontology": [],
+          "skillVers": {},
+          "flowDefSha": "5123b0a647e05075980d133e41ad4d65c6b9b51856969935cad92b106f2ae8c0",
+          "promptShas": {},
+          "promptVers": {},
+          "evalReportId": null,
+          "interpreterVer": "1.0"
+        },
+        "nodes": [
+          {
+            "id": 5,
+            "node_def_id": "s",
+            "node_type": "START",
+            "status": "READY",
+            "pause_seq": null,
+            "error": {},
+            "output": {},
+            "started_at": null,
+            "ended_at": null,
+            "nodeInstanceId": 5,
+            "nodeDefId": "s"
+          },
+          {
+            "id": 6,
+            "node_def_id": "e",
+            "node_type": "END",
+            "status": "READY",
+            "pause_seq": null,
+            "error": {},
+            "output": {},
+            "started_at": null,
+            "ended_at": null,
+            "nodeInstanceId": 6,
+            "nodeDefId": "e"
+          }
+        ],
+        "events": [],
+        "paused": null
+      },
+      "traceId": "73ecb2e1-5642-4c4d-aec9-7bad8e534719"
+    }
+  },
+  "run": {
+    "state": "SUCCEEDED",
+    "digest": "a96d0122c848d6e3eb72a44b224ffecd4e311cb4d3d87422fb12b1fe2e1dc8f1",
+    "output": {
+      "value": 7
+    },
+    "appVersionId": 11
+  },
+  "outputCanonicalSha256": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+  "nodes": [
+    {
+      "node": "s",
+      "state": "SUCCEEDED"
+    },
+    {
+      "node": "e",
+      "state": "SUCCEEDED"
+    }
+  ],
+  "expectedKinds": [
+    "CONNECTION",
+    "CONTEXT_POLICY",
+    "GUIDE",
+    "MEMORY_POLICY",
+    "MODEL",
+    "PLUGIN",
+    "RULE",
+    "SKILL",
+    "TEMPLATE"
+  ],
+  "actualOKKinds": [
+    "CONNECTION",
+    "CONTEXT_POLICY",
+    "GUIDE",
+    "MEMORY_POLICY",
+    "MODEL",
+    "PLUGIN",
+    "RULE",
+    "SKILL",
+    "TEMPLATE"
+  ],
+  "endToEndFixtureUsesOnlyStartEnd": true,
+  "persistedPins": {
+    "manifest": {
+      "model": {
+        "defaultBinding": {
+          "modelName": "demo-model",
+          "providerCode": "demo-provider",
+          "promptTemplateRef": {
+            "code": "r60-prompt",
+            "digest": "6d7232c5bb85cab0e23ca6acb3f911d60a45ad15c9ae0280deb7ad4c33f8b5af",
+            "version": 1
+          }
+        }
+      },
+      "rules": [
+        "r60-rule@1"
+      ],
+      "skills": {
+        "guideRefs": [
+          "satellite-planning-guide@1"
+        ],
+        "toolGrants": [
+          {
+            "version": 1,
+            "skillCode": "planning-space-target-query"
+          }
+        ]
+      },
+      "flowRef": "r60-fact-flow",
+      "plugins": [
+        {
+          "version": "1.0.0",
+          "pluginCode": "demo-capability-pack",
+          "capabilities": [
+            "SKILL:planning-space-target-query"
+          ]
+        }
+      ],
+      "metadata": {
+        "name": "R60 paired fixture"
+      },
+      "permission": {
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      "memoryPolicy": {
+        "topK": 1,
+        "kinds": [
+          "PREFERENCE"
+        ],
+        "readScopes": [
+          "PRIVATE"
+        ],
+        "writeScopes": [
+          "PRIVATE"
+        ]
+      },
+      "contextPolicy": {
+        "maxTurns": 40,
+        "contextBudget": 4000
+      }
+    },
+    "appCandidateSha256": "a016d69a763c336e2fad1c74e36cb2a2490d081cc7067197601ceee1c4547591",
+    "releaseDigest": "a96d0122c848d6e3eb72a44b224ffecd4e311cb4d3d87422fb12b1fe2e1dc8f1",
+    "bindings": [
+      {
+        "kind": "integration-profile",
+        "profileId": "ip-r60-fact-composite",
+        "profileRev": 1,
+        "environment": "demo"
+      },
+      {
+        "kind": "connection-profile",
+        "bindingId": "r60-facts-binding",
+        "profileId": "r60-facts-connection",
+        "bindingRev": 1,
+        "profileRev": 1,
+        "environment": "demo"
+      }
+    ]
+  },
+  "pinMatches": true
+}

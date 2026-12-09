@@ -21,7 +21,7 @@ public final class PortalTaskRoutes {
     private static final Set<String> PERMISSIONS = Set.of(READ, CONTROL, WRITE, CONFIRM, EXECUTE);
     private static final List<Route> ROUTES = List.of(
             route("GET", "", READ), route("GET", "/events", READ), route("GET", "/result", READ),
-            route("GET", "/steps/{stepId}/calls", READ), route("GET", REVISION, READ),
+            route("GET", "/steps/{stepId}/calls", READ), route("GET", "/plans", READ), route("GET", REVISION, READ),
             route("POST", "/cancel", CONTROL), route("POST", "/resume", CONTROL),
             route("POST", "/plans", WRITE), route("POST", REVISION + "/confirm", CONFIRM),
             route("POST", "/execute", EXECUTE));

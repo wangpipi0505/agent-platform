@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import PageHeader from "../PageHeader.vue";
 import EmptyState from "../../../shared/components/EmptyState.vue";
+import { useApi, useAuth } from "../../../shared/api";
 import {
   diffPlanSteps,
   fetchPlanDetail,
@@ -14,11 +15,19 @@ import {
 // 供运维查看对应计划与执行链路。红线：本页不含确认/执行操作入口——用户确认与
 // 选定版本执行由助手端计划卡（F4-3）验收；确认状态仅以只读徽章呈现
 // （UNCONFIRMED/CONFIRMED_VALID/CONFIRMED_EXPIRED，前端不自判权限，展示即事实投影）。
-// 数据源（M5-2 切真实 API）：修订读端点 GET /v1/tasks/{taskId}/plans/{planId}/revisions/{revision}
-// （shared/api-plan）。诚实边界：plan→steps 固化清单与 plan 列表端点缺位——深链需携带
-// ?taskId=&revision= 上下文（步骤/绑定表如实为空）；已确认且凭据有效修订不可经
-// confirmableBy=me 回流，无独立 plan 读取路径。
 const route = useRoute();
+const auth = useAuth();
+const api = useApi();
+const targets = ref<{ code: string; name: string; type: string }[]>([]);
+const target = ref("");
+const builder = computed(() => auth.roles.some((role) => role === "BUILDER" || role === "EDITOR"));
+watch(builder, async (allowed) => {
+  target.value = "";
+  targets.value = [];
+  if (!allowed) return;
+  const apps = await api<{ code: string; name: string; type: string }[]>("/admin/apps?access=edit").catch(() => []);
+  if (builder.value && Array.isArray(apps)) targets.value = apps.filter((item) => item.type === "FLOW");
+}, { immediate: true });
 const planId = computed(() => String(route.params.planId || ""));
 const detail = ref<PlanDemoDetail | null>(null);
 const revisions = computed(() => detail.value?.revisions ?? []);
@@ -84,6 +93,10 @@ const viewed = computed(
 );
 const viewedRevisionLabel = computed(() => (viewed.value ? `修订 ${viewed.value.revision}` : "—"));
 const viewedConfirmation = computed(() => viewed.value?.confirmation);
+const draftLink = computed(() => detail.value && viewed.value && target.value ? {
+  path: `/apps/${encodeURIComponent(target.value)}/orchestration/flow`,
+  query: { sourceTask: detail.value.taskId, sourcePlan: detail.value.planId, sourceRevision: viewed.value.revision },
+} : null);
 const compareBaseRevision = computed(
   () => revisions.value.find((r) => r.revision === compareBase.value),
 );
@@ -150,6 +163,16 @@ const bindingRows = computed(() =>
       action-text=""
     />
     <template v-else>
+      <div v-if="builder && targets.length && viewed?.validationStatus === 'VALID'" class="panel row">
+        <el-select v-model="target" filterable aria-label="目标流程工作区" placeholder="选择有编辑权的流程工作区">
+          <el-option v-for="item in targets" :key="item.code" :label="item.name" :value="item.code" />
+        </el-select>
+        <RouterLink v-if="draftLink" :to="draftLink">前往工作区导入此修订</RouterLink>
+      </div>
+      <section v-if="viewed?.pendingInputs?.length" class="panel" aria-label="待补输入">
+        <h2>待补输入</h2>
+        <ul><li v-for="(input, index) in viewed.pendingInputs" :key="index">{{ input }}</li></ul>
+      </section>
       <!-- 计划概览：来源任务与执行链路锚点（对应任务/智能体随 F3 工作台就绪后接跳转） -->
       <section class="panel" aria-label="计划概览">
         <dl class="summary-grid">
@@ -178,7 +201,7 @@ const bindingRows = computed(() =>
           </div>
         </dl>
         <p class="muted readonly-note" role="note">
-          管理台只读视图：用户确认与选定版本执行在助手端计划卡完成，本页不含任何操作入口。
+          用户在助手端计划卡确认和执行。构建者可在目标流程工作区导入当前修订。
         </p>
       </section>
 

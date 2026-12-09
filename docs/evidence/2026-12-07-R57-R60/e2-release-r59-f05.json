@@ -1,0 +1,175 @@
+{
+  "checks": {
+    "mint.demo.r60-admin": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "release.active": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "currentVersionNo": 1,
+          "draftRev": 2,
+          "status": "PUBLISHED",
+          "workspaceAccess": {
+            "build": true,
+            "precheck": true,
+            "publish": false
+          }
+        }
+      },
+      "status": 200
+    },
+    "release.adminCommit": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-f01-flow",
+          "artifacts": {
+            "apiDocUrl": "/admin/apps/r59-f01-flow/integration",
+            "embedSnippet": "<script src=\"http://127.0.0.1:15174/assistant.js\"></script>\n<script>\nAIAssistant.init({endpoint:\"http://127.0.0.1:18080\",appCode:\"r59-f01-flow\",ticket:async()=>{const response=await fetch('/your-backend/ticket',{method:'POST'});if(!response.ok)throw new Error('ticket exchange failed');const body=await response.json();return body.data.ticket;}});\n</script>",
+            "ticketInstructions": "宿主后端持有 ApiKey 并向网关换取短期应用票据；浏览器仅接收 ticket，禁止嵌入长期 ApiKey。",
+            "ticketUrl": "/your-backend/ticket",
+            "webAppUrl": "http://127.0.0.1:15174/w/r59-f01-flow"
+          },
+          "pin": {
+            "reason": "未配置 agent.ontology.base-url",
+            "state": "DISABLED"
+          },
+          "sha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "versionNo": 1
+        },
+        "message": "",
+        "traceId": "1a70918b-abc9-46d0-924a-5e7d96893e41"
+      },
+      "status": 200
+    },
+    "release.builderCannotCommit": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLATFORM_CAPABILITY_DENIED",
+        "data": null,
+        "message": "当前平台授权不允许此操作",
+        "retryable": false,
+        "traceId": "bf49d592-546a-41e1-883b-950011aaaf5e",
+        "userMessage": "当前平台授权不允许此操作"
+      },
+      "status": 403
+    },
+    "release.precheck": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "draftRev": 2,
+          "environmentConfirmationRequired": false,
+          "environmentEvidenceSha256": "69fdbc8438ae8f3fc7411761e38202f1c2c7185f6b0e6eb3343548e9dfcd1f2f",
+          "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+          "evaluationBinding": {
+            "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+            "draftRev": 2,
+            "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+            "evaluatedCandidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+            "matchedBy": "SHA256"
+          },
+          "evaluationEnvironment": "REAL",
+          "gateMode": "BLOCKING",
+          "passed": true,
+          "precheckId": "pc_712626af-0799-4227-a615-830375e5b627",
+          "publicationTarget": "PRODUCTION",
+          "report": {
+            "checks": [
+              {
+                "group": "结构",
+                "result": "PASS"
+              },
+              {
+                "group": "参数",
+                "result": "PASS"
+              },
+              {
+                "group": "类型与无效引用",
+                "result": "PASS"
+              },
+              {
+                "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+                "group": "manifest 引用",
+                "result": "SKIPPED"
+              },
+              {
+                "group": "引用有效性",
+                "result": "PASS"
+              },
+              {
+                "group": "守卫声明",
+                "result": "PASS"
+              },
+              {
+                "group": "评测门禁",
+                "result": "PASS"
+              },
+              {
+                "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+                "detail": "平台参与者自身模式及数据集身份已冻结；外部语义与业务效果不在本门范围",
+                "group": "评测环境",
+                "publicationEvidence": {
+                  "appCode": "r59-f01-flow",
+                  "candidateSemanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1",
+                  "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+                  "caseSourcesSha256": "08cadb6a60a487d9b6ed1ca2cd20b5f319639870e4c93536c64a8e3aa1d8cece",
+                  "datasetSha256": "a5131639279d8e6e6f0e5af60a7455e8ea91fe5bfd74158b676da4e902427282",
+                  "datasetVersion": "r59-f04-pure-flow",
+                  "draftRev": 2,
+                  "environment": "REAL",
+                  "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+                  "evidenceSha256": "69fdbc8438ae8f3fc7411761e38202f1c2c7185f6b0e6eb3343548e9dfcd1f2f",
+                  "externalTruth": "NOT_ASSESSED",
+                  "qualityAccepted": true,
+                  "schemaVersion": 2,
+                  "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+                  "status": "ACCEPTED",
+                  "tenantId": "demo"
+                },
+                "publicationTarget": "PRODUCTION",
+                "result": "PASS",
+                "schemaVersion": 1,
+                "semanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1"
+              }
+            ],
+            "warnings": []
+          },
+          "result": "PASS",
+          "waiverId": null
+        },
+        "message": "",
+        "traceId": "c4337a89-f744-4744-835d-930ec33dae73"
+      },
+      "status": 200
+    },
+    "release.versions": {
+      "body": {
+        "code": "OK",
+        "data": [
+          {
+            "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+            "draftRev": 2,
+            "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+            "publishedAt": "2026-12-07T09:08:39.237006Z",
+            "versionNo": 1
+          }
+        ],
+        "message": "",
+        "traceId": "9499c188-489c-4bf3-84b0-0c67b489edcb"
+      },
+      "status": 200
+    }
+  },
+  "committedSameCandidate": true,
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T09:08:37.952201+00:00"
+}

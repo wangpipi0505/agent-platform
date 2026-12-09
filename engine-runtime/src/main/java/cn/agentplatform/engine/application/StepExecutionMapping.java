@@ -45,12 +45,15 @@ public class StepExecutionMapping {
       throw new EntryAlreadySettled();
     var task = rows.getFirst();
     var run = store.db().queryForMap(
-        "select public_id,app_code,app_version_id,snapshot->>'candidateSha256' as digest"
+        "select public_id,app_code,app_version_id,snapshot->>'candidateSha256' as digest,"
+            + " config_release_id,config_digest"
             + " from engine.run where id=? and tenant_id=? and principal_id=?",
         runId, actor.tenantId(), actor.principalId());
-    if (!Objects.equals(task.get("app_code"), run.get("app_code"))
-        || !Objects.equals(task.get("config_release_id"), "appver-" + run.get("app_version_id"))
-        || !Objects.equals(task.get("config_digest"), run.get("digest")))
+    boolean fixedRelease = Objects.equals(task.get("config_release_id"), run.get("config_release_id"))
+            && Objects.equals(task.get("config_digest"), run.get("config_digest"));
+    boolean fixedVersion = Objects.equals(task.get("config_release_id"), "appver-" + run.get("app_version_id"))
+            && Objects.equals(task.get("config_digest"), run.get("digest"));
+    if (!Objects.equals(task.get("app_code"), run.get("app_code")) || !(fixedRelease || fixedVersion))
       throw new PlatformException(409, "APP_PUBLICATION_CHANGED", "任务受理后发布版本已变化");
     store.db().update("insert into engine.task_step(task_id,step_id,state,run_id) values(?,?,'READY',?)",
         taskId, ENTRY, runId);

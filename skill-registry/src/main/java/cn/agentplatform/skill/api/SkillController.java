@@ -137,6 +137,8 @@ public class SkillController {
     public Object serviceProbe(@PathVariable String code, @PathVariable int version) {
         edit();
         var definition = catalog.version(code, version);
+        if (definition.get("mcpBinding") instanceof Map<?, ?>)
+            throw new PlatformException(409, "MCP_REVIEW_CONFLICT", "请通过 MCP 连接档案进行连通测试");
         return ApiResponse.ok(
                 ServiceProbe.probeOrigin(
                         Objects.toString(definition.get("endpoint"), ""),
@@ -227,6 +229,16 @@ public class SkillController {
     @GetMapping("/internal/skill-facts/{callId}")
     public Object proof(@PathVariable long callId) {
         return ApiResponse.ok(execution.proof(callId));
+    }
+
+    @PostMapping("/internal/owned-flow/skills/{code}/calls/{callId}/execute")
+    public Object executeFlow(@PathVariable String code, @PathVariable long callId, @RequestBody Map<String, Object> body) {
+        return ApiResponse.ok(execution.executeFlow(code, callId, body));
+    }
+
+    @GetMapping("/internal/owned-flow/skill-facts/{callId}")
+    public Object flowProof(@PathVariable long callId) {
+        return ApiResponse.ok(execution.flowProof(callId));
     }
 
     @PostMapping("/internal/skill-calls/{callId}/cancel")

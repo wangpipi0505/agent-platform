@@ -1,0 +1,75 @@
+{
+  "checks": {
+    "grant.before": {
+      "body": {
+        "code": "OK",
+        "data": [
+          {
+            "appScope": [
+              "satellite-planning-assistant",
+              "r57-precheck-flow"
+            ],
+            "expiresAt": null,
+            "grantedBy": "r60-fixture",
+            "role": "BUILDER",
+            "status": "ACTIVE",
+            "subject": "r60-scoped-builder"
+          }
+        ],
+        "message": "",
+        "traceId": "bdcd69e4-f185-4f83-be73-b04e8e267274"
+      },
+      "status": 200
+    },
+    "grant.enableSourceAndTarget": {
+      "body": {
+        "category": "TRANSPORT",
+        "code": "PLATFORM_USER_DIRECTORY_UNAVAILABLE",
+        "data": null,
+        "message": "用户目录暂不可用",
+        "retryable": false,
+        "traceId": "013df99d-a454-46c0-af20-0860f9256594",
+        "userMessage": "用户目录暂不可用"
+      },
+      "status": 503
+    },
+    "grant.restore": {
+      "body": {
+        "category": "TRANSPORT",
+        "code": "PLATFORM_USER_DIRECTORY_UNAVAILABLE",
+        "data": null,
+        "message": "用户目录暂不可用",
+        "retryable": false,
+        "traceId": "c6eacd8c-d0ab-4037-bdd6-cbed2f02d3af",
+        "userMessage": "用户目录暂不可用"
+      },
+      "status": 503
+    },
+    "mint.demo.r60-admin": {
+      "code": "OK",
+      "error": null,
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "error": null,
+      "status": 200
+    },
+    "mint.demo.r60-scoped-builder": {
+      "code": "OK",
+      "error": null,
+      "status": 200
+    },
+    "scoped.targetCreate": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "draftRev": 1
+        }
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T08:25:33.860873+00:00"
+}

@@ -1,0 +1,379 @@
+{
+  "fixture": "synthetic START and END graph seeded in dedicated PostgreSQL",
+  "candidateSha256": "c905e1bb7d0feb127cd8237e130673a43062dfb16165dc9ca273cf62589df119",
+  "releaseDigest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+  "minimum": {
+    "diagnosis": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "resources": [
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_READY"
+            },
+            {
+              "kind": "CONTEXT_POLICY",
+              "ref": "contextPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "CONTEXT_POLICY_PINNED"
+            }
+          ],
+          "appCode": "r60-paired-flow-verified",
+          "environment": "demo",
+          "configReleaseId": "rel-r60-paired-verified",
+          "releaseDigest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+          "levels": {
+            "startup": [
+              {
+                "kind": "DEPENDENCY",
+                "ref": "app-management",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "skill-registry/catalog-and-artifacts",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "model-gateway/quota",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-service",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "MinIO",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "PostgreSQL",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-client-credential",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              }
+            ],
+            "admission": "OK"
+          },
+          "loadable": true
+        },
+        "traceId": "fe252ca1-14a1-4838-9a37-a6fa20bc6cca"
+      }
+    },
+    "admission": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "runId": "r_cfd782ccacbe4d35915cdca6905fadd8",
+          "appCode": "r60-paired-flow-verified",
+          "status": "PENDING",
+          "eventsWatermark": 0,
+          "inputs": {
+            "value": 7
+          },
+          "output": {},
+          "fileRefs": [],
+          "error": {},
+          "errorRaw": {},
+          "versionRefs": {
+            "appVer": 1,
+            "traceId": "136f74dd-ed30-4696-b848-6ecbe012ee56",
+            "modelCfg": null,
+            "ontology": [],
+            "skillVers": {},
+            "flowDefSha": "5123b0a647e05075980d133e41ad4d65c6b9b51856969935cad92b106f2ae8c0",
+            "promptShas": {},
+            "promptVers": {},
+            "evalReportId": null,
+            "interpreterVer": "1.0"
+          },
+          "nodes": [
+            {
+              "id": 1,
+              "node_def_id": "s",
+              "node_type": "START",
+              "status": "READY",
+              "pause_seq": null,
+              "error": {},
+              "output": {},
+              "started_at": null,
+              "ended_at": null,
+              "nodeInstanceId": 1,
+              "nodeDefId": "s"
+            },
+            {
+              "id": 2,
+              "node_def_id": "e",
+              "node_type": "END",
+              "status": "READY",
+              "pause_seq": null,
+              "error": {},
+              "output": {},
+              "started_at": null,
+              "ended_at": null,
+              "nodeInstanceId": 2,
+              "nodeDefId": "e"
+            }
+          ],
+          "events": [],
+          "paused": null
+        },
+        "traceId": "136f74dd-ed30-4696-b848-6ecbe012ee56"
+      }
+    },
+    "run": {
+      "state": "SUCCEEDED",
+      "digest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+      "output": {
+        "value": 7
+      },
+      "appVersionId": 4
+    },
+    "outputCanonicalSha256": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+    "nodes": [
+      {
+        "node": "s",
+        "state": "SUCCEEDED"
+      },
+      {
+        "node": "e",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "withMonitor": {
+    "diagnosis": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "resources": [
+            {
+              "kind": "MODEL",
+              "ref": "demo-provider/demo-model",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "MODEL_READY"
+            },
+            {
+              "kind": "CONTEXT_POLICY",
+              "ref": "contextPolicy",
+              "status": "OK",
+              "stage": "ADMISSION",
+              "reasonCode": "CONTEXT_POLICY_PINNED"
+            }
+          ],
+          "appCode": "r60-paired-flow-verified",
+          "environment": "demo",
+          "configReleaseId": "rel-r60-paired-verified",
+          "releaseDigest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+          "levels": {
+            "startup": [
+              {
+                "kind": "DEPENDENCY",
+                "ref": "app-management",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "skill-registry/catalog-and-artifacts",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "model-gateway/quota",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-service",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "MinIO",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "PostgreSQL",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              },
+              {
+                "kind": "DEPENDENCY",
+                "ref": "authority-client-credential",
+                "status": "OK",
+                "stage": "STARTUP",
+                "reasonCode": "DEPENDENCY_READY"
+              }
+            ],
+            "admission": "OK"
+          },
+          "loadable": true
+        },
+        "traceId": "853c5a8d-a51d-43f6-bee9-558a59859a53"
+      }
+    },
+    "admission": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "",
+        "data": {
+          "runId": "r_97403552435d443c897692bc620ce283",
+          "appCode": "r60-paired-flow-verified",
+          "status": "PENDING",
+          "eventsWatermark": 0,
+          "inputs": {
+            "value": 7
+          },
+          "output": {},
+          "fileRefs": [],
+          "error": {},
+          "errorRaw": {},
+          "versionRefs": {
+            "appVer": 1,
+            "traceId": "f695e240-c635-4de8-8f46-ff851a43c576",
+            "modelCfg": null,
+            "ontology": [],
+            "skillVers": {},
+            "flowDefSha": "5123b0a647e05075980d133e41ad4d65c6b9b51856969935cad92b106f2ae8c0",
+            "promptShas": {},
+            "promptVers": {},
+            "evalReportId": null,
+            "interpreterVer": "1.0"
+          },
+          "nodes": [
+            {
+              "id": 3,
+              "node_def_id": "s",
+              "node_type": "START",
+              "status": "READY",
+              "pause_seq": null,
+              "error": {},
+              "output": {},
+              "started_at": null,
+              "ended_at": null,
+              "nodeInstanceId": 3,
+              "nodeDefId": "s"
+            },
+            {
+              "id": 4,
+              "node_def_id": "e",
+              "node_type": "END",
+              "status": "READY",
+              "pause_seq": null,
+              "error": {},
+              "output": {},
+              "started_at": null,
+              "ended_at": null,
+              "nodeInstanceId": 4,
+              "nodeDefId": "e"
+            }
+          ],
+          "events": [],
+          "paused": null
+        },
+        "traceId": "f695e240-c635-4de8-8f46-ff851a43c576"
+      }
+    },
+    "run": {
+      "state": "SUCCEEDED",
+      "digest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+      "output": {
+        "value": 7
+      },
+      "appVersionId": 4
+    },
+    "outputCanonicalSha256": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+    "nodes": [
+      {
+        "node": "s",
+        "state": "SUCCEEDED"
+      },
+      {
+        "node": "e",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "monitorHealth": {
+    "status": 200,
+    "body": {
+      "status": "UP",
+      "components": {
+        "db": {
+          "status": "UP",
+          "details": {
+            "database": "PostgreSQL",
+            "validationQuery": "isValid()"
+          }
+        },
+        "diskSpace": {
+          "status": "UP",
+          "details": {
+            "total": 1081101176832,
+            "free": 958235107328,
+            "threshold": 10485760,
+            "path": "/.",
+            "exists": true
+          }
+        },
+        "ping": {
+          "status": "UP"
+        },
+        "ssl": {
+          "status": "UP",
+          "details": {
+            "validChains": [],
+            "invalidChains": []
+          }
+        }
+      }
+    }
+  },
+  "sameTerminalExecution": true
+}

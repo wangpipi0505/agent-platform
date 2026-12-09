@@ -31,7 +31,7 @@ public final class PublishedRunHttp implements AutoCloseable {
     private final AtomicBoolean closed = new AtomicBoolean();
 
     public record Response(int status, byte[] body) {}
-    private enum Policy { LEGACY, PUBLISHED_METADATA, OBSERVATION_METADATA, STATUS }
+    private enum Policy { LEGACY, RUN_ADMISSION, PUBLISHED_METADATA, OBSERVATION_METADATA, STATUS }
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON=new com.fasterxml.jackson.databind.ObjectMapper(
             com.fasterxml.jackson.core.JsonFactory.builder().enable(com.fasterxml.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
             .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
@@ -186,7 +186,7 @@ public final class PublishedRunHttp implements AutoCloseable {
             Runnable check) {
         var request = new HttpPost(uri);
         request.setEntity(new ByteArrayEntity(body, ContentType.APPLICATION_JSON));
-        return execute(request, ticket, maximum, deadline, cancel, check);
+        return execute(request, ticket, maximum, deadline, cancel, check, Policy.RUN_ADMISSION);
     }
 
     public Response getRunObservationMetadata(URI origin,String run,String ticket,long deadline,Cancellation cancel,Runnable check){
@@ -249,12 +249,13 @@ public final class PublishedRunHttp implements AutoCloseable {
                     response -> {
                         try {
                         int status = response.getCode();
-                        if (status != 200) {
+                        boolean admissionFailure = policy == Policy.RUN_ADMISSION && (status == 422 || status == 503);
+                        if (status != 200 && !admissionFailure) {
                             if (policy == Policy.PUBLISHED_METADATA) {
                                 if (status == 401 || status == 403)
                                     throw new PlatformException(status, "DEPENDENCY_REJECTED", "发布版本查询被拒绝");
                                 if (status != 404 && status != 409) throw unavailable();
-                            } else if(policy!=Policy.LEGACY){if(status!=403&&status!=404)throw unavailable();}
+                            } else if(policy!=Policy.LEGACY && policy!=Policy.RUN_ADMISSION){if(status!=403&&status!=404)throw unavailable();}
                             else if (Set.of(401, 403, 409, 503).contains(status))
                                 throw new PlatformException(
                                         status, "DEPENDENCY_REJECTED", "下游拒绝当前请求");
@@ -270,7 +271,7 @@ public final class PublishedRunHttp implements AutoCloseable {
                                                 "(?i)application/json(?:\\s*;\\s*charset\\s*=\\s*(?:UTF-8|utf-8))?"))
                             throw unavailable();
                         var entity = response.getEntity();
-                        int limit=status==200?maximum:8192;
+                        int limit=status==200?maximum:admissionFailure?65536:8192;
                         if (entity == null || entity.getContentLength() > limit)
                             throw unavailable();
                         var output = new ByteArrayOutputStream();
@@ -292,7 +293,7 @@ public final class PublishedRunHttp implements AutoCloseable {
                         }
                         check.run();
                         byte[] body=output.toByteArray();
-                        if(status!=200)throw observationError(status,body,policy);
+                        if(status!=200 && !admissionFailure)throw observationError(status,body,policy);
                         return new Response(status, body);
                         } catch(IOException|RuntimeException failure) {
                             // Apache closes its response after this handler returns or throws.

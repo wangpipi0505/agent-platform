@@ -5,7 +5,7 @@
  * - 预检 200：`AppService.precheck` 返回 gateMode/checks/warnings，评测门禁检查项的
  *   result 为 PASS|WAIVED|ADVISORY|SKIPPED；其余检查失败用 ERROR（不是 FAIL）。
  * - 预检 409：`PlatformErrors` 统一错误体 `{code,message,data,traceId}`，评测门禁拦截
- *   为 `EVAL_GATE_BLOCKED`，body 不携带 checks 明细（明细只落审计行）。
+ *   为 `EVAL_GATE_BLOCKED`，data 可携带本次预检和已脱敏的检查项。
  * - 豁免：POST/DELETE `/admin/apps/{code}/publish-waivers`，服务端校验
  *   reason 10..512、TTL≤24h、candidateSha256 为 64 位小写十六进制（PublishWaiver.grant）。
  * 本模块只做展示归类与本地预校验；服务端仍是唯一权威，本地校验失败提示先于请求发出。
@@ -74,9 +74,10 @@ export type WaiverView = {
 /** api() 抛出的错误携带 status/code/traceId；这里只认评测门禁拦截那一型。 */
 export type GateRejection = {
   status: number;
-  code: "EVAL_GATE_BLOCKED" | "EVALUATION_ENVIRONMENT_BLOCKED" | "EVALUATION_ENVIRONMENT_REQUIRED" | "EVALUATION_ENVIRONMENT_CONFIRMATION_REQUIRED";
+  code: "EVAL_GATE_BLOCKED" | "EVALUATION_ENVIRONMENT_BLOCKED" | "EVALUATION_ENVIRONMENT_REQUIRED" | "EVALUATION_ENVIRONMENT_CONFIRMATION_REQUIRED" | "MANIFEST_REF_BLOCKED";
   message: string;
   traceId?: string;
+  data?: { precheckId?: string; checks?: PublishCheck[] };
 };
 
 export type WaiverRequest = {
@@ -136,7 +137,7 @@ export function gateModeInfo(mode: GateMode): GateModeInfo {
   return MODE_INFO[mode];
 }
 
-const PASSING_RESULTS = new Set(["PASS", "WAIVED", "ADVISORY", "SKIPPED"]);
+const PASSING_RESULTS = new Set(["PASS", "WAIVED", "ADVISORY", "SKIPPED", "N/A"]);
 
 /** 与服务端 `passed` 计算同口径：其余检查失败在预检响应里的结果是 ERROR。 */
 export function isPassingCheck(check: PublishCheck): boolean {
@@ -157,7 +158,7 @@ export function isGateRejection(e: unknown): e is GateRejection {
     !!e &&
     typeof e === "object" &&
     (e as { status?: unknown }).status === 409 &&
-    ["EVAL_GATE_BLOCKED", "EVALUATION_ENVIRONMENT_BLOCKED", "EVALUATION_ENVIRONMENT_REQUIRED", "EVALUATION_ENVIRONMENT_CONFIRMATION_REQUIRED"]
+    ["EVAL_GATE_BLOCKED", "EVALUATION_ENVIRONMENT_BLOCKED", "EVALUATION_ENVIRONMENT_REQUIRED", "EVALUATION_ENVIRONMENT_CONFIRMATION_REQUIRED", "MANIFEST_REF_BLOCKED"]
       .includes(String((e as { code?: unknown }).code))
   );
 }
@@ -249,11 +250,11 @@ export function summarizeGateState(input: GateStateInput): GateStateView {
   const isAdmin = !!input.isAdmin;
   const precheck = input.precheck ?? null;
   const rejection = input.rejection ?? null;
-  const gateCheck = findGateCheck(precheck?.report?.checks);
-  const checks = Array.isArray(precheck?.report?.checks)
-    ? (precheck?.report?.checks as PublishCheck[])
-    : [];
-  const failing = checks.filter((c) => !isPassingCheck(c));
+  const reported = rejection?.data?.checks ?? precheck?.report?.checks;
+  const checks = Array.isArray(reported) ? reported : [];
+  const gateCheck = findGateCheck(checks);
+  const failing = checks.filter((c) => !isPassingCheck(c)
+    && c.group !== "评测门禁" && c.group !== "评测环境");
   const warnings = Array.isArray(precheck?.report?.warnings)
     ? (precheck?.report?.warnings as string[])
     : [];
@@ -301,7 +302,9 @@ export function summarizeGateState(input: GateStateInput): GateStateView {
   let applyHint = "";
   const environmentBlocked = !!rejection && rejection.code !== 'EVAL_GATE_BLOCKED';
   if (rejection) {
-    if (environmentBlocked)
+    if (rejection.code === "MANIFEST_REF_BLOCKED" || failing.length > 0)
+      applyHint = "请按检查表修复标出的结构或资源引用，再重新预检。";
+    else if (environmentBlocked)
       applyHint = rejection.code === 'EVALUATION_ENVIRONMENT_CONFIRMATION_REQUIRED'
         ? '仅部署已固定为非生产的演示发布可显式确认本次预检、报告和来源摘要；普通评测豁免不适用。'
         : '演示或未知来源不能用于生产发布，请在目标环境新建报告重新评测；ADMIN 普通豁免不能绕过来源检查。';
@@ -324,7 +327,7 @@ export function summarizeGateState(input: GateStateInput): GateStateView {
     blocked: rejection,
     waiverInvalid,
     waiver,
-    canApplyWaiver: isAdmin && !!rejection && !environmentBlocked,
+    canApplyWaiver: isAdmin && !!rejection && !environmentBlocked && failing.length === 0,
     applyHint,
   };
 }

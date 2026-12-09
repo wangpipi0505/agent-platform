@@ -2,6 +2,7 @@ package cn.agentplatform.app.api;
 
 import cn.agentplatform.app.application.ConnectionGrants;
 import cn.agentplatform.app.application.ConnectionProfiles;
+import cn.agentplatform.app.application.PlatformAccessService;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.ApiResponse;
 
@@ -22,10 +23,12 @@ public class ConnectionProfileController {
 
     private final ConnectionProfiles profiles;
     private final ConnectionGrants grants;
+    private final PlatformAccessService access;
 
-    public ConnectionProfileController(ConnectionProfiles profiles, ConnectionGrants grants) {
+    public ConnectionProfileController(ConnectionProfiles profiles, ConnectionGrants grants, PlatformAccessService access) {
         this.profiles = profiles;
         this.grants = grants;
+        this.access = access;
     }
 
     /** requireRole("ADMIN")：非 ADMIN 一律 403，早于任何 JSON 校验。 */
@@ -41,7 +44,7 @@ public class ConnectionProfileController {
 
     @PostMapping
     public Object create(@RequestBody Map<String, Object> body) {
-        admin();
+        access.requireConnectionProfileWrite(Actor.current(), "/admin/connection-profiles");
         return ApiResponse.ok(profiles.create(body));
     }
 
@@ -59,13 +62,13 @@ public class ConnectionProfileController {
 
     @PostMapping("/{profileId}/approve")
     public Object approve(@PathVariable String profileId, @RequestBody Map<String, Object> body) {
-        admin();
+        access.requireConnectionProfileWrite(Actor.current(), "/admin/connection-profiles/{profileId}/approve");
         return ApiResponse.ok(profiles.approve(profileId, body));
     }
 
     @PostMapping("/{profileId}/disable")
     public Object disable(@PathVariable String profileId, @RequestBody Map<String, Object> body) {
-        admin();
+        access.requireConnectionProfileWrite(Actor.current(), "/admin/connection-profiles/{profileId}/disable");
         return ApiResponse.ok(profiles.disable(profileId, body));
     }
 
@@ -80,14 +83,15 @@ public class ConnectionProfileController {
     @PostMapping("/{profileId}/versions/{profileRev}/grants")
     public Object grantOne(@PathVariable String profileId, @PathVariable int profileRev,
             @RequestBody Map<String, Object> body) {
-        admin();
+        access.requireConnectionProfileWrite(Actor.current(), "/admin/connection-profiles/{profileId}/versions/{profileRev}/grants");
         return ApiResponse.ok(grants.grant(profileId, profileRev, body));
     }
 
     @PostMapping("/{profileId}/versions/{profileRev}/grants/{grantId}/revoke")
     public Object revokeGrant(@PathVariable String profileId, @PathVariable int profileRev,
             @PathVariable long grantId, @RequestBody(required = false) Map<String, Object> body) {
-        admin();
+        access.requireConnectionProfileWrite(Actor.current(),
+                "/admin/connection-profiles/{profileId}/versions/{profileRev}/grants/{grantId}/revoke");
         return ApiResponse.ok(grants.revoke(profileId, profileRev, grantId, body == null ? Map.of() : body));
     }
 }

@@ -1,0 +1,12 @@
+{
+  "status": 401,
+  "body": {
+    "code": "SYS-AUTH-401",
+    "message": "身份或授权验证未通过",
+    "data": null,
+    "traceId": "4b13de2f-a33e-44a2-b503-d3d875dd95c5",
+    "userMessage": "身份或授权验证未通过",
+    "category": "AUTH",
+    "retryable": false
+  }
+}

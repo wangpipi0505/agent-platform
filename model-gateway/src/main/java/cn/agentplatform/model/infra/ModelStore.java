@@ -264,6 +264,16 @@ public class ModelStore {
                 .toList();
     }
 
+    public List<Map<String, Object>> flowModels(Actor actor) {
+        return db.queryForList("""
+                select e.id, e.display_name as "displayName", e.model_name as "modelName"
+                from model.entry e join model.provider p on p.id=e.provider_id and p.tenant_id=e.tenant_id
+                where e.tenant_id=? and e.status='ENABLED' and p.status='ENABLED'
+                  and jsonb_exists(e.capabilities, 'chat')
+                order by e.display_name,e.id
+                """, actor.tenantId());
+    }
+
     public Map<String, Object> createEntry(JsonNode body, Actor actor) {
         actor.requireRole("ADMIN");
         long provider = body.path("providerId").asLong();
@@ -401,6 +411,30 @@ public class ModelStore {
     public void validateBinding(JsonNode ref, Actor actor) {
         var entry = resolve(Json.tree(Map.of("modelBindingRef", ref)), actor);
         requireEnabled(entry(((Number) entry.get("id")).longValue(), actor, true));
+    }
+
+    public Map<String, Object> deployBinding(JsonNode binding, Actor actor) {
+        var frozen = binding.path("modelBindingRef");
+        String provider = binding.path("providerCode").asText();
+        String model = binding.path("modelName").asText();
+        if (provider.isBlank() || model.isBlank())
+            throw new PlatformException(404, "MODEL_ENTRY_NOT_FOUND", "模型引用不完整");
+        if (frozen.isObject()) {
+            var entry = resolve(binding, actor);
+            requireEnabled(entry(((Number) entry.get("id")).longValue(), actor, true));
+            if (!provider.equals(Json.tree(entry).path("provider").path("code").asText())
+                    || !model.equals(entry.get("modelName")))
+                throw new PlatformException(404, "MODEL_ENTRY_NOT_FOUND", "模型引用不匹配");
+            return entry;
+        }
+        var ids = db.queryForList("""
+                select e.id from model.entry e join model.provider p on p.id=e.provider_id and p.tenant_id=e.tenant_id
+                 where e.tenant_id=? and p.code=? and e.model_name=? and not p.deleted
+                """, Long.class, actor.tenantId(), provider, model);
+        if (ids.size() != 1) throw new PlatformException(404, "MODEL_ENTRY_NOT_FOUND", "模型引用不存在或不唯一");
+        var entry = entry(ids.getFirst(), actor, true);
+        requireEnabled(entry);
+        return entry;
     }
 
     /** Redis准入前持久保存意图；未越过发送边界的预留始终有独立的零用量恢复入口。 */

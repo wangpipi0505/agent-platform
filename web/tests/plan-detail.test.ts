@@ -50,7 +50,9 @@ async function mountPlan(planId: string) {
           ? { useRoute: () => route }
           : id.endsWith("/shared/api-plan")
             ? apiPlanStub
-            : id.endsWith(".vue")
+            : id.endsWith("/shared/api")
+              ? { useAuth: () => ({ roles: [] }), useApi: () => async () => [] }
+              : id.endsWith(".vue")
               ? { default: { render: () => null } }
               : require(id),
     exports,

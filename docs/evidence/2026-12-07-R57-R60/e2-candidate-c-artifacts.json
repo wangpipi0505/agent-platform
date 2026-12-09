@@ -1,0 +1,37 @@
+{
+  "baseProject": "1109-r57-r60-20261207",
+  "sourceBase": "c4eab37717bc09ea93c48ecd13fe4fc0e0d1e032",
+  "changedSourceSha256": "70386cc4d5c04c12aa3f02dba581804d579ca18938a558774d3300e4a7c4d927",
+  "directory": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-c",
+  "jars": {
+    "app-management": "d8374a12d59800acd6bdbf7c62a90994940e22ba790eeda2474410b67e675ecc",
+    "engine-runtime": "ffd064bb0766ec0b442eb31fc7768de3bc4c4774d479998b3eba52867b31f633"
+  },
+  "images": {
+    "app-management": "sha256:3984cdf2ef7c6b4e8d0e1a782d4255fbb8c8e75a41bf9624a474e9c96cb6f4cc",
+    "engine-runtime": "sha256:683ed03de0f2edb3f5fc1f2a69086973fdb7abbba04b934b86ab7ccbff40cf3d"
+  },
+  "supersededImageIds": {
+    "app-management": "sha256:972d41dbbc3f63adce78ed26b0f65bcdb9fba99b175d77c8b19912b51549ad11",
+    "engine-runtime": "sha256:d8f5b7192573903d81c57428c12abfc3d34613ad58b03cb06776a3f817b9a1d3"
+  },
+  "resolvedComposeServices": [
+    "r60-network",
+    "pg",
+    "redis",
+    "minio",
+    "bucket-init",
+    "identity-fixture",
+    "authority-service",
+    "model-gateway",
+    "platform-gateway",
+    "engine-runtime",
+    "skill-registry",
+    "monitor",
+    "runtime-edge",
+    "app-management",
+    "frontend",
+    "model-provider-fixture"
+  ],
+  "overlay": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-c/overlay.json"
+}

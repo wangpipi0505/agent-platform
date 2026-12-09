@@ -207,6 +207,35 @@ public class ApprovedConnectionResolver {
         return ((ApprovedConnectionExecution) entry.get("executionContext")).apply(contract);
     }
 
+    /** MCP archives use one approved environment endpoint. Runtime also requires the exact skill's live grant. */
+    ApprovedConnectionExecution mcpEndpoint(String profile, int revision, String skillCode, String requiredUse) {
+        var resolved = facts(skillCode == null ? "mcp" : skillCode, profile, revision, null);
+        String authKind = text(resolved.get("authKind"));
+        if (!"MCP".equals(resolved.get("protocol")) || !Set.of("NONE", "BEARER").contains(authKind))
+            throw new PlatformException(409, "MCP_CONNECTION_PROFILE_UNRESOLVED", "批准档案不支持 MCP 凭据形态");
+        var uses = (List<?>) resolved.get("allowedUses");
+        var operations = (List<?>) resolved.get("operationAllowlist");
+        if (!uses.contains(requiredUse) || !operations.contains("tools/list")
+                || skillCode != null && !operations.contains("tools/call"))
+            throw new PlatformException(403, "CONNECTION_USE_NOT_GRANTED", "批准档案未允许 MCP 工具用途");
+        if (skillCode != null) {
+            String grantee = "skill." + skillCode;
+            var grants = (List<?>) resolved.get("grants");
+            if (grants.stream().noneMatch(item -> item instanceof Map<?, ?> grant && grantee.equals(grant.get("grantee"))
+                    && grant.get("revokedAt") == null && grant.get("revoked_at") == null
+                    && grant.get("allowedUses") instanceof List<?> allowed && allowed.contains(requiredUse)))
+                throw new PlatformException(403, "CONNECTION_USE_NOT_GRANTED", "批准档案未授予当前技能所需用途");
+        }
+        var bindings = (List<?>) resolved.get("bindings");
+        if (bindings.size() != 1 || !(bindings.getFirst() instanceof Map<?, ?> binding))
+            throw new PlatformException(409, "MCP_CONNECTION_PROFILE_UNRESOLVED", "批准档案未解析到唯一环境端点");
+        @SuppressWarnings("unchecked")
+        var policy = (Map<String, Object>) resolved.get("endpointPolicy");
+        return new ApprovedConnectionExecution(binding.get("bindingId").toString(),
+                ((Number) binding.get("bindingRev")).intValue(), binding.get("baseEndpoint").toString(),
+                "NONE".equals(authKind) ? "" : Objects.toString(binding.get("secretRef"), ""), authKind, "MCP", policy);
+    }
+
     /** 多重来源合并：请求引用优先（引擎按调用冻结下发），契约声明只作缺省。 */
     @SuppressWarnings("unchecked")
     private static List<Map<String, Object>> bindingRefs(Object first, Object second) {

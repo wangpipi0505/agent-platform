@@ -1,0 +1,26 @@
+{
+  "sourceDiagnostic": {
+    "status": 403,
+    "body": {
+      "code": "SYS-AUTH-403",
+      "message": "身份或授权验证未通过",
+      "data": null,
+      "traceId": "c5e7fa82-b230-4bb8-a460-271cf4a303bc",
+      "userMessage": "身份或授权验证未通过",
+      "category": "AUTH",
+      "retryable": false
+    }
+  },
+  "admission": {
+    "status": 403,
+    "body": {
+      "code": "APP_PUBLISHED_HTTP_403",
+      "message": "应用发布读取失败",
+      "data": null,
+      "traceId": "d815002a-53c6-47b7-978e-410944ce1e9c",
+      "userMessage": "应用发布读取失败",
+      "category": "AUTH",
+      "retryable": false
+    }
+  }
+}

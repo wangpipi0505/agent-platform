@@ -30,12 +30,17 @@ final class RunAuthorityFixture implements AutoCloseable {
  static final ServiceCall LOCAL=new ServiceCall("engine","run.advance",ROOT);
  RunAuthorityFixture()throws Exception{this("agent_platform_iam_engine_v12");}
  RunAuthorityFixture(String database)throws Exception{
-  if(!Set.of("agent_platform_iam_engine_v12","agent_platform_iam_flow_material_v12","agent_platform_iam_owned_flow_v12").contains(database))throw new IllegalArgumentException("ISOLATED_DATABASE_REQUIRED");
+  this(database,"jdbc:postgresql://127.0.0.1:25432/"+database);
+ }
+ RunAuthorityFixture(String database,String url)throws Exception{
+  if(!Set.of("agent_platform_iam_engine_v12","agent_platform_iam_flow_material_v12","agent_platform_iam_owned_flow_v12",
+      "agent_platform_draft_debug_test").contains(database))throw new IllegalArgumentException("ISOLATED_DATABASE_REQUIRED");
   iam.portalActor(actor(Set.of("A","B")));
   gateway=iam.client("gateway");engine=iam.client("engine");
-  ds=new CountingDataSource(new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:25432/"+database,"agent_v12",System.getenv("AGENT_DB_PASSWORD")));
+  ds=new CountingDataSource(new DriverManagerDataSource(url,"agent_v12",System.getenv("AGENT_DB_PASSWORD")));
   db=new JdbcTemplate(ds);if(!database.equals(db.queryForObject("select current_database()",String.class)))throw new AssertionError();
-  Flyway.configure().dataSource(ds).schemas("engine").defaultSchema("engine").locations("classpath:db/migration").load().migrate();
+  Flyway.configure().dataSource(ds).schemas("engine").defaultSchema("engine")
+          .locations("classpath:db/migration").outOfOrder(true).load().migrate();
   tx=new TransactionTemplate(new DataSourceTransactionManager(ds));store=new RunAuthorityStore(ds,iam.clock());
  }
  static Actor actor(Set<String> regions){return new Actor("tenant-a","alice",Set.of("EDITOR"),Map.of("region",regions,"dataLabels",Set.of("initial")));}
@@ -46,12 +51,14 @@ final class RunAuthorityFixture implements AutoCloseable {
   ServiceTicket ticket;try(var admissionGateway=iam.client("gateway")){ticket=admissionGateway.exchange(iam.portal(),call);}
   try(var decoder=new TrustedJwtDecoder(iam.config("engine"),iam.clock(),true)){
    String app = call.resource().id().split("@", 2)[0];
-   var request = new MockHttpServletRequest("POST", "/admin/apps/" + app + "/runs");
+   boolean debug = DraftDebugBinding.START_ACTION.equals(call.action());
+   var request = new MockHttpServletRequest("POST", debug ? DraftDebugBinding.START : "/admin/apps/" + app + "/runs");
    var response = new MockHttpServletResponse();
-   request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,"/admin/apps/{code}/runs");
+   request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,debug ? DraftDebugBinding.START : "/admin/apps/{code}/runs");
    RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
    SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(decoder.decode(ticket.value()),List.of()));
-   var handler=new HandlerMethod(new RunController(null,null,null,null),RunController.class.getMethod("run",String.class,JsonNode.class));
+   var handler=new HandlerMethod(new RunController(null,null,null,null),debug ? RunController.class.getMethod("debug",JsonNode.class)
+           : RunController.class.getMethod("run",String.class,JsonNode.class));
    var guard=new ServiceAuthorization("engine",new ServiceRoutePolicy(),engine);
    try{guard.preHandle(request,response,handler);var proof=AuthorityContext.requireInitialFor(Actor.current(),call.resource());return work.apply(proof);}
    finally{guard.afterCompletion(request,response,handler,null);SecurityContextHolder.clearContext();RequestContextHolder.resetRequestAttributes();}

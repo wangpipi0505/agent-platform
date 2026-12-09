@@ -1,0 +1,57 @@
+{
+  "baseProject": "1109-r57-r60-20261207",
+  "sourceBase": "c4eab37717bc09ea93c48ecd13fe4fc0e0d1e032",
+  "changedSourceSha256": "c39cbb98cc4d7887d4a28241880eaf6e179863d1f53d0805180410d8b6de067e",
+  "directory": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-b",
+  "jars": {
+    "authority-service": "c832476d0941e133ebc0d9de2c57ef743b501a8196f378b6dcaef9e43f4a3493",
+    "app-management": "a3c9aaedff997a8a07cb6d68ff3f94eeec9458fea61a6150211927a18e9e4449",
+    "engine-runtime": "a94191563931ca0ef7ed2b06defa7407e2faff4a009af9daeb18e0813017376c",
+    "platform-gateway": "4b8f5756533b0df01885e3190530fa544a501e7333ce353e7de4a20d51a3488e",
+    "model-gateway": "188a948af36ecbde7bd132405981cc7af8aca370f0a90116ea789adc73eed447",
+    "skill-registry": "3d0276a3c80c1164faf8b4657231dd3fb02dff717d2376f080fcfec5ae99cd22",
+    "monitor": "21d89b1f40d8bed22fd9c3c702496c58593db1586b7efa29fac64a3a64bf5a10"
+  },
+  "images": {
+    "authority-service": "sha256:5ff8c16bb143900b332aae20ea6b86446ec5a711694006b4440198216192ebe6",
+    "app-management": "sha256:972d41dbbc3f63adce78ed26b0f65bcdb9fba99b175d77c8b19912b51549ad11",
+    "engine-runtime": "sha256:d8f5b7192573903d81c57428c12abfc3d34613ad58b03cb06776a3f817b9a1d3",
+    "platform-gateway": "sha256:e81f2c6972a08255c5a368593fede206e03b0fc4d82bc5f47272b3c941dee4c3",
+    "model-gateway": "sha256:2624c7465a4d90ba863a6d20c2f33f1091b9633ac6f571b50d4c755e07340c04",
+    "skill-registry": "sha256:d12b7d95ab15562beff9700d9bda771a819537568f2d2ea5b293b80fc9729d01",
+    "monitor": "sha256:f28897e452590a4ec3f5fdfcc6d73b1712f8e81149cb31d64b67d1621e5d58b2"
+  },
+  "frontendArchiveSha256": "9dfd0fce8d24b4cebd88d1341f913f6baa059e7ae6da495db4e070d15aa99a49",
+  "frontendEntrySha256": {
+    "admin": "fbb241d0df559189cdc09dde60af53541cb33ffe0560ef2e3558351415b14972",
+    "webapp": "38e9e1d08a46999efe3c5b69d7b5c0b6c55295bd7344b2e62d2c1f16d3326703"
+  },
+  "supersededImageIds": {
+    "authority-service": "sha256:1e45abb383c598f029aa7a32b9107377e189a2caaf979b6ad2f1daa013eb1bf0",
+    "app-management": "sha256:974796de284f4085e810e3656abfcd0c85d54f0103f5eebf77281f7c795ae7c1",
+    "engine-runtime": "sha256:be75099df55ce697d412da3b408a7cc3004c681cc8bcd6b78ce4ec97173270f5",
+    "platform-gateway": "sha256:b4bdd514420f01939d4b1f5cd549f323ba6aefb2bdea3c8bf0f0a53de0717a61",
+    "model-gateway": "sha256:5023c5072f2000b4fce30b276a2f2554a2749894e2ae286b6bc609e4052802b2",
+    "skill-registry": "sha256:920e9051dc16a3e3b82076178ba45246aef27e110f1da83c81f12050d006adb5",
+    "monitor": "sha256:4d9abe31c3880ccd25cede08df617753e6c7b2b9fd41fd0afce8700f988e1151"
+  },
+  "resolvedComposeServices": [
+    "r60-network",
+    "redis",
+    "minio",
+    "bucket-init",
+    "pg",
+    "authority-service",
+    "app-management",
+    "frontend",
+    "runtime-edge",
+    "identity-fixture",
+    "model-provider-fixture",
+    "platform-gateway",
+    "skill-registry",
+    "engine-runtime",
+    "model-gateway",
+    "monitor"
+  ],
+  "overlay": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-b/overlay.json"
+}

@@ -111,7 +111,9 @@ public final class GatewayIngressBoundary implements AsyncHandlerInterceptor {
                 && EvaluationCandidateBinding.portalTemplate(r.getMethod(), r.getRequestURI()) != null)
             return Purpose.EVALUATION;
         if (r.getDispatcherType() == DispatcherType.REQUEST && r.getContextPath().isEmpty()
-                && (PortalTaskRoutes.match(r.getMethod(), r.getRequestURI()) != null
+                && (r.getQueryString() == null && (DraftDebugBinding.starts(r.getMethod(), r.getRequestURI())
+                        || DraftDebugRunBinding.match(r.getMethod(), r.getRequestURI()) != null)
+                    || PortalTaskRoutes.match(r.getMethod(), r.getRequestURI()) != null
                     || PortalRuntimeRoutes.matches(r.getMethod(), r.getRequestURI())
                     || PlatformBuildRoutes.template(r.getMethod(), r.getRequestURI()) != null
                     || ConsoleReadRoutes.match(r.getMethod(), r.getRequestURI()) != null)) return Purpose.RUNTIME;

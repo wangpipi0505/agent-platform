@@ -1,0 +1,7 @@
+15:29:06.858 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=null]], Info: Implementation[name=r58-e2-peer, version=1] and Instructions null
+15:29:06.918 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=null]], Info: Implementation[name=r58-e2-peer, version=1] and Instructions null
+/legacy 2024-11-05 tools=2 echo=7
+/stream 2025-06-18 tools=2 echo=7
+/compat 2025-03-26 tools=2 echo=7
+Exact fixture calls: [{"path": "/legacy", "method": "tools/call", "versionHeader": null, "requestId": "7b520202-3", "tool": "echo", "arguments": {"value": 7}}, {"path": "/stream", "method": "tools/call", "versionHeader": "2025-06-18", "requestId": 4, "tool": "echo", "arguments": {"value": 7}}, {"path": "/compat", "method": "tools/call", "versionHeader": "2025-03-26", "requestId": 4, "tool": "echo", "arguments": {"value": 7}}]
+Wire facts: 33

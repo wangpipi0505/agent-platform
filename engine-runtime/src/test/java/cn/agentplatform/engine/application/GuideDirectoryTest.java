@@ -4,18 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import cn.agentplatform.common.*;
 import cn.agentplatform.engine.api.GuideDirectoryController;
-import cn.agentplatform.engine.infra.EngineTestDatabase;
 import cn.agentplatform.engine.infra.RuntimeClients;
-import cn.agentplatform.engine.infra.TraceStore;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -29,40 +23,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * R-18（A3-2 engine 侧 GUIDE 目录注册，台账 §7.6b）：engine 启动/按需经 RuntimeClients 拉
- * skill 服务 GUIDE 目录缓存；engine 侧可查（GET /v1/skills?kind=GUIDE 等价口径）；guideRefs
- * 消费路径（ResourceManifestService 存在性核验升级：缓存可用=OK/MISSING 实核，N/A=留痕）。
+ * skill 服务 GUIDE 目录缓存；engine 侧可查（GET /v1/skills?kind=GUIDE 等价口径）。
  * skill 服务不可达=N/A 留痕不阻塞（保留最后已知缓存），与卡面验收口径一致。
  */
-@EnabledIfEnvironmentVariable(named = "ENGINE_PG_TEST", matches = "true")
 class GuideDirectoryTest {
 
-    static JdbcTemplate db;
-    static TraceStore store;
     static final Actor builder = new Actor("engine-test", "alice", Set.of("BUILDER"), Map.of());
 
-    @BeforeAll
-    static void connect() throws Exception {
-        var ds =
-                new DriverManagerDataSource(
-                        EngineTestDatabase.url(),
-                        EngineTestDatabase.user(),
-                        EngineTestDatabase.password());
-        db = new JdbcTemplate(ds);
-        store = new TraceStore(db, new DataSourceTransactionManager(ds));
-        org.flywaydb.core.Flyway.configure()
-                .dataSource(ds)
-                .schemas("engine")
-                .defaultSchema("engine")
-                .locations("classpath:db/migration")
-                .load()
-                .migrate();
-    }
-
-    @BeforeEach
     @AfterEach
     void clean() {
         SecurityContextHolder.clearContext();
-        db.update("delete from engine.chat_session where app_code='h39-app'");
     }
 
     /** skill 服务桩：/admin/skills?kind=GUIDE 返回两条 GUIDE 公共视图（含当前版本契约）。 */
@@ -189,52 +159,6 @@ class GuideDirectoryTest {
         assertFalse(degraded.available(), "缓存可用性=false：消费路径回落 N/A 留痕口径");
     }
 
-    // === ③ 消费路径：manifest guideRefs 实核（缓存可用=OK/MISSING；N/A=留痕口径不变） =======
-
-    @Test
-    void manifestGuideRefsResolvedAgainstEngineSideDirectory() {
-        var spoke = new Atomic();
-        var directory = new GuideDirectory(skillStub(directoryResponse(), spoke));
-        directory.refresh(builder);
-
-        // 缓存可用：已注册 GUIDE 引用=OK；未注册引用=MISSING（阻断装载）。
-        var wired = new ResourceManifestService(store);
-        wired.guideDirectory(directory);
-        pinnedSession(
-                "{\"skills\":{\"guideRefs\":[\"satellite-ops-guide@1\",\"ghost-guide@1\"]}}");
-        var out = wired.manifest("h39-app", null, null, builder);
-        var resources = (List<?>) out.get("resources");
-        var refs = new LinkedHashMap<String, String>();
-        for (var r : resources) {
-            var entry = (ResourceManifestService.ResourceEntry) r;
-            if (entry.kind().equals("SKILL") && entry.ref().contains("guide"))
-                refs.put(entry.ref(), entry.status());
-        }
-        assertEquals("OK", refs.get("satellite-ops-guide@1"), "已注册 GUIDE 引用缓存命中");
-        assertEquals("MISSING", refs.get("ghost-guide@1"), "未注册 GUIDE 引用实核 MISSING");
-        assertEquals(false, out.get("loadable"), "MISSING 引用阻断装载");
-        var notLoadable = (Map<?, ?>) out.get("resourceNotLoadable");
-        assertTrue(
-                ((List<?>) notLoadable.get("objects")).stream()
-                        .anyMatch(o -> o.toString().contains("ghost-guide@1")),
-                "不可装载定位对象=未注册 GUIDE 引用");
-
-        // 缓存 N/A（未注入/不可达）：保持既有 N/A 留痕口径，不放大装载判定。
-        var legacy = new ResourceManifestService(store);
-        pinnedSession("{\"skills\":{\"guideRefs\":[\"satellite-ops-guide@1\"]}}");
-        var unchanged = legacy.manifest("h39-app", null, null, builder);
-        assertEquals(true, unchanged.get("loadable"), "目录 N/A 时保持既有口径");
-        assertTrue(
-                ((List<?>) unchanged.get("resources"))
-                        .stream()
-                        .map(r -> (ResourceManifestService.ResourceEntry) r)
-                        .anyMatch(
-                                e ->
-                                        e.ref().equals("satellite-ops-guide@1")
-                                                && e.detail().contains("N/A")),
-                        "N/A 留痕 detail 在位");
-    }
-
     // === ④ 提示装配消费：SKILL_CATALOG 段正文投影（五字段摘要；N/A/空目录=空串不伪造） =======
 
     @Test
@@ -250,13 +174,4 @@ class GuideDirectoryTest {
         assertTrue(section.contains("modelInvocable: false"), "modelInvocable 摘要在段正文中");
     }
 
-    /** 夹具：钉住发布快照的会话（manifest 载体，照 ResourceManifestTest 口径）。 */
-    void pinnedSession(String manifestJson) {
-        db.update(
-                "insert into engine.chat_session(public_id,tenant_id,principal_id,app_code,snapshot,config_release_id,config_digest)"
-                        + " values(?,'engine-test','alice','h39-app',?::jsonb,'rel-h39',?)",
-                "h39_" + UUID.randomUUID(),
-                Json.write(Map.of("config", Json.read(manifestJson, JsonNode.class))),
-                Digest.sha256("rel-h39"));
-    }
 }

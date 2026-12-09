@@ -1,0 +1,416 @@
+{
+  "candidateAndManifestPinned": true,
+  "checks": {
+    "config.activate": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "activationScope": "demo",
+          "appCode": "r59-f01-flow",
+          "appVersion": 1,
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "connectionProfileRefs": [],
+          "createdAt": "2026-12-07 09:22:04.093355",
+          "createdBy": "r60-admin",
+          "digest": "99200275e0234a7958d205652b363a3946a53776a75c84c25ca891a90d858eab",
+          "experienceRev": 1,
+          "integrationProfileId": "r59-h01-profile",
+          "integrationProfileRev": 1,
+          "manifestDigest": "360492886ece1f6e05a1ec1ac36f7186db5839bd4f404b55c656b537361703e4",
+          "manifestRevision": 1,
+          "releaseId": "r59-h01-config",
+          "replayed": false,
+          "requestId": "r59-h01-cfg-activate",
+          "semanticBindings": [],
+          "skillRefs": [],
+          "status": "ACTIVE",
+          "updatedAt": "2026-12-07 09:22:05.356521"
+        },
+        "message": "",
+        "traceId": "7e6f8f30-10e8-422e-aafd-886ee1a5460e"
+      },
+      "status": 200
+    },
+    "config.approve": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "activationScope": "demo",
+          "appCode": "r59-f01-flow",
+          "appVersion": 1,
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "connectionProfileRefs": [],
+          "createdAt": "2026-12-07 09:22:04.093355",
+          "createdBy": "r60-admin",
+          "digest": "99200275e0234a7958d205652b363a3946a53776a75c84c25ca891a90d858eab",
+          "experienceRev": 1,
+          "integrationProfileId": "r59-h01-profile",
+          "integrationProfileRev": 1,
+          "manifestDigest": "360492886ece1f6e05a1ec1ac36f7186db5839bd4f404b55c656b537361703e4",
+          "manifestRevision": 1,
+          "releaseId": "r59-h01-config",
+          "replayed": false,
+          "requestId": "r59-h01-cfg-approve",
+          "semanticBindings": [],
+          "skillRefs": [],
+          "status": "APPROVED",
+          "updatedAt": "2026-12-07 09:22:04.949036"
+        },
+        "message": "",
+        "traceId": "f3f98be6-8bc0-4528-a261-817097d09f79"
+      },
+      "status": 200
+    },
+    "config.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "activationScope": "demo",
+          "appCode": "r59-f01-flow",
+          "appVersion": 1,
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "connectionProfileRefs": [],
+          "createdAt": "2026-12-07 09:22:04.093355",
+          "createdBy": "r60-admin",
+          "digest": "99200275e0234a7958d205652b363a3946a53776a75c84c25ca891a90d858eab",
+          "experienceRev": 1,
+          "integrationProfileId": "r59-h01-profile",
+          "integrationProfileRev": 1,
+          "manifestDigest": "360492886ece1f6e05a1ec1ac36f7186db5839bd4f404b55c656b537361703e4",
+          "manifestRevision": 1,
+          "releaseId": "r59-h01-config",
+          "replayed": false,
+          "requestId": "r59-h01-cfg-create",
+          "semanticBindings": [],
+          "skillRefs": [],
+          "status": "DRAFT",
+          "updatedAt": "2026-12-07 09:22:04.093355"
+        },
+        "message": "",
+        "traceId": "4ca01771-470d-4adf-a2db-a1b2f74b7bf1"
+      },
+      "status": 200
+    },
+    "config.read": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "activationScope": "demo",
+          "appCode": "r59-f01-flow",
+          "appVersion": 1,
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "connectionProfileRefs": [],
+          "createdAt": "2026-12-07 09:22:04.093355",
+          "createdBy": "r60-admin",
+          "digest": "99200275e0234a7958d205652b363a3946a53776a75c84c25ca891a90d858eab",
+          "experienceRev": 1,
+          "integrationProfileId": "r59-h01-profile",
+          "integrationProfileRev": 1,
+          "manifestDigest": "360492886ece1f6e05a1ec1ac36f7186db5839bd4f404b55c656b537361703e4",
+          "manifestRevision": 1,
+          "releaseId": "r59-h01-config",
+          "semanticBindings": [],
+          "status": "ACTIVE",
+          "updatedAt": "2026-12-07 09:22:05.356521"
+        },
+        "message": "",
+        "traceId": "e1203706-ae2b-4155-9abf-54d88366231a"
+      },
+      "status": 200
+    },
+    "config.validate": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "activationScope": "demo",
+          "appCode": "r59-f01-flow",
+          "appVersion": 1,
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "connectionProfileRefs": [],
+          "createdAt": "2026-12-07 09:22:04.093355",
+          "createdBy": "r60-admin",
+          "digest": "99200275e0234a7958d205652b363a3946a53776a75c84c25ca891a90d858eab",
+          "experienceRev": 1,
+          "integrationProfileId": "r59-h01-profile",
+          "integrationProfileRev": 1,
+          "manifestDigest": "360492886ece1f6e05a1ec1ac36f7186db5839bd4f404b55c656b537361703e4",
+          "manifestRevision": 1,
+          "releaseId": "r59-h01-config",
+          "replayed": false,
+          "requestId": "r59-h01-cfg-validate",
+          "semanticBindings": [],
+          "skillRefs": [],
+          "status": "VALIDATED",
+          "updatedAt": "2026-12-07 09:22:04.534598"
+        },
+        "message": "",
+        "traceId": "69bb28dd-b039-4386-9248-424de40bbd7b"
+      },
+      "status": 200
+    },
+    "experience.approve": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-f01-flow",
+          "createdAt": "2026-12-07 09:22:01.919373",
+          "createdBy": "r60-admin",
+          "experienceRev": 1,
+          "replayed": false,
+          "requestId": "r59-h01-exp-approve",
+          "revisions": [
+            {
+              "capabilityDescriptions": [],
+              "createdAt": "2026-12-07 09:22:01.932085",
+              "createdBy": "r60-admin",
+              "declarationSha256": "0250be7f6631f98ee08a2760c6801b5ff8eb7d3fa42880b13f057cdc034ad3c8",
+              "experienceRev": 1,
+              "helpRefs": [],
+              "inputPresentation": {},
+              "promptRefs": [],
+              "resultPresentation": {},
+              "title": "R59 approved FLOW",
+              "welcomeText": "Enter a value and retrieve the frozen flow output."
+            }
+          ],
+          "status": "APPROVED",
+          "updatedAt": "2026-12-07 09:22:02.406886"
+        },
+        "message": "",
+        "traceId": "2f2cafc7-8214-4584-8561-90b3f0fc381b"
+      },
+      "status": 200
+    },
+    "experience.builderDenied": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLATFORM_CAPABILITY_DENIED",
+        "data": null,
+        "message": "当前平台授权不允许此操作",
+        "retryable": false,
+        "traceId": "72bf8738-c341-461c-81a9-d5a61dfdacdd",
+        "userMessage": "当前平台授权不允许此操作"
+      },
+      "status": 403
+    },
+    "experience.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-f01-flow",
+          "createdAt": "2026-12-07 09:22:01.919373",
+          "createdBy": "r60-admin",
+          "experienceRev": 1,
+          "replayed": false,
+          "requestId": "r59-h01-exp-create",
+          "revisions": [
+            {
+              "capabilityDescriptions": [],
+              "createdAt": "2026-12-07 09:22:01.932085",
+              "createdBy": "r60-admin",
+              "declarationSha256": "0250be7f6631f98ee08a2760c6801b5ff8eb7d3fa42880b13f057cdc034ad3c8",
+              "experienceRev": 1,
+              "helpRefs": [],
+              "inputPresentation": {},
+              "promptRefs": [],
+              "resultPresentation": {},
+              "title": "R59 approved FLOW",
+              "welcomeText": "Enter a value and retrieve the frozen flow output."
+            }
+          ],
+          "status": "DRAFT",
+          "updatedAt": "2026-12-07 09:22:01.932085"
+        },
+        "message": "",
+        "traceId": "e2aadfc9-08d5-4a07-a337-a1f48d23c672"
+      },
+      "status": 200
+    },
+    "manifest.before": {
+      "body": {
+        "code": "OK",
+        "data": null,
+        "message": "",
+        "traceId": "1374b017-76b9-432e-adb0-862b9951847d"
+      },
+      "status": 200
+    },
+    "manifest.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-f01-flow",
+          "deduplicated": false,
+          "digest": "360492886ece1f6e05a1ec1ac36f7186db5839bd4f404b55c656b537361703e4",
+          "revision": 1,
+          "validation": {
+            "issues": [],
+            "ok": true
+          }
+        },
+        "message": "",
+        "traceId": "d63e25fe-6f82-4514-bcbe-a97f5d80d17a"
+      },
+      "status": 200
+    },
+    "mint.demo.r60-admin": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "profile.approve": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-f01-flow",
+          "createdAt": "2026-12-07 09:22:02.870235",
+          "createdBy": "r60-admin",
+          "profileId": "r59-h01-profile",
+          "profileRev": 1,
+          "replayed": false,
+          "requestId": "r59-h01-profile-approve",
+          "revisions": [
+            {
+              "allowedOrigins": [
+                "https://r59-flow-fixture.invalid"
+              ],
+              "bizSystemCode": "r59-fixture-h01",
+              "contextSchema": {},
+              "createdAt": "2026-12-07 09:22:02.870235",
+              "createdBy": "r60-admin",
+              "credentialPolicyRef": "",
+              "declarationSha256": "eec3f2a3b51454f3bd165ee0ca9dd3997b34bd759139a4eedcad4d2766b97ebb",
+              "environment": "demo",
+              "experienceRef": {
+                "appCode": "r59-f01-flow",
+                "experienceRev": 1
+              },
+              "mode": "L2",
+              "profileRev": 1
+            }
+          ],
+          "status": "APPROVED",
+          "updatedAt": "2026-12-07 09:22:03.304156"
+        },
+        "message": "",
+        "traceId": "269cd656-3c71-4966-931d-1db63ab80bfa"
+      },
+      "status": 200
+    },
+    "profile.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-f01-flow",
+          "createdAt": "2026-12-07 09:22:02.870235",
+          "createdBy": "r60-admin",
+          "profileId": "r59-h01-profile",
+          "profileRev": 1,
+          "replayed": false,
+          "requestId": "r59-h01-profile-create",
+          "revisions": [
+            {
+              "allowedOrigins": [
+                "https://r59-flow-fixture.invalid"
+              ],
+              "bizSystemCode": "r59-fixture-h01",
+              "contextSchema": {},
+              "createdAt": "2026-12-07 09:22:02.870235",
+              "createdBy": "r60-admin",
+              "credentialPolicyRef": "",
+              "declarationSha256": "eec3f2a3b51454f3bd165ee0ca9dd3997b34bd759139a4eedcad4d2766b97ebb",
+              "environment": "demo",
+              "experienceRef": {
+                "appCode": "r59-f01-flow",
+                "experienceRev": 1
+              },
+              "mode": "L2",
+              "profileRev": 1
+            }
+          ],
+          "status": "DRAFT",
+          "updatedAt": "2026-12-07 09:22:02.870235"
+        },
+        "message": "",
+        "traceId": "7ce08e05-6341-4913-bca6-6ff0fd2c3ab5"
+      },
+      "status": 200
+    },
+    "profile.read": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-f01-flow",
+          "createdAt": "2026-12-07 09:22:02.870235",
+          "createdBy": "r60-admin",
+          "profileId": "r59-h01-profile",
+          "profileRev": 1,
+          "revisions": [
+            {
+              "allowedOrigins": [
+                "https://r59-flow-fixture.invalid"
+              ],
+              "bizSystemCode": "r59-fixture-h01",
+              "contextSchema": {},
+              "createdAt": "2026-12-07 09:22:02.870235",
+              "createdBy": "r60-admin",
+              "credentialPolicyRef": "",
+              "declarationSha256": "eec3f2a3b51454f3bd165ee0ca9dd3997b34bd759139a4eedcad4d2766b97ebb",
+              "environment": "demo",
+              "experienceRef": {
+                "appCode": "r59-f01-flow",
+                "experienceRev": 1
+              },
+              "mode": "L2",
+              "profileRev": 1
+            }
+          ],
+          "status": "APPROVED",
+          "updatedAt": "2026-12-07 09:22:03.304156"
+        },
+        "message": "",
+        "traceId": "5e8d53e2-607c-49f6-a094-6a2082fe0e58"
+      },
+      "status": 200
+    },
+    "version.after": {
+      "body": {
+        "code": "OK",
+        "data": [
+          {
+            "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+            "draftRev": 2,
+            "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+            "publishedAt": "2026-12-07T09:08:39.237006Z",
+            "versionNo": 1
+          }
+        ],
+        "message": "",
+        "traceId": "599223bb-2e37-4692-8d38-406dafe01d31"
+      },
+      "status": 200
+    },
+    "version.before": {
+      "body": {
+        "code": "OK",
+        "data": [
+          {
+            "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+            "draftRev": 2,
+            "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+            "publishedAt": "2026-12-07T09:08:39.237006Z",
+            "versionNo": 1
+          }
+        ],
+        "message": "",
+        "traceId": "ace7a073-da60-4964-a0e8-db5e118755bb"
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T09:21:58.674988+00:00"
+}

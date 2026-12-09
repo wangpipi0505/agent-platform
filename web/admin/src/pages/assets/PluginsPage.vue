@@ -9,8 +9,8 @@ import PageHeader from "../../PageHeader.vue";
 import { usePageTitle } from "../../usePageOperation";
 import { useLiveList } from "../../../../shared/hooks/useLiveList";
 import {
-  addPluginGrant, createPluginSource, listPluginSources, listPlugins, pollDiscovery,
-  removePluginGrant, setPluginEnabled, triggerDiscovery,
+  addPluginGrant, createPluginSource, listPluginGrants, listPluginSources, listPlugins, pollDiscovery,
+  removePluginGrant, setPluginEnabled, setPluginSourceEnabled, triggerDiscovery,
   type DiscoveryStatus, type MockDiscovery, type MockPlugin, type MockPluginSource, type PluginGrant,
 } from "../../../../shared/api-plugins";
 
@@ -24,8 +24,14 @@ usePageTitle(() => "插件管理");
 
 const { rows, loading: busy, error, refresh: reload } = useLiveList<MockPlugin>(async () => listPlugins());
 const sources = ref<MockPluginSource[]>([]);
+const sourceError = ref("");
 async function loadSources() {
-  sources.value = await listPluginSources();
+  try {
+    sources.value = await listPluginSources();
+    sourceError.value = "";
+  } catch (failure) {
+    sourceError.value = failure instanceof Error ? failure.message : "读取插件来源失败";
+  }
 }
 void loadSources();
 const sourceName = (sourceId: string) =>
@@ -52,7 +58,7 @@ function startPolling(sourceId: string, discoveryId: string) {
   stopPolling(sourceId);
   const timer = setInterval(async () => {
     const done = await pollDiscovery(sourceId, discoveryId);
-    if ("error" in done) {
+    if ("httpStatus" in done) {
       stopPolling(sourceId);
       ElMessage.error("发现任务查询失败，请刷新");
       return;
@@ -83,6 +89,7 @@ async function discover(source: MockPluginSource) {
   ElMessage.info(`发现已受理（202）：${accepted.discoveryId} 已排队`);
   discoveries.set(accepted.discoveryId, {
     discoveryId: accepted.discoveryId, sourceId: source.id, status: "QUEUED",
+    batchNo: accepted.batchNo,
     startedAt: new Date().toISOString(),
   });
   startPolling(source.id, accepted.discoveryId);
@@ -90,19 +97,23 @@ async function discover(source: MockPluginSource) {
 const discoveryOfSource = (sourceId: string) =>
   [...discoveries.values()].filter((d) => d.sourceId === sourceId).at(-1) ?? null;
 
-// —— 发现失败分支走查说明：失败注入为演示期能力；真实端点按服务端结果如实呈现 ——
-async function failNext(source: MockPluginSource) {
-  ElMessage.info("失败注入为演示期能力；真实端点按服务端执行结果如实呈现（失败保留上一次成功目录）");
-  await discover(source);
-}
-
 // —— 启用/停用（disable 必填 reason）——
 const disableOpen = ref(false);
-const disableForm = ref({ versionId: "", plugin: "", reason: "" });
+const disableForm = ref({ versionId: "", sourceId: "", plugin: "", reason: "" });
 const disableSaving = ref(false);
 function openDisable(row: MockPlugin) {
-  disableForm.value = { versionId: row.versionId, plugin: `${row.name} ${row.version}`, reason: "" };
+  disableForm.value = { versionId: row.versionId, sourceId: "", plugin: `${row.name} ${row.version}`, reason: "" };
   disableOpen.value = true;
+}
+async function toggleSource(row: MockPluginSource) {
+  if (row.status === "ACTIVE") {
+    disableForm.value = { versionId: "", sourceId: row.id, plugin: row.name, reason: "" };
+    disableOpen.value = true;
+    return;
+  }
+  const result = await setPluginSourceEnabled(row.id, true);
+  if ("error" in result) ElMessage.error(String(result.userMessage ?? "启用来源失败"));
+  else await loadSources();
 }
 async function confirmDisable() {
   if (!disableForm.value.reason.trim()) {
@@ -110,18 +121,38 @@ async function confirmDisable() {
     return;
   }
   disableSaving.value = true;
-  const done = await setPluginEnabled(disableForm.value.versionId, false, disableForm.value.reason);
+  const { versionId, sourceId, reason } = disableForm.value;
+  const done = sourceId ? await setPluginSourceEnabled(sourceId, false, reason)
+    : await setPluginEnabled(versionId, false, reason);
   disableSaving.value = false;
   if ("error" in done) {
-    ElMessage.error(done.userMessage ?? "停用失败");
+    ElMessage.error(String(done.userMessage ?? "停用失败"));
     return;
   }
   ElMessage.success("已停用：拦截后续调用");
   disableOpen.value = false;
-  void reload();
+  await Promise.all([reload(), loadSources()]);
 }
 async function enable(row: MockPlugin) {
-  const done = await setPluginEnabled(row.versionId, true);
+  const { confirmationDiscoveryId: discoveryId, manifestDigest, sourceId } = row;
+  if (!discoveryId || !manifestDigest || !sourceId) {
+    ElMessage.error("缺少这版插件的发现差异，无法启用");
+    return;
+  }
+  const discovery = await pollDiscovery(sourceId, discoveryId);
+  if ("httpStatus" in discovery || discovery.status !== "SUCCEEDED") {
+    ElMessage.error("读取这版插件的发现差异失败");
+    return;
+  }
+  const change = [...(discovery.changes?.added ?? []), ...(discovery.changes?.changed ?? [])]
+    .find((entry) => String(entry.versionId) === row.versionId);
+  if (!change) return void ElMessage.error("发现差异未包含这版插件");
+  if (!(await confirmDanger({
+    title: "确认发现差异并启用",
+    message: `${change.plugin} ${change.previousVersion ? `${change.previousVersion} → ` : ""}${change.version}\n能力：${row.capabilities.join("、") || "无"}\n清单摘要：${manifestDigest}`,
+    confirmText: "确认启用",
+  }))) return;
+  const done = await setPluginEnabled(row.versionId, true, undefined, { discoveryId, manifestDigest });
   if ("error" in done) {
     ElMessage.error(done.userMessage ?? "启用失败");
     return;
@@ -133,11 +164,24 @@ async function enable(row: MockPlugin) {
 // —— 授权/撤权 ——
 const grantsOpen = ref(false);
 const grantsPlugin = ref<MockPlugin | null>(null);
+const grantRows = ref<PluginGrant[]>([]);
+const grantPage = ref(1);
+const grantTotal = ref(0);
 const grantForm = ref({ granteeType: "WORKSPACE" as PluginGrant["granteeType"], granteeCode: "", capabilities: "" });
+async function loadGrants(page = grantPage.value) {
+  if (!grantsPlugin.value) return;
+  const done = await listPluginGrants(grantsPlugin.value.versionId, undefined, page);
+  if ("error" in done) return void ElMessage.error(done.userMessage);
+  grantRows.value = done.items;
+  grantTotal.value = done.total;
+}
 function openGrants(row: MockPlugin) {
   grantsPlugin.value = row;
+  grantRows.value = [];
+  grantPage.value = 1;
   grantForm.value = { granteeType: "WORKSPACE", granteeCode: "", capabilities: "" };
   grantsOpen.value = true;
+  void loadGrants();
 }
 async function addGrant() {
   if (!grantsPlugin.value) return;
@@ -153,10 +197,9 @@ async function addGrant() {
     ElMessage.error(done.userMessage ?? "授权失败");
     return;
   }
-  grantsPlugin.value = "versionId" in done ? (done as MockPlugin) : grantsPlugin.value;
   grantForm.value = { granteeType: grantForm.value.granteeType, granteeCode: "", capabilities: "" };
   ElMessage.success("已授权（撤权下次解析生效）");
-  void reload();
+  await loadGrants();
 }
 async function revokeGrant(grantId: string) {
   if (!(await confirmDanger({
@@ -170,21 +213,17 @@ async function revokeGrant(grantId: string) {
     ElMessage.error("授权不存在，请刷新");
     return;
   }
-  if (grantsPlugin.value) {
-    const fresh = (await listPlugins()).find((p) => p.versionId === grantsPlugin.value!.versionId);
-    grantsPlugin.value = fresh ?? null;
-  }
   ElMessage.success("已撤销授权");
-  void reload();
+  await loadGrants();
 }
 
 // —— 登记来源 ——
 const sourceOpen = ref(false);
-const sourceForm = ref({ name: "", type: "MARKETPLACE" as MockPluginSource["type"], url: "" });
+const sourceForm = ref({ code: "", name: "", type: "REGISTRY", url: "", secretRef: "" });
 const sourceSaving = ref(false);
 async function saveSource() {
-  if (!sourceForm.value.name.trim() || !sourceForm.value.url.trim()) {
-    ElMessage.error("名称与地址必填");
+  if (!sourceForm.value.code.trim() || !sourceForm.value.name.trim() || !sourceForm.value.url.trim()) {
+    ElMessage.error("编码、名称和来源位置必填");
     return;
   }
   sourceSaving.value = true;
@@ -199,12 +238,10 @@ async function saveSource() {
   await loadSources();
 }
 
-const grantsSummary = (row: MockPlugin) =>
-  row.grants.length
-    ? row.grants.map((g) => `${g.granteeType}:${g.granteeCode}`).join("、")
-    : "未授权";
-
 const filteredCount = computed(() => rows.value.length);
+const PLUGIN_LABEL: Record<MockPlugin["status"], string> = {
+  DISCOVERED: "待启用", ENABLED: "启用", DISABLED: "停用", REVOKED: "撤销",
+};
 </script>
 
 <template>
@@ -233,24 +270,33 @@ const filteredCount = computed(() => rows.value.length);
       <!-- 来源与发现 -->
       <section class="panel" data-test="sources-panel">
         <header class="panel-title">插件来源与发现</header>
+        <ErrorBanner :error="sourceError" />
         <el-table :data="sources" size="small">
           <el-table-column prop="name" label="来源" min-width="140" />
           <el-table-column prop="type" label="类型" width="130" />
           <el-table-column prop="url" label="地址" min-width="220" show-overflow-tooltip />
+          <el-table-column label="状态" width="90">
+            <template #default="{ row }">{{ row.status === "ACTIVE" ? "启用" : "停用" }}</template>
+          </el-table-column>
           <el-table-column label="最近发现" min-width="180">
             <template #default="{ row }">
               <span v-if="discoveryOfSource(row.id)" :class="['discovery', `is-${discoveryOfSource(row.id)!.status}`]">
-                {{ DISCOVERY_LABEL[discoveryOfSource(row.id)!.status] }}（{{ discoveryOfSource(row.id)!.discoveryId }}）
+                {{ DISCOVERY_LABEL[discoveryOfSource(row.id)!.status] }}（批次 {{ discoveryOfSource(row.id)!.batchNo }}）
               </span>
               <span v-else-if="row.lastDiscoveryAt" class="muted mono">{{ row.lastDiscoveryAt }}</span>
               <span v-else class="muted">尚未发现</span>
+              <div v-if="discoveryOfSource(row.id)?.error" class="muted">
+                {{ discoveryOfSource(row.id)?.error?.message }}
+              </div>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="220">
             <template #default="{ row }">
-              <el-button text type="primary" :disabled="discoveryOfSource(row.id)?.status === 'QUEUED' || discoveryOfSource(row.id)?.status === 'RUNNING'"
+              <el-button text type="primary" :disabled="row.status !== 'ACTIVE' || discoveryOfSource(row.id)?.status === 'QUEUED' || discoveryOfSource(row.id)?.status === 'RUNNING'"
                 @click="discover(row)">触发发现</el-button>
-              <el-button text type="warning" @click="failNext(row)">失败演示</el-button>
+              <el-button text :type="row.status === 'ACTIVE' ? 'danger' : 'primary'" @click="toggleSource(row)">
+                {{ row.status === "ACTIVE" ? "停用来源" : "启用来源" }}
+              </el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -276,14 +322,9 @@ const filteredCount = computed(() => rows.value.length);
               <el-tag v-for="cap in row.capabilities" :key="cap" size="small" effect="plain" class="tag-gap">{{ cap }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="授权" min-width="150">
-            <template #default="{ row }">
-              <span class="muted">{{ grantsSummary(row) }}</span>
-            </template>
-          </el-table-column>
           <el-table-column label="状态" width="110">
             <template #default="{ row }">
-              <span :class="['status', row.status]">{{ row.status === "ENABLED" ? "启用" : "停用" }}</span>
+              <span :class="['status', row.status]">{{ PLUGIN_LABEL[row.status as MockPlugin["status"]] }}</span>
             </template>
           </el-table-column>
           <el-table-column label="停用原因" min-width="140">
@@ -295,7 +336,7 @@ const filteredCount = computed(() => rows.value.length);
           <el-table-column label="操作" fixed="right" width="190">
             <template #default="{ row }">
               <el-button v-if="row.status === 'ENABLED'" text type="danger" @click="openDisable(row)">停用</el-button>
-              <el-button v-else text type="primary" @click="enable(row)">启用</el-button>
+              <el-button v-else-if="row.status !== 'REVOKED'" text type="primary" @click="enable(row)">查看差异并启用</el-button>
               <el-button text @click="openGrants(row)">授权管理</el-button>
             </template>
           </el-table-column>
@@ -312,7 +353,7 @@ const filteredCount = computed(() => rows.value.length);
     </div>
 
     <!-- 停用：reason 必填 -->
-    <el-dialog v-model="disableOpen" title="停用插件" width="min(520px, 96vw)" destroy-on-close>
+    <el-dialog v-model="disableOpen" :title="disableForm.sourceId ? '停用插件来源' : '停用插件'" width="min(520px, 96vw)" destroy-on-close>
       <p>停用 <strong>{{ disableForm.plugin }}</strong>？停用后拦截后续调用。</p>
       <el-input v-model="disableForm.reason" placeholder="停用原因（必填）" />
       <footer class="dialog-actions">
@@ -322,25 +363,29 @@ const filteredCount = computed(() => rows.value.length);
 
     <!-- 授权管理 -->
     <el-dialog v-model="grantsOpen" :title="`授权管理：${grantsPlugin?.name ?? ''}`" width="min(680px, 96vw)" destroy-on-close>
-      <el-table v-if="grantsPlugin" :data="grantsPlugin.grants" size="small">
+      <el-table v-if="grantsPlugin" :data="grantRows" size="small">
         <el-table-column prop="granteeType" label="类型" width="120" />
         <el-table-column prop="granteeCode" label="被授权对象" min-width="140" />
         <el-table-column label="能力" min-width="180">
           <template #default="{ row }">{{ row.capabilities.join("、") }}</template>
         </el-table-column>
+        <el-table-column label="状态" width="90">
+          <template #default="{ row }">{{ row.status === 'GRANTED' ? '已授权' : '已撤销' }}</template>
+        </el-table-column>
         <el-table-column label="操作" width="90">
           <template #default="{ row }">
-            <el-button text type="danger" @click="revokeGrant(row.grantId)">撤权</el-button>
+            <el-button v-if="row.status === 'GRANTED'" text type="danger" @click="revokeGrant(row.grantId)">撤权</el-button>
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination v-if="grantTotal > 20" v-model:current-page="grantPage" :page-size="20"
+        :total="grantTotal" layout="prev,pager,next" @current-change="loadGrants" />
       <el-divider />
       <el-form label-position="top">
         <el-form-item label="被授权对象">
           <el-select v-model="grantForm.granteeType" style="width: 10rem">
             <el-option value="WORKSPACE" label="WORKSPACE" />
-            <el-option value="ROLE" label="ROLE" />
-            <el-option value="SERVICE" label="SERVICE" />
+            <el-option value="TENANT" label="TENANT" />
           </el-select>
           <el-input v-model="grantForm.granteeCode" placeholder="编码，如 recon-assistant" class="grant-input" />
         </el-form-item>
@@ -356,18 +401,23 @@ const filteredCount = computed(() => rows.value.length);
     <!-- 登记来源 -->
     <el-dialog v-model="sourceOpen" title="登记插件来源" width="min(560px, 96vw)" destroy-on-close>
       <el-form label-position="top">
+        <el-form-item label="编码"><el-input v-model="sourceForm.code" /></el-form-item>
         <el-form-item label="名称">
           <el-input v-model="sourceForm.name" />
         </el-form-item>
         <el-form-item label="类型">
           <el-select v-model="sourceForm.type" style="width: 14rem">
-            <el-option value="MARKETPLACE" label="MARKETPLACE" />
+            <el-option value="REGISTRY" label="REGISTRY" />
             <el-option value="GIT" label="GIT" />
-            <el-option value="INTERNAL" label="INTERNAL" />
+            <el-option value="DIRECTORY" label="DIRECTORY" />
+            <el-option value="CAPABILITY_PACKAGE" label="CAPABILITY_PACKAGE" />
           </el-select>
         </el-form-item>
-        <el-form-item label="地址">
-          <el-input v-model="sourceForm.url" />
+        <el-form-item label="来源位置">
+          <el-input v-model="sourceForm.url" :placeholder="sourceForm.type === 'CAPABILITY_PACKAGE' ? 'packageId@packageVersion' : sourceForm.type === 'GIT' ? '批准仓库路径#完整提交摘要' : '部署已批准的位置'" />
+        </el-form-item>
+        <el-form-item v-if="sourceForm.type === 'REGISTRY'" label="凭据引用（可选）">
+          <el-input v-model="sourceForm.secretRef" placeholder="env:AGENT_SECRET_… 或 vault:…" />
         </el-form-item>
       </el-form>
       <footer class="dialog-actions">

@@ -42,10 +42,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * V123，空库路径按版本号自然有序（…→V121→V122→V123），不依赖 outOfOrder。
  * 覆盖：迁移交付物（workspace_manifest 表/五必键 CHECK/digest UNIQUE/不可变触发器 +
  * integration_config_release 成对扩列）、CRUD+CAS 409+校验聚合、digest 去重、发布预检 manifest
- * 引用核验（规则本地 PASS/BLOCKED、技能与插件跨服务 N/A）、发布固化成对列。
+ * 引用核验（规则本地、插件按注册中心事实、独立技能记 N/A）、发布固化成对列。
  */
 @EnabledIfEnvironmentVariable(named = "A31_DB_URL",
-    matches = "jdbc:postgresql://127[.]0[.]0[.]1:25432/agent_platform_v122_test")
+    matches = "jdbc:postgresql://127[.]0[.]0[.]1:(25432|25459)/agent_platform_v122_test")
 class WorkspaceManifestPostgresTest {
 
     static final String RUN = Long.toString(System.currentTimeMillis() % 1_000_000L, 36);
@@ -371,7 +371,7 @@ class WorkspaceManifestPostgresTest {
         assertNull(service.manifestChecks(emptyChecks, appCode), "无 manifest 不产生阻断");
         assertEquals("SKIPPED", emptyChecks.getFirst().get("result"));
 
-        // 好引用：规则 PASS（本地核验），技能/插件 N/A（跨服务如实标注），无阻断
+        // 好引用：规则通过，独立技能记 N/A，空插件引用跳过。
         rawManifest(a, appCode, 1, Json.write(validManifest("analyze-flow@2", "enabled@1")));
         var goodChecks = new ArrayList<Map<String, Object>>();
         assertNull(service.manifestChecks(goodChecks, appCode));
@@ -383,7 +383,7 @@ class WorkspaceManifestPostgresTest {
         assertTrue(String.valueOf(goodChecks.get(1).get("detail")).contains("skill-registry"),
             "N/A 条目必须如实说明跨服务依赖");
         assertEquals("manifest 插件引用", goodChecks.get(2).get("group"));
-        assertEquals("N/A", goodChecks.get(2).get("result"));
+        assertEquals("SKIPPED", goodChecks.get(2).get("result"));
 
         // 坏引用：缺失/未启用/未发布逐个指明对象并进入阻断清单
         rawManifest(a, appCode, 2, Json.write(validManifest("analyze-flow@2", "ghost-rule@1")));
@@ -408,6 +408,37 @@ class WorkspaceManifestPostgresTest {
         assertNotNull(draft);
         assertTrue(draft.refs().stream().anyMatch(r -> r.contains("未发布")),
             "未发布版本必须被指明: " + draft.refs());
+    }
+
+    @Test
+    void pluginPrecheckRequiresTheExactVersionAndCurrentGrant() {
+        Actor actor = actor();
+        String code = app(actor);
+        var manifest = validManifest("fixture-guide@1", "unused-rule@1");
+        manifest.remove("rules");
+        manifest.put("plugins", List.of(Map.of("pluginCode", "fixture-plugin", "version", "1.0",
+                "capabilities", List.of("SKILL:fixture@1"))));
+        rawManifest(actor, code, 1, Json.write(manifest));
+
+        var port = org.mockito.Mockito.mock(AppPublicationService.Port.class);
+        org.mockito.Mockito.when(port.db()).thenReturn(db);
+        org.mockito.Mockito.when(port.tx()).thenReturn(tx);
+        org.mockito.Mockito.when(port.tenantId()).thenReturn(actor.tenantId());
+        var service = new AppPublicationService(port);
+        org.mockito.Mockito.when(port.resolvePlugins(org.mockito.ArgumentMatchers.eq(code), org.mockito.ArgumentMatchers.anyCollection()))
+                .thenReturn(Json.tree(List.of(Map.of("pluginCode", "fixture-plugin", "version", "1.0", "status", "OK"))));
+        var checks = new ArrayList<Map<String, Object>>();
+        assertNull(service.manifestChecks(checks, code));
+        assertEquals("PASS", checks.getLast().get("result"));
+
+        org.mockito.Mockito.when(port.resolvePlugins(org.mockito.ArgumentMatchers.eq(code), org.mockito.ArgumentMatchers.anyCollection()))
+                .thenReturn(Json.tree(List.of(Map.of("pluginCode", "fixture-plugin", "version", "1.0", "status", "NO_AUTH",
+                        "reasonRef", "SKILL:fixture@1"))));
+        checks.clear();
+        var blocked = service.manifestChecks(checks, code);
+        assertNotNull(blocked);
+        assertEquals(List.of("插件 fixture-plugin@1.0 NO_AUTH SKILL:fixture@1"), blocked.refs());
+        assertEquals("BLOCKED", checks.getLast().get("result"));
     }
 
     // ---------- 发布固化 manifest_revision/manifest_digest 成对列 ----------

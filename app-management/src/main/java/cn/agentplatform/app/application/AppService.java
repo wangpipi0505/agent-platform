@@ -53,6 +53,7 @@ public class AppService {
     private final TemplateService templates;
     private OnboardingApplicationSources onboardingSources;
     private cn.agentplatform.app.infra.AppAuthorityTransport authorityTransport;
+    @Autowired private cn.agentplatform.app.infra.PluginRegistryFacts pluginRegistryFacts;
     @Value("${agent.security.mode:dev-hmac}")
     private String serviceSecurityMode = "dev-hmac";
 
@@ -226,6 +227,8 @@ public class AppService {
         v.put("updatedAt", r.getTimestamp("updated_at").toInstant().toString());
         for (String k : List.of("tags", "config", "definition", "layout"))
             v.put(k, Json.read(r.getString(k), Object.class));
+        var importSource = r.getString("plan_import_source");
+        if (importSource != null) v.put("planImportSource", Json.read(importSource));
         // 先算哈希再写派生字段：candidateSha256 覆盖快照内容，semanticDigest 是更窄的身份。
         String candidateSha = sha(v);
         String semanticDigest = AppDigest.semantic(candidate(v));
@@ -262,7 +265,7 @@ public class AppService {
         var rows =
                 db.query(
                         "select a.*,d.id as"
-                            + " draft_id,d.draft_no,d.draft_rev,d.config,d.definition,d.layout from"
+                            + " draft_id,d.draft_no,d.draft_rev,d.config,d.definition,d.layout,d.plan_import_source from"
                             + " app.application a join app.app_draft d on d.tenant_id=a.tenant_id"
                             + " and d.app_code=a.code where a.tenant_id=? and a.code=?"
                                 + (lock ? " for update of d" : ""),
@@ -286,7 +289,7 @@ public class AppService {
         var sql =
                 new StringBuilder(
                         "select a.*,d.id as"
-                            + " draft_id,d.draft_no,d.draft_rev,d.config,d.definition,d.layout from"
+                            + " draft_id,d.draft_no,d.draft_rev,d.config,d.definition,d.layout,d.plan_import_source from"
                             + " app.application a join app.app_draft d on d.tenant_id=a.tenant_id"
                             + " and d.app_code=a.code where a.tenant_id=?");
         var args = new ArrayList<Object>();
@@ -352,6 +355,10 @@ public class AppService {
 
     public Map<String, Object> save(String code, Map<String, Object> body, boolean flow) {
         return lifecycle.save(code, body, flow);
+    }
+
+    public com.fasterxml.jackson.databind.JsonNode importPlan(String code, com.fasterxml.jackson.databind.JsonNode request) {
+        return lifecycle.importPlan(code, request);
     }
 
     public Map<String, Object> metadata(String code, Map<String, Object> body) {
@@ -1016,6 +1023,13 @@ public class AppService {
     private AppPublicationService.Port publicationPort() {
         return new AppPublicationService.Port() {
             @Override
+            public com.fasterxml.jackson.databind.JsonNode resolvePlugins(String code, Collection<?> plugins) {
+                if (pluginRegistryFacts == null)
+                    throw new PlatformException(503, "PLUGIN_REGISTRY_UNAVAILABLE", "当前插件与授权事实暂不可核验");
+                return pluginRegistryFacts.resolve(tenant(), code, plugins);
+            }
+
+            @Override
             public void requireReleaseAuthorization(String code) {
                 if (releaseGate != null) releaseGate.requirePublication(Actor.current(), code);
             }
@@ -1053,6 +1067,11 @@ public class AppService {
             @Override
             public String skillUrl() {
                 return skillUrl;
+            }
+
+            @Override
+            public boolean exactSkillReads() {
+                return "iam".equals(serviceSecurityMode);
             }
 
             @Override

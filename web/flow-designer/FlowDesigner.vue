@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, watch } from "vue";
+import { nextTick, ref, onMounted, onBeforeUnmount, watch } from "vue";
 import { History } from "@antv/x6-plugin-history";
 import { Graph } from "@antv/x6";
 import { mergeGraph, splitGraph, type Definition } from "./transform";
@@ -22,23 +22,42 @@ const props = defineProps<{
 const emit = defineEmits<{ save: [value: any] }>();
 const host = ref<HTMLElement>();
 const graphHost = ref<HTMLElement>();
+const propertyHost = ref<HTMLElement>();
 const selected = ref<any>();
 const selectedData = ref<any>();
 const propertyPanel = ref<InstanceType<typeof NodeProperties>>();
 const metadata = ref<any>(JSON.parse(JSON.stringify(props.definition)));
 const issues = ref<{ nodeId?: string; message: string }[]>([]);
 const error = ref("");
+const linkTools = ref<HTMLDetailsElement>();
+const linkFrom = ref("");
+const linkTo = ref("");
+const linkError = ref("");
+let draggedPort = "";
 const recoverable = ref(readDraft(props.draftKey, props.draftRev));
 let draftTimer: ReturnType<typeof setTimeout>;
 let graph: Graph;
 let loading = false;
 let observer: ResizeObserver;
+let savedDraftSignature = "";
+let savedDefinitionSignature = "";
+function draftSignature(value: ReturnType<Graph["toJSON"]>) {
+  return JSON.stringify(splitGraph(value, metadata.value));
+}
+function fitCanvas() {
+  if (graphHost.value && host.value && graph) graph.zoomToFit({ maxScale: 1, padding: 24 });
+}
 function load() {
   loading = true;
   metadata.value = JSON.parse(JSON.stringify(props.definition));
   selected.value = null;
   selectedData.value = null;
-  if (graph) graph.fromJSON(mergeGraph(props.definition, props.layout));
+  if (graph) {
+    graph.fromJSON(mergeGraph(props.definition, props.layout));
+    const loaded = splitGraph(graph.toJSON(), metadata.value);
+    savedDraftSignature = JSON.stringify(loaded);
+    savedDefinitionSignature = JSON.stringify(loaded.definition);
+  }
   loading = false;
 }
 function selectNode(node: any) {
@@ -71,14 +90,61 @@ function add(type: string) {
   (cell as any).position = { x: 80 + graph.getNodes().length * 210, y: 100 };
   const node = graph.addNode(cell);
   selectNode(node);
-  graph.zoomToFit({ maxScale: 1, padding: 40 });
+  fitCanvas();
 }
+function addLink() {
+  if (props.readOnly || !linkFrom.value || !linkTo.value) return;
+  linkError.value = connectNodes(linkFrom.value, linkTo.value);
+  if (linkError.value) return;
+  if (linkTools.value) linkTools.value.open = false;
+  linkFrom.value = "";
+  linkTo.value = "";
+  linkError.value = "";
+}
+function connectNodes(from: string, to: string) {
+  if (!graph.getCellById(from)?.isNode() || !graph.getCellById(to)?.isNode() || from === to)
+    return "请选择两个不同的节点";
+  if (graph.getEdges().some(edge => edge.getSourceCellId() === from && edge.getTargetCellId() === to))
+    return "这两个节点已连接";
+  graph.addEdge({ shape: "edge", source: { cell: from, port: "out" }, target: { cell: to, port: "in" } });
+  return "";
+}
+function portNode(element: Element, port: "in" | "out") {
+  const handle = element.closest(`circle[port="${port}"]`);
+  if (!handle || !graphHost.value?.contains(handle)) return "";
+  return handle.closest(".x6-node")?.getAttribute("data-cell-id") ?? "";
+}
+function portAt(event: PointerEvent, port: "in" | "out") {
+  return document.elementsFromPoint(event.clientX, event.clientY)
+    .map(element => portNode(element, port)).find(Boolean) ?? "";
+}
+function startPortDrag(event: PointerEvent) {
+  draggedPort = !props.readOnly && event.button === 0 ? portAt(event, "out") : "";
+}
+function finishPortDrag(event: PointerEvent) {
+  const from = draggedPort;
+  draggedPort = "";
+  if (!from || props.readOnly) return;
+  // The moving edge can sit over the input handle during pointerup.
+  const to = portAt(event, "in");
+  if (to) {
+    // Let X6 finish its native magnetic gesture before checking whether a link was created.
+    requestAnimationFrame(() => { if (graphHost.value) connectNodes(from, to); });
+  }
+}
+function cancelPortDrag() { draggedPort = ""; }
 function save() {
   if (propertyPanel.value && !propertyPanel.value.flush()) {
     error.value = "请先修正当前节点参数";
     return;
   }
   const value = splitGraph(graph.toJSON(), metadata.value);
+  if (JSON.stringify(value.definition) === savedDefinitionSignature) {
+    issues.value = [];
+    error.value = "";
+    emit("save", { ...value, definition: props.definition });
+    return;
+  }
   issues.value = nodeIssues(value.definition);
   error.value = "";
   if (!issues.value.length) emit("save", value);
@@ -99,15 +165,18 @@ function focusNode(id?: string) {
     selectNode(node);
     graph.centerCell(node);
     node.setAttrs({ body: { stroke: "var(--st-fail)", strokeWidth: 3 } });
+    void nextTick(() => propertyHost.value?.querySelector<HTMLElement>("input:not([disabled]),button:not([disabled])")?.focus());
   }
 }
 function persistDraft() {
-  if (loading || props.readOnly || !props.draftKey || !graph) return;
+  if (loading || props.readOnly || !props.draftKey || props.draftRev === undefined || !graph) return;
   try {
-    writeDraft(props.draftKey!, props.draftRev!, {
-      graph: graph.toJSON(),
-      definition: metadata.value,
-    });
+    const value = graph.toJSON();
+    if (draftSignature(value) === savedDraftSignature) {
+      if (!recoverable.value) localStorage.removeItem("draft:" + props.draftKey);
+      return;
+    }
+    writeDraft(props.draftKey, props.draftRev, { graph: value, definition: metadata.value });
   } catch {
     error.value = "本地草稿空间不足，请及时保存";
   }
@@ -119,9 +188,19 @@ function remember() {
 }
 function recover() {
   if (!recoverable.value) return;
+  loading = true;
   metadata.value = recoverable.value.definition || metadata.value;
   graph.fromJSON(recoverable.value.graph || recoverable.value);
+  loading = false;
   recoverable.value = null;
+}
+function discardRecovery() {
+  try {
+    if (props.draftKey) localStorage.removeItem("draft:" + props.draftKey);
+    recoverable.value = null;
+  } catch {
+    error.value = "浏览器无法清除未提交草稿";
+  }
 }
 function key(e: KeyboardEvent) {
   if (props.readOnly) return;
@@ -166,32 +245,41 @@ onMounted(() => {
     interacting: props.readOnly ? false : undefined,
     panning: true,
     mousewheel: { enabled: true, modifiers: ["ctrl", "meta"] },
-    connecting: { allowBlank: false, allowLoop: false, snap: true },
+    connecting: {
+      allowBlank: false, allowLoop: false, allowNode: false, allowMulti: "withPort",
+      validateConnection: ({ sourcePort, targetPort }) => sourcePort === "out" && targetPort === "in",
+    },
   });
   graph.use(new History({ enabled: true }));
   load();
-  graph.on(
-    "cell:added cell:removed cell:change:position cell:change:data edge:connected",
-    () => {
-      if (!loading)
-        metadata.value.nodes = graph.getNodes().map((n) => n.getData());
-      remember();
-    },
-  );
+  const refreshNodes = () => {
+    if (!loading) metadata.value.nodes = graph.getNodes().map((node) => node.getData());
+    remember();
+  };
+  graph.on("node:added", refreshNodes);
+  graph.on("node:removed", refreshNodes);
+  graph.on("node:change:data", refreshNodes);
+  graph.on("node:change:position", remember);
+  graph.on("edge:connected", remember);
+  graph.on("edge:added", remember);
+  graph.on("edge:removed", remember);
   graph.on("node:click", ({ node }) => selectNode(node));
   observer = new ResizeObserver(() => {
     graph.resize(host.value!.clientWidth, host.value!.clientHeight);
-    graph.zoomToFit({ maxScale: 1, padding: 40 });
+    fitCanvas();
   });
   observer.observe(host.value!);
   window.addEventListener("keydown", key);
   window.addEventListener("beforeunload", persistDraft);
+  document.addEventListener("pointerup", finishPortDrag, true);
+  document.addEventListener("pointercancel", cancelPortDrag, true);
 });
 watch(metadata, remember, { deep: true });
 watch(
   () => props.definition,
   () => {
     load();
+    void nextTick(fitCanvas);
     if (props.draftKey) localStorage.removeItem("draft:" + props.draftKey);
     recoverable.value = null;
   },
@@ -278,6 +366,8 @@ onBeforeUnmount(() => {
   graph?.dispose();
   window.removeEventListener("keydown", key);
   window.removeEventListener("beforeunload", persistDraft);
+  document.removeEventListener("pointerup", finishPortDrag, true);
+  document.removeEventListener("pointercancel", cancelPortDrag, true);
 });
 defineExpose({ focusNode });
 </script>
@@ -285,6 +375,7 @@ defineExpose({ focusNode });
   <div v-if="recoverable && !readOnly" class="panel row">
     <span>发现同一修订的未提交草稿。</span
     ><el-button @click="recover">恢复未提交草稿</el-button>
+    <el-button @click="discardRecovery">放弃未提交草稿</el-button>
   </div>
   <div v-if="!readOnly" class="row">
     <div class="actions">
@@ -300,9 +391,23 @@ defineExpose({ focusNode });
             ></el-dropdown-menu
           ></template
         ></el-dropdown
-      ><el-button @click="graph.zoomToFit({ maxScale: 1, padding: 40 })"
+      ><el-button @click="fitCanvas"
         >适应画布</el-button
-      ><span class="muted">拖动连接桩连线 · Ctrl+S 保存 · Delete 删除</span>
+      ><details ref="linkTools" class="link-tools">
+        <summary>连线</summary>
+        <form class="link-form" @submit.prevent="addLink">
+          <label>起点<select v-model="linkFrom" aria-label="起点" @change="linkError = ''">
+            <option disabled value="">选择起点</option>
+            <option v-for="node in metadata.nodes" :key="node.id" :value="node.id">{{ node.name || node.id }} · {{ node.id }}</option>
+          </select></label>
+          <label>终点<select v-model="linkTo" aria-label="终点" @change="linkError = ''">
+            <option disabled value="">选择终点</option>
+            <option v-for="node in metadata.nodes" :key="node.id" :value="node.id">{{ node.name || node.id }} · {{ node.id }}</option>
+          </select></label>
+          <span v-if="linkError" role="alert" class="error">{{ linkError }}</span>
+          <el-button native-type="submit" :disabled="!linkFrom || !linkTo">添加连线</el-button>
+        </form>
+      </details><span class="muted">拖动连接桩连线 · Ctrl+S 保存 · Delete 删除</span>
     </div>
     <el-button type="primary" @click="save">保存编排</el-button>
   </div>
@@ -322,8 +427,8 @@ defineExpose({ focusNode });
     </ul>
   </div>
   <div class="canvas-layout">
-    <div ref="host" class="canvas"><div ref="graphHost" /></div>
-    <div class="panel properties-panel">
+    <div ref="host" class="canvas"><div ref="graphHost" @pointerdown.capture="startPortDrag" /></div>
+    <div ref="propertyHost" class="panel properties-panel">
       <NodeProperties
         v-if="selectedData"
         ref="propertyPanel"
@@ -349,6 +454,26 @@ defineExpose({ focusNode });
   max-height: 68vh;
   overflow: auto;
 }
+.link-tools { position: relative; }
+.link-tools summary {
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+}
+.link-form, .link-form label { display: grid; gap: 0.375rem; }
+.link-form {
+  position: absolute;
+  z-index: 5;
+  width: min(16rem, 64vw);
+  padding: 0.75rem;
+  gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+}
+.link-form select { min-width: 0; width: 100%; }
 .issue-link {
   border: 0;
   background: transparent;
@@ -358,7 +483,12 @@ defineExpose({ focusNode });
   padding: 0.25rem;
 }
 .canvas-layout {
-  grid-template-columns: minmax(0, 1fr) minmax(22rem, 35%);
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 30%);
+}
+@media (max-width: 1200px) {
+  .canvas-layout { grid-template-columns: minmax(0, 1fr); }
+  .properties-panel { max-height: none; }
+  .actions { flex-wrap: wrap; }
 }
 /* UIF-A2：等待态虚线呼吸动画（X6 节点 body 上 class 由 states watcher 挂载）。
    stroke-dashoffset 周期位移产生"缓慢流动"观感，比 JS 动画便宜且可 disabled。 */

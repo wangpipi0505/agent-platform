@@ -17,7 +17,7 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,10 +45,21 @@ import java.util.stream.Collectors;
  *   <li>差异 ADDED/CHANGED/REMOVED 三态 + review 生成技能草稿 skillDraftRef（含幂等与冲突）。</li>
  * </ul>
  */
-@EnabledIfEnvironmentVariable(named = "AGENT_DB_PASSWORD", matches = ".+")
+@EnabledIf("testDatabaseAvailable")
 class McpConnectionTest {
     private static final String DATABASE = "agent_platform_v322_test";
-    private static final String HOST = "jdbc:postgresql://127.0.0.1:25432/" + DATABASE;
+    private static final boolean R58_LOCAL = "jdbc:postgresql://127.0.0.1:25459/agent_platform_r58_test"
+            .equals(System.getenv("AGENT_R58_TEST_JDBC"));
+    private static final String BASE = R58_LOCAL ? "jdbc:postgresql://127.0.0.1:25459/" : "jdbc:postgresql://127.0.0.1:25432/";
+    private static final String HOST = BASE + DATABASE;
+
+    static boolean testDatabaseAvailable() {
+        return R58_LOCAL || !Objects.toString(System.getenv("AGENT_DB_PASSWORD"), "").isBlank();
+    }
+
+    private static String dbPassword() {
+        return R58_LOCAL ? "" : System.getenv("AGENT_DB_PASSWORD");
+    }
     private static final String TENANT = "mcp-v322-tests";
 
     private static JdbcTemplate db;
@@ -60,11 +71,11 @@ class McpConnectionTest {
 
     @BeforeAll
     static void prepareDedicatedDatabase() {
-        String password = System.getenv("AGENT_DB_PASSWORD");
+        String password = dbPassword();
         var admin =
                 new JdbcTemplate(
                         new DriverManagerDataSource(
-                                "jdbc:postgresql://127.0.0.1:25432/postgres", "agent_v12", password));
+                                BASE + "postgres", "agent_v12", password));
         // 专用库 drop/create（任务纪律）：FORCE 清掉遗留连接，不触碰共享库与其他 v3xx 库。
         admin.execute("drop database if exists " + DATABASE + " with (force)");
         admin.execute("create database " + DATABASE);
@@ -108,7 +119,7 @@ class McpConnectionTest {
 
     private static org.flywaydb.core.api.output.MigrateResult migrateFull() {
         return Flyway.configure()
-                .dataSource(HOST, "agent_v12", System.getenv("AGENT_DB_PASSWORD"))
+                .dataSource(HOST, "agent_v12", dbPassword())
                 .schemas("skill")
                 .defaultSchema("skill")
                 .locations("classpath:db/migration")
@@ -118,7 +129,7 @@ class McpConnectionTest {
 
     private static void migrateTo(String version) {
         Flyway.configure()
-                .dataSource(HOST, "agent_v12", System.getenv("AGENT_DB_PASSWORD"))
+                .dataSource(HOST, "agent_v12", dbPassword())
                 .schemas("skill")
                 .defaultSchema("skill")
                 .locations("classpath:db/migration")
@@ -510,10 +521,10 @@ class McpConnectionTest {
         assertEquals(2, ((Number) registry.connection(code).get("revision")).intValue(), "端点变更 revision+1");
         registry.updateConfig(code, Map.of("name", "改名"));
         assertEquals(2, ((Number) registry.connection(code).get("revision")).intValue(), "名称变更不动修订号");
-        // 停用/启用不动修订号。
+        // 停用/启用使在途操作绑定的修订失效。
         registry.updateConfig(code, Map.of("status", "DISABLED"));
         assertEquals("DISABLED", registry.connection(code).get("status"));
-        assertEquals(2, ((Number) registry.connection(code).get("revision")).intValue());
+        assertEquals(3, ((Number) registry.connection(code).get("revision")).intValue());
         // 停用连接不受理测试与发现。
         var disabled = assertThrows(PlatformException.class, () -> registry.test(code));
         assertEquals(409, disabled.status());
@@ -837,7 +848,7 @@ class McpConnectionTest {
         var approved = registry.review(code, Map.of("toolName", "search_rows"));
         assertEquals("AUTHORIZED", approved.get("status"));
         String draftRef = approved.get("skillDraftRef").toString();
-        assertEquals("mcp__" + code + "__search_rows", draftRef, "技能编码沿用 mcp__<连接>__<工具> 前缀约定");
+        assertEquals("mcp__" + code + "__search_rows@1", draftRef, "技能编码沿用 mcp__<连接>__<工具> 前缀约定");
         assertNotNull(approved.get("reviewedAt"));
         var row = snapshotRows(code, 2).stream()
                 .filter(r -> r.get("tool_name").equals("search_rows"))
@@ -846,12 +857,13 @@ class McpConnectionTest {
         assertEquals(draftRef, row.get("skill_draft_ref"));
 
         // 生成的草稿确实经既有技能入口落库：DRAFT + type=MCP + 契约冻结工具与端点。
-        var skillRow = db.queryForMap("select kind,name from skill.skill where tenant_id=? and code=?", TENANT, draftRef);
+        String draftCode = draftRef.split("@", 2)[0];
+        var skillRow = db.queryForMap("select kind,name from skill.skill where tenant_id=? and code=?", TENANT, draftCode);
         assertEquals("TOOL", skillRow.get("kind"));
         var contractRow = db.queryForMap(
                 "select contract from skill.skill_version where tenant_id=? and skill_code=? and version_no=1",
                 TENANT,
-                draftRef);
+                draftCode);
         var contract = (Map<?, ?>) Json.read(contractRow.get("contract").toString(), Object.class);
         assertEquals("MCP", contract.get("type"), "草稿契约为 MCP 执行契约");
         assertEquals("search_rows", contract.get("toolName"), "契约冻结远端工具名");
@@ -867,13 +879,13 @@ class McpConnectionTest {
                         "select count(*) from skill.skill where tenant_id=? and code=?",
                         Integer.class,
                         TENANT,
-                        draftRef),
+                        draftCode),
                 "重复审核不重复建草稿");
 
         // 新增工具同样可审核生成草稿（首代目录全 ADDED 也要能走完闭环）。
         var addedReview = registry.review(code, Map.of("toolName", "health_check"));
         assertEquals("AUTHORIZED", addedReview.get("status"));
-        assertEquals("mcp__" + code + "__health_check", addedReview.get("skillDraftRef"));
+        assertEquals("mcp__" + code + "__health_check@1", addedReview.get("skillDraftRef"));
 
         // 移除工具不可审核；状态机 SUBMIT/REJECT/冲突分支。
         assertEquals(
@@ -890,10 +902,8 @@ class McpConnectionTest {
         assertEquals("PENDING_REVIEW", submit.get("status"));
         var reject = registry.review(code, Map.of("toolName", "search_rows", "decision", "REJECT"));
         assertEquals("CHANGED", reject.get("status"), "驳回回 CHANGED 待审");
-        var conflict =
-                assertThrows(PlatformException.class, () -> registry.review(code, Map.of("toolName", "search_rows")));
-        assertEquals(409, conflict.status());
-        assertEquals("MCP_REVIEW_CONFLICT", conflict.code(), "同名草稿已存在，审核冲突明确暴露");
+        var nextDraft = registry.review(code, Map.of("toolName", "search_rows"));
+        assertEquals("mcp__" + code + "__search_rows@2", nextDraft.get("skillDraftRef"));
         assertEquals(
                 400,
                 assertThrows(

@@ -64,6 +64,7 @@ public class RunService {
      * 夹具未装配（null）即旁路，保持既有构造器不变。
      */
     private RunQuota runQuota;
+    private ResourceManifestService resourceManifest;
     /**
      * INT-06：引擎侧的受控集成环境。只由服务端配置决定，客户端请求体不能覆盖；
      * 解析激活配置版本时按该作用域向 app 取投影。
@@ -76,7 +77,13 @@ public class RunService {
 
     /** 服务端解析并核验过的配置版本引用；只用于写入运行事实，不进入 versionRefs。 */
     public record ConfigReference(
-            String releaseId, String digest, String environment, JsonNode environmentBindingRevs, JsonNode bindingRefs) {
+            String releaseId, String digest, String environment, JsonNode environmentBindingRevs,
+            JsonNode bindingRefs, JsonNode manifest) {
+        public ConfigReference(String releaseId, String digest, String environment,
+                JsonNode environmentBindingRevs, JsonNode bindingRefs) {
+            this(releaseId, digest, environment, environmentBindingRevs, bindingRefs, Json.object());
+        }
+
         public ConfigReference(String releaseId, String digest, String environment, JsonNode environmentBindingRevs) {
             this(releaseId, digest, environment, environmentBindingRevs,
                     Json.tree(java.util.stream.StreamSupport.stream(environmentBindingRevs.spliterator(), false)
@@ -273,22 +280,49 @@ public class RunService {
                 code, req, trigger, actor, null, null, false, null, false, resolveConfig(code, req, actor));
     }
 
-    private record TaskEntry(java.util.function.LongConsumer attach, Set<String> allowedTools, String applicationType, String skillTarget) {
+    private record TaskEntry(java.util.function.LongConsumer attach, Set<String> allowedTools,
+            String applicationType, String skillTarget, boolean integration) {
         TaskEntry(java.util.function.LongConsumer attach, Set<String> allowedTools, String applicationType) {
-            this(attach, allowedTools, applicationType, null);
+            this(attach, allowedTools, applicationType, null, false);
         }
     }
 
     void createForPlanSkill(String code, JsonNode inputs, Actor actor, String target, java.util.function.LongConsumer attach) {
         if (!iamEnabled()) throw new PlatformException(403, "PLAN_SKILL_AUTHORITY_REQUIRED", "独立技能需要当前委托授权");
         createInternal(code, Json.tree(Map.of("inputs", inputs)), "TASK", actor, null, null,
-                false, null, false, null, new TaskEntry(attach, null, "FLOW", target));
+                false, null, false, null, new TaskEntry(attach, null, "FLOW", target, false));
     }
 
     void createForTask(String code, JsonNode inputs, Set<String> allowedTools, Actor actor,
             java.util.function.LongConsumer attach) {
         createInternal(code, Json.tree(Map.of("inputs", inputs)), "TASK", actor, null, null,
                 false, null, false, null, new TaskEntry(attach, allowedTools, "CHAT"));
+    }
+
+    void createForIntegrationTask(String code, JsonNode inputs, Actor actor,
+            java.util.function.LongConsumer attach) {
+        createInternal(code, Json.tree(Map.of("inputs", inputs)), "TASK", actor, null, null,
+                false, null, false, null, new TaskEntry(attach, Set.of(), null, null, true));
+    }
+
+    private static JsonNode integrationManifest(JsonNode publication, ConfigReference config) {
+        return config != null ? config.manifest() : publication.path("config").path("manifest");
+    }
+
+    private static boolean requireIntegrationPublication(JsonNode publication, ConfigReference config) {
+        var ref = integrationManifest(publication, config).path("flowRef");
+        var publishedRef = publication.path("config").path("flowRef");
+        var graph = publication.path("definition");
+        String type = publication.path("type").asText();
+        if ("CHAT".equals(type) && ref.isMissingNode() && publishedRef.isMissingNode()) return false;
+        if (!"FLOW".equals(type) || !ref.isTextual() || ref.textValue().isBlank()
+                || ref.textValue().length() > 160
+                || !publishedRef.isMissingNode() && !ref.equals(publishedRef)
+                || !graph.isObject() || !graph.path("nodes").isArray() || graph.path("nodes").isEmpty()
+                || !graph.path("edges").isArray()) {
+            throw new PlatformException(409, "FLOW_SNAPSHOT_INVALID", "固定发布缺少可执行的流程引用");
+        }
+        return true;
     }
 
     void createForPlan(String code, JsonNode inputs, Set<String> allowedTools, Actor actor, boolean flow,
@@ -391,6 +425,11 @@ public class RunService {
     @Autowired(required = false)
     public void runQuota(RunQuota quota) {
         this.runQuota = quota;
+    }
+
+    @Autowired
+    public void resourceManifest(ResourceManifestService manifest) {
+        resourceManifest = manifest;
     }
 
     /**
@@ -744,11 +783,14 @@ public class RunService {
         // this admission owns the real outer commit boundary (Spring 6.2.7 TransactionTemplate).
         final boolean protectedAdmission = iamEnabled();
         final boolean candidateAdmission = protectedAdmission && "EVALUATION".equals(trigger);
+        final var draftDebug = protectedAdmission && "DEBUG".equals(trigger) ? DraftDebugBinding.start(req) : null;
+        if (draftDebug != null && !draftDebug.mocks().isEmpty())
+            throw new PlatformException(409, "DRAFT_DEBUG_MOCK_UNSUPPORTED", "当前草稿无法安全执行 Mock");
         final boolean evaluationTurn = candidateAdmission && trustedSnapshot != null;
         final boolean portalTurn = protectedAdmission && acceptedReservation && trustedSnapshot != null
                 && PortalRuntimeRoutes.isSessionTurn(AuthorityContext.current());
         admissions.requireNoAmbientTransaction(protectedAdmission);
-        if (protectedAdmission && !candidateAdmission)
+        if (protectedAdmission && !candidateAdmission && draftDebug == null)
             RunAdmissionService.requirePublishedRequest(
                     req,
                     trigger,
@@ -762,10 +804,11 @@ public class RunService {
         if (req.has("versionNo") && req.path("versionNo").asInt() < 1)
             throw new PlatformException(400, "VERSION_INVALID", "版本号必须大于零");
         final RetainedAuthorization opening =
-                candidateAdmission ? admissions.evaluationOpening(code, req, actor, evaluationTurn)
+                draftDebug != null ? admissions.draftDebugOpening(draftDebug.candidate(), actor)
+                        : candidateAdmission ? admissions.evaluationOpening(code, req, actor, evaluationTurn)
                         : portalTurn ? admissions.portalSessionOpening(code, trustedSnapshot, actor)
                         : admissions.opening(code, actor, protectedAdmission, taskEntry != null);
-        if (trigger.equals("DEBUG")) actor.requireRole("EDITOR");
+        if (trigger.equals("DEBUG") && !protectedAdmission) actor.requireRole("EDITOR");
         if (candidateAdmission) {
             if (!evaluationTurn) verifyCandidate(req.path("frozenCandidate"), req, code);
             var identity = new ArrayList<>(List.of(req.path("evalReportId"), req.path("caseId")));
@@ -806,6 +849,8 @@ public class RunService {
                     ? replayPublished(reservation.replay(), code, req, trigger, actor)
                     : status(reservation.replay().get("public_id").toString(), actor);
         try {
+            boolean checkResources = resourceManifest != null && !acceptedReservation && !recordedReplay
+                    && Set.of("TASK", "CHAT").contains(trigger);
             String path =
                     trigger.equals("DEBUG")
                             ? "/internal/apps/" + code + "/snapshot?draft=true"
@@ -825,15 +870,36 @@ public class RunService {
             JsonNode published =
                     trustedSnapshot != null
                             ? trustedSnapshot
+                            : draftDebug != null
+                                    ? verifyCandidate(clients.draftDebugCandidate(draftDebug.candidate(), opening), req, code)
                             : req.has("frozenCandidate") && trigger.equals("EVALUATION")
                                     ? verifyCandidate(req.path("frozenCandidate"), req, code)
+                                    : checkResources
+                                            ? protectedAdmission
+                                                ? clients.published(code, opening, resourceManifest.environment())
+                                                : clients.publishedForRuntime(code, actor, resourceManifest.environment())
                                     : protectedAdmission
                                             ? clients.published(code, opening)
                                             : clients.get("app", path, actor);
+            final ConfigReference fixedConfig = checkResources
+                    ? resourceManifest.requireAdmission(code, req, actor, opening, published)
+                    : config;
             if (published.has("planSkillTarget")) throw RunAuthorityStore.denied();
             JsonNode source = taskEntry != null && taskEntry.skillTarget() != null
                     ? PlanSkill.project(published, taskEntry.skillTarget()) : published;
-            if (taskEntry != null && !taskEntry.applicationType().equals(source.path("type").asText()))
+            boolean integrationFlow = taskEntry != null && taskEntry.integration()
+                    && requireIntegrationPublication(source, fixedConfig);
+            boolean integrationFlowSkill = integrationFlow && protectedAdmission
+                    && GraphRules.hasIntegrationFlowSkill(source);
+            if (integrationFlowSkill) {
+                if (fixedConfig == null || opening == null
+                        || !"INTEGRATION".equals(opening.current().operation().originKind())
+                        || !IntegrationTaskRoutes.starts(opening.current().call(), code))
+                    throw RunAuthorityStore.denied();
+                GraphRules.requireIntegrationFlowSkills(source);
+                ControlledReplay.guard(source.path("config").path("guard"), actor);
+            }
+            if (taskEntry != null && !taskEntry.integration() && !taskEntry.applicationType().equals(source.path("type").asText()))
                 throw new PlatformException(409, taskEntry.applicationType().equals("FLOW") ? "PLAN_FLOW_MISMATCH" : "CHAT_REQUIRED",
                         "步骤所需的应用类型与固定发布版本不符");
             final boolean firstChat = protectedAdmission && "CHAT".equals(source.path("type").asText());
@@ -850,13 +916,19 @@ public class RunService {
                 FrozenModels.reference(source, InitialChatRules.entryId(source));
                 ModelInputMaterials.initialOutputPolicy(source.path("config").path("output"));
             } else if (firstChat) requireFirstChat(source, req.path("inputs"), taskEntry != null);
-            else if (protectedAdmission) requirePublishedFlow(source);
+            else if (draftDebug != null) {
+                GraphRules.requireDraftDebugFlow(source);
+                var nodes = new HashSet<String>();
+                source.path("definition").path("nodes").forEach(node -> nodes.add(node.path("id").asText()));
+                for (var breakpoint : draftDebug.breakpoints())
+                    if (!nodes.contains(breakpoint.asText())) throw DraftDebugBinding.invalid();
+            } else if (protectedAdmission && !integrationFlowSkill) requirePublishedFlow(source);
             final String actualTrigger =
                     trigger.equals("TASK") && source.path("type").asText().equals("CHAT")
                             ? "CHAT"
                             : trigger;
             JsonNode snapshot =
-                    recordedReplay || firstChat
+                    recordedReplay || firstChat || integrationFlowSkill || draftDebug != null
                             ? source.deepCopy()
                             : prepareSnapshot(source, actor, controlledDraftId);
             if (recordedReplay) {
@@ -872,12 +944,13 @@ public class RunService {
             // must fail before model binding, run/attempt creation or any paid dispatch.
             // Previously accepted requestIds above keep their original idempotent read semantics.
             validateCapabilitySnapshot(snapshot);
-            if (taskEntry != null && taskEntry.allowedTools() != null)
+            if (taskEntry != null && taskEntry.allowedTools() != null && !integrationFlow)
                 restrictTaskTools(snapshot, taskEntry.allowedTools(), firstChat);
             InputDeclarations.validate(snapshot, req.path("inputs"));
             // 新运行必须冻结对象与精确参数；旧run仍按原快照核验，缺绑定只会是UNKNOWN。
             cn.agentplatform.common.goal.GoalContract.requireBindings(snapshot.path("config"));
-            if (!recordedReplay && !firstChat) freezeModelRefs(snapshot, trigger, actor);
+            if (!recordedReplay && !firstChat && !integrationFlowSkill && draftDebug == null)
+                freezeModelRefs(snapshot, trigger, actor);
             if (trigger.equals("DEBUG"))
                 ((com.fasterxml.jackson.databind.node.ObjectNode) snapshot)
                         .set(
@@ -885,18 +958,24 @@ public class RunService {
                                 Json.tree(
                                         Map.of(
                                                 "breakpoints",
-                                                req.path("breakpoints"),
+                                                draftDebug == null ? req.path("breakpoints") : draftDebug.breakpoints(),
                                                 "mocks",
-                                                req.path("mocks"))));
+                                                draftDebug == null ? req.path("mocks") : draftDebug.mocks())));
             // PLAT-20 T20.1：环境标注必须在冻结前写入。放在这里（而非 prepareSnapshot）是为了
             // 覆盖全部创建路径——录制重放与首发 CHAT 不走 prepareSnapshot；重放产生的是新 run
             // 记录，按当前进程环境标注。引擎对 runtime 键有所有权，应用快照同名键被有意覆盖。
-            if (snapshot instanceof com.fasterxml.jackson.databind.node.ObjectNode annotated)
+            if (snapshot instanceof com.fasterxml.jackson.databind.node.ObjectNode annotated) {
                 annotateRuntime(annotated, demoMode, req);
-            if (!recordedReplay && config != null && !config.bindingRefs().isEmpty()) {
+                if (fixedConfig != null && !fixedConfig.manifest().isEmpty())
+                    annotated.set("manifest", fixedConfig.manifest().deepCopy());
+            }
+            if (integrationFlow)
+                ((com.fasterxml.jackson.databind.node.ObjectNode) snapshot).withObject("config")
+                        .set("flowRef", integrationManifest(source, fixedConfig).path("flowRef"));
+            if (!recordedReplay && fixedConfig != null && !fixedConfig.bindingRefs().isEmpty()) {
                 // 来源是app已核验激活配置；冻结后首次、重试与恢复均只读同一修订。
                 var frozenConfig = ((com.fasterxml.jackson.databind.node.ObjectNode) snapshot).withObject("config");
-                frozenConfig.set("bindingRefs", config.bindingRefs().deepCopy());
+                frozenConfig.set("bindingRefs", fixedConfig.bindingRefs().deepCopy());
             }
             final JsonNode frozen = snapshot, graph = snapshot.path("definition");
             if (trigger.equals("EVALUATION")
@@ -911,23 +990,33 @@ public class RunService {
                 for (JsonNode n : graph.path("nodes")) {
                     String id = n.path("id").asText();
                     if (ids.contains(id))
-                        throw new PlatformException(400, "DUPLICATE_NODE", "节点编码重复");
+                        throw integrationFlow
+                                ? new PlatformException(409, "FLOW_SNAPSHOT_INVALID", "固定流程的节点编码重复")
+                                : new PlatformException(400, "DUPLICATE_NODE", "节点编码重复");
                     ids.add(id);
                     out.put(id, new ArrayList<>());
                 }
                 for (JsonNode e : graph.path("edges")) {
                     if (!out.containsKey(e.path("from").asText()))
-                        throw new PlatformException(400, "UNKNOWN_EDGE", "连线起点不存在");
+                        throw integrationFlow
+                                ? new PlatformException(409, "FLOW_SNAPSHOT_INVALID", "固定流程的连线起点不存在")
+                                : new PlatformException(400, "UNKNOWN_EDGE", "连线起点不存在");
                     out.get(e.path("from").asText()).add(e.path("to").asText());
                 }
-                GraphRules.validateDag(ids, out);
+                try {
+                    GraphRules.validateDag(ids, out);
+                } catch (PlatformException invalid) {
+                    if (!integrationFlow) throw invalid;
+                    throw new PlatformException(409, "FLOW_SNAPSHOT_INVALID", "固定流程结构校验失败");
+                }
             }
             // PLAT-19 T19.1：三级 token 配额在 engine.run 插入前、受理事务外判定（只读窗口求和），
             // 超限以 QUOTA 完整信封拒绝；protected/legacy 两个插入路径都经过此处，被拒运行不落库，
             // admission 槽位由外层 finally 释放。开关关闭（默认）或夹具未装配时旁路。
             if (runQuota != null) runQuota.requireRunAdmission(actor, code, frozen);
             final RetainedAuthorization admissionProof =
-                    candidateAdmission ? admissions.evaluationOpening(code, req, actor, evaluationTurn)
+                    draftDebug != null ? admissions.draftDebugOpening(draftDebug.candidate(), actor)
+                            : candidateAdmission ? admissions.evaluationOpening(code, req, actor, evaluationTurn)
                             : portalTurn ? admissions.portalSessionOpening(code, trustedSnapshot, actor)
                             : admissions.bind(code, actor, protectedAdmission, taskEntry != null);
             if (protectedAdmission) admissions.requireInitialCoverage(admissionProof);
@@ -980,7 +1069,11 @@ public class RunService {
                                             throw new PlatformException(
                                                     409, "PUBLISHED_VERSION_REQUIRED", "请先发布应用");
                                         long rid =
-                                                candidateAdmission
+                                                draftDebug != null
+                                                        ? admissionStore.createDraftDebug(admissionProof, frozen, draftDebug,
+                                                                Json.tree(versionRefs(source, frozen, req)),
+                                                                Json.tree(initialBudget(frozen.path("config"))))
+                                                : candidateAdmission
                                                         ? admissionStore.createEvaluation(admissionProof, frozen, req,
                                                                 Json.tree(versionRefs(source, frozen, req)),
                                                                 Json.tree(initialBudget(frozen.path("config"))))
@@ -1063,7 +1156,7 @@ public class RunService {
                                                                                                 "requestId")
                                                                                         .asText()
                                                                                 : null);
-                                        bindConfig(rid, config);
+                                        bindConfig(rid, fixedConfig);
                                         if (protectedAdmission) {
                                             created.set(true);
                                             AuthorityContext.requireBound(admissionProof);
@@ -1845,7 +1938,10 @@ public class RunService {
             result.put("sourceEvidence", participantSource(run));
         // PLAT-14 T14.1：工具档案选择留痕（生效清单/所选档案/排除原因）同规则透出。
         surfaceToolSelection(result, snapshotJson);
-        result.put("nodes", nodes.stream().map(this::nodeView).toList());
+        var nodeViews = nodes.stream().map(this::nodeView).toList();
+        if (!protectedView && "DEBUG".equals(run.get("trigger_type")))
+            attachDebugInputs(rid, nodeViews);
+        result.put("nodes", nodeViews);
         result.put("events", events);
         result.put(
                 "paused",
@@ -1862,7 +1958,7 @@ public class RunService {
                                                 "pauseSeq",
                                                 n.get("pause_seq"),
                                                 "allowedActions",
-                                                List.of("NEXT_NODE", "RUN_TO_END", "CANCEL")))
+                                                List.of("NEXT_NODE", "RUN_TO_BREAKPOINT", "RUN_TO_END", "CANCEL")))
                         .orElse(null));
         return result;
     }
@@ -2256,13 +2352,33 @@ public class RunService {
         v.put("output", TraceStore.json(n.get("output")));
         v.put("nodeInstanceId", n.get("id"));
         v.put("nodeDefId", n.get("node_def_id"));
+        if (n.containsKey("debugInput")) v.put("input", n.get("debugInput"));
         if (n.get("started_at") instanceof java.sql.Timestamp start
                 && n.get("ended_at") instanceof java.sql.Timestamp end)
             v.put("durationMs", Math.max(0, end.getTime() - start.getTime()));
         return v;
     }
 
+    private void attachDebugInputs(long runId, List<Map<String, Object>> nodes) {
+        var inputs = new HashMap<Long, Map<String, Object>>();
+        for (var row : store.db().queryForList("""
+                select distinct on(a.node_instance_id) a.node_instance_id,
+                    case when octet_length(a.payload::text)<=16384 then a.payload::text end as input,
+                    octet_length(a.payload::text)>16384 as truncated
+                from engine.attempt_note a join engine.node_instance n on n.id=a.node_instance_id
+                where n.run_id=? and a.kind='DEBUG_INPUT'
+                order by a.node_instance_id,a.id desc
+                """, runId)) inputs.put(TraceStore.number(row, "node_instance_id"), row);
+        for (var node : nodes) {
+            var input = inputs.get(TraceStore.number(node, "id"));
+            if (input == null) continue;
+            if (Boolean.TRUE.equals(input.get("truncated"))) node.put("inputPreviewTruncated", true);
+            else node.put("input", TraceStore.json(input.get("input")));
+        }
+    }
+
     public Map<String, Object> resume(String id, JsonNode req, Actor actor) {
+        if (iamEnabled()) return resumeDraftDebug(id, req, actor);
         var run = store.run(id, actor);
         long rid = TraceStore.number(run, "id");
         String action = req.path("action").asText();
@@ -2312,6 +2428,50 @@ public class RunService {
                                     rid);
                     return Map.of("status", "RUNNING");
                 });
+    }
+
+    private record DraftControl(long run, RetainedAuthorization proof) {}
+
+    private DraftControl draftControl(String id, String action, Actor actor) {
+        var root = DraftDebugRunBinding.of(id);
+        var call = new ServiceCall("engine", action, root);
+        if (!DraftDebugRunBinding.portal(AuthorityContext.current(), "gateway", call)) throw DraftDebugRunBinding.denied();
+        var proof = AuthorityContext.requireInitialFor(actor, root);
+        var rows = store.db().queryForList("""
+                select r.id,r.app_code from engine.run r join engine.run_authority a on a.run_id=r.id
+                where r.public_id=? and r.tenant_id=? and r.principal_id=?
+                  and r.trigger_type='DEBUG' and a.root_kind='draft-debug-candidate'
+                """, id, actor.tenantId(), actor.principalId());
+        if (rows.size() != 1) throw DraftDebugRunBinding.denied();
+        var row = rows.getFirst();
+        clients.requireDraftDebugAccess((String) row.get("app_code"), id, proof);
+        AuthorityContext.requireBound(proof);
+        return new DraftControl(TraceStore.number(row, "id"), proof);
+    }
+
+    public Map<String, Object> draftDebugStatus(String id, Actor actor) {
+        var control = draftControl(id, "proxy.engine.get.RunController.draftDebugState", actor);
+        return composeStatus(id, actor, store.draftDebugStatus(control.run(), control.proof()));
+    }
+
+    private Map<String, Object> resumeDraftDebug(String id, JsonNode req, Actor actor) {
+        String action = req.path("action").asText();
+        String requestId = req.path("requestId").asText();
+        if (!req.isObject() || req.size() != 4 || !Set.of("NEXT_NODE", "RUN_TO_END", "RUN_TO_BREAKPOINT").contains(action)
+                || !req.path("requestId").isTextual() || requestId.isBlank() || requestId.length() > 128
+                || !req.path("nodeInstanceId").isIntegralNumber() || !req.path("nodeInstanceId").canConvertToLong()
+                || req.path("nodeInstanceId").asLong() < 1 || !req.path("pauseSeq").isIntegralNumber()
+                || !req.path("pauseSeq").canConvertToLong() || req.path("pauseSeq").asLong() < 1)
+            throw new PlatformException(400, "INVALID_RESUME", "请提供合法动作、暂停位置和请求号");
+        var control = draftControl(id, "proxy.engine.post.RunController.resume", actor);
+        return store.resumeDraftDebug(control.run(), req.path("nodeInstanceId").longValue(), req.path("pauseSeq").longValue(),
+                action, requestId, runAuthority.currentRetained(control.run()), control.proof());
+    }
+
+    public Map<String, Object> cancelDraftDebug(String id, Actor actor) {
+        var control = draftControl(id, "proxy.engine.post.RunController.cancel", actor);
+        store.cancelDraftDebug(control.run(), runAuthority.currentRetained(control.run()), control.proof());
+        return Map.of("accepted", true);
     }
 
     public Map<String, Object> cancel(String id, Actor actor) {
@@ -2589,22 +2749,28 @@ public class RunService {
         }
     }
 
-    private JsonNode executePlannedSkill(RunDispatch dispatch, long node, long attempt, String leaseOwner) {
+    private JsonNode executeOwnedFlowSkill(TraceStore.FlowClaim work, RunDispatch dispatch, long node, long attempt, String leaseOwner) {
         long run = dispatch.runId();
-        var call = store.registerPlanSkill(dispatch, node, attempt, leaseOwner, runAuthority.currentRetained(run));
+        boolean integration = GraphRules.hasIntegrationFlowSkill(TraceStore.json(work.run().get("snapshot")));
+        var checked = runAuthority.currentRetained(run);
+        var call = integration ? store.registerIntegrationFlowSkill(dispatch, node, attempt, leaseOwner, checked)
+                : store.registerPlanSkill(dispatch, node, attempt, leaseOwner, checked);
         long callId = TraceStore.number(call, "callId");
         String code = call.get("skillCode").toString();
         try {
             if ("REGISTERED".equals(call.get("status"))) {
                 try {
-                    clients.planSkill(runAuthority.currentRetained(run), code, callId, call);
+                    var proof = runAuthority.currentRetained(run);
+                    if (integration) clients.flowSkill(proof, code, callId, call);
+                    else clients.planSkill(proof, code, callId, call);
                 } catch (PlatformException failure) {
                     // An interrupted response can follow a committed external action.
                     // Only read its registered fact. Never replay the external request here.
                     if (failure.status() < 500) throw failure;
                 }
             }
-            var receipt = clients.planSkill(runAuthority.currentRetained(run), code, callId, null);
+            var proof = runAuthority.currentRetained(run);
+            var receipt = integration ? clients.flowSkill(proof, code, callId, null) : clients.planSkill(proof, code, callId, null);
             var canonical = (com.fasterxml.jackson.databind.node.ObjectNode) receipt.deepCopy();
             var sha = canonical.remove("factSha256");
             if (sha == null || !Digest.sha256(Json.canonical(canonical)).equals(sha.textValue())
@@ -2618,7 +2784,7 @@ public class RunService {
                 throw new RuntimeFault("SKILL_FACT_MISMATCH", "plan", "执行事实与计划登记不符");
             if (!"SUCCEEDED".equals(receipt.path("status").asText()))
                 throw new RuntimeFault("SKILL_EXECUTION_FAILED", "plan", "技能事实未报告成功");
-            return receipt;
+            return integration ? flow.projectSkillOutput(work, receipt.path("result")) : receipt;
         } catch (PlatformException error) {
             throw new RuntimeFault(error.status()==403 ? "AUTHORITY_DENIED" : "SKILL_FACT_UNAVAILABLE",
                     "plan", "技能执行或回读失败：" + error.code());
@@ -2652,7 +2818,7 @@ public class RunService {
                     // proof/dispatch checks and infrastructure failures remain outside this catch.
                     try {
                         if ("SKILL".equals(node.get("node_type"))) {
-                            output = executePlannedSkill(dispatch, pending, attempt, leaseOwner);
+                            output = executeOwnedFlowSkill(work, dispatch, pending, attempt, leaseOwner);
                         } else {
                             output = flow.executeFlow(work, dispatch, proof);
                         }

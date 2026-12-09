@@ -1,0 +1,136 @@
+
+> build
+> vue-tsc --noEmit && vite build --config admin/vite.config.ts && vite build --config webapp/vite.config.ts && vite build --config assistant.js/vite.config.ts && node shared/copy-assistant.mjs
+
+vite v6.4.4 building for production...
+transforming...
+✓ 2535 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web/shared/mock-manifest.ts is dynamically imported by G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web/shared/api-manifest.ts, G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web/shared/api-manifest.ts but also statically imported by G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web/shared/api-manifest.ts, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                                                            0.41 kB │ gzip:   0.32 kB
+dist/assets/RunDetailPage-RwByBq8_.css                                                     0.06 kB │ gzip:   0.08 kB
+dist/assets/FailureSamples-BcqEi9Ci.css                                                    0.06 kB │ gzip:   0.08 kB
+dist/assets/events-sW7plOmK.css                                                            0.14 kB │ gzip:   0.13 kB
+dist/assets/AppRunRecordPage-0lGb1k6a.css                                                  0.20 kB │ gzip:   0.15 kB
+dist/assets/SemanticConfigurationStep-eRf5ZQHw.css                                         0.24 kB │ gzip:   0.18 kB
+dist/assets/ResourceDetailPanel-B46X5WMo.css                                               0.35 kB │ gzip:   0.24 kB
+dist/assets/PlatformAuthorizationsPage-BRZtf9fC.css                                        0.36 kB │ gzip:   0.18 kB
+dist/assets/EmptyState-JmAxOHUJ.css                                                        0.42 kB │ gzip:   0.25 kB
+dist/assets/McpConnectionsPage-34XJxaZV.css                                                0.57 kB │ gzip:   0.27 kB
+dist/assets/RunObservation-fNTn83X4.css                                                    0.62 kB │ gzip:   0.31 kB
+dist/assets/DataPage-tW8UvdeO.css                                                          0.68 kB │ gzip:   0.25 kB
+dist/assets/StatisticsPage-BjayoWzo.css                                                    0.97 kB │ gzip:   0.42 kB
+dist/assets/PluginsPage-DvEevn1u.css                                                       1.04 kB │ gzip:   0.47 kB
+dist/assets/RulesPage-BbZD674Q.css                                                         1.13 kB │ gzip:   0.47 kB
+dist/assets/ServiceManagementPage-BiiQ9vWo.css                                             1.13 kB │ gzip:   0.41 kB
+dist/assets/MemoriesPage-Czs9C1kz.css                                                      1.13 kB │ gzip:   0.47 kB
+dist/assets/ApprovalsPage-DJXAq_UM.css                                                     1.17 kB │ gzip:   0.50 kB
+dist/assets/DebugPanel-Cjk-BAsO.css                                                        1.64 kB │ gzip:   0.57 kB
+dist/assets/ModelManagementPage-DEpJy_EE.css                                               1.66 kB │ gzip:   0.57 kB
+dist/assets/OperationsPage-Cv2_HdSr.css                                                    1.74 kB │ gzip:   0.57 kB
+dist/assets/CapabilityPackagesPage-KQoxlw3s.css                                            1.75 kB │ gzip:   0.67 kB
+dist/assets/RunsPage-DDateZNf.css                                                          1.84 kB │ gzip:   0.74 kB
+dist/assets/SkillsPage-DTDXY9NT.css                                                        1.90 kB │ gzip:   0.70 kB
+dist/assets/OnboardingTemplatesPage-PXpI_Uz_.css                                           1.96 kB │ gzip:   0.74 kB
+dist/assets/FlowDesigner-ZDbg6G39.css                                                      2.29 kB │ gzip:   0.84 kB
+dist/assets/PlanDetailPage-BBOTD8Wn.css                                                    2.96 kB │ gzip:   0.77 kB
+dist/assets/RunDetail-B1CPObHM.css                                                         3.93 kB │ gzip:   1.03 kB
+dist/assets/PromptTemplatesPage-BmHa1ZNH.css                                               4.09 kB │ gzip:   1.16 kB
+dist/assets/TasksPage-DfiLpinx.css                                                         4.22 kB │ gzip:   1.06 kB
+dist/assets/IntegrationConsolePage-CbKIf3SM.css                                            4.30 kB │ gzip:   0.89 kB
+dist/assets/SkillDetailPage-BsTkplce.css                                                   4.59 kB │ gzip:   1.20 kB
+dist/assets/SessionDetailPage-DSKNxDkn.css                                                 5.23 kB │ gzip:   1.22 kB
+dist/assets/SystemPage-BikmxUCE.css                                                        5.45 kB │ gzip:   0.96 kB
+dist/assets/AppWorkspacePage-dQAyM4by.css                                                 10.02 kB │ gzip:   2.33 kB
+dist/assets/index-Cv2bCsmu.css                                                           385.18 kB │ gzip:  53.64 kB
+dist/assets/reason-code-text-DSVVT_zm.js                                                   0.44 kB │ gzip:   0.42 kB
+dist/assets/useLiveList-CJX7RYUr.js                                                        0.69 kB │ gzip:   0.48 kB
+dist/assets/DangerConfirm-BANjO7c0.js                                                      0.79 kB │ gzip:   0.52 kB
+dist/assets/usePageOperation-hw9tEvFV.js                                                   0.83 kB │ gzip:   0.57 kB
+dist/assets/resource-format-CmDE31W6.js                                                    0.84 kB │ gzip:   0.62 kB
+dist/assets/BusinessCategorySelect.vue_vue_type_script_setup_true_lang-6kCImAj5.js         0.87 kB │ gzip:   0.57 kB
+dist/assets/skill-catalog-DmZoVWB5.js                                                      0.88 kB │ gzip:   0.57 kB
+dist/assets/artifact-upload-B75_0alD.js                                                    1.28 kB │ gzip:   0.80 kB
+dist/assets/PageHeader.vue_vue_type_script_setup_true_lang-BQeh8GNy.js                     1.33 kB │ gzip:   0.71 kB
+dist/assets/run-protocol-C_PL2398.js                                                       1.39 kB │ gzip:   0.83 kB
+dist/assets/DataPage-Bj-lc5sY.js                                                           1.46 kB │ gzip:   0.67 kB
+dist/assets/RunDetailPage-KdA--9Ug.js                                                      1.49 kB │ gzip:   0.90 kB
+dist/assets/AppRunRecordPage-CLu2IjRs.js                                                   1.50 kB │ gzip:   0.86 kB
+dist/assets/EmptyState-zKviX8B0.js                                                         1.52 kB │ gzip:   0.96 kB
+dist/assets/SemanticBindingsPanel-TvS0RJii.js                                              1.66 kB │ gzip:   0.99 kB
+dist/assets/useResourceList-CPiKxp7h.js                                                    2.17 kB │ gzip:   1.14 kB
+dist/assets/api-plan-DNHHj7tK.js                                                           2.25 kB │ gzip:   0.98 kB
+dist/assets/statistics-lifecycle-Bx8eFxdD.js                                               2.42 kB │ gzip:   1.31 kB
+dist/assets/resource-types-DVisB6Wr.js                                                     2.49 kB │ gzip:   1.02 kB
+dist/assets/FailureSamples-B14dJrCi.js                                                     2.56 kB │ gzip:   1.38 kB
+dist/assets/skill-precheck-Dw_TyE8A.js                                                     2.64 kB │ gzip:   1.19 kB
+dist/assets/RunObservation-COLld4ve.js                                                     2.68 kB │ gzip:   1.44 kB
+dist/assets/SkillBusinessFields.vue_vue_type_script_setup_true_lang-Bob76na7.js            2.72 kB │ gzip:   1.22 kB
+dist/assets/AuditPage-MnsbAyyE.js                                                          2.74 kB │ gzip:   1.50 kB
+dist/assets/ResourceDetailPanel-DEGC1THL.js                                                2.91 kB │ gzip:   1.68 kB
+dist/assets/EvaluationsPage-BftEFocW.js                                                    2.95 kB │ gzip:   1.58 kB
+dist/assets/SchemaInputs.vue_vue_type_script_setup_true_lang-Co79_07Y.js                   5.10 kB │ gzip:   2.21 kB
+dist/assets/PlatformAuthorizationsPage-C1Vg_mhD.js                                         5.77 kB │ gzip:   2.41 kB
+dist/assets/SystemPage-BKGu119O.js                                                         6.92 kB │ gzip:   3.25 kB
+dist/assets/MemoriesPage-WtEghVXI.js                                                       8.90 kB │ gzip:   3.59 kB
+dist/assets/ServiceManagementPage-B4kJRLAI.js                                              9.88 kB │ gzip:   3.94 kB
+dist/assets/StatisticsPage-DjaOuGe0.js                                                    10.79 kB │ gzip:   4.37 kB
+dist/assets/TasksPage-Dl-UjsHx.js                                                         11.04 kB │ gzip:   4.71 kB
+dist/assets/OperationsPage-BsyGnlt8.js                                                    11.49 kB │ gzip:   4.49 kB
+dist/assets/CapabilityPackagesPage-CFNz1ZkN.js                                            11.90 kB │ gzip:   4.77 kB
+dist/assets/ApprovalsPage-BLbVbLI4.js                                                     12.30 kB │ gzip:   4.74 kB
+dist/assets/ModelManagementPage-Br4QL5MU.js                                               12.97 kB │ gzip:   4.99 kB
+dist/assets/AppsPage-caeL6DXT.js                                                          13.85 kB │ gzip:   5.24 kB
+dist/assets/RunsPage-CGRswaKA.js                                                          14.01 kB │ gzip:   5.78 kB
+dist/assets/RulesPage-CAhVrnmd.js                                                         14.18 kB │ gzip:   5.11 kB
+dist/assets/PlanDetailPage-BNhfI_9-.js                                                    14.41 kB │ gzip:   4.68 kB
+dist/assets/McpConnectionsPage-KUHodhLp.js                                                16.52 kB │ gzip:   5.59 kB
+dist/assets/semantic-runtime-Chmjxetx.js                                                  17.83 kB │ gzip:   5.42 kB
+dist/assets/PluginsPage-DsMopyq-.js                                                       18.61 kB │ gzip:   6.36 kB
+dist/assets/SkillDetailPage-BSUiwyHK.js                                                   19.83 kB │ gzip:   7.10 kB
+dist/assets/SessionDetailPage-f0Ei4ThP.js                                                 20.51 kB │ gzip:   7.35 kB
+dist/assets/SemanticConfigurationStep.vue_vue_type_script_setup_true_lang-Yr6jeGBm.js     22.58 kB │ gzip:   7.24 kB
+dist/assets/RunDetail-B0k7z9Cv.js                                                         23.01 kB │ gzip:   8.41 kB
+dist/assets/PromptTemplatesPage-meNwGzdH.js                                               33.80 kB │ gzip:  12.53 kB
+dist/assets/SkillsPage-CVSOLHZB.js                                                        37.63 kB │ gzip:  12.99 kB
+dist/assets/IntegrationConsolePage-MfHkDbnG.js                                            60.70 kB │ gzip:  16.40 kB
+dist/assets/OnboardingTemplatesPage-BBHvH6yU.js                                           66.55 kB │ gzip:  22.42 kB
+dist/assets/events-_o_TpP4z.js                                                            78.77 kB │ gzip:  27.93 kB
+dist/assets/2020-B0gryDfI.js                                                             135.28 kB │ gzip:  41.68 kB
+dist/assets/AppWorkspacePage-pujLKPfD.js                                                 254.43 kB │ gzip:  59.03 kB
+dist/assets/DebugPanel-CECtxcvs.js                                                       420.68 kB │ gzip: 137.35 kB
+dist/assets/FlowDesigner-AC788enT.js                                                     476.39 kB │ gzip: 138.18 kB
+dist/assets/index-CoVVdJ6p.js                                                          1,175.72 kB │ gzip: 390.74 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.54s
+vite v6.4.4 building for production...
+transforming...
+✓ 1911 modules transformed.
+[plugin vite:reporter] 
+(!) G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web/node_modules/element-plus/es/index.mjs is dynamically imported by G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web/shared/components/DangerConfirm.ts but also statically imported by G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web/shared/components/ErrorMessage.vue?vue&type=script&setup=true&lang.ts, G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web/webapp/src/main.ts, dynamic import will not move module into another chunk.
+
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.37 kB │ gzip:   0.30 kB
+dist/assets/index-B3Nu2bMH.css    389.36 kB │ gzip:  54.09 kB
+dist/assets/index-CASBZ3Jm.js   1,156.30 kB │ gzip: 383.28 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.08s
+vite v6.4.4 building for production...
+transforming...
+✓ 200 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assistant.js  280.55 kB │ gzip: 90.41 kB
+✓ built in 504ms

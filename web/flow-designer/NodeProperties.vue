@@ -158,18 +158,18 @@ onBeforeUnmount(() => clearTimeout(timer));
       <template v-if="data.type === 'LLM'"
         ><el-form-item label="模型"
           ><el-select
-            :model-value="data.modelOverride?.modelBinding?.modelEntryId"
+            :model-value="data.modelOverride?.modelEntryId ?? data.modelOverride?.modelBinding?.modelEntryId"
             clearable
             filterable
             placeholder="继承应用配置"
             aria-label="节点模型"
             @update:model-value="
               (v: any) => {
-                if (v)
-                  data.modelOverride = {
-                    ...data.modelOverride,
-                    modelBinding: { modelEntryId: v },
-                  };
+                const { modelEntryId, modelBinding, ...override } = data.modelOverride || {};
+                const { modelEntryId: previousEntry, ...binding } = modelBinding || {};
+                if (Object.keys(binding).length) override.modelBinding = binding;
+                if (v) override.modelEntryId = v;
+                if (Object.keys(override).length) data.modelOverride = override;
                 else delete data.modelOverride;
               }
             "

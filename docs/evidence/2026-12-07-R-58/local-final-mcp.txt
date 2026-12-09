@@ -1,0 +1,559 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] agent-platform                                                     [pom]
+[INFO] admin-common                                                       [jar]
+[INFO] skill-registry                                                     [jar]
+[INFO] 
+[INFO] ------------------< cn.agentplatform:agent-platform >-------------------
+[INFO] Building agent-platform 0.1.0-SNAPSHOT                             [1/3]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ agent-platform ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] 
+[INFO] -------------------< cn.agentplatform:admin-common >--------------------
+[INFO] Building admin-common 0.1.0-SNAPSHOT                               [2/3]
+[INFO]   from admin-common\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ admin-common ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ admin-common ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 1 resource from ..\contracts to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ admin-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ admin-common ---
+[INFO] skip non existing resourceDirectory G:\207\��Ŀ\�㷨���鹤��\����\_worktrees\upgrade-20261103\agent-platform\admin-common\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ admin-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- jar:3.4.2:test-jar (finite-test-fixtures) @ admin-common ---
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ admin-common ---
+[INFO] 
+[INFO] ------------------< cn.agentplatform:skill-registry >-------------------
+[INFO] Building skill-registry 0.1.0-SNAPSHOT                             [3/3]
+[INFO]   from skill-registry\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (default) @ skill-registry ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ skill-registry ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 27 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ skill-registry ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ skill-registry ---
+[INFO] Copying 3 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ skill-registry ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ skill-registry ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.agentplatform.skill.application.McpConnectionTest
+16:09:40.599 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:40.649 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:40.649 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:40.716 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:40.732 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:40.735 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:40.792 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:40.804 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:40.816 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:40.840 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:40.843 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:40.852 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:40.876 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:40.888 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:40.895 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:40.904 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:40.916 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:40.933 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:40.949 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:40.975 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:40.983 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:40.999 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:41.001 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:41.016 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:41.016 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:41.028 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:41.049 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:41.099 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:41.133 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:41.160 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:41.171 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:41.184 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 26 migrations to schema "skill", now at version v901 (execution time 00:00.355s)
+[A3-6 fresh] url=jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test -> migratedTo=901 (migrations applied this run: 26)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (G:\207\???\????����??\?��??\_worktrees\upgrade-20261103\agent-platform\.tools\m2\net\bytebuddy\byte-buddy-agent\1.17.5\byte-buddy-agent-1.17.5.j)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+16:09:42.921 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:42.960 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:42.960 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:43.018 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:43.037 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:43.038 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:43.103 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:43.119 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:43.135 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:43.149 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:43.158 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:43.171 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:43.197 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:43.213 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:43.218 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:43.238 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:43.271 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:43.292 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:43.306 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:43.338 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:43.350 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:43.367 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:43.372 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:43.387 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:43.396 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:43.400 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:43.418 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:43.483 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:43.499 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:43.533 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:43.566 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:43.569 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 26 migrations to schema "skill", now at version v901 (execution time 00:00.375s)
+[A3-6 fresh] url=jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test -> migratedTo=901 (migrations applied this run: 26)
+16:09:44.527 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:44.546 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:44.551 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:44.599 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:44.602 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:44.603 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:44.677 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:44.691 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:44.706 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:44.718 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:44.727 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:44.734 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:44.758 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:44.770 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:44.776 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:44.790 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:44.804 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:44.824 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:44.835 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:44.861 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:44.869 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:44.886 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:44.891 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:44.905 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:44.913 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:44.917 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:44.937 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:44.997 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:45.019 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:45.050 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:45.071 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:45.083 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 26 migrations to schema "skill", now at version v901 (execution time 00:00.371s)
+[A3-6 fresh] url=jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test -> migratedTo=901 (migrations applied this run: 26)
+16:09:45.825 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:45.843 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:45.849 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:45.883 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:45.892 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:45.892 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:45.956 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:45.968 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:45.983 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:45.995 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:46.000 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:46.010 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:46.034 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:46.044 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:46.052 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:46.067 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:46.080 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:46.102 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:46.110 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:46.140 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:46.150 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:46.168 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:46.171 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:46.185 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:46.191 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:46.191 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:46.221 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:46.283 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:46.315 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:46.343 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:46.359 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:46.369 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 26 migrations to schema "skill", now at version v901 (execution time 00:00.369s)
+[A3-6 fresh] url=jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test -> migratedTo=901 (migrations applied this run: 26)
+16:09:46.493 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:46.500 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:46.500 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:46.550 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:46.553 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:46.553 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:46.600 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:46.616 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:46.633 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:46.633 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:46.650 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:46.650 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:46.685 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:46.695 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:46.702 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:46.714 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:46.728 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:46.747 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:46.758 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:46.784 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:46.786 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:46.800 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:46.808 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:46.819 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:46.819 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:46.833 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:46.855 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:46.916 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:46.939 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:46.974 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:46.987 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:47.001 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 26 migrations to schema "skill", now at version v901 (execution time 00:00.351s)
+[A3-6 dual-path fresh] url=jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test -> migratedTo=901 (migrations applied this run: 26)
+16:09:48.616 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:48.625 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:48.633 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:48.666 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:48.666 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:48.666 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:48.726 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:48.733 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:48.751 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:48.751 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:48.766 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:48.766 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:48.800 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:48.816 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:48.816 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:48.833 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:48.849 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:48.866 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:48.866 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:48.900 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:48.904 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:48.916 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:48.927 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:48.935 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:48.935 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:48.950 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:48.966 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:49.033 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:49.054 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:49.086 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:49.105 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:49.117 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 26 migrations to schema "skill", now at version v901 (execution time 00:00.352s)
+[A3-6 fresh] url=jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test -> migratedTo=901 (migrations applied this run: 26)
+16:09:49.238 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:49.250 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:49.250 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:49.286 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:49.294 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:49.294 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:49.352 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:49.366 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:49.375 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:49.385 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:49.399 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:49.400 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:49.416 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:49.433 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:49.433 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:49.452 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:49.466 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:49.483 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:49.483 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:49.522 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:49.532 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:49.534 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:49.550 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:49.564 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:49.566 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:49.574 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:49.596 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:49.660 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 22 migrations to schema "skill", now at version v321 (execution time 00:00.288s)
+[A3-6 dual-path legacy] url=jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test stepped to V321 (������״���� MCP ����)
+16:09:49.739 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:49.767 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 27 migrations (execution time 00:00.016s)
+16:09:49.791 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": 321
+16:09:49.793 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:49.833 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:49.865 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:49.883 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:49.901 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 4 migrations to schema "skill", now at version v901 (execution time 00:00.082s)
+16:09:50.083 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:50.100 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:50.100 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:50.138 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:50.138 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:50.138 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:50.202 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:50.217 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:50.217 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:50.233 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:50.233 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:50.250 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:50.266 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:50.283 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:50.283 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:50.300 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:50.308 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:50.330 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:50.333 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:50.352 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:50.366 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:50.383 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:50.386 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:50.400 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:50.400 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:50.400 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:50.416 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:50.483 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:50.509 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:50.533 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:50.550 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:50.566 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 26 migrations to schema "skill", now at version v901 (execution time 00:00.337s)
+[A3-6 fresh] url=jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test -> migratedTo=901 (migrations applied this run: 26)
+16:09:51.467 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test (PostgreSQL 16.15)
+16:09:51.483 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:51.483 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:51.517 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:51.517 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:51.517 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:51.570 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:51.589 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:51.600 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:51.600 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:51.616 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:51.617 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:51.640 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:51.650 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:51.650 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:51.666 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:51.682 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:51.683 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:51.700 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:51.732 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:51.733 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:51.753 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:51.753 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:51.767 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:51.767 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:51.767 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:51.789 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:51.854 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:51.883 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:51.900 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:51.917 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:51.933 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 26 migrations to schema "skill", now at version v901 (execution time 00:00.334s)
+[A3-6 fresh] url=jdbc:postgresql://127.0.0.1:25459/agent_platform_v322_test -> migratedTo=901 (migrations applied this run: 26)
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.57 s -- in cn.agentplatform.skill.application.McpConnectionTest
+[INFO] Running cn.agentplatform.skill.application.McpMigrationR58Test
+16:09:52.790 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_r58_test (PostgreSQL 16.15)
+16:09:52.804 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully dropped pre-schema database level objects (execution time 00:00.000s)
+16:09:52.911 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully cleaned schema "skill" (execution time 00:00.098s)
+16:09:52.918 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully cleaned schema "skill" (execution time 00:00.015s)
+16:09:52.918 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully dropped post-schema database level objects (execution time 00:00.000s)
+16:09:52.918 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully dropped schema "skill" (execution time 00:00.000s)
+16:09:53.120 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:53.129 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:53.167 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:53.170 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:53.170 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:53.217 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:53.235 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:53.250 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:53.262 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:53.267 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:53.267 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:53.291 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:53.300 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:53.300 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:53.317 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:53.344 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:53.350 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:53.371 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:53.391 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:53.400 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:53.417 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:53.423 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:53.434 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:53.434 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:53.434 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:53.467 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:53.519 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:53.550 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:53.566 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 24 migrations to schema "skill", now at version v901 (execution time 00:00.311s)
+16:09:53.650 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_r58_test (PostgreSQL 16.15)
+16:09:53.667 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 27 migrations (execution time 00:00.012s)
+16:09:53.688 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": 901
+16:09:53.688 [main] WARN org.flywaydb.core.internal.command.DbMigrate -- outOfOrder mode is active. Migration of schema "skill" may not be reproducible.
+16:09:53.688 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema" [out of order]
+16:09:53.717 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts" [out of order]
+16:09:53.735 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 2 migrations to schema "skill", now at version v324 (execution time 00:00.039s)
+16:09:53.799 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 27 migrations (execution time 00:00.011s)
+16:09:53.817 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": 901
+16:09:53.817 [main] WARN org.flywaydb.core.internal.command.DbMigrate -- outOfOrder mode is active. Migration of schema "skill" may not be reproducible.
+16:09:53.817 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Schema "skill" is up to date. No migration necessary.
+16:09:53.853 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_r58_test (PostgreSQL 16.15)
+16:09:53.867 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully dropped pre-schema database level objects (execution time 00:00.000s)
+16:09:53.950 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully cleaned schema "skill" (execution time 00:00.081s)
+16:09:53.967 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully cleaned schema "skill" (execution time 00:00.013s)
+16:09:53.967 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully dropped post-schema database level objects (execution time 00:00.000s)
+16:09:53.967 [main] INFO org.flywaydb.core.internal.command.clean.CleanExecutor -- Successfully dropped schema "skill" (execution time 00:00.000s)
+16:09:54.017 [main] INFO org.flywaydb.core.internal.database.base.Schema -- Creating schema "skill" ...
+16:09:54.017 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "skill"."flyway_schema_history" ...
+16:09:54.053 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": null
+16:09:54.053 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "300 - skill"
+16:09:54.053 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: schema "skill" already exists, skipping (SQL State: 42P06 - Error Code: 0)
+16:09:54.100 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "301 - reconciliation"
+16:09:54.117 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "302 - skill immutability"
+16:09:54.134 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "303 - execution fact generation"
+16:09:54.145 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "304 - fact delivery lease"
+16:09:54.150 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "305 - controlled contract digest"
+16:09:54.150 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "306 - controlled artifacts"
+16:09:54.180 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "307 - http async binding"
+16:09:54.186 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "308 - async preparation delivery"
+16:09:54.195 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "309 - signed callback receipt"
+16:09:54.206 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "310 - reconciliation proof"
+16:09:54.217 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "311 - algorithm job identity"
+16:09:54.233 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "312 - fixture audit"
+16:09:54.233 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "313 - service lifecycle"
+16:09:54.267 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "314 - external job state"
+16:09:54.267 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "315 - skill semantic digest"
+16:09:54.283 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "316 - evidence rebind receipt"
+16:09:54.283 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "317 - connection resolution receipt"
+16:09:54.300 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "318 - connection resolution call scope"
+16:09:54.300 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "319 - connection execution binding"
+16:09:54.300 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "320 - onboarding skill import receipt"
+16:09:54.330 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "321 - skill dual track plugins"
+16:09:54.383 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "322 - mcp connections"
+16:09:54.400 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 23 migrations to schema "skill", now at version v322 (execution time 00:00.276s)
+16:09:54.467 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_r58_test (PostgreSQL 16.15)
+16:09:54.498 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 27 migrations (execution time 00:00.012s)
+16:09:54.518 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": 322
+16:09:54.524 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "323 - mcp discovery receipts and schema"
+16:09:54.550 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "324 - plugin source receipts"
+16:09:54.581 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "skill" to version "901 - demo seed"
+16:09:54.598 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 3 migrations to schema "skill", now at version v901 (execution time 00:00.059s)
+16:09:54.702 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 27 migrations (execution time 00:00.017s)
+16:09:54.726 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": 901
+16:09:54.726 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Schema "skill" is up to date. No migration necessary.
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.029 s -- in cn.agentplatform.skill.application.McpMigrationR58Test
+[INFO] Running cn.agentplatform.skill.infra.McpAdapterTest
+16:09:55.549 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:09:55.894 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:09:58.913 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:09:59.091 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:09:59.222 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:09:59.354 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:02.387 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:02.486 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:02.648 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:05.643 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:09.791 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:10.044 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:10.307 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:10.311 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:10.461 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:10.839 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:11.350 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:14.368 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=null], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:15.396 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:15.647 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:16.740 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:16.868 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:17.001 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:17.268 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:17.468 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:17.596 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:17.712 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:17.845 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:17.956 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:18.136 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+[INFO] Tests run: 39, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 23.49 s -- in cn.agentplatform.skill.infra.McpAdapterTest
+[INFO] Running cn.agentplatform.skill.infra.McpManagementTest
+[WARNING] Tests run: 7, Failures: 0, Errors: 0, Skipped: 7, Time elapsed: 0 s -- in cn.agentplatform.skill.infra.McpManagementTest
+[INFO] Running cn.agentplatform.skill.infra.McpRegisteredR58Test
+16:10:18.293 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://127.0.0.1:25459/agent_platform_r58_test (PostgreSQL 16.15)
+16:10:18.328 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 27 migrations (execution time 00:00.029s)
+16:10:18.359 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "skill": 901
+16:10:18.359 [main] WARN org.flywaydb.core.internal.command.DbMigrate -- outOfOrder mode is active. Migration of schema "skill" may not be reproducible.
+16:10:18.359 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Schema "skill" is up to date. No migration necessary.
+16:10:18.521 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:18.601 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:19.055 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:19.618 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:19.875 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:20.036 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.830 s -- in cn.agentplatform.skill.infra.McpRegisteredR58Test
+[INFO] Running cn.agentplatform.skill.infra.McpResourceLifecycleTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.343 s -- in cn.agentplatform.skill.infra.McpResourceLifecycleTest
+[INFO] Running cn.agentplatform.skill.infra.McpSchemaBoundaryTest
+16:10:27.437 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:27.553 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:27.652 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:27.770 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:27.912 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:28.018 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:28.147 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:28.286 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:28.406 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:28.557 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:28.695 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:28.835 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:28.955 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:29.075 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:29.191 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:29.320 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:29.436 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:29.546 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:29.680 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:29.782 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:29.906 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+16:10:30.026 [mcp-sse-reader] INFO io.modelcontextprotocol.client.McpAsyncClient -- Server response with Protocol: 2024-11-05, Capabilities: ServerCapabilities[completions=null, experimental=null, logging=null, prompts=null, resources=null, tools=ToolCapabilities[listChanged=false]], Info: Implementation[name=isolated-peer, version=1] and Instructions null
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.709 s -- in cn.agentplatform.skill.infra.McpSchemaBoundaryTest
+[INFO] Running cn.agentplatform.skill.infra.McpStreamableHttpTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.315 s -- in cn.agentplatform.skill.infra.McpStreamableHttpTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 92, Failures: 0, Errors: 0, Skipped: 7
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for agent-platform 0.1.0-SNAPSHOT:
+[INFO] 
+[INFO] agent-platform ..................................... SUCCESS [  0.436 s]
+[INFO] admin-common ....................................... SUCCESS [  1.751 s]
+[INFO] skill-registry ..................................... SUCCESS [ 52.317 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  58.389 s
+[INFO] Finished at: 2026-12-07T16:10:31+08:00
+[INFO] ------------------------------------------------------------------------

@@ -65,6 +65,12 @@ public class Tasks {
   private final cn.agentplatform.engine.infra.RuntimeClients clients;
   private final TaskAgentExecution agentExecution;
   private RunAuthority runAuthority;
+  private ResourceManifestService resourceManifest;
+
+  @org.springframework.beans.factory.annotation.Autowired
+  void resourceManifest(ResourceManifestService manifest) {
+    this.resourceManifest = manifest;
+  }
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   void runAuthority(RunAuthority authority) {
@@ -133,7 +139,7 @@ public class Tasks {
     if (requestId == null || requestId.isBlank() || requestId.length() > 128 || goal == null || goal.isBlank()
             || (!requestedInputs.isMissingNode() && !requestedInputs.isObject()))
       throw new PlatformException(400, "TASK_REQUEST_INVALID", "任务需要 requestId、goal 和对象形式的 inputs");
-    var inputs = requestedInputs.isEmpty() ? Json.tree(Map.of("message", goal)) : requestedInputs;
+    var inputs = requestedInputs.isMissingNode() ? Json.tree(Map.of("message", goal)) : requestedInputs;
     String key = "integration-" + Digest.sha256(Json.canonical(List.of(scope.bizSystemCode(), code, requestId)));
     String digest = Digest.sha256(Json.canonical(request));
     var existing = integrationReplay(actor, scope, key, digest);
@@ -159,7 +165,7 @@ public class Tasks {
     long id = resolveIntegrationTask((String) prior.get("public_id"), actor, scope);
     if (!digest.equals(prior.get("request_digest")))
       throw new PlatformException(409, "REQUEST_REPLAY", "同一 requestId 已用于不同参数的任务");
-    return detail(id, actor);
+    return integrationDetail(id, actor);
   }
 
   private long insertIntegrationTask(long runId, Actor actor, TaskScope scope, String key, String digest,
@@ -168,7 +174,9 @@ public class Tasks {
     var inserted = store.db().queryForList("""
             insert into engine.task(public_id,tenant_id,principal_id,app_code,config_release_id,config_digest,
                 mode,purpose,goal,input_ref,input_digest,state,request_id,request_digest)
-            select ?,r.tenant_id,r.principal_id,r.app_code,'appver-'||r.app_version_id,r.snapshot->>'candidateSha256',
+            select ?,r.tenant_id,r.principal_id,r.app_code,
+                coalesce(r.config_release_id,'appver-'||r.app_version_id),
+                coalesce(r.config_digest,r.snapshot->>'candidateSha256'),
                 'AGENT','EXECUTE',?,?,?,'ACCEPTED',?,?
               from engine.run r where r.id=? and r.tenant_id=? and r.principal_id=? and r.app_code=?
             on conflict (tenant_id,principal_id,request_id) do nothing returning id
@@ -253,10 +261,7 @@ public class Tasks {
             "PLAN".equals(mode)
                     && req.path("subagentPolicy").path("enabled").asBoolean(false)
                     && req.path("sessionId").asText("").isBlank();
-    String sessionId =
-            plannerAcceptance
-                    ? createInternalRootSession(code, actor)
-                    : req.path("sessionId").asText("").isBlank() ? null : req.path("sessionId").asText();
+    var fixed = resourceManifest == null ? null : resourceManifest.requireTaskAdmission(code, req, actor);
 
     String publicId = "task-" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
     // R-19（T2-2 收尾）：受理钉住（接口稿 §3.1）——发布快照经 app-management 只读接口取得，
@@ -267,7 +272,7 @@ public class Tasks {
     // 钉住值随受理事务写入 task 行（重放分支在上方先行返回，不重复取快照）。
     String pinnedReleaseId;
     String pinnedDigest;
-    var pin = pinRelease(code, actor);
+    var pin = fixed == null ? pinRelease(code, actor) : new ReleasePin(fixed.releaseId(), fixed.digest());
     if (pin != null) {
       pinnedReleaseId = pin.releaseId();
       pinnedDigest = pin.digest();
@@ -282,6 +287,8 @@ public class Tasks {
     }
     store.atomic(
             () -> {
+              String sessionId = plannerAcceptance ? createInternalRootSession(code, actor, fixed)
+                      : req.path("sessionId").asText("").isBlank() ? null : req.path("sessionId").asText();
               int inserted = store.db()
                       .update(
                               "insert into engine.task(public_id,tenant_id,principal_id,app_code,"
@@ -1257,6 +1264,48 @@ public class Tasks {
     }
   }
 
+  public Map<String, Object> integrationDetail(String taskId, Actor actor, TaskScope scope) {
+    return integrationDetail(resolveIntegrationTask(taskId, actor, scope), actor);
+  }
+
+  private Map<String, Object> integrationDetail(long taskId, Actor actor) {
+    var view = detail(taskId, actor);
+    var entries = store.db().queryForList("""
+            select r.id,r.public_id,r.snapshot->>'type' as type,r.config_release_id,r.config_digest
+            from engine.task_step s join engine.run r on r.id=s.run_id
+            join engine.task t on t.id=s.task_id and t.app_code=r.app_code
+              and t.tenant_id=r.tenant_id and t.principal_id=r.principal_id
+            where t.id=? and t.tenant_id=? and t.principal_id=? and s.step_id='entry'
+            """, taskId, actor.tenantId(), actor.principalId());
+    if (entries.isEmpty()) return view;
+    var run = entries.getFirst();
+    view.put("runId", run.get("public_id"));
+    if (run.get("config_release_id") != null) {
+      view.put("configReleaseId", run.get("config_release_id"));
+      view.put("releaseDigest", run.get("config_digest"));
+    }
+    if ("FLOW".equals(run.get("type"))) {
+      var nodes = store.db().query("""
+              select node_def_id,status,started_at,
+                greatest(0,extract(epoch from (coalesce(ended_at,clock_timestamp())-started_at))*1000)::bigint as elapsed,
+                coalesce(error->>'code',error->>'semantic') as error_code
+              from engine.node_instance where run_id=? order by step_seq
+              """, (row, index) -> {
+        var node = new LinkedHashMap<String, Object>();
+        node.put("nodeId", row.getString("node_def_id"));
+        node.put("status", row.getString("status"));
+        var started = row.getTimestamp("started_at");
+        node.put("startedAt", started == null ? null : started.toInstant().toString());
+        node.put("elapsedMs", started == null ? null : row.getLong("elapsed"));
+        var error = row.getString("error_code");
+        if (error != null && error.matches("[A-Za-z0-9_-]{1,64}")) node.put("errorCode", error);
+        return node;
+      }, run.get("id"));
+      view.put("nodes", nodes);
+    }
+    return view;
+  }
+
   public Map<String, Object> integrationResult(String taskId, Actor actor, TaskScope scope) {
     long id = resolveIntegrationTask(taskId, actor, scope);
     var view = result(id, actor);
@@ -1285,14 +1334,16 @@ public class Tasks {
   /** The committed task digest seals the canonical output bytes for both the receipt and the attachment. */
   private ResultFile resultFile(long taskId, Actor actor) {
     var rows = store.db().query("""
-            select r.public_id,t.result_digest,t.config_digest,r.output::text
+            select r.public_id,t.result_digest,r.snapshot->>'candidateSha256',r.output::text
               from engine.task t join engine.task_step s on s.task_id=t.id
               join engine.run r on r.id=s.run_id and r.tenant_id=t.tenant_id
                 and r.principal_id=t.principal_id and r.app_code=t.app_code
              where t.id=? and t.tenant_id=? and t.principal_id=? and s.step_id=? and s.state='SUCCEEDED'
                and t.state='SUCCEEDED' and r.status='SUCCEEDED'
                and t.result_ref='pg:run/'||r.public_id||'/output'
-               and t.config_digest=r.snapshot->>'candidateSha256' and t.config_digest ~ '^[0-9a-f]{64}$'
+               and t.config_release_id=coalesce(r.config_release_id,'appver-'||r.app_version_id)
+               and t.config_digest=coalesce(r.config_digest,r.snapshot->>'candidateSha256')
+               and r.snapshot->>'candidateSha256' ~ '^[0-9a-f]{64}$'
                and r.output is not null and r.output <> 'null'::jsonb
             """, (rs, index) -> {
               String run = rs.getString(1);
@@ -1416,16 +1467,23 @@ public class Tasks {
                     version);
   }
 
-  private String createInternalRootSession(String code, Actor actor) {
+  private String createInternalRootSession(String code, Actor actor, RunService.ConfigReference config) {
     String sessionId = "ti-" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    var snapshot = config == null ? Json.object() : Json.tree(Map.of("manifest", config.manifest()));
     store.db()
             .update(
-                    "insert into engine.chat_session(public_id,tenant_id,principal_id,app_code,snapshot,origin,delegation_depth,event_watermark)"
-                        + " values(?,? ,?,?, '{}'::jsonb,'TASK_INTERNAL',0,0)",
+                    """
+                    insert into engine.chat_session(public_id,tenant_id,principal_id,app_code,snapshot,origin,
+                      delegation_depth,event_watermark,config_release_id,config_digest,environment_binding_revs,config_environment)
+                    values(?,?,?,?,?::jsonb,'TASK_INTERNAL',0,0,?,?,?::jsonb,?)
+                    """,
                     sessionId,
                     actor.tenantId(),
                     actor.principalId(),
-                    code);
+                    code, Json.write(snapshot), config == null ? null : config.releaseId(),
+                    config == null ? null : config.digest(),
+                    config == null ? null : Json.write(config.environmentBindingRevs()),
+                    config == null ? null : config.environment());
     return sessionId;
   }
 

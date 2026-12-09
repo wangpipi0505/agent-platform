@@ -2,6 +2,14 @@ package cn.agentplatform.app.application;
 
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.authority.ConsoleReadRoutes;
+import cn.agentplatform.common.authority.AuthorityContext;
+import cn.agentplatform.common.authority.DelegationRef;
+import cn.agentplatform.common.authority.OperationBinding;
+import cn.agentplatform.common.authority.PlatformBuildRoutes;
+import cn.agentplatform.common.authority.ServiceRoutePolicy;
+import cn.agentplatform.common.authority.SubjectKey;
+import cn.agentplatform.common.authority.VerifiedAuthority;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
 import org.flywaydb.core.Flyway;
@@ -78,6 +86,51 @@ class PlatformPageMatrixPostgresTest {
                 where tenant_id=? and principal_id=? and method='POST' and outcome='DENIED'
                 """, String.class, TENANT, "OPERATOR"))
                 .containsExactlyInAnyOrder("/admin/skills", "/admin/model-providers");
+    }
+
+    @Test
+    void approvedConnectionWritesRequireTheTenantGlobalAdminGrant() {
+        var admin = new Actor(TENANT, "ADMIN", Set.of(), Map.of());
+        var builder = new Actor(TENANT, "BUILDER", Set.of("ADMIN"), Map.of());
+        assertThat(access.scope(builder, "integration.manage").all()).isTrue();
+        for (var template : Set.of("/admin/connection-profiles", "/admin/environment-bindings/{bindingId}/approve",
+                "/admin/apps/{code}/experiences", "/admin/integration-profiles/{profileId}/approve",
+                "/admin/config-releases/{releaseId}/activate")) {
+            access.requireBuildWrite(admin, "POST", template);
+            assertThatThrownBy(() -> access.requireBuildWrite(builder, "POST", template))
+                    .isInstanceOfSatisfying(cn.agentplatform.common.PlatformException.class,
+                            failure -> assertThat(failure.status()).isEqualTo(403));
+        }
+    }
+
+    @Test
+    void connectionReceiverUsesTheCurrentTenantGrantAndExactPortalAction() {
+        var entry = new PlatformAccessService(db);
+        org.springframework.test.util.ReflectionTestUtils.setField(entry, "securityMode", "iam");
+        var actor = new Actor(TENANT, "ADMIN", Set.of("EDITOR"), Map.of());
+        var route = "/admin/connection-profiles";
+        try (var ignored = AuthorityContext.bind(profileWriteProof(actor, route))) {
+            entry.requireConnectionProfileWrite(actor, route);
+            assertThatThrownBy(() -> entry.requireConnectionProfileWrite(actor, "/admin/environment-bindings"))
+                    .isInstanceOfSatisfying(cn.agentplatform.common.PlatformException.class,
+                            failure -> assertThat(failure.code()).isEqualTo("SYS-AUTH-403"));
+        }
+        var builder = new Actor(TENANT, "BUILDER", Set.of("ADMIN"), Map.of());
+        try (var ignored = AuthorityContext.bind(profileWriteProof(builder, route))) {
+            assertThatThrownBy(() -> entry.requireConnectionProfileWrite(builder, route))
+                    .isInstanceOfSatisfying(cn.agentplatform.common.PlatformException.class,
+                            failure -> assertThat(failure.code()).isEqualTo("PLATFORM_CAPABILITY_DENIED"));
+        }
+    }
+
+    private static VerifiedAuthority profileWriteProof(Actor actor, String route) {
+        var subject = new SubjectKey(actor.tenantId(), actor.principalId());
+        var call = PlatformBuildRoutes.call(new ServiceRoutePolicy(), "POST", route, subject);
+        var now = Instant.now();
+        var grant = new DelegationRef("profile-grant", subject, now.plusSeconds(45));
+        var operation = new OperationBinding("profile-operation", "PORTAL", "PORTAL", now,
+                now.plusSeconds(30), grant.value(), subject, call.resource(), call.resource().versionDigest());
+        return new VerifiedAuthority(actor, "gateway", call, grant, "v1", now, now.plusSeconds(10), "decision", operation);
     }
 
     @Test

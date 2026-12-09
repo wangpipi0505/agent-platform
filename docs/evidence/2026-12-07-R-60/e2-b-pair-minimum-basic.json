@@ -1,0 +1,179 @@
+{
+  "sourceDiagnostic": {
+    "status": 403,
+    "body": {
+      "code": "SYS-AUTH-403",
+      "message": "身份或授权验证未通过",
+      "data": null,
+      "traceId": "10133015-e25a-4f97-b660-822dc2c52307",
+      "userMessage": "身份或授权验证未通过",
+      "category": "AUTH",
+      "retryable": false
+    }
+  },
+  "admission": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-463819e42bd54e4399ef",
+        "state": "QUEUED",
+        "stateVersion": 2,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-paired-flow-verified",
+        "goal": "R60 deterministic release delivery",
+        "principalId": "r60-test:runtime-reader",
+        "createdAt": "2026-12-07 08:01:24.398265",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "CANCEL"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "READY",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 2,
+        "hasCompression": false,
+        "runId": "r_ae23e84facaf43f3991b0b49e9d0b35a",
+        "configReleaseId": "rel-r60-paired-verified",
+        "releaseDigest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          },
+          {
+            "nodeId": "e",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          }
+        ]
+      },
+      "traceId": "e12040a2-806e-404a-b202-99c9cf8feeff"
+    }
+  },
+  "task": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-463819e42bd54e4399ef",
+        "state": "SUCCEEDED",
+        "stateVersion": 4,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-paired-flow-verified",
+        "goal": "R60 deterministic release delivery",
+        "principalId": "r60-test:runtime-reader",
+        "createdAt": "2026-12-07 08:01:24.398265",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "REISSUE",
+          "EXPORT"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "SUCCEEDED",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 5,
+        "hasCompression": false,
+        "runId": "r_ae23e84facaf43f3991b0b49e9d0b35a",
+        "configReleaseId": "rel-r60-paired-verified",
+        "releaseDigest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:01:24.950392Z",
+            "elapsedMs": 187
+          },
+          {
+            "nodeId": "e",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:01:25.367310Z",
+            "elapsedMs": 167
+          }
+        ]
+      },
+      "traceId": "30c65722-5b04-456f-8da8-8365eae2566c"
+    }
+  },
+  "result": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-463819e42bd54e4399ef",
+        "state": "SUCCEEDED",
+        "result": {
+          "value": 7
+        },
+        "resultSummary": "R60 deterministic release delivery",
+        "artifacts": [
+          {
+            "digest": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+            "mediaType": "application/json",
+            "publishedDigest": "c905e1bb7d0feb127cd8237e130673a43062dfb16165dc9ca273cf62589df119",
+            "artifactId": "task_result_ae23e84facaf43f3991b0b49e9d0b35a",
+            "downloadPath": "/v1/runs/r_ae23e84facaf43f3991b0b49e9d0b35a/artifacts/task_result_ae23e84facaf43f3991b0b49e9d0b35a/download",
+            "bytes": 11,
+            "runId": "r_ae23e84facaf43f3991b0b49e9d0b35a"
+          }
+        ]
+      },
+      "traceId": "ff02263a-478b-445b-bc08-4feb059e0adc"
+    }
+  },
+  "download": {
+    "status": 200,
+    "sha256": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+    "bytes": 11,
+    "receiptMatches": true,
+    "releaseCandidateMatches": true
+  },
+  "optionalServices": {
+    "monitor": false,
+    "frontend": false
+  },
+  "runProjection": {
+    "releaseDigest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+    "modelPin": {
+      "modelName": "demo-model",
+      "providerCode": "demo-provider"
+    },
+    "nodes": [
+      {
+        "id": "s",
+        "state": "SUCCEEDED"
+      },
+      {
+        "id": "e",
+        "state": "SUCCEEDED"
+      }
+    ],
+    "skillCalls": 0,
+    "modelCalls": 0
+  },
+  "rawFile": "e2-b-pair-minimum-actual-download.json"
+}

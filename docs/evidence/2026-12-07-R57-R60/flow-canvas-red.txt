@@ -1,0 +1,50 @@
+
+> test
+> vitest run --maxWorkers=2 tests/graph.test.ts
+
+
+ RUN  v4.1.12 G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web
+
+ ❯ tests/graph.test.ts (3 tests | 2 failed) 6ms
+   × offers executable node types and reports reserved nodes in older definitions 3ms
+   × lays out unpositioned branch nodes on separate rows and keeps saved positions 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/graph.test.ts > offers executable node types and reports reserved nodes in older definitions
+AssertionError: expected [ Array(10) ] to not include 'ONTOLOGY'
+ ❯ tests/graph.test.ts:20:49
+     18|
+     19| it("offers executable node types and reports reserved nodes in older d…
+     20|   expect(nodeTypes.map(({ type }) => type)).not.toContain("ONTOLOGY");
+       |                                                 ^
+     21|   expect(nodeTypes.map(({ type }) => type)).not.toContain("AGENT");
+     22|   const definition = {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/graph.test.ts > lays out unpositioned branch nodes on separate rows and keeps saved positions
+AssertionError: expected 290 to be 500 // Object.is equality
+
+- Expected
++ Received
+
+- 500
++ 290
+
+ ❯ tests/graph.test.ts:57:24
+     55|   };
+     56|   const { layout } = splitGraph(mergeGraph(definition));
+     57|   expect(layout.yes.x).toBe(layout.no.x);
+       |                        ^
+     58|   expect(layout.yes.y).not.toBe(layout.no.y);
+     59|   expect(layout.end.x).toBeGreaterThan(layout.yes.x);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  14:11:25
+   Duration  434ms (transform 60ms, setup 0ms, import 314ms, tests 6ms, environment 0ms)
+

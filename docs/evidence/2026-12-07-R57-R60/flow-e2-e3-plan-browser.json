@@ -1,0 +1,12 @@
+{
+  "candidate": "e3-plan",
+  "code": "r59-browser-fixture-e3-plan",
+  "checks": {
+    "targetCreated": 200
+  },
+  "sizes": [],
+  "failure": {
+    "step": "view a fixed PLAN revision and select an editable workspace",
+    "type": "TimeoutError"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "minimum": {
+    "runtime": {
+      "http": 403,
+      "code": "SYS-AUTH-403",
+      "output": null,
+      "outputCanonicalSha256": null
+    },
+    "console": {
+      "http": 403,
+      "code": "SYS-AUTH-403",
+      "output": null,
+      "outputCanonicalSha256": null
+    }
+  },
+  "withMonitor": {
+    "runtime": {
+      "http": 403,
+      "code": "SYS-AUTH-403",
+      "output": null,
+      "outputCanonicalSha256": null
+    },
+    "console": {
+      "http": 403,
+      "code": "SYS-AUTH-403",
+      "output": null,
+      "outputCanonicalSha256": null
+    }
+  }
+}

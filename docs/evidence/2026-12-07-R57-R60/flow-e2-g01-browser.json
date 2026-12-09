@@ -1,0 +1,36 @@
+{
+  "candidate": "g01",
+  "code": "r59-browser-fixture-g01",
+  "checks": {
+    "appCreated": 200,
+    "baselineStatus": 200,
+    "baselineCode": "OK",
+    "initialRev": 2
+  },
+  "sizes": [
+    {
+      "width": 1440,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 1024,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 768,
+      "controlsVisible": true,
+      "focus": true
+    }
+  ],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps/r59-browser-fixture-g01": 200,
+    "/admin/apps/r59-browser-fixture-g01/flow-models": 200
+  },
+  "failure": {
+    "step": "restore second unsaved drag",
+    "type": "TimeoutError"
+  }
+}

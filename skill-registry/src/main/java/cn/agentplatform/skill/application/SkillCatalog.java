@@ -264,6 +264,21 @@ public class SkillCatalog {
         // PLAT-22C：工具目录发现是注册单元声明的能力（MCP 单元支持），不再按类型字符串硬判。
         if (!adapterRegistry.supportsToolDiscovery(Objects.toString(candidate.get("type"), "")))
             throw error(400, "INVALID_SKILL", "该草稿不是MCP技能");
+        if (candidate.get("mcpBinding") instanceof Map<?, ?> binding) {
+            var tools = db.queryForList("select tool_name,schema,output_schema from skill.mcp_tool_snapshot"
+                    + " where tenant_id=? and connection_code=? and connection_revision=? and batch_no=?"
+                    + " and tool_name=? and schema_digest=? and skill_draft_ref=?", tenant(), binding.get("connectionCode"),
+                    binding.get("revision"), binding.get("batchNo"), binding.get("toolName"), binding.get("schemaDigest"),
+                    code + "@" + version);
+            if (tools.isEmpty()) throw error(409, "MCP_REVIEW_CONFLICT", "已审核 MCP 草稿缺少工具快照");
+            var snapshot = tools.getFirst();
+            var tool = new LinkedHashMap<String, Object>();
+            tool.put("name", snapshot.get("tool_name"));
+            tool.put("inputSchema", Json.read(snapshot.get("schema").toString(), Object.class));
+            if (snapshot.get("output_schema") != null)
+                tool.put("outputSchema", Json.read(snapshot.get("output_schema").toString(), Object.class));
+            return Map.of("tools", List.of(tool));
+        }
         if (!Objects.toString(candidate.get("authRef"), "").isBlank())
             Actor.current().requireRole("ADMIN");
         try {
@@ -431,6 +446,30 @@ public class SkillCatalog {
         return false;
     }
 
+    /** The connection registry calls this only while holding the reviewed connection and snapshot transaction. */
+    String createReviewedMcpDraft(Map<String, Object> body, Map<String, Object> binding) {
+        String code = text(body, "code");
+        var contract = new LinkedHashMap<>(normalize(body));
+        contract.put("mcpBinding", Map.copyOf(binding));
+        int inserted = db.update("insert into skill.skill(tenant_id,code,name,kind) values(?,?,?,'TOOL')"
+                + " on conflict (tenant_id,code) do nothing", tenant(), code, text(body, "name"));
+        main(code, true);
+        int versionNo = 1;
+        if (inserted == 0) {
+            var latest = versions(code).getFirst();
+            if (!(latest.get("mcpBinding") instanceof Map<?, ?> previous)
+                    || !Objects.equals(previous.get("connectionCode"), binding.get("connectionCode"))
+                    || !Objects.equals(previous.get("toolName"), binding.get("toolName")))
+                throw error(409, "MCP_REVIEW_CONFLICT", "同编码技能未绑定本连接的同一工具");
+            versionNo = ((Number) latest.get("versionNo")).intValue() + 1;
+        }
+        db.update("insert into skill.skill_version(tenant_id,skill_code,version_no,contract,sha256,semantic_digest)"
+                        + " values(?,?,?,?::jsonb,?,?)", tenant(), code, versionNo, Json.write(contract),
+                Digest.sha256(Json.canonical(contract)), SkillDigest.of(contract));
+        db.update("update skill.skill set updated_at=now() where tenant_id=? and code=?", tenant(), code);
+        return code + "@" + versionNo;
+    }
+
     public Map<String, Object> save(String code, Map<String, Object> body) {
         return tx.execute(
                 status -> {
@@ -444,7 +483,19 @@ public class SkillCatalog {
                         // 合并语义——正文与 frontmatter 是一份完整文档，局部拼接只会制造半旧契约。
                         contract = guideContract(effective);
                     } else {
-                        contract = normalize(toolEffective(all, effective));
+                        var previous = object(all.getFirst().get("definition"));
+                        Object mcpBinding = previous.get("mcpBinding");
+                        if (mcpBinding != null) {
+                            if (!"DRAFT".equals(all.getFirst().get("status")))
+                                throw error(409, "MCP_REVIEW_CONFLICT", "创建新版 MCP 技能需重新审核工具目录");
+                            for (String key : List.of("type", "endpoint", "authRef", "timeoutMs", "toolName", "inputSchema", "outputSchema")) {
+                                if (effective.containsKey(key) && !Json.tree(effective.get(key)).equals(Json.tree(previous.get(key))))
+                                    throw error(409, "MCP_REVIEW_CONFLICT", "MCP 工具的审核字段不能通过普通编辑变更");
+                                if (previous.containsKey(key)) effective.put(key, previous.get(key));
+                            }
+                        }
+                        contract = new LinkedHashMap<>(normalize(toolEffective(all, effective)));
+                        if (mcpBinding != null) contract.put("mcpBinding", mcpBinding);
                     }
                     String sha = Digest.sha256(Json.canonical(contract));
                     String semanticDigest = SkillDigest.of(contract);

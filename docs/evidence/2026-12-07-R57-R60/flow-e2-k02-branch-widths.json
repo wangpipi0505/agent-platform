@@ -1,0 +1,124 @@
+{
+  "candidate": "K",
+  "code": "r59-browser-fixture-j02",
+  "sizes": [
+    {
+      "canvas": 690,
+      "labels": [
+        {
+          "label": "START",
+          "pixelHeight": 10,
+          "inFrame": true
+        },
+        {
+          "label": "infer",
+          "pixelHeight": 10,
+          "inFrame": true
+        },
+        {
+          "label": "choose",
+          "pixelHeight": 10,
+          "inFrame": true
+        },
+        {
+          "label": "yes",
+          "pixelHeight": 10,
+          "inFrame": true
+        },
+        {
+          "label": "no",
+          "pixelHeight": 10,
+          "inFrame": true
+        },
+        {
+          "label": "END",
+          "pixelHeight": 10,
+          "inFrame": true
+        }
+      ],
+      "edges": 6,
+      "bodyWidth": 1440,
+      "viewport": 1440,
+      "focusedSave": true
+    },
+    {
+      "canvas": 760,
+      "labels": [
+        {
+          "label": "START",
+          "pixelHeight": 11,
+          "inFrame": true
+        },
+        {
+          "label": "infer",
+          "pixelHeight": 11,
+          "inFrame": true
+        },
+        {
+          "label": "choose",
+          "pixelHeight": 11,
+          "inFrame": true
+        },
+        {
+          "label": "yes",
+          "pixelHeight": 11,
+          "inFrame": true
+        },
+        {
+          "label": "no",
+          "pixelHeight": 11,
+          "inFrame": true
+        },
+        {
+          "label": "END",
+          "pixelHeight": 11,
+          "inFrame": true
+        }
+      ],
+      "edges": 6,
+      "bodyWidth": 1024,
+      "viewport": 1024,
+      "focusedSave": true
+    },
+    {
+      "canvas": 576,
+      "labels": [
+        {
+          "label": "START",
+          "pixelHeight": 9,
+          "inFrame": true
+        },
+        {
+          "label": "infer",
+          "pixelHeight": 9,
+          "inFrame": true
+        },
+        {
+          "label": "choose",
+          "pixelHeight": 9,
+          "inFrame": true
+        },
+        {
+          "label": "yes",
+          "pixelHeight": 9,
+          "inFrame": true
+        },
+        {
+          "label": "no",
+          "pixelHeight": 9,
+          "inFrame": true
+        },
+        {
+          "label": "END",
+          "pixelHeight": 9,
+          "inFrame": true
+        }
+      ],
+      "edges": 6,
+      "bodyWidth": 768,
+      "viewport": 768,
+      "focusedSave": true
+    }
+  ],
+  "branchReadability": true
+}

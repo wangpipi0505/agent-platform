@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "mint.demo.r60-admin": {
+      "code": "INVALID_REQUEST",
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "测试票请求体缺失或过大"
+      },
+      "status": 400
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T08:21:56.248678+00:00"
+}

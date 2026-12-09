@@ -1,6 +1,7 @@
 package cn.agentplatform.app.api;
 
 import cn.agentplatform.app.application.EnvironmentBindings;
+import cn.agentplatform.app.application.PlatformAccessService;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.ApiResponse;
 
@@ -19,9 +20,11 @@ import java.util.*;
 public class EnvironmentBindingController {
 
     private final EnvironmentBindings bindings;
+    private final PlatformAccessService access;
 
-    public EnvironmentBindingController(EnvironmentBindings bindings) {
+    public EnvironmentBindingController(EnvironmentBindings bindings, PlatformAccessService access) {
         this.bindings = bindings;
+        this.access = access;
     }
 
     private void admin() {
@@ -36,7 +39,7 @@ public class EnvironmentBindingController {
 
     @PostMapping
     public Object create(@RequestBody Map<String, Object> body) {
-        admin();
+        access.requireConnectionProfileWrite(Actor.current(), "/admin/environment-bindings");
         return ApiResponse.ok(bindings.create(body));
     }
 
@@ -54,13 +57,13 @@ public class EnvironmentBindingController {
 
     @PostMapping("/{bindingId}/approve")
     public Object approve(@PathVariable String bindingId, @RequestBody Map<String, Object> body) {
-        admin();
+        access.requireConnectionProfileWrite(Actor.current(), "/admin/environment-bindings/{bindingId}/approve");
         return ApiResponse.ok(bindings.approve(bindingId, body));
     }
 
     @PostMapping("/{bindingId}/disable")
     public Object disable(@PathVariable String bindingId, @RequestBody Map<String, Object> body) {
-        admin();
+        access.requireConnectionProfileWrite(Actor.current(), "/admin/environment-bindings/{bindingId}/disable");
         return ApiResponse.ok(bindings.disable(bindingId, body));
     }
 }

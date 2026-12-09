@@ -1,0 +1,308 @@
+{
+  "candidateRelease": {
+    "id": "rel-r57-verify-b2-flow-pinned",
+    "releaseDigest": "6ea85fed4f3562c0d1216e1a88be8e235e235901377632d835bf18e8e7e50974",
+    "candidateSha256": "ea69136ef3b9fcd443995d58ddee81cf7265a91ec4b61f5f0f878e42b5df81f1",
+    "appVersion": 1,
+    "manifestDigest": "47be451838bd5f245e1fca66a05582b7f4e73b7cf12d27a05788aa4aeeb27305"
+  },
+  "diagnostic": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "releaseDigest": "6ea85fed4f3562c0d1216e1a88be8e235e235901377632d835bf18e8e7e50974",
+        "configReleaseId": "rel-r57-verify-b2-flow-pinned",
+        "environment": "demo",
+        "appCode": "r57-verify-b2-flow",
+        "resources": [
+          {
+            "kind": "MODEL",
+            "ref": "demo-provider/demo-model",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "MODEL_READY"
+          },
+          {
+            "kind": "SKILL",
+            "ref": "r57-controlled-read-bound@1",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "SKILL_VERSION_READY"
+          },
+          {
+            "kind": "PLUGIN",
+            "ref": "r57-bound-verified@1.0.0",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "PLUGIN_GRANT_ACTIVE"
+          },
+          {
+            "kind": "CONTEXT_POLICY",
+            "ref": "contextPolicy",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "CONTEXT_POLICY_PINNED"
+          }
+        ],
+        "loadable": true,
+        "levels": {
+          "startup": [
+            {
+              "kind": "DEPENDENCY",
+              "ref": "app-management",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "skill-registry/catalog-and-artifacts",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "model-gateway/quota",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-service",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "MinIO",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "PostgreSQL",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-client-credential",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            }
+          ],
+          "admission": "OK"
+        }
+      },
+      "traceId": "5ded0c14-8ccc-425b-a6f0-2f7c6e7aba14"
+    }
+  },
+  "serviceProfile": {
+    "monitor": true,
+    "frontend": true
+  },
+  "admission": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-3c9454fae6fc4131a506",
+        "state": "QUEUED",
+        "stateVersion": 2,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r57-verify-b2-flow",
+        "goal": "R60 reproducible release comparison",
+        "principalId": "r60-pair-http:r60-pair-user",
+        "createdAt": "2026-12-07 08:02:25.769227",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "CANCEL"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "READY",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 2,
+        "hasCompression": false,
+        "runId": "r_3a496561fc27419080a34f8617680723",
+        "configReleaseId": "rel-r57-verify-b2-flow-pinned",
+        "releaseDigest": "6ea85fed4f3562c0d1216e1a88be8e235e235901377632d835bf18e8e7e50974",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          },
+          {
+            "nodeId": "lookup",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          },
+          {
+            "nodeId": "e",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          }
+        ]
+      },
+      "traceId": "34b23e3b-4e68-4fa7-a595-cf2c96c69a36"
+    }
+  },
+  "task": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-3c9454fae6fc4131a506",
+        "state": "SUCCEEDED",
+        "stateVersion": 4,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r57-verify-b2-flow",
+        "goal": "R60 reproducible release comparison",
+        "principalId": "r60-pair-http:r60-pair-user",
+        "createdAt": "2026-12-07 08:02:25.769227",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "REISSUE",
+          "EXPORT"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "SUCCEEDED",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 5,
+        "hasCompression": false,
+        "runId": "r_3a496561fc27419080a34f8617680723",
+        "configReleaseId": "rel-r57-verify-b2-flow-pinned",
+        "releaseDigest": "6ea85fed4f3562c0d1216e1a88be8e235e235901377632d835bf18e8e7e50974",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:02:26.241605Z",
+            "elapsedMs": 169
+          },
+          {
+            "nodeId": "lookup",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:02:26.675274Z",
+            "elapsedMs": 1217
+          },
+          {
+            "nodeId": "e",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:02:28.250861Z",
+            "elapsedMs": 284
+          }
+        ]
+      },
+      "traceId": "e6ae3a9a-9ea5-43cd-af9e-2bc1e002393f"
+    }
+  },
+  "execution": {
+    "state": "SUCCEEDED",
+    "snapshotCandidate": "ea69136ef3b9fcd443995d58ddee81cf7265a91ec4b61f5f0f878e42b5df81f1",
+    "releaseDigest": "6ea85fed4f3562c0d1216e1a88be8e235e235901377632d835bf18e8e7e50974",
+    "id": "r_3a496561fc27419080a34f8617680723",
+    "artifactDigest": "4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93",
+    "frozenModel": {
+      "modelName": "demo-model",
+      "providerCode": "demo-provider"
+    },
+    "resolvedModelEntry": {
+      "provider": "demo-provider",
+      "providerRevision": 1,
+      "model": "demo-model",
+      "entryId": 1
+    },
+    "nodes": [
+      {
+        "node": "s",
+        "status": "SUCCEEDED"
+      },
+      {
+        "node": "lookup",
+        "status": "SUCCEEDED"
+      },
+      {
+        "node": "e",
+        "status": "SUCCEEDED"
+      }
+    ],
+    "skills": [
+      {
+        "skill": "r57-controlled-read-bound",
+        "version": 1,
+        "sha256": "4736c7b015b8cf0da6f6f41c27d49f079b8ccc54c59b8c0f04906b22c78ee466",
+        "state": "SUCCEEDED"
+      }
+    ],
+    "models": null,
+    "output": {
+      "ok": true
+    }
+  },
+  "result": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-3c9454fae6fc4131a506",
+        "state": "SUCCEEDED",
+        "result": {
+          "ok": true
+        },
+        "resultSummary": "R60 reproducible release comparison",
+        "artifacts": [
+          {
+            "digest": "4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93",
+            "mediaType": "application/json",
+            "publishedDigest": "ea69136ef3b9fcd443995d58ddee81cf7265a91ec4b61f5f0f878e42b5df81f1",
+            "artifactId": "task_result_3a496561fc27419080a34f8617680723",
+            "downloadPath": "/v1/runs/r_3a496561fc27419080a34f8617680723/artifacts/task_result_3a496561fc27419080a34f8617680723/download",
+            "bytes": 11,
+            "runId": "r_3a496561fc27419080a34f8617680723"
+          }
+        ]
+      },
+      "traceId": "8958ecea-ab05-4fcc-bd71-3f483711123f"
+    }
+  },
+  "download": {
+    "status": 200,
+    "bytes": 11,
+    "digest": "4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93",
+    "digestMatchesReceipt": true,
+    "candidateMatchesReceipt": true
+  }
+}

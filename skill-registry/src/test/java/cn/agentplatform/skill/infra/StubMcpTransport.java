@@ -3,10 +3,7 @@ package cn.agentplatform.skill.infra;
 import cn.agentplatform.skill.infra.McpTransport.McpEndpointSpec;
 import cn.agentplatform.skill.infra.McpTransport.McpHandshake;
 import cn.agentplatform.skill.infra.McpTransport.McpToolDescriptor;
-import cn.agentplatform.skill.infra.McpTransport.McpToolPage;
 import cn.agentplatform.skill.infra.McpTransport.McpTransportFailure;
-
-import org.springframework.stereotype.Component;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,7 +18,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * 异常行为测试接入）与 SSE_LEGACY 复用既有 SDK 路径的生产实现随接入卡交付，届时按
  * transport 类型选择实现，本桩仅供测试与本地演示。
  */
-@Component
 public final class StubMcpTransport implements McpTransport {
 
     /** 一页列举结果。failureCategory 非空表示"进入本页"时抛出失败（分页中断模拟）。 */
@@ -69,8 +65,7 @@ public final class StubMcpTransport implements McpTransport {
         return tenantId + "\n" + connectionCode;
     }
 
-    @Override
-    public McpHandshake handshake(McpEndpointSpec spec) {
+    private McpHandshake handshake(McpEndpointSpec spec) {
         var scenario = scenarios.get(key(spec.tenantId(), spec.connectionCode()));
         if (scenario == null)
             return McpHandshake.fail(
@@ -82,8 +77,7 @@ public final class StubMcpTransport implements McpTransport {
                 : McpHandshake.ok("2025-06-18", "stub-mcp-server");
     }
 
-    @Override
-    public McpToolPage listTools(McpEndpointSpec spec, String cursor) {
+    private StubPage listTools(McpEndpointSpec spec, String cursor) {
         var scenario = scenarios.get(key(spec.tenantId(), spec.connectionCode()));
         if (scenario == null)
             throw new McpTransportFailure(
@@ -100,11 +94,30 @@ public final class StubMcpTransport implements McpTransport {
             var page = pages.get(i);
             if (page.failureCategory() != null)
                 throw new McpTransportFailure(page.failureCategory(), page.failureMessage());
-            return new McpToolPage(page.tools(), page.nextCursor());
+            return page;
         }
         // 游标指向不存在的页：分页链断裂（协议错误），发现整批作废。
         throw new McpTransportFailure(
                 Categories.PROTOCOL_ERROR,
                 "分页游标无效或分页链断裂: " + (cursor == null ? "null" : cursor));
+    }
+
+    @Override
+    public McpCatalog fetch(McpEndpointSpec spec) {
+        var result = handshake(spec);
+        if (!result.ok()) return new McpCatalog(result, List.of());
+        var tools = new ArrayList<McpToolDescriptor>();
+        var seen = new HashSet<String>();
+        String cursor = null;
+        for (int page = 0; page < 16; page++) {
+            var list = listTools(spec, cursor);
+            tools.addAll(list.tools());
+            String next = list.nextCursor();
+            if (next == null || next.isBlank()) return new McpCatalog(result, tools);
+            if (next.length() > 1024 || !seen.add(next))
+                throw new McpTransportFailure(Categories.PROTOCOL_ERROR, "MCP工具分页游标无效或循环");
+            cursor = next;
+        }
+        throw new McpTransportFailure(Categories.PROTOCOL_ERROR, "MCP工具分页超过16页");
     }
 }

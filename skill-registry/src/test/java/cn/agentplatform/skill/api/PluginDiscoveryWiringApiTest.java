@@ -3,11 +3,13 @@ package cn.agentplatform.skill.api;
 import static org.junit.jupiter.api.Assertions.*;
 
 import cn.agentplatform.common.Actor;
+import cn.agentplatform.common.Digest;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.ServiceTokens;
 import cn.agentplatform.skill.SkillApplication;
 import cn.agentplatform.skill.application.PluginGovernance;
+import cn.agentplatform.skill.application.PluginCapabilityResolver;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -33,6 +36,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -80,13 +85,17 @@ import java.util.concurrent.TimeUnit;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class PluginDiscoveryWiringApiTest {
     private static final String DATABASE = "agent_platform_r6_discovery_test";
-    private static final String HOST = "jdbc:postgresql://127.0.0.1:25432/" + DATABASE;
+    private static final String PG = "jdbc:postgresql://127.0.0.1:"
+            + System.getenv().getOrDefault("AGENT_PLUGIN_TEST_DB_PORT", "25432") + "/";
+    private static final String HOST = PG + DATABASE;
     private static final String TENANT = "r6-discovery-api-tests";
     private static final long HTTP_DEADLINE_MS = 30_000;
 
     @LocalServerPort int port;
+    @TempDir static Path sourceRoot;
 
     @Autowired PluginGovernance governance;
+    @Autowired PluginCapabilityResolver capabilities;
     JdbcTemplate db;
 
     private final HttpClient http = HttpClient.newHttpClient();
@@ -98,12 +107,13 @@ class PluginDiscoveryWiringApiTest {
         var admin =
                 new JdbcTemplate(
                         new DriverManagerDataSource(
-                                "jdbc:postgresql://127.0.0.1:25432/postgres",
+                                PG + "postgres",
                                 "agent_v12",
                                 System.getenv("AGENT_DB_PASSWORD")));
         admin.execute("drop database if exists " + DATABASE + " with (force)");
         admin.execute("create database " + DATABASE);
         p.add("spring.datasource.url", () -> HOST);
+        p.add("agent.plugins.directory-root", () -> sourceRoot.toString());
         p.add(
                 "spring.datasource.username",
                 () -> System.getenv().getOrDefault("AGENT_DB_USER", "agent_v12"));
@@ -159,7 +169,7 @@ class PluginDiscoveryWiringApiTest {
     void httpTriggeredDiscoveryRunsFromQueuedToSucceeded() throws Exception {
         long sourceId = registerSourceViaApi("http");
         // 202 受理契约：QUEUED 投影原样（R-6 只换执行通路，HTTP 契约不变）
-        var accepted = request("POST", "/admin/plugin-sources/" + sourceId + "/discover", null);
+        var accepted = request("POST", "/admin/plugin-sources/" + sourceId + "/discover", Map.of("requestId", "wired"));
         assertEquals(202, accepted.statusCode(), accepted.body());
         assertEquals("OK", Json.read(accepted.body()).path("code").asText());
         String discoveryId = Json.read(accepted.body()).path("data").path("discoveryId").asText();
@@ -179,7 +189,7 @@ class PluginDiscoveryWiringApiTest {
         // 差异落库：目录消费 recordDiscoveredVersion（demo-<sourceId> 入库）
         var discovery = Json.read(discoveryBody(sourceId, discoveryId));
         assertEquals(
-                "demo-" + sourceId,
+                "plugin-" + sourceId,
                 discovery.path("data").path("changes").path("added").get(0).path("plugin").asText());
         // 来源回写 last_discovered_at（列表投影可查询）
         var sources = Json.read(request("GET", "/admin/plugin-sources", null).body());
@@ -205,7 +215,7 @@ class PluginDiscoveryWiringApiTest {
                 "SUCCEEDED", terminal.status(), "pulse 消费遗弃行应发布成功，观测序列=" + terminal.observed());
         assertNotNull(terminal.startedAt(), "pulse 认领（QUEUED→RUNNING）已发生");
         assertEquals(
-                "demo-" + sourceId,
+                "plugin-" + sourceId,
                 Json.read(discoveryBody(sourceId, discoveryId))
                         .path("data")
                         .path("changes")
@@ -251,12 +261,79 @@ class PluginDiscoveryWiringApiTest {
     void disabledSourceContractPreservedThroughWiredEntrypoint() throws Exception {
         long sourceId = registerSourceViaApi("disabled");
         governance.disableSource(sourceId);
-        var blocked = request("POST", "/admin/plugin-sources/" + sourceId + "/discover", null);
+        var blocked = request("POST", "/admin/plugin-sources/" + sourceId + "/discover", Map.of("requestId", "blocked"));
         assertEquals(409, blocked.statusCode(), blocked.body());
         assertEquals(
                 "PLUGIN_SOURCE_DISABLED",
                 Json.read(blocked.body()).path("code").asText(),
                 "停用来源经新接线入口原样透传数据面 409 拦截");
+    }
+
+    @Test
+    @Order(5)
+    void discoveryReplayKeepsFirstBatchAndRejectsDifferentSource() throws Exception {
+        long sourceId = registerSourceViaApi("replay-first");
+        long differentSource = registerSourceViaApi("replay-different");
+        String path = "/admin/plugin-sources/" + sourceId + "/discover";
+        var input = Map.of("requestId", "replay-one");
+        var first = request("POST", path, input);
+        var replay = request("POST", path, input);
+        assertEquals(202, first.statusCode(), first.body());
+        assertEquals(202, replay.statusCode(), replay.body());
+        assertEquals(Json.read(first.body()).path("data"), Json.read(replay.body()).path("data"));
+        var conflict = request("POST", "/admin/plugin-sources/" + differentSource + "/discover", input);
+        assertEquals(409, conflict.statusCode(), conflict.body());
+        assertEquals("REQUEST_REPLAY", Json.read(conflict.body()).path("code").asText());
+        assertEquals(1, db.queryForObject("select count(*) from skill.plugin_discovery where source_id=?", Integer.class, sourceId));
+    }
+
+    @Test
+    @Order(6)
+    void discoveredCapabilityIsAuthorizedOnlyAfterVersionConfirmationAndCurrentGrant() throws Exception {
+        long sourceId = registerSourceViaApi("bound-ability");
+        String skill = "fixture-skill-" + sourceId;
+        String digest = Digest.sha256(Json.canonical(Map.of("code", skill)));
+        db.update("insert into skill.skill(tenant_id,code,name,status) values(?,?,?,'PUBLISHED')",
+                TENANT, skill, "R57 capability fixture");
+        db.update("""
+                insert into skill.skill_version(tenant_id,skill_code,version_no,status,contract,sha256,semantic_digest)
+                values(?,?,1,'PUBLISHED',?::jsonb,?,?)
+                """, TENANT, skill, Json.write(Map.of("code", skill)), digest, digest);
+        var declarations = List.of(Map.of("type", "SKILL", "ref", skill + "@1", "digest", digest));
+        String plugin = "plugin-" + sourceId;
+        var manifest = Map.of("code", plugin, "name", "Bound capability fixture", "version", "2.4.1",
+                "capabilities", declarations);
+        var sourceDirectory = Path.of(URI.create(governance.source(sourceId).get("location").toString()));
+        Files.writeString(sourceDirectory.resolve("plugins.json"), Json.write(Map.of("plugins", List.of(manifest))));
+        var accepted = request("POST", "/admin/plugin-sources/" + sourceId + "/discover", Map.of("requestId", "capability-batch"));
+        assertEquals(202, accepted.statusCode(), accepted.body());
+        String discoveryId = Json.read(accepted.body()).path("data").path("discoveryId").asText();
+        assertEquals("SUCCEEDED", pollToTerminal(sourceId, discoveryId, "bound capability").status());
+        long versionId = Json.read(discoveryBody(sourceId, discoveryId)).path("data").path("changes")
+                .path("added").get(0).path("versionId").asLong();
+        String path = "/admin/plugins/" + versionId;
+        var unconfirmed = request("POST", path + "/enable", Map.of("requestId", "confirm-required"));
+        assertEquals(409, unconfirmed.statusCode(), unconfirmed.body());
+        assertEquals("PLUGIN_DIFF_NOT_SHOWN", Json.read(unconfirmed.body()).path("code").asText());
+        var enabled = request("POST", path + "/enable", Map.of("requestId", "confirm-required",
+                "discoveryId", discoveryId, "manifestDigest", Digest.sha256(Json.canonical(manifest))));
+        assertEquals(200, enabled.statusCode(), enabled.body());
+        var grant = request("POST", path + "/grants", Map.of("requestId", "workspace-grant", "granteeType", "WORKSPACE",
+                "granteeCode", "workspace-a", "capabilities", List.of("SKILL:" + skill + "@1")));
+        assertEquals(200, grant.statusCode(), grant.body());
+        String grantId = Json.read(grant.body()).path("data").path("grantId").asText();
+        var listings = request("GET", path + "/grants", null);
+        assertEquals(200, listings.statusCode(), listings.body());
+        assertEquals(1, Json.read(listings.body()).path("data").path("total").asInt());
+
+        var requested = Json.tree(List.of(Map.of("pluginCode", plugin, "version", "2.4.1", "capabilities", List.of("SKILL:" + skill + "@1"))));
+        var allowed = capabilities.resolvePlugins(TENANT, "workspace-a", requested).getFirst();
+        assertEquals("OK", allowed.get("status"));
+        assertEquals(digest, Json.tree(allowed).path("targets").get(0).path("digest").asText());
+        assertEquals("NO_AUTH", capabilities.resolvePlugins(TENANT, "workspace-b", requested).getFirst().get("status"));
+        var revoked = request("DELETE", "/admin/plugins/grants/" + grantId, Map.of("requestId", "workspace-revoke"));
+        assertEquals(200, revoked.statusCode(), revoked.body());
+        assertEquals("NO_AUTH", capabilities.resolvePlugins(TENANT, "workspace-a", requested).getFirst().get("status"));
     }
 
     // ---------------------------------------------------------------- 工具
@@ -329,17 +406,24 @@ class PluginDiscoveryWiringApiTest {
 
     private long registerSourceViaApi(String stem) throws Exception {
         var body = new LinkedHashMap<String, Object>();
+        String nonce = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        var directory = Files.createDirectories(sourceRoot.resolve(TENANT).resolve(stem + "-" + nonce));
         body.put(
                 "code",
-                stem + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
+                stem + "_" + nonce);
+        body.put("requestId", nonce);
         body.put("name", "R-6 接线验收来源");
         body.put("sourceType", "DIRECTORY");
-        body.put("location", "file:///srv/plugins-r6");
+        body.put("location", directory.toUri().toString());
         var created = request("POST", "/admin/plugin-sources", body);
         assertEquals(200, created.statusCode(), created.body());
         var node = Json.read(created.body());
         assertEquals("ACTIVE", node.path("data").path("status").asText());
-        return node.path("data").path("id").asLong();
+        long sourceId = node.path("data").path("id").asLong();
+        Files.writeString(directory.resolve("plugins.json"), Json.write(Map.of("plugins", List.of(
+                Map.of("code", "plugin-" + sourceId, "name", "R57 source fixture", "version", "2.4.1",
+                        "capabilities", List.of())))));
+        return sourceId;
     }
 
     /** 真实 HTTP 面：RANDOM_PORT + HS256 用户票据（dev-hmac 部署模式，与生产安全链一致）。 */

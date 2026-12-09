@@ -1,0 +1,312 @@
+{
+  "fixtureRelease": {
+    "releaseDigest": "fc54892b1f0777c0d03a29983e8a6b64d919fd32481e6da683c5b36d8beb6ab4",
+    "candidateSha256": "88f32444fca5ae8b631cb1549adb0cbee8d22cb4e3ec6c58baa9830ef50ae6a0",
+    "modelBinding": {
+      "bindingId": 1,
+      "sha256": "c173490c44ac564c4c067fab2fd9c2ef54996b303b61b98c7c58b013d73d909c"
+    }
+  },
+  "optionalServices": {
+    "monitor": true,
+    "frontend": true
+  },
+  "manifest": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "loadable": true,
+        "levels": {
+          "admission": "OK",
+          "startup": [
+            {
+              "kind": "DEPENDENCY",
+              "ref": "app-management",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "skill-registry/catalog-and-artifacts",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "model-gateway/quota",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-service",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "MinIO",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "PostgreSQL",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            },
+            {
+              "kind": "DEPENDENCY",
+              "ref": "authority-client-credential",
+              "status": "OK",
+              "stage": "STARTUP",
+              "reasonCode": "DEPENDENCY_READY"
+            }
+          ]
+        },
+        "releaseDigest": "fc54892b1f0777c0d03a29983e8a6b64d919fd32481e6da683c5b36d8beb6ab4",
+        "configReleaseId": "rel-r60-pln06-chat",
+        "environment": "demo",
+        "appCode": "r60-pln06-chat",
+        "resources": [
+          {
+            "kind": "MODEL",
+            "ref": "demo-provider/r60-isolated-chat",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "MODEL_READY"
+          },
+          {
+            "kind": "CONTEXT_POLICY",
+            "ref": "contextPolicy",
+            "status": "OK",
+            "stage": "ADMISSION",
+            "reasonCode": "CONTEXT_POLICY_PINNED"
+          }
+        ]
+      },
+      "traceId": "a3759861-a1ac-40cd-9794-58ec3c6fe774"
+    }
+  },
+  "admission": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-8ae887b67bae4d65b7b8",
+        "state": "QUEUED",
+        "stateVersion": 2,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-pln06-chat",
+        "goal": "R60 ordinary agent",
+        "principalId": "r60-pln06-b0c02fe3a9:r60-pln06-actor",
+        "createdAt": "2026-12-07 08:24:30.601741",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "CANCEL"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "READY",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 2,
+        "hasCompression": false,
+        "runId": "r_a92dbe08d46f4773a69e060d65201d93",
+        "configReleaseId": "rel-r60-pln06-chat",
+        "releaseDigest": "fc54892b1f0777c0d03a29983e8a6b64d919fd32481e6da683c5b36d8beb6ab4"
+      },
+      "traceId": "1924f9d6-af71-4925-ba22-f4d1e1452e11"
+    }
+  },
+  "terminal": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-8ae887b67bae4d65b7b8",
+        "state": "SUCCEEDED",
+        "stateVersion": 4,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-pln06-chat",
+        "goal": "R60 ordinary agent",
+        "principalId": "r60-pln06-b0c02fe3a9:r60-pln06-actor",
+        "createdAt": "2026-12-07 08:24:30.601741",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "REISSUE",
+          "EXPORT"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "SUCCEEDED",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 5,
+        "hasCompression": false,
+        "runId": "r_a92dbe08d46f4773a69e060d65201d93",
+        "configReleaseId": "rel-r60-pln06-chat",
+        "releaseDigest": "fc54892b1f0777c0d03a29983e8a6b64d919fd32481e6da683c5b36d8beb6ab4"
+      },
+      "traceId": "62ff6839-9ca4-4e3d-b92a-d2fc3f3eb821"
+    }
+  },
+  "wire": [
+    {
+      "path": "/v1/tokenize",
+      "requestSha256": "70c9fb4a528754211115da58d49b74c487a85494319169aa27b651695b27d854",
+      "model": "r60-isolated-chat"
+    },
+    {
+      "path": "/v1/chat/completions",
+      "requestSha256": "f37acd8bde444125d6a1f0001c5cf27892b7298c33aaf5d3b4097d0f9590c59b",
+      "model": "r60-isolated-chat"
+    }
+  ],
+  "execution": {
+    "runId": "r_a92dbe08d46f4773a69e060d65201d93",
+    "type": "CHAT",
+    "status": "SUCCEEDED",
+    "resolvedReleaseDigest": "fc54892b1f0777c0d03a29983e8a6b64d919fd32481e6da683c5b36d8beb6ab4",
+    "taskDigest": "0c9db4b6184fa049217788996c5020b65ced001747f3a77200465339dc5b4fa0",
+    "output": {
+      "text": "R60 ordinary Agent fixed response",
+      "usage": {
+        "totalTokens": 18,
+        "promptTokens": 12,
+        "completionTokens": 6
+      },
+      "admission": {
+        "exact": true,
+        "inputTokens": 12,
+        "reservedTokens": 44
+      },
+      "toolCalls": [],
+      "actualModel": {
+        "endpoint": "http://127.0.0.1:19460/v1",
+        "modelName": "r60-isolated-chat",
+        "providerId": 1,
+        "modelEntryId": 2
+      },
+      "sourceEvidence": {
+        "runId": "r_a92dbe08d46f4773a69e060d65201d93",
+        "factId": 1,
+        "producer": "model",
+        "tenantId": "demo",
+        "principalId": "r60-pln06-b0c02fe3a9:r60-pln06-actor",
+        "executionPath": "MODEL_HTTP",
+        "externalTruth": "NOT_ASSESSED",
+        "invocationRef": "material:m_123a6910b3924e7eb867397017595ef4:MAIN",
+        "schemaVersion": 1,
+        "producerEnvironment": "REAL"
+      }
+    },
+    "runError": null,
+    "nodes": [
+      {
+        "type": "AGENT",
+        "status": "SUCCEEDED"
+      }
+    ],
+    "modelCalls": [
+      {
+        "status": "SUCCEEDED",
+        "model": "r60-isolated-chat",
+        "entry": 2,
+        "provider": 1,
+        "sendSeq": 1,
+        "error": null
+      }
+    ]
+  },
+  "result": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-8ae887b67bae4d65b7b8",
+        "state": "SUCCEEDED",
+        "result": {
+          "text": "R60 ordinary Agent fixed response",
+          "usage": {
+            "totalTokens": 18,
+            "promptTokens": 12,
+            "completionTokens": 6
+          },
+          "admission": {
+            "exact": true,
+            "inputTokens": 12,
+            "reservedTokens": 44
+          },
+          "toolCalls": [],
+          "actualModel": {
+            "endpoint": "http://127.0.0.1:19460/v1",
+            "modelName": "r60-isolated-chat",
+            "providerId": 1,
+            "modelEntryId": 2
+          },
+          "sourceEvidence": {
+            "runId": "r_a92dbe08d46f4773a69e060d65201d93",
+            "factId": 1,
+            "producer": "model",
+            "tenantId": "demo",
+            "principalId": "r60-pln06-b0c02fe3a9:r60-pln06-actor",
+            "executionPath": "MODEL_HTTP",
+            "externalTruth": "NOT_ASSESSED",
+            "invocationRef": "material:m_123a6910b3924e7eb867397017595ef4:MAIN",
+            "schemaVersion": 1,
+            "producerEnvironment": "REAL"
+          }
+        },
+        "resultSummary": "R60 ordinary agent",
+        "artifacts": [
+          {
+            "bytes": 647,
+            "runId": "r_a92dbe08d46f4773a69e060d65201d93",
+            "digest": "0c9db4b6184fa049217788996c5020b65ced001747f3a77200465339dc5b4fa0",
+            "mediaType": "application/json",
+            "publishedDigest": "88f32444fca5ae8b631cb1549adb0cbee8d22cb4e3ec6c58baa9830ef50ae6a0",
+            "artifactId": "task_result_a92dbe08d46f4773a69e060d65201d93",
+            "downloadPath": "/v1/runs/r_a92dbe08d46f4773a69e060d65201d93/artifacts/task_result_a92dbe08d46f4773a69e060d65201d93/download"
+          }
+        ]
+      },
+      "traceId": "c6b61ad0-fbc1-4881-bf58-41c726b9787b"
+    }
+  },
+  "download": {
+    "status": 200,
+    "sha256": "0c9db4b6184fa049217788996c5020b65ced001747f3a77200465339dc5b4fa0",
+    "bytes": 647
+  },
+  "status": "PASS",
+  "cleanup": {
+    "status": 200,
+    "code": "OK"
+  }
+}

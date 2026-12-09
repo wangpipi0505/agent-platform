@@ -1,0 +1,473 @@
+{
+  "badDependencyDidNotWrite": true,
+  "checks": {
+    "import.invalidDependency": {
+      "body": {
+        "code": "PLAN_IMPORT_NOT_CONVERTIBLE",
+        "data": {
+          "validation": {
+            "issues": [
+              {
+                "code": "INVALID_GRAPH",
+                "field": "steps",
+                "message": "请选择已通过校验且含步骤的计划修订",
+                "severity": "BLOCK",
+                "stepId": ""
+              },
+              {
+                "code": "INVALID_DEPENDENCY",
+                "field": "dependsOn",
+                "message": "依赖的步骤不存在",
+                "severity": "BLOCK",
+                "stepId": "bad-dep"
+              }
+            ],
+            "ok": false
+          }
+        },
+        "message": "计划无法转换成可执行的流程图",
+        "traceId": "ea23033b-33a7-457b-ba26-e52925aee87b"
+      },
+      "status": 422
+    },
+    "import.previousPublishedDraft": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "draftRev": 2,
+          "nodeMapping": {
+            "edges": [
+              {
+                "from": "start",
+                "to": "n_infer"
+              },
+              {
+                "from": "n_infer",
+                "to": "n_choose"
+              },
+              {
+                "from": "n_choose",
+                "to": "n_yes"
+              },
+              {
+                "from": "n_choose",
+                "to": "n_no"
+              },
+              {
+                "from": "n_yes",
+                "to": "end"
+              },
+              {
+                "from": "n_no",
+                "to": "end"
+              }
+            ],
+            "nodes": [
+              {
+                "nodeId": "n_infer",
+                "stepId": "infer",
+                "type": "LLM"
+              },
+              {
+                "nodeId": "n_choose",
+                "stepId": "choose",
+                "type": "CONDITION"
+              },
+              {
+                "nodeId": "n_yes",
+                "stepId": "yes",
+                "type": "SKILL"
+              },
+              {
+                "nodeId": "n_no",
+                "stepId": "no",
+                "type": "SKILL"
+              }
+            ]
+          },
+          "validation": {
+            "issues": [],
+            "ok": true
+          }
+        },
+        "message": "",
+        "traceId": "abc7f421-9735-4552-b1cb-cbf6c62f566d"
+      },
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "source.after": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "canConfirm": true,
+          "canExecute": false,
+          "confirmation": {
+            "state": "UNCONFIRMED"
+          },
+          "digest": "976d2db2eea790cbd314a3b3abd5cf89c8817ffa8db33599f44a61f05f07f7d0",
+          "operationReasonRequired": false,
+          "pendingInputs": [],
+          "planId": "r59-c03-branch",
+          "revision": 1,
+          "steps": [
+            {
+              "dependsOn": [],
+              "inputBindings": {},
+              "kind": "MODEL",
+              "promptRef": {
+                "templateCode": "r60-prompt",
+                "version": 1
+              },
+              "stepId": "infer",
+              "targetRef": "model:1"
+            },
+            {
+              "branches": [
+                {
+                  "to": "yes",
+                  "when": "true"
+                },
+                {
+                  "else": "no"
+                }
+              ],
+              "dependsOn": [
+                "infer"
+              ],
+              "inputBindings": {},
+              "kind": "CONDITION",
+              "stepId": "choose",
+              "targetRef": "expr:true"
+            },
+            {
+              "dependsOn": [
+                "choose"
+              ],
+              "inputBindings": {},
+              "kind": "SKILL",
+              "stepId": "yes",
+              "targetRef": "skill:planning-space-target-query@1#cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd"
+            },
+            {
+              "dependsOn": [
+                "choose"
+              ],
+              "inputBindings": {},
+              "kind": "SKILL",
+              "stepId": "no",
+              "targetRef": "skill:planning-space-target-query@1#cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd"
+            }
+          ],
+          "validationStatus": "VALID"
+        },
+        "message": "",
+        "traceId": "c9471143-8932-4e27-b8cf-391b346d764f"
+      },
+      "status": 200
+    },
+    "source.appendBadDependency": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "diagnostics": [
+            {
+              "code": "DEPENDENCY_UNKNOWN",
+              "message": "依赖的步骤不存在: missing",
+              "path": "/steps/bad-dep/dependsOn"
+            }
+          ],
+          "digest": "4bbf1218e276e45c95c3ff6326a4e34c08412d69e3bd330dd452922470ba487a",
+          "pendingInputs": [],
+          "planId": "r59-f03-dep",
+          "revision": 1,
+          "validationStatus": "INVALID"
+        },
+        "message": "",
+        "traceId": "2ce7020f-1267-4004-897c-671228b85ce3"
+      },
+      "status": 200
+    },
+    "source.before": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "canConfirm": true,
+          "canExecute": false,
+          "confirmation": {
+            "state": "UNCONFIRMED"
+          },
+          "digest": "976d2db2eea790cbd314a3b3abd5cf89c8817ffa8db33599f44a61f05f07f7d0",
+          "operationReasonRequired": false,
+          "pendingInputs": [],
+          "planId": "r59-c03-branch",
+          "revision": 1,
+          "steps": [
+            {
+              "dependsOn": [],
+              "inputBindings": {},
+              "kind": "MODEL",
+              "promptRef": {
+                "templateCode": "r60-prompt",
+                "version": 1
+              },
+              "stepId": "infer",
+              "targetRef": "model:1"
+            },
+            {
+              "branches": [
+                {
+                  "to": "yes",
+                  "when": "true"
+                },
+                {
+                  "else": "no"
+                }
+              ],
+              "dependsOn": [
+                "infer"
+              ],
+              "inputBindings": {},
+              "kind": "CONDITION",
+              "stepId": "choose",
+              "targetRef": "expr:true"
+            },
+            {
+              "dependsOn": [
+                "choose"
+              ],
+              "inputBindings": {},
+              "kind": "SKILL",
+              "stepId": "yes",
+              "targetRef": "skill:planning-space-target-query@1#cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd"
+            },
+            {
+              "dependsOn": [
+                "choose"
+              ],
+              "inputBindings": {},
+              "kind": "SKILL",
+              "stepId": "no",
+              "targetRef": "skill:planning-space-target-query@1#cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd"
+            }
+          ],
+          "validationStatus": "VALID"
+        },
+        "message": "",
+        "traceId": "8aae36a7-1716-49f3-9238-4355cdadf603"
+      },
+      "status": 200
+    },
+    "target.afterInvalidDependency": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "currentVersionNo": 1,
+          "draftRev": 2,
+          "planImportSource": {
+            "digest": "976d2db2eea790cbd314a3b3abd5cf89c8817ffa8db33599f44a61f05f07f7d0",
+            "nodeMapping": {
+              "edges": [
+                {
+                  "from": "start",
+                  "to": "n_infer"
+                },
+                {
+                  "from": "n_infer",
+                  "to": "n_choose"
+                },
+                {
+                  "from": "n_choose",
+                  "to": "n_yes"
+                },
+                {
+                  "from": "n_choose",
+                  "to": "n_no"
+                },
+                {
+                  "from": "n_yes",
+                  "to": "end"
+                },
+                {
+                  "from": "n_no",
+                  "to": "end"
+                }
+              ],
+              "nodes": [
+                {
+                  "nodeId": "n_infer",
+                  "stepId": "infer",
+                  "type": "LLM"
+                },
+                {
+                  "nodeId": "n_choose",
+                  "stepId": "choose",
+                  "type": "CONDITION"
+                },
+                {
+                  "nodeId": "n_yes",
+                  "stepId": "yes",
+                  "type": "SKILL"
+                },
+                {
+                  "nodeId": "n_no",
+                  "stepId": "no",
+                  "type": "SKILL"
+                }
+              ]
+            },
+            "planId": "r59-c03-branch",
+            "revision": 1
+          }
+        }
+      },
+      "status": 200
+    },
+    "target.before": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "currentVersionNo": 1,
+          "draftRev": 1,
+          "type": "FLOW"
+        }
+      },
+      "status": 200
+    },
+    "target.draftAfter": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "currentVersionNo": 1,
+          "draftRev": 2,
+          "planImportSource": {
+            "digest": "976d2db2eea790cbd314a3b3abd5cf89c8817ffa8db33599f44a61f05f07f7d0",
+            "nodeMapping": {
+              "edges": [
+                {
+                  "from": "start",
+                  "to": "n_infer"
+                },
+                {
+                  "from": "n_infer",
+                  "to": "n_choose"
+                },
+                {
+                  "from": "n_choose",
+                  "to": "n_yes"
+                },
+                {
+                  "from": "n_choose",
+                  "to": "n_no"
+                },
+                {
+                  "from": "n_yes",
+                  "to": "end"
+                },
+                {
+                  "from": "n_no",
+                  "to": "end"
+                }
+              ],
+              "nodes": [
+                {
+                  "nodeId": "n_infer",
+                  "stepId": "infer",
+                  "type": "LLM"
+                },
+                {
+                  "nodeId": "n_choose",
+                  "stepId": "choose",
+                  "type": "CONDITION"
+                },
+                {
+                  "nodeId": "n_yes",
+                  "stepId": "yes",
+                  "type": "SKILL"
+                },
+                {
+                  "nodeId": "n_no",
+                  "stepId": "no",
+                  "type": "SKILL"
+                }
+              ]
+            },
+            "planId": "r59-c03-branch",
+            "revision": 1
+          }
+        }
+      },
+      "status": 200
+    },
+    "target.versionsAfter": {
+      "body": {
+        "code": "OK",
+        "data": [
+          {
+            "candidateSha256": "94b0c4ef8ee573f6aa6f02614b4dae88f40dbee529f066bf0df1324b31a1422c",
+            "draftRev": 3,
+            "evalReportId": "pln06-eval-v3",
+            "publishedAt": "2026-12-07T08:14:57.020880Z",
+            "versionNo": 3
+          },
+          {
+            "candidateSha256": "8177aa15881b753ef63a040738a2c7b427aadd9e384d7ea7265080c9698b2c46",
+            "draftRev": 2,
+            "evalReportId": "pln06-eval-v2",
+            "publishedAt": "2026-12-07T08:14:56.759607Z",
+            "versionNo": 2
+          },
+          {
+            "candidateSha256": "955a048e1be61c091ffc2d2ead9a634a367b43f8f99c444cc9764cd070ff2488",
+            "draftRev": 1,
+            "evalReportId": "pln06-eval-v1",
+            "publishedAt": "2026-12-07T08:14:56.482460Z",
+            "versionNo": 1
+          }
+        ],
+        "message": "",
+        "traceId": "54c90f6e-a2ce-48b7-a2fa-fcbe5ee6daea"
+      },
+      "status": 200
+    },
+    "target.versionsBefore": {
+      "body": {
+        "code": "OK",
+        "data": [
+          {
+            "candidateSha256": "94b0c4ef8ee573f6aa6f02614b4dae88f40dbee529f066bf0df1324b31a1422c",
+            "draftRev": 3,
+            "evalReportId": "pln06-eval-v3",
+            "publishedAt": "2026-12-07T08:14:57.020880Z",
+            "versionNo": 3
+          },
+          {
+            "candidateSha256": "8177aa15881b753ef63a040738a2c7b427aadd9e384d7ea7265080c9698b2c46",
+            "draftRev": 2,
+            "evalReportId": "pln06-eval-v2",
+            "publishedAt": "2026-12-07T08:14:56.759607Z",
+            "versionNo": 2
+          },
+          {
+            "candidateSha256": "955a048e1be61c091ffc2d2ead9a634a367b43f8f99c444cc9764cd070ff2488",
+            "draftRev": 1,
+            "evalReportId": "pln06-eval-v1",
+            "publishedAt": "2026-12-07T08:14:56.482460Z",
+            "versionNo": 1
+          }
+        ],
+        "message": "",
+        "traceId": "fce61b55-9a4c-40bd-81cf-0258c3edc0f4"
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "draftMovedOnce": true,
+  "publishedVersionsIdentical": true,
+  "sourceRevisionIdentical": true,
+  "time": "2026-12-07T09:06:01.551223+00:00"
+}

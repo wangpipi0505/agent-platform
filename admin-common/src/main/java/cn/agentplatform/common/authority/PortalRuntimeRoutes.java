@@ -73,6 +73,8 @@ public final class PortalRuntimeRoutes {
             }
             if (RESOURCE_MANIFEST.equals(path) || !app.isEmpty()) MetadataSelectors.code(app);
             var route = routes.require("gateway", "engine", method, path);
+            if (RESOURCE_MANIFEST.equals(path))
+                return new ServiceCall(route.target(), route.action(), resourceManifestResource(app));
             String selector = path + ":" + app;
             return new ServiceCall(route.target(), route.action(), new ResourceBinding(
                     QUERY_KIND, Digest.sha256(selector), Digest.sha256("portal-runtime-query.v1:" + selector)));
@@ -158,6 +160,13 @@ public final class PortalRuntimeRoutes {
     public static ResourceBinding appResource(String code) {
         MetadataSelectors.code(code);
         return new ResourceBinding("app-runtime", code, Digest.sha256("portal-runtime.v1:" + code));
+    }
+
+    public static ResourceBinding resourceManifestResource(String code) {
+        MetadataSelectors.code(code);
+        String selector = RESOURCE_MANIFEST + ":" + code;
+        return new ResourceBinding(QUERY_KIND, Digest.sha256(selector),
+                Digest.sha256("portal-runtime-query.v1:" + selector));
     }
 
     public static boolean permitsPublishedRead(String action) {

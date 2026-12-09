@@ -48,8 +48,7 @@ import java.util.stream.Collectors;
  * SkillOutbox 先例）——接管崩溃实例遗弃行并为自有临期租约续租；
  * 测试用同步直调 {@link #execute(String)}。
  *
- * <p>扫描经 {@link PluginSourceScanner}（首版演示桩 {@link DemoPluginSourceScanner}，demo:true；
- * 真实扫描器随来源适配卡交付）。执行器线程不经 HTTP 面：租户取自 plugin_discovery 行，
+ * <p>扫描经 {@link PluginSourceScanner}。执行器线程不经 HTTP 面：租户取自 plugin_discovery 行，
  * 目录创建者为系统执行者 {@value #SYSTEM_PRINCIPAL}，符合"身份只来自已验签 JWT"纪律。
  */
 @Service
@@ -108,7 +107,15 @@ public class PluginDiscoveryExecutor {
      * 受理不回滚。
      */
     public Map<String, Object> trigger(long sourceId) {
-        var accepted = governance.triggerDiscovery(sourceId);
+        return dispatch(governance.triggerDiscovery(sourceId));
+    }
+
+    public Map<String, Object> trigger(long sourceId, Map<String, Object> body) {
+        return dispatch(governance.withReceipt("DISCOVER", Long.toString(sourceId), body,
+                () -> governance.triggerDiscovery(sourceId)));
+    }
+
+    private Map<String, Object> dispatch(Map<String, Object> accepted) {
         String discoveryId = accepted.get("discoveryId").toString();
         try {
             workers.execute(
@@ -147,18 +154,12 @@ public class PluginDiscoveryExecutor {
             throw new PlatformException(404, "PLUGIN_SOURCE_NOT_FOUND", "插件来源不存在");
         // 来源级停用拦截（库稿 §4.8：来源停用保留原目录，写入可查询的终态原因）：未认领行直接
         // 失败终态；已被认领的行由其持有者的发布门处置（外部不替他人判死）。
-        if ("DISABLED".equals(source.getFirst().get("status"))) {
-            if ("QUEUED".equals(current)) {
-                fail(
-                        discoveryId,
-                        ((Number) row.get("claim_generation")).longValue(),
-                        "PLUGIN_SOURCE_DISABLED",
-                        "来源已停用，发现不再执行，保留原目录");
-                return view(discoveryId);
-            }
-            var running = view(discoveryId);
-            running.put("skipped", true);
-            return running;
+        boolean sourceInvalid = "DISABLED".equals(source.getFirst().get("status"))
+                || !Objects.equals(source.getFirst().get("revision"), row.get("source_revision"));
+        if (sourceInvalid && "QUEUED".equals(current)) {
+            fail(discoveryId, ((Number) row.get("claim_generation")).longValue(),
+                    "PLUGIN_SOURCE_DISABLED", "来源已停用，发现不再执行，保留原目录");
+            return view(discoveryId);
         }
 
         var claim = claim(discoveryId);
@@ -180,6 +181,10 @@ public class PluginDiscoveryExecutor {
 
         long generation = ((Number) claim.get("claim_generation")).longValue();
         long batchNo = ((Number) claim.get("batch_no")).longValue();
+        if (sourceInvalid) {
+            fail(discoveryId, generation, "PLUGIN_SOURCE_DISABLED", "来源已停用，发现不再执行，保留原目录");
+            return view(discoveryId);
+        }
         List<DiscoveredPlugin> discovered;
         try {
             discovered =
@@ -188,14 +193,21 @@ public class PluginDiscoveryExecutor {
                             sourceId,
                             Objects.toString(source.getFirst().get("source_type"), ""),
                             Objects.toString(source.getFirst().get("location"), ""),
-                            batchNo);
+                            batchNo,
+                            Objects.toString(source.getFirst().get("secret_ref"), null));
+            if (discovered == null) throw ConfiguredPluginSourceScanner.failure("来源未返回完整清单");
         } catch (Exception failure) {
-            // 扫描失败：失败保留原目录，只落可查询原因。
-            fail(discoveryId, generation, "DISCOVERY_SCAN_FAILED", shorten(failure.toString()));
+            String message = failure instanceof PlatformException known && "PLUGIN_SOURCE_READ_FAILED".equals(known.code())
+                    ? known.getMessage() : "来源读取失败，保留上一成功目录";
+            try {
+                fail(discoveryId, generation, "PLUGIN_SOURCE_READ_FAILED", shorten(message));
+            } catch (PlatformException stale) {
+                log.info("发现 {} 的失败终态被拒绝（{}）：行由接管者处置", discoveryId, stale.code());
+            }
             return view(discoveryId);
         }
         try {
-            complete(discoveryId, generation, discovered == null ? List.of() : discovered);
+            complete(discoveryId, generation, discovered);
         } catch (PlatformException failure) {
             // 发布门内异常（如目录合并冲突）：发布事务已整体回滚，失败保留原目录并落原因；
             // 若此时行已被接管，失败声明同样拒绝——行留待接管者处置。
@@ -224,7 +236,7 @@ public class PluginDiscoveryExecutor {
                     var rows =
                             db.queryForList(
                                     "select tenant_id,source_id,batch_no,status,claim_owner,"
-                                        + "lease_until,claim_generation from skill.plugin_discovery"
+                                        + "lease_until,claim_generation,source_revision from skill.plugin_discovery"
                                         + " where discovery_id=? for update",
                                     discoveryId);
                     if (rows.isEmpty())
@@ -252,14 +264,15 @@ public class PluginDiscoveryExecutor {
 
                     var source =
                             db.queryForList(
-                                    "select status from skill.plugin_source"
+                                    "select status,revision from skill.plugin_source"
                                         + " where id=? and tenant_id=? for update",
                                     sourceId,
                                     tenantId);
                     if (source.isEmpty())
                         throw new PlatformException(404, "PLUGIN_SOURCE_NOT_FOUND", "插件来源不存在");
                     // 来源停用门：保留原目录，写入可查询的终态原因。
-                    if ("DISABLED".equals(source.getFirst().get("status"))) {
+                    if ("DISABLED".equals(source.getFirst().get("status"))
+                            || !Objects.equals(source.getFirst().get("revision"), row.get("source_revision"))) {
                         failTerminal(
                                 discoveryId,
                                 "PLUGIN_SOURCE_DISABLED",
@@ -523,14 +536,14 @@ public class PluginDiscoveryExecutor {
         var rows =
                 db.queryForList(
                         "select discovery_id,tenant_id,source_id,batch_no,status,claim_owner,"
-                            + "claim_generation from skill.plugin_discovery where discovery_id=?",
+                            + "claim_generation,source_revision from skill.plugin_discovery where discovery_id=?",
                         discoveryId);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
     private List<Map<String, Object>> sourceRow(String tenantId, long sourceId) {
         return db.queryForList(
-                "select source_type,location,status from skill.plugin_source"
+                "select source_type,location,status,revision,secret_ref from skill.plugin_source"
                     + " where id=? and tenant_id=?",
                 sourceId,
                 tenantId);

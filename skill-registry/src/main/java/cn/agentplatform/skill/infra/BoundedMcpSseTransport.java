@@ -55,6 +55,7 @@ final class BoundedMcpSseTransport implements McpClientTransport, AutoCloseable 
     private volatile URI messages;
     private volatile MonoSink<Void> connection;
     private volatile SkillAdapters.Failure failure;
+    private volatile String failureCategory;
     private volatile boolean callSent;
     private int catalogBytes;
 
@@ -99,6 +100,10 @@ final class BoundedMcpSseTransport implements McpClientTransport, AutoCloseable 
 
     SkillAdapters.Failure failure() {
         return failure;
+    }
+
+    String failureCategory() {
+        return failureCategory;
     }
 
     boolean callSent() {
@@ -401,12 +406,21 @@ final class BoundedMcpSseTransport implements McpClientTransport, AutoCloseable 
     private synchronized void fail(Exception ex) {
         while (ex instanceof ExecutionException && ex.getCause() instanceof Exception cause)
             ex = cause;
-        if (failure == null)
+        if (failure == null) {
             failure =
                     ex instanceof SkillAdapters.Failure f
                             ? f
                             : new SkillAdapters.Failure(
                                     "RETRYABLE_FAILURE", false, "MCP连接、解码或总时限失败");
+            failureCategory = ex instanceof HttpTimeoutException || ex instanceof TimeoutException || deadline <= System.nanoTime()
+                    ? McpTransport.Categories.TIMEOUT
+                    : switch (failure.semantic) {
+                        case "NO_PERMISSION" -> McpTransport.Categories.AUTH_FAILED;
+                        case "OUTPUT_INVALID", "PARAM_ERROR" -> McpTransport.Categories.PROTOCOL_ERROR;
+                        default -> ex instanceof IOException && !(ex instanceof EOFException)
+                                ? McpTransport.Categories.UNREACHABLE : McpTransport.Categories.PROTOCOL_ERROR;
+                    };
+        }
         discovered.completeExceptionally(failure);
         // SDK 0.10 subscribes connect() without an error consumer. The discovery
         // future/current RPC carries this stored failure; complete that lifecycle
@@ -486,11 +500,24 @@ final class BoundedMcpSseTransport implements McpClientTransport, AutoCloseable 
             }
             String description = tool.path("description").asText("");
             if (description.length() > 2048) throw invalid("MCP工具描述超过2048字符");
+            var entry = new LinkedHashMap<String, Object>(Map.of("name", name, "description", description,
+                    "inputSchema", schemaMap));
+            var output = tool.path("outputSchema");
+            if (!output.isMissingNode()) {
+                int outputBytes = Json.write(output).getBytes(StandardCharsets.UTF_8).length;
+                if (!output.isObject() || !"object".equals(output.path("type").asText()) || outputBytes > SCHEMA_BYTES)
+                    throw invalid("MCP工具输出Schema无效");
+                try {
+                    SkillRules.mcpSchema(mapper.convertValue(output, Map.class));
+                } catch (RuntimeException rejected) {
+                    throw invalid("MCP工具输出Schema不可安全解析");
+                }
+                catalogBytes += outputBytes;
+                entry.put("outputSchema", mapper.convertValue(output, Map.class));
+            }
             catalogBytes += schemaBytes.length + description.length() * 3 + name.length();
             if (catalogBytes > CATALOG_BYTES || tools.size() >= 100) throw invalid("MCP工具目录超过接收上限");
-            tools.put(
-                    name,
-                    Map.of("name", name, "description", description, "inputSchema", schemaMap));
+            tools.put(name, entry);
         }
     }
 

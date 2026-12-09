@@ -3,6 +3,7 @@ package cn.agentplatform.skill.application;
 import static cn.agentplatform.skill.application.SkillCatalog.*;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.authority.PluginToolSelection;
 import cn.agentplatform.skill.domain.ErrorSemantics;
 import cn.agentplatform.skill.domain.SkillRules;
 import cn.agentplatform.skill.infra.*;
@@ -26,8 +27,15 @@ public class SkillExecution {
     private final ApprovedConnectionResolver approvedConnections;
     private final String engineUrl;
     private final ReconciliationProofs reconciliationProofs;
+    private final PluginCapabilityResolver pluginCapabilities;
     /** SEM-07.1：可选装配；未装配时声明了条件的契约必须拒绝，不能静默放行。 */
     private SemanticExecutionGate semanticGate;
+    private McpConnectionRegistry mcpConnections;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setMcpConnections(McpConnectionRegistry registry) {
+        this.mcpConnections = registry;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setSemanticGate(SemanticExecutionGate gate) {
@@ -60,6 +68,7 @@ public class SkillExecution {
         this.approvedConnections = approvedConnections;
         this.engineUrl = engineUrl;
         this.reconciliationProofs = new ReconciliationProofs(db, manager);
+        this.pluginCapabilities = new PluginCapabilityResolver(db);
     }
 
     /** 供不涉及受控连接的定向测试构造：未接解析器时，任何携带 bindingRefs 的调用都会被拒绝。 */
@@ -147,6 +156,11 @@ public class SkillExecution {
      * 一旦声明了引用，就必须有解析器可用——宁可拒绝，也不把"没装配"当成"没约束"。
      */
     private Map<String, Object> gateApproved(Map<String, Object> contract, Map<String, Object> request, String code) {
+        if (contract.get("mcpBinding") instanceof Map<?, ?>) {
+            if (mcpConnections == null)
+                throw error(503, "MCP_CONNECTION_PROFILE_UNRESOLVED", "MCP 连接解析未装配");
+            return mcpConnections.executionContract(contract);
+        }
         boolean declared = request.get("bindingRefs") instanceof java.util.Collection<?> c && !c.isEmpty()
                 || contract != null
                         && contract.get("bindingRefs") instanceof java.util.Collection<?> d && !d.isEmpty();
@@ -185,7 +199,23 @@ public class SkillExecution {
     }
 
     public Map<String, Object> execute(String code, Map<String, Object> incoming) {
-        boolean delegated = requireEngine("skill.execute");
+        return execute(code, incoming, false);
+    }
+
+    public Map<String, Object> executeFlow(String code, long id, Map<String, Object> incoming) {
+        requireFlowAction(cn.agentplatform.common.authority.IntegrationTaskRoutes.FLOW_SKILL_EXECUTE);
+        if (id != number(incoming, "callId")) throw error(403, "AUTHORITY_RESOURCE_MISMATCH", "请求与流程登记调用不符");
+        return execute(code, incoming, true);
+    }
+
+    private void requireFlowAction(String action) {
+        if (!"iam".equals(securityMode)) throw error(403, "AUTHORITY_RESOURCE_MISMATCH", "外部流程技能调用需要委派授权");
+        cn.agentplatform.common.authority.IntegrationTaskRoutes.requireFlowSkill(
+                cn.agentplatform.common.authority.AuthorityContext.current(), action);
+    }
+
+    private Map<String, Object> execute(String code, Map<String, Object> incoming, boolean integrationFlow) {
+        boolean delegated = integrationFlow || requireEngine("skill.execute");
         long callId = number(incoming, "callId"),
                 versionId = number(incoming, "skillVersionId"),
                 attempt = number(incoming, "attemptId");
@@ -204,10 +234,12 @@ public class SkillExecution {
                 || !Objects.equals(contract.get("sha256"), registration.path("skill_contract_sha256").textValue())
                 || !Digest.sha256(Json.canonical(contract.get("definition"))).equals(contract.get("sha256"))))
             throw error(403, "AUTHORITY_RESOURCE_MISMATCH", "执行请求与原运行登记不符");
+        if (integrationFlow) requireReadOnlyFlowHttp(contract, registration);
         if (registration.hasNonNull("bindingRefs") && !registration.path("bindingRefs").isArray())
             throw error(409, "CALL_REGISTRATION_MISMATCH", "引擎连接引用形状无效");
         boolean hasBindings = registration.path("bindingRefs").isArray() && !registration.path("bindingRefs").isEmpty()
-                || contract.get("bindingRefs") instanceof Collection<?> refs && !refs.isEmpty();
+                || contract.get("bindingRefs") instanceof Collection<?> refs && !refs.isEmpty()
+                || contract.get("mcpBinding") instanceof Map<?, ?>;
         if (hasBindings && (registration.path("skill_version_id").asLong() != versionId
                 || !code.equals(registration.path("skill_code").asText())
                 || !text(incoming, "runId").equals(registration.path("runId").asText())))
@@ -215,6 +247,7 @@ public class SkillExecution {
         // 连接只来自引擎已登记事实，服务body也没有覆盖目的地的权限。之后落库同一规范化请求。
         var request = new LinkedHashMap<String, Object>(incoming);
         request.remove("bindingRefs");
+        request.remove("pluginContext");
         if (registration.path("bindingRefs").isArray() && !registration.path("bindingRefs").isEmpty())
             request.put("bindingRefs", Json.mapper().convertValue(registration.path("bindingRefs"), List.class));
         boolean controlled = registration.path("controlled_draft_skill_version_id").asLong() > 0;
@@ -320,10 +353,12 @@ public class SkillExecution {
                 confirmation.put("args", arguments);
                 confirmation.put("callId", callId);
                 confirmation.put("skillVersionId", versionId);
-                if (prepareMode)
+                if (prepareMode) {
+                    requirePluginGrant(registration.path("pluginContext"), contract);
                     confirmation.put(
                             "actionPlan",
                             actionPlan(runtimeContract, secured, request, registration, callId));
+                }
                 return Map.of("status", "WAITING_APPROVAL", "confirmation", confirmation);
             }
             if (approval.path("skillVersionId").asLong() != versionId
@@ -383,9 +418,20 @@ public class SkillExecution {
         SkillAdapters.Raw raw = null;
         Map<String, Object> algorithmFact = null;
         Map<String, Object> algorithmSource = Map.of();
+        JsonNode pluginContext = authority.path("pluginContext");
+        JsonNode mockConfig = authority.path("mock_snapshot");
+        if (failure == null && !(kind.equals("DEBUG") && mockConfig.isObject() && !mockConfig.isEmpty())) {
+            try {
+                requirePluginGrant(pluginContext, contract);
+            } catch (PlatformException denied) {
+                failure = "NO_PERMISSION";
+                semantic = failure;
+                reason = denied.getMessage();
+                errorCode = denied.code();
+            }
+        }
         if (failure == null) {
             // 运行用途与替身均取引擎持久权威；即使服务请求已验签，body也不能临时发明或改写Mock。
-            JsonNode mockConfig = authority.path("mock_snapshot");
             if (kind.equals("DEBUG") && mockConfig.isObject() && !mockConfig.isEmpty()) {
                 mock = true;
                 try {
@@ -477,6 +523,8 @@ public class SkillExecution {
                     throw error(409, "CALL_CLAIM_LOST", "外部提交权已失效，未发送请求");
                 long started = System.nanoTime();
                 try {
+                    // Grant changes during the engine acknowledgement cannot authorize new network I/O.
+                    requirePluginGrant(pluginContext, contract);
                     var observed =
                             adapters.observe(
                                     runtimeContract,
@@ -511,13 +559,20 @@ public class SkillExecution {
                     // 403 允许根越界、504 超时都必须原样透出，否则调用方会把配置错误当可重试的验收失败。
                     // 异步协议拒绝（T06.2）同理：ASYNC_* 400 在任何出站请求之前就是结论，折叠成
                     // OUTPUT_INVALID/UNKNOWN 会把契约错误伪装成远端故障或无限对账，重试也不会成功。
-                    if (ex instanceof PlatformException pe
-                            && (pe.code().startsWith("PROCESS_")
-                                    || pe.code().startsWith("ASYNC_"))) throw pe;
-                    boolean sideEffect = Boolean.TRUE.equals(execution.get("sideEffect"));
-                    status = sideEffect ? "UNKNOWN" : "FAILED";
-                    semantic = sideEffect ? "RESULT_UNKNOWN" : "OUTPUT_INVALID";
-                    reason = "外部输出接收、转存或Schema验收失败";
+                    if (ex instanceof PlatformException pe && "PLUGIN_TOOL_NOT_AUTHORIZED".equals(pe.code())) {
+                        mappingRejectedBeforeDispatch = true;
+                        status = "FAILED";
+                        semantic = "NO_PERMISSION";
+                        reason = pe.getMessage();
+                        errorCode = pe.code();
+                    } else {
+                        if (ex instanceof PlatformException pe
+                                && (pe.code().startsWith("PROCESS_") || pe.code().startsWith("ASYNC_"))) throw pe;
+                        boolean sideEffect = Boolean.TRUE.equals(execution.get("sideEffect"));
+                        status = sideEffect ? "UNKNOWN" : "FAILED";
+                        semantic = sideEffect ? "RESULT_UNKNOWN" : "OUTPUT_INVALID";
+                        reason = "外部输出接收、转存或Schema验收失败";
+                    }
                 } finally {
                     duration = Math.max(0, (System.nanoTime() - started) / 1_000_000);
                 }
@@ -624,6 +679,38 @@ public class SkillExecution {
                     }
                 });
         return deliver(Objects.requireNonNull(fact(callId)));
+    }
+
+    static void requireReadOnlyFlowHttp(Map<String, Object> contract, JsonNode registration) {
+        var execution = object(contract.get("execution"));
+        if (!"TASK".equals(registration.path("trigger_type").asText())
+                || registration.path("controlled_draft_skill_version_id").asLong() != 0
+                || registration.path("controlled_skill_test_version_id").asLong() != 0
+                || !"HTTP".equals(contract.get("type")) || !"SYNC".equals(contract.get("invocationKind"))
+                || !Boolean.TRUE.equals(execution.get("readonly")) || !Boolean.FALSE.equals(execution.get("sideEffect"))
+                || "CONFIRM_REQUIRED".equals(contract.get("riskLevel"))
+                || SkillRules.APPROVAL_MODE_TWO_PHASE.equals(SkillRules.approvalMode(contract))
+                || registration.path("bindingRefs").isArray() && !registration.path("bindingRefs").isEmpty()
+                || contract.get("bindingRefs") instanceof Collection<?> refs && !refs.isEmpty())
+            throw error(403, "FLOW_SKILL_OUTBOUND_DENIED", "外部流程技能仅可执行已登记的只读同步 HTTP 版本");
+    }
+
+    private void requirePluginGrant(JsonNode context, Map<String, Object> contract) {
+        if (context.isMissingNode() || context.isNull()) return;
+        String code = text(contract, "code");
+        int version = ((Number) contract.get("versionNo")).intValue();
+        var plugins = PluginToolSelection.forTarget(context.path("plugins"), code, version,
+                Json.tree(contract.get("definition")));
+        if (plugins.isEmpty()) return;
+        String appCode = context.path("appCode").asText();
+        var target = Map.of("code", code, "version", version, "digest", text(contract, "sha256"));
+        try {
+            if (pluginCapabilities.resolvePlugins(tenant(), appCode, Json.tree(plugins), Json.tree(target)).stream()
+                    .anyMatch(result -> "OK".equals(result.get("status")))) return;
+        } catch (PlatformException | org.springframework.dao.DataAccessException unavailable) {
+            throw error(403, "PLUGIN_TOOL_NOT_AUTHORIZED", "当前插件授权暂不可核验，拒绝技能出站");
+        }
+        throw error(403, "PLUGIN_TOOL_NOT_AUTHORIZED", "固定插件版本或当前授权不允许该技能出站");
     }
 
     private SkillAdapters.Raw recordedMock(
@@ -832,6 +919,11 @@ public class SkillExecution {
         owner.put("skillCode", contract.get("code"));
         var result = new LinkedHashMap<String, Object>();
         result.put("owner", owner);
+        if (contract.get("mcpBinding") instanceof Map<?, ?> binding) {
+            var mcp = new LinkedHashMap<>(object(binding));
+            mcp.put("callId", request.get("callId"));
+            result.put("mcpBinding", mcp);
+        }
         result.put("status", status);
         result.put(
                 "error",
@@ -1015,7 +1107,16 @@ public class SkillExecution {
 
     /** 恢复器只读取已落库证据；租户和原主体均由服务票据限定，读取绝不重发业务。 */
     public Map<String, Object> proof(long callId) {
-        boolean delegated = requireEngine("skill.fact.read");
+        return proof(callId, false);
+    }
+
+    public Map<String, Object> flowProof(long callId) {
+        requireFlowAction(cn.agentplatform.common.authority.IntegrationTaskRoutes.FLOW_SKILL_FACT);
+        return proof(callId, true);
+    }
+
+    private Map<String, Object> proof(long callId, boolean integrationFlow) {
+        boolean delegated = integrationFlow || requireEngine("skill.fact.read");
         var registration = delegated ? clients.get(engineUrl + "/internal/tool-calls/" + callId) : null;
         var row = fact(callId);
         if (row == null) throw error(404, "FACT_NOT_FOUND", "执行事实不存在");

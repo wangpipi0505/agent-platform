@@ -1,0 +1,9 @@
+{"check": "isolated-ticket", "jti": "tt-df9ca613674946aeb31c615f5049672a", "role": "ADMIN", "subject": "r60-admin"}
+{"check": "isolated-ticket", "jti": "tt-9f40620388cb432f923ec48285dd8748", "role": "BUILDER", "subject": "r60-builder"}
+{"check": "isolated-ticket", "jti": "tt-56600fa9e9d34daaa0af41767419bc27", "role": "USER", "subject": "r60-user"}
+{"check": "gateway", "code": "SYS-APP-4031", "http": 403, "method": "POST", "route": "/admin/connection-profiles", "traceId": "dfe29065-a022-4b09-80f5-66c035830579"}
+{"check": "probe-failed", "detail": "POST /admin/connection-profiles HTTP 403 SYS-APP-4031", "label": "MCP-01-approve-sse-profile"}
+{"check": "gateway", "code": "SYS-APP-4031", "http": 403, "method": "POST", "route": "/admin/connection-profiles", "traceId": "d7f8c6e4-d2ff-4d75-a2ba-d0b793723086"}
+{"check": "probe-failed", "detail": "POST /admin/connection-profiles HTTP 403 SYS-APP-4031", "label": "MCP-01-approve-stream-profile"}
+{"check": "fixture-facts", "events": [], "prefix": "r58-1bad1a22"}
+{"check": "probe-summary", "failed": ["MCP-01-approve-sse-profile", "MCP-01-approve-stream-profile"], "prefix": "r58-1bad1a22"}

@@ -16,12 +16,45 @@ public final class PlatformBuildRoutes {
     private static final String CODE = "[A-Za-z][A-Za-z0-9_-]{0,63}";
     private static final String SKILL_CODE = "(?!(?:fixture|semantic-catalog|import-openapi|import-ontology-manifests)(?:/|$))" + CODE;
     private static final String NUMBER = "[1-9][0-9]*";
+    private static final String CONNECTION_ID = "[a-z][a-z0-9-]{2,47}";
+    private static final String CONNECTIONS = "/admin/connection-profiles";
+    private static final String BINDINGS = "/admin/environment-bindings";
+    private static final String INTEGRATION_PROFILES = "/admin/integration-profiles";
+    private static final String CONFIG_RELEASES = "/admin/config-releases";
+    private static final String EXPERIENCES = "/admin/apps/{code}/experiences";
     public static final String PROMPT_DRAFT_GENERATE = "/admin/prompt-template-drafts/generate";
     public static final String RELEASE_GATE = "/admin/release-gate";
     public static final String RELEASE_DECISIONS = RELEASE_GATE + "/decisions";
+    public static final String MCP_PROFILE_RESOLVE = "app.connection.resolve";
+    public static final String MCP_PROFILE_RESOLVE_PATH = "/internal/connection-profiles/{profileId}/versions/{profileRev}/resolve";
+    private static final Set<String> MCP_PROFILE_CALLERS = Set.of("proxy.skill.post.McpConnectionController.test",
+            "proxy.skill.post.McpConnectionController.discover", "proxy.skill.post.McpConnectionController.review");
     private static final List<Rule> RULES = List.of(
+            connectionWrite(INTEGRATION_PROFILES, INTEGRATION_PROFILES),
+            connectionWrite(INTEGRATION_PROFILES + "/" + CODE + "/versions", INTEGRATION_PROFILES + "/{profileId}/versions"),
+            connectionWrite(INTEGRATION_PROFILES + "/" + CODE + "/approve", INTEGRATION_PROFILES + "/{profileId}/approve"),
+            connectionWrite(INTEGRATION_PROFILES + "/" + CODE + "/disable", INTEGRATION_PROFILES + "/{profileId}/disable"),
+            connectionWrite("/admin/apps/" + CODE + "/experiences", EXPERIENCES),
+            connectionWrite("/admin/apps/" + CODE + "/experiences/versions", EXPERIENCES + "/versions"),
+            connectionWrite("/admin/apps/" + CODE + "/experiences/approve", EXPERIENCES + "/approve"),
+            connectionWrite("/admin/apps/" + CODE + "/experiences/disable", EXPERIENCES + "/disable"),
+            connectionWrite(CONFIG_RELEASES, CONFIG_RELEASES),
+            connectionWrite(CONFIG_RELEASES + "/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/validate", CONFIG_RELEASES + "/{releaseId}/validate"),
+            connectionWrite(CONFIG_RELEASES + "/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/approve", CONFIG_RELEASES + "/{releaseId}/approve"),
+            connectionWrite(CONFIG_RELEASES + "/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/activate", CONFIG_RELEASES + "/{releaseId}/activate"),
+            connectionWrite(CONFIG_RELEASES + "/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/disable", CONFIG_RELEASES + "/{releaseId}/disable"),
             rule("GET", RELEASE_GATE, RELEASE_GATE),
             new Rule(Set.of("POST"), Pattern.compile(RELEASE_DECISIONS), RELEASE_DECISIONS, "app", "release.authorize"),
+            connectionWrite(CONNECTIONS, CONNECTIONS),
+            connectionWrite(CONNECTIONS + "/" + CONNECTION_ID + "/approve", CONNECTIONS + "/{profileId}/approve"),
+            connectionWrite(CONNECTIONS + "/" + CONNECTION_ID + "/disable", CONNECTIONS + "/{profileId}/disable"),
+            connectionWrite(CONNECTIONS + "/" + CONNECTION_ID + "/versions/" + NUMBER + "/grants",
+                    CONNECTIONS + "/{profileId}/versions/{profileRev}/grants"),
+            connectionWrite(CONNECTIONS + "/" + CONNECTION_ID + "/versions/" + NUMBER + "/grants/" + NUMBER + "/revoke",
+                    CONNECTIONS + "/{profileId}/versions/{profileRev}/grants/{grantId}/revoke"),
+            connectionWrite(BINDINGS, BINDINGS),
+            connectionWrite(BINDINGS + "/" + CONNECTION_ID + "/approve", BINDINGS + "/{bindingId}/approve"),
+            connectionWrite(BINDINGS + "/" + CONNECTION_ID + "/disable", BINDINGS + "/{bindingId}/disable"),
             rule("GET,POST", "/admin/apps", "/admin/apps"),
             rule("GET,PUT,DELETE", "/admin/apps/" + CODE, "/admin/apps/{code}"),
             rule("PUT", "/admin/apps/" + CODE + "/config", "/admin/apps/{code}/config"),
@@ -46,6 +79,8 @@ public final class PlatformBuildRoutes {
             rule("POST", "/admin/apps/" + CODE + "/(?:disable|enable|archive|rollback)",
                     "/admin/apps/{code}/{action:disable|enable|archive|rollback}"),
             rule("GET,PUT", "/admin/flows/" + CODE, "/admin/flows/{code}"),
+            new Rule(Set.of("POST"), Pattern.compile("/admin/apps/" + CODE + "/draft/plan-import"),
+                    PlanImportBinding.TEMPLATE, "engine", null),
             rule("GET,POST", "/admin/classifications", "/admin/classifications"),
             rule("GET,POST", "/admin/prompt-templates", "/admin/prompt-templates"),
             new Rule(Set.of("POST"), Pattern.compile(PROMPT_DRAFT_GENERATE),
@@ -98,19 +133,19 @@ public final class PlatformBuildRoutes {
             skill("GET", "/admin/skills/" + SKILL_CODE + "/referenced-by", "/admin/skills/{code}/referenced-by"),
             skill("GET", "/admin/skills/" + SKILL_CODE + "/stats", "/admin/skills/{code}/stats"),
             plugin("GET,POST", "/admin/plugin-sources", "/admin/plugin-sources"),
+            plugin("POST", "/admin/plugin-sources/" + NUMBER + "/enable", "/admin/plugin-sources/{id}/enable"),
+            plugin("POST", "/admin/plugin-sources/" + NUMBER + "/disable", "/admin/plugin-sources/{id}/disable"),
             plugin("POST", "/admin/plugin-sources/" + NUMBER + "/discover", "/admin/plugin-sources/{id}/discover"),
             plugin("GET", "/admin/plugin-sources/" + NUMBER + "/discoveries/disc_[0-9a-f]{32}",
                     "/admin/plugin-sources/{id}/discoveries/{discoveryId}"),
-            plugin("GET", "/admin/plugins", "/admin/plugins"),
             plugin("POST", "/admin/plugins/" + NUMBER + "/enable", "/admin/plugins/{versionId}/enable"),
             plugin("POST", "/admin/plugins/" + NUMBER + "/disable", "/admin/plugins/{versionId}/disable"),
             plugin("POST", "/admin/plugins/" + NUMBER + "/grants", "/admin/plugins/{versionId}/grants"),
             plugin("DELETE", "/admin/plugins/grants/" + NUMBER, "/admin/plugins/grants/{grantId}"),
             plugin("POST", "/admin/mcp-connections", "/admin/mcp-connections"),
-            plugin("GET,PUT", "/admin/mcp-connections/" + CODE, "/admin/mcp-connections/{id}"),
+            plugin("PUT", "/admin/mcp-connections/" + CODE, "/admin/mcp-connections/{id}"),
             plugin("POST", "/admin/mcp-connections/" + CODE + "/test", "/admin/mcp-connections/{id}/test"),
             plugin("POST", "/admin/mcp-connections/" + CODE + "/discover", "/admin/mcp-connections/{id}/discover"),
-            plugin("GET", "/admin/mcp-connections/" + CODE + "/tools", "/admin/mcp-connections/{id}/tools"),
             plugin("POST", "/admin/mcp-connections/" + CODE + "/tools/review", "/admin/mcp-connections/{id}/tools/review"));
 
     private PlatformBuildRoutes() {}
@@ -119,6 +154,10 @@ public final class PlatformBuildRoutes {
 
     private static Rule rule(String methods, String path, String template) {
         return new Rule(Set.of(methods.split(",")), Pattern.compile(path), template, "app", null);
+    }
+
+    private static Rule connectionWrite(String path, String template) {
+        return new Rule(Set.of("POST"), Pattern.compile(path), template, "app", "integration.manage");
     }
 
     private static Rule model(String methods, String path, String template) {
@@ -156,6 +195,20 @@ public final class PlatformBuildRoutes {
         String capability = requiredCapability(method, template);
         if (!isAuditedWrite(method, capability)) throw AuthorityProtocol.denied();
         return capability;
+    }
+
+    public static boolean requiresGlobalAdmin(String method, String template) {
+        return "integration.manage".equals(requiredCapability(method, template));
+    }
+
+    public static boolean permitsMcpProfileResolve(String caller, String parentAction, ServiceCall call, SubjectKey subject) {
+        return "skill".equals(caller) && MCP_PROFILE_CALLERS.contains(parentAction)
+                && isMcpProfileResolve(call, subject);
+    }
+
+    public static boolean isMcpProfileResolve(ServiceCall call, SubjectKey subject) {
+        return "app".equals(call.target()) && MCP_PROFILE_RESOLVE.equals(call.action())
+                && resource(subject).equals(call.resource());
     }
 
     public static ResourceBinding writeResource(SubjectKey subject, String method, String template) {

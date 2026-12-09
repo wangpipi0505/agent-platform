@@ -1,0 +1,412 @@
+{
+  "blockingNoWrite": true,
+  "checks": {
+    "debug.liveIam.initial": {
+      "body": {
+        "code": "SYS-AUTH-403",
+        "data": null,
+        "message": "入口未获授权",
+        "traceId": null
+      },
+      "status": 403
+    },
+    "import.badDigest": {
+      "body": {
+        "category": "BUSINESS",
+        "code": "PLAN_DIGEST_CHANGED",
+        "data": null,
+        "message": "计划导入与现有草稿或请求记录冲突",
+        "retryable": false,
+        "traceId": "6ef7ac1a-d095-42b0-b5fd-9f08d6d41274",
+        "userMessage": "计划导入与现有草稿或请求记录冲突"
+      },
+      "status": 409
+    },
+    "import.concurrentA": {
+      "body": {
+        "code": "PLAN_IMPORT_NOT_CONVERTIBLE",
+        "data": {
+          "validation": {
+            "issues": [
+              {
+                "code": "INVALID_GRAPH",
+                "field": "steps",
+                "message": "请选择已通过校验且含步骤的计划修订",
+                "severity": "BLOCK",
+                "stepId": ""
+              }
+            ],
+            "ok": false
+          }
+        },
+        "message": "计划无法转换成可执行的流程图",
+        "traceId": "73cdf55c-12ea-46ba-b3d6-3c16ab787e01"
+      },
+      "status": 422
+    },
+    "import.concurrentB": {
+      "body": {
+        "code": "PLAN_IMPORT_NOT_CONVERTIBLE",
+        "data": {
+          "validation": {
+            "issues": [
+              {
+                "code": "INVALID_GRAPH",
+                "field": "steps",
+                "message": "请选择已通过校验且含步骤的计划修订",
+                "severity": "BLOCK",
+                "stepId": ""
+              }
+            ],
+            "ok": false
+          }
+        },
+        "message": "计划无法转换成可执行的流程图",
+        "traceId": "28e68705-52f0-4eb7-a526-24085ce3e6b1"
+      },
+      "status": 422
+    },
+    "import.crossTenant": {
+      "body": {
+        "category": "AUTH",
+        "code": "IAM_AUTHORITY_UNAUTHORIZED",
+        "data": null,
+        "message": "调用方未被可信授权服务认证（401）",
+        "retryable": false,
+        "traceId": "6cd0fb9a-02fd-4c69-a7de-c3da980ba5b5",
+        "userMessage": "调用方未被可信授权服务认证（401）"
+      },
+      "status": 401
+    },
+    "import.operator": {
+      "body": {
+        "category": "BUSINESS",
+        "code": "PLAN_REVISION_NOT_FOUND",
+        "data": null,
+        "message": "计划修订不存在或无权读取",
+        "retryable": false,
+        "traceId": "14b7d912-a711-46e9-86a4-c45867bf1457",
+        "userMessage": "计划修订不存在或无权读取"
+      },
+      "status": 404
+    },
+    "import.unsupported": {
+      "body": {
+        "code": "PLAN_IMPORT_NOT_CONVERTIBLE",
+        "data": {
+          "validation": {
+            "issues": [
+              {
+                "code": "INVALID_GRAPH",
+                "field": "steps",
+                "message": "请选择已通过校验且含步骤的计划修订",
+                "severity": "BLOCK",
+                "stepId": ""
+              },
+              {
+                "code": "UNSUPPORTED_STEP_KIND",
+                "field": "kind",
+                "message": "当前流程节点无法表达此步骤类型",
+                "severity": "BLOCK",
+                "stepId": "nested"
+              },
+              {
+                "code": "REFERENCE_UNRESOLVED",
+                "field": "outputSchemaRef",
+                "message": "未取得固定版本的输出 Schema",
+                "severity": "BLOCK",
+                "stepId": "nested"
+              }
+            ],
+            "ok": false
+          }
+        },
+        "message": "计划无法转换成可执行的流程图",
+        "traceId": "d17db6a4-164e-4d42-be40-af057dad94ff"
+      },
+      "status": 422
+    },
+    "import.user": {
+      "body": {
+        "category": "BUSINESS",
+        "code": "PLAN_REVISION_NOT_FOUND",
+        "data": null,
+        "message": "计划修订不存在或无权读取",
+        "retryable": false,
+        "traceId": "62bd3303-c1d0-425a-932b-77d8e95d155f",
+        "userMessage": "计划修订不存在或无权读取"
+      },
+      "status": 404
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-operator": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-user": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.t-r59-cross.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "revision.blocked": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "canConfirm": false,
+          "canExecute": false,
+          "confirmation": {
+            "state": "UNCONFIRMED"
+          },
+          "digest": "f1823004cc367ca0a2af1c1f852673366e18f33e7072cd150e56c23dddef0657",
+          "operationReasonRequired": false,
+          "pendingInputs": [],
+          "planId": "r59-c01-blocked",
+          "revision": 1,
+          "steps": [
+            {
+              "kind": "FLOW",
+              "outputSchemaRef": "value@7",
+              "stepId": "nested",
+              "targetRef": "flow:old"
+            }
+          ],
+          "validationStatus": "INVALID"
+        },
+        "message": "",
+        "traceId": "b1e91641-814b-413a-862b-5b36b23298db"
+      },
+      "status": 200
+    },
+    "revision.valid": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "canConfirm": false,
+          "canExecute": false,
+          "confirmation": {
+            "state": "UNCONFIRMED"
+          },
+          "digest": "3d10c371f20e7a197a56b055bdf469a845cdf1db2ed62e8927ca1e2e1e3667bc",
+          "operationReasonRequired": false,
+          "pendingInputs": [],
+          "planId": "r59-c01-branch",
+          "revision": 1,
+          "steps": [
+            {
+              "branches": [
+                {
+                  "to": "yes",
+                  "when": "true"
+                },
+                {
+                  "else": "no"
+                }
+              ],
+              "kind": "CONDITION",
+              "stepId": "choose",
+              "targetRef": "expr:true"
+            },
+            {
+              "dependsOn": [
+                "choose"
+              ],
+              "kind": "SKILL",
+              "stepId": "yes",
+              "targetRef": "skill:planning-space-target-query@1#cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd"
+            },
+            {
+              "dependsOn": [
+                "choose"
+              ],
+              "kind": "SKILL",
+              "stepId": "no",
+              "targetRef": "skill:planning-space-target-query@1#cabb732da71a1dfa00a74711e661f3f694c10518a0eab2af78036281ac89d7bd"
+            }
+          ],
+          "validationStatus": "INVALID"
+        },
+        "message": "",
+        "traceId": "e1ab7c06-7e83-4d19-a1f4-11d13267fb19"
+      },
+      "status": 200
+    },
+    "session.builder": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "capabilities": [
+            "integration.manage",
+            "agent.plan.confirm",
+            "runtime.operate",
+            "agent.plan.revise",
+            "agent.view",
+            "agent.plan.execute",
+            "skill.manage",
+            "agent.build",
+            "agent.publish"
+          ],
+          "principalId": "r60-builder",
+          "roles": [
+            "BUILDER"
+          ],
+          "tenantId": "demo"
+        }
+      },
+      "status": 200
+    },
+    "source.appendBlocked": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "diagnostics": [
+            {
+              "code": "INPUT_BINDINGS_REQUIRED",
+              "message": "inputBindings 必须为对象",
+              "path": "/steps/nested/inputBindings"
+            }
+          ],
+          "digest": "f1823004cc367ca0a2af1c1f852673366e18f33e7072cd150e56c23dddef0657",
+          "pendingInputs": [],
+          "planId": "r59-c01-blocked",
+          "revision": 1,
+          "validationStatus": "INVALID"
+        },
+        "message": "",
+        "traceId": "90d88980-7a08-4917-ba80-ee9d39459105"
+      },
+      "status": 200
+    },
+    "source.appendValid": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "diagnostics": [
+            {
+              "code": "INPUT_BINDINGS_REQUIRED",
+              "message": "inputBindings 必须为对象",
+              "path": "/steps/choose/inputBindings"
+            },
+            {
+              "code": "INPUT_BINDINGS_REQUIRED",
+              "message": "inputBindings 必须为对象",
+              "path": "/steps/yes/inputBindings"
+            },
+            {
+              "code": "INPUT_BINDINGS_REQUIRED",
+              "message": "inputBindings 必须为对象",
+              "path": "/steps/no/inputBindings"
+            }
+          ],
+          "digest": "3d10c371f20e7a197a56b055bdf469a845cdf1db2ed62e8927ca1e2e1e3667bc",
+          "pendingInputs": [],
+          "planId": "r59-c01-branch",
+          "revision": 1,
+          "validationStatus": "INVALID"
+        },
+        "message": "",
+        "traceId": "a0f0802b-40fc-49d1-be57-059e10ab9554"
+      },
+      "status": 200
+    },
+    "source.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r60-paired-flow-verified",
+          "mode": "PLAN",
+          "purpose": "PLAN",
+          "state": "ACCEPTED",
+          "taskId": "task-288ff8b699fc4f708c98"
+        }
+      },
+      "status": 200
+    },
+    "source.list": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "items": [
+            {
+              "createdAt": "2026-12-07T08:07:53.677015Z",
+              "digest": "f1823004cc367ca0a2af1c1f852673366e18f33e7072cd150e56c23dddef0657",
+              "planId": "r59-c01-blocked",
+              "revision": 1,
+              "validationStatus": "INVALID"
+            },
+            {
+              "createdAt": "2026-12-07T08:07:54.879186Z",
+              "digest": "3d10c371f20e7a197a56b055bdf469a845cdf1db2ed62e8927ca1e2e1e3667bc",
+              "planId": "r59-c01-branch",
+              "revision": 1,
+              "validationStatus": "INVALID"
+            }
+          ],
+          "total": 2
+        },
+        "message": "",
+        "traceId": "d655cdfe-decc-4c47-b830-dd25c4f1ac51"
+      },
+      "status": 200
+    },
+    "source.outsider": {
+      "body": {
+        "category": "AUTH",
+        "code": "TASK_OWNER_DENIED",
+        "data": null,
+        "message": "当前主体无权操作此任务",
+        "retryable": false,
+        "traceId": "b253bd3e-92cc-4c9a-b3be-bb1508258b58",
+        "userMessage": "当前主体无权操作此任务"
+      },
+      "status": 403
+    },
+    "source.read": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r60-paired-flow-verified",
+          "mode": "PLAN",
+          "state": "ACCEPTED",
+          "taskId": "task-288ff8b699fc4f708c98"
+        }
+      },
+      "status": 200
+    },
+    "target.afterBlocked": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "c72aa021cbe37a68fe239a09cc0398e793e6e6d90a479bf03e14e6589f016a0c",
+          "code": "r59-c01-target",
+          "definition": {},
+          "draftRev": 1,
+          "layout": {},
+          "type": "FLOW"
+        }
+      },
+      "status": 200
+    },
+    "target.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "c72aa021cbe37a68fe239a09cc0398e793e6e6d90a479bf03e14e6589f016a0c",
+          "code": "r59-c01-target",
+          "definition": {},
+          "draftRev": 1,
+          "layout": {},
+          "type": "FLOW"
+        }
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T08:07:50.038918+00:00"
+}

@@ -41,7 +41,7 @@ public class McpExecutionAdapter implements SkillAdapter {
             long expectedAttempt) {
         if (queryOnly)
             throw new SkillAdapters.Failure(
-                    "RESULT_UNKNOWN", true, "MCP SSE不提供原调用结果查询，禁止以对账名义重新调用工具");
+                    "RESULT_UNKNOWN", true, "MCP不提供原调用结果查询，禁止以对账名义重新调用工具");
         return new McpAdapter().invoke(contract, arguments, callId, runId, expectedAttempt, host);
     }
 }

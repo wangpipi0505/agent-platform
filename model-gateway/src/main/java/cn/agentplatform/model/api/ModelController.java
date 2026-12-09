@@ -80,6 +80,13 @@ public class ModelController {
         return ApiResponse.ok(store.entries(modelManager()));
     }
 
+    @GetMapping("/admin/apps/{code}/flow-models")
+    public Object flowModels() {
+        var actor = Actor.current();
+        if (!"iam".equals(securityMode)) actor.requireRole("EDITOR");
+        return ApiResponse.ok(store.flowModels(actor));
+    }
+
     @PostMapping("/admin/model-entries")
     public Object entry(@RequestBody JsonNode body) {
         return ApiResponse.ok(store.createEntry(body, modelManager()));

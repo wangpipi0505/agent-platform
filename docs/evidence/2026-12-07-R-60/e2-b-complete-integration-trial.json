@@ -1,0 +1,155 @@
+{
+  "sourceDiagnostic": {
+    "status": 403,
+    "body": {
+      "code": "SYS-AUTH-403",
+      "message": "身份或授权验证未通过",
+      "data": null,
+      "traceId": "5e4d1f74-0444-45b3-991e-9e1fcb3a0bf1",
+      "userMessage": "身份或授权验证未通过",
+      "category": "AUTH",
+      "retryable": false
+    }
+  },
+  "admission": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-37a808ed8fb84b2d8c42",
+        "state": "QUEUED",
+        "stateVersion": 2,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-paired-flow-verified",
+        "goal": "R60 deterministic release delivery",
+        "principalId": "r60-test:runtime-reader",
+        "createdAt": "2026-12-07 07:57:30.286657",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "CANCEL"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "READY",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 2,
+        "hasCompression": false,
+        "runId": "r_04d9cef2fd6c4e3cbdb768a2b6a7e8bd",
+        "configReleaseId": "rel-r60-paired-verified",
+        "releaseDigest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          },
+          {
+            "nodeId": "e",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          }
+        ]
+      },
+      "traceId": "e75525d5-a045-41df-a91f-936bd89446d9"
+    }
+  },
+  "task": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-37a808ed8fb84b2d8c42",
+        "state": "SUCCEEDED",
+        "stateVersion": 4,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-paired-flow-verified",
+        "goal": "R60 deterministic release delivery",
+        "principalId": "r60-test:runtime-reader",
+        "createdAt": "2026-12-07 07:57:30.286657",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "REISSUE",
+          "EXPORT"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "SUCCEEDED",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 5,
+        "hasCompression": false,
+        "runId": "r_04d9cef2fd6c4e3cbdb768a2b6a7e8bd",
+        "configReleaseId": "rel-r60-paired-verified",
+        "releaseDigest": "ef93635b61623df6ccb200c6b0dc9e9f05c7310873eb1c15e39e49f94fa1877e",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T07:57:30.674748Z",
+            "elapsedMs": 93
+          },
+          {
+            "nodeId": "e",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T07:57:30.966770Z",
+            "elapsedMs": 143
+          }
+        ]
+      },
+      "traceId": "37992219-0fc7-4726-b50c-bcb07daa2da8"
+    }
+  },
+  "result": {
+    "status": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-37a808ed8fb84b2d8c42",
+        "state": "SUCCEEDED",
+        "result": {
+          "value": 7
+        },
+        "resultSummary": "R60 deterministic release delivery",
+        "artifacts": [
+          {
+            "digest": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+            "mediaType": "application/json",
+            "publishedDigest": "c905e1bb7d0feb127cd8237e130673a43062dfb16165dc9ca273cf62589df119",
+            "artifactId": "task_result_04d9cef2fd6c4e3cbdb768a2b6a7e8bd",
+            "downloadPath": "/v1/runs/r_04d9cef2fd6c4e3cbdb768a2b6a7e8bd/artifacts/task_result_04d9cef2fd6c4e3cbdb768a2b6a7e8bd/download",
+            "bytes": 11,
+            "runId": "r_04d9cef2fd6c4e3cbdb768a2b6a7e8bd"
+          }
+        ]
+      },
+      "traceId": "3716ed86-8077-4405-a067-30839454d003"
+    }
+  },
+  "download": {
+    "status": 200,
+    "sha256": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+    "bytes": 11,
+    "receiptMatches": true,
+    "releaseCandidateMatches": true
+  }
+}

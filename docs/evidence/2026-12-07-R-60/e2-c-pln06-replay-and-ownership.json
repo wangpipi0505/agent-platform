@@ -1,0 +1,485 @@
+{
+  "releaseFixtures": {
+    "1": {
+      "id": "rel-r60-pln06-v1",
+      "releaseDigest": "5f29a84b14ecaf7deb14996132692045e9c79065dc024435e5a671a3c7ee7725",
+      "candidateSha256": "955a048e1be61c091ffc2d2ead9a634a367b43f8f99c444cc9764cd070ff2488",
+      "version": 1
+    },
+    "2": {
+      "id": "rel-r60-pln06-v2",
+      "releaseDigest": "25d19a65046cb0b08e29fb401b79d7ca0b945e86f2bfcf35f503b764010c262f",
+      "candidateSha256": "8177aa15881b753ef63a040738a2c7b427aadd9e384d7ea7265080c9698b2c46",
+      "version": 2
+    },
+    "3": {
+      "id": "rel-r60-pln06-v3",
+      "releaseDigest": "77056c7819d706b673d917c7c4865253e5822cd379ca22d176221a9f42b32eb7",
+      "candidateSha256": "94b0c4ef8ee573f6aa6f02614b4dae88f40dbee529f066bf0df1324b31a1422c",
+      "version": 3
+    }
+  },
+  "mode PLAN": {
+    "http": 403,
+    "body": {
+      "code": "SERVICE_AGENT_ONLY",
+      "message": "集成方仅可提交 AGENT 任务",
+      "data": null,
+      "traceId": "2b4bd949-d054-4dac-8201-6edc36b20466",
+      "userMessage": "集成方仅可提交 AGENT 任务",
+      "category": "AUTH",
+      "retryable": false
+    }
+  },
+  "mode FLOW": {
+    "http": 403,
+    "body": {
+      "code": "SERVICE_AGENT_ONLY",
+      "message": "集成方仅可提交 AGENT 任务",
+      "data": null,
+      "traceId": "fdb98775-cfc5-408f-9734-992bc3c66a77",
+      "userMessage": "集成方仅可提交 AGENT 任务",
+      "category": "AUTH",
+      "retryable": false
+    }
+  },
+  "initial admission": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-fec7cb5c544e4af1a59e",
+        "state": "QUEUED",
+        "stateVersion": 2,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-pln06-flow",
+        "goal": "PLN-06 deterministic non-side-effect fixture",
+        "principalId": "r60-pln06-88ed8aff7c:r60-pln06-actor",
+        "createdAt": "2026-12-07 08:15:51.98151",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "CANCEL"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "READY",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 2,
+        "hasCompression": false,
+        "runId": "r_809945f8524e411ca5d869f28da46e57",
+        "configReleaseId": "rel-r60-pln06-v1",
+        "releaseDigest": "5f29a84b14ecaf7deb14996132692045e9c79065dc024435e5a671a3c7ee7725",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          },
+          {
+            "nodeId": "e",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          }
+        ]
+      },
+      "traceId": "0d2091c2-8060-49ae-9c5d-9306530fe68e"
+    }
+  },
+  "old task": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-fec7cb5c544e4af1a59e",
+        "state": "SUCCEEDED",
+        "stateVersion": 4,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-pln06-flow",
+        "goal": "PLN-06 deterministic non-side-effect fixture",
+        "principalId": "r60-pln06-88ed8aff7c:r60-pln06-actor",
+        "createdAt": "2026-12-07 08:15:51.98151",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "REISSUE",
+          "EXPORT"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "SUCCEEDED",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 5,
+        "hasCompression": false,
+        "runId": "r_809945f8524e411ca5d869f28da46e57",
+        "configReleaseId": "rel-r60-pln06-v1",
+        "releaseDigest": "5f29a84b14ecaf7deb14996132692045e9c79065dc024435e5a671a3c7ee7725",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:15:52.448596Z",
+            "elapsedMs": 127
+          },
+          {
+            "nodeId": "e",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:15:52.823809Z",
+            "elapsedMs": 210
+          }
+        ]
+      },
+      "traceId": "ac5ed607-beb8-4a9b-8b00-419b9a55a68f"
+    }
+  },
+  "old result": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-fec7cb5c544e4af1a59e",
+        "state": "SUCCEEDED",
+        "result": {
+          "value": 7
+        },
+        "resultSummary": "PLN-06 deterministic non-side-effect fixture",
+        "artifacts": [
+          {
+            "bytes": 11,
+            "runId": "r_809945f8524e411ca5d869f28da46e57",
+            "digest": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+            "mediaType": "application/json",
+            "publishedDigest": "955a048e1be61c091ffc2d2ead9a634a367b43f8f99c444cc9764cd070ff2488",
+            "artifactId": "task_result_809945f8524e411ca5d869f28da46e57",
+            "downloadPath": "/v1/runs/r_809945f8524e411ca5d869f28da46e57/artifacts/task_result_809945f8524e411ca5d869f28da46e57/download"
+          }
+        ]
+      },
+      "traceId": "4dad4433-f082-46f0-8cd1-816c2c919e0a"
+    }
+  },
+  "old persisted": {
+    "task": "task-fec7cb5c544e4af1a59e",
+    "runId": "r_809945f8524e411ca5d869f28da46e57",
+    "appVersionId": 19,
+    "candidate": "955a048e1be61c091ffc2d2ead9a634a367b43f8f99c444cc9764cd070ff2488",
+    "type": "FLOW",
+    "step": "entry",
+    "state": "SUCCEEDED",
+    "digest": "5f29a84b14ecaf7deb14996132692045e9c79065dc024435e5a671a3c7ee7725",
+    "resultDigest": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+    "output": {
+      "value": 7
+    },
+    "nodes": [
+      {
+        "id": "s",
+        "status": "SUCCEEDED"
+      },
+      {
+        "id": "e",
+        "status": "SUCCEEDED"
+      }
+    ]
+  },
+  "old download": {
+    "status": 200,
+    "sha256": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+    "bytes": 11,
+    "path": "/v1/runs/r_809945f8524e411ca5d869f28da46e57/artifacts/task_result_809945f8524e411ca5d869f28da46e57/download"
+  },
+  "cross-app result": {
+    "http": 403,
+    "body": {
+      "code": "APP_BINDING_DENIED",
+      "message": "集成票无权读取此任务",
+      "data": null,
+      "traceId": "b6d5ad96-a50a-4ef7-9dc3-46d5272b688d",
+      "userMessage": "集成票无权读取此任务",
+      "category": "AUTH",
+      "retryable": false
+    }
+  },
+  "cross-app download": {
+    "http": 403,
+    "body": {
+      "code": "APP_BINDING_DENIED",
+      "message": "集成票无权读取此任务",
+      "data": null,
+      "traceId": "4ad2704d-df87-492f-9c36-5c61d8b53078",
+      "userMessage": "集成票无权读取此任务",
+      "category": "AUTH",
+      "retryable": false
+    }
+  },
+  "replay old after switch": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-fec7cb5c544e4af1a59e",
+        "state": "SUCCEEDED",
+        "stateVersion": 4,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-pln06-flow",
+        "goal": "PLN-06 deterministic non-side-effect fixture",
+        "principalId": "r60-pln06-88ed8aff7c:r60-pln06-actor",
+        "createdAt": "2026-12-07 08:15:51.98151",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "REISSUE",
+          "EXPORT"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "SUCCEEDED",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 5,
+        "hasCompression": false,
+        "runId": "r_809945f8524e411ca5d869f28da46e57",
+        "configReleaseId": "rel-r60-pln06-v1",
+        "releaseDigest": "5f29a84b14ecaf7deb14996132692045e9c79065dc024435e5a671a3c7ee7725",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:15:52.448596Z",
+            "elapsedMs": 127
+          },
+          {
+            "nodeId": "e",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:15:52.823809Z",
+            "elapsedMs": 210
+          }
+        ]
+      },
+      "traceId": "5092bb78-b0e6-43f0-9c7f-233dc7936363"
+    }
+  },
+  "replay changed payload": {
+    "http": 409,
+    "body": {
+      "code": "REQUEST_REPLAY",
+      "message": "同一 requestId 已用于不同参数的任务",
+      "data": null,
+      "traceId": "4ecde598-33c3-4c63-b014-4a90ce1e553d",
+      "userMessage": "同一 requestId 已用于不同参数的任务",
+      "category": "BUSINESS",
+      "retryable": false
+    }
+  },
+  "new request after switch": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-4435de93248b4d2989e3",
+        "state": "QUEUED",
+        "stateVersion": 2,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-pln06-flow",
+        "goal": "PLN-06 deterministic non-side-effect fixture",
+        "principalId": "r60-pln06-88ed8aff7c:r60-pln06-actor",
+        "createdAt": "2026-12-07 08:15:57.456689",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "CANCEL"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "READY",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 2,
+        "hasCompression": false,
+        "runId": "r_4d3f287d7b63470dbf7b88c598c6fd2a",
+        "configReleaseId": "rel-r60-pln06-v2",
+        "releaseDigest": "25d19a65046cb0b08e29fb401b79d7ca0b945e86f2bfcf35f503b764010c262f",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          },
+          {
+            "nodeId": "e",
+            "status": "READY",
+            "startedAt": null,
+            "elapsedMs": null
+          }
+        ]
+      },
+      "traceId": "5f54288f-2e09-4659-b700-615200f74ba8"
+    }
+  },
+  "new task": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-4435de93248b4d2989e3",
+        "state": "SUCCEEDED",
+        "stateVersion": 4,
+        "mode": "AGENT",
+        "purpose": "EXECUTE",
+        "appCode": "r60-pln06-flow",
+        "goal": "PLN-06 deterministic non-side-effect fixture",
+        "principalId": "r60-pln06-88ed8aff7c:r60-pln06-actor",
+        "createdAt": "2026-12-07 08:15:57.456689",
+        "parentTaskId": null,
+        "role": null,
+        "subtasks": [],
+        "availableActions": [
+          "REISSUE",
+          "EXPORT"
+        ],
+        "recovery": null,
+        "steps": [
+          {
+            "step_id": "entry",
+            "state": "SUCCEEDED",
+            "attempt_no": 1
+          }
+        ],
+        "dependencies": [],
+        "eventWatermark": 5,
+        "hasCompression": false,
+        "runId": "r_4d3f287d7b63470dbf7b88c598c6fd2a",
+        "configReleaseId": "rel-r60-pln06-v2",
+        "releaseDigest": "25d19a65046cb0b08e29fb401b79d7ca0b945e86f2bfcf35f503b764010c262f",
+        "nodes": [
+          {
+            "nodeId": "s",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:15:57.808400Z",
+            "elapsedMs": 101
+          },
+          {
+            "nodeId": "e",
+            "status": "SUCCEEDED",
+            "startedAt": "2026-12-07T08:15:58.083698Z",
+            "elapsedMs": 184
+          }
+        ]
+      },
+      "traceId": "16dfcce2-5327-49fc-bc9d-62fd8196b3c8"
+    }
+  },
+  "new result": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "",
+      "data": {
+        "taskId": "task-4435de93248b4d2989e3",
+        "state": "SUCCEEDED",
+        "result": {
+          "value": 7
+        },
+        "resultSummary": "PLN-06 deterministic non-side-effect fixture",
+        "artifacts": [
+          {
+            "bytes": 11,
+            "runId": "r_4d3f287d7b63470dbf7b88c598c6fd2a",
+            "digest": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+            "mediaType": "application/json",
+            "publishedDigest": "8177aa15881b753ef63a040738a2c7b427aadd9e384d7ea7265080c9698b2c46",
+            "artifactId": "task_result_4d3f287d7b63470dbf7b88c598c6fd2a",
+            "downloadPath": "/v1/runs/r_4d3f287d7b63470dbf7b88c598c6fd2a/artifacts/task_result_4d3f287d7b63470dbf7b88c598c6fd2a/download"
+          }
+        ]
+      },
+      "traceId": "76013ee3-d140-4daf-9632-ec117c23bb46"
+    }
+  },
+  "new persisted": {
+    "task": "task-4435de93248b4d2989e3",
+    "runId": "r_4d3f287d7b63470dbf7b88c598c6fd2a",
+    "appVersionId": 20,
+    "candidate": "8177aa15881b753ef63a040738a2c7b427aadd9e384d7ea7265080c9698b2c46",
+    "type": "FLOW",
+    "step": "entry",
+    "state": "SUCCEEDED",
+    "digest": "25d19a65046cb0b08e29fb401b79d7ca0b945e86f2bfcf35f503b764010c262f",
+    "resultDigest": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+    "output": {
+      "value": 7
+    },
+    "nodes": [
+      {
+        "id": "s",
+        "status": "SUCCEEDED"
+      },
+      {
+        "id": "e",
+        "status": "SUCCEEDED"
+      }
+    ]
+  },
+  "new download": {
+    "status": 200,
+    "sha256": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+    "bytes": 11,
+    "path": "/v1/runs/r_4d3f287d7b63470dbf7b88c598c6fd2a/artifacts/task_result_4d3f287d7b63470dbf7b88c598c6fd2a/download"
+  },
+  "invalid frozen graph": {
+    "http": 409,
+    "body": {
+      "code": "FLOW_SNAPSHOT_INVALID",
+      "message": "固定发布缺少可执行的流程引用",
+      "data": null,
+      "traceId": "d3e180a2-401e-401d-920b-a3ec297999bd",
+      "userMessage": "固定发布缺少可执行的流程引用",
+      "category": "BUSINESS",
+      "retryable": false
+    }
+  },
+  "status": "PASS",
+  "revoke r60-pln06-flow": {
+    "status": 200,
+    "code": "OK"
+  },
+  "revoke r60-release-history": {
+    "status": 200,
+    "code": "OK"
+  }
+}

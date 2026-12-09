@@ -60,6 +60,30 @@
   "reason": "本人任务操作按当前平台角色及应用范围复核"
  },
  {
+  "method": "POST",
+  "template": "/internal/platform-authorization/draft-debug",
+  "caller": "gateway",
+  "target": "app",
+  "action": "app.draft-debug.access",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/DraftDebugCandidateController.java::access",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java::startDraftDebug",
+  "reason": ""
+ },
+ {
+  "method": "GET",
+  "template": "/internal/apps/{code}/draft-debug-candidate",
+  "caller": "engine",
+  "target": "app",
+  "action": "app.draft-debug.candidate.read",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/DraftDebugCandidateController.java::read",
+  "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java",
+  "reason": ""
+ },
+ {
   "method": "GET",
   "template": "/internal/evaluations/access/{code}",
   "caller": "monitor",
@@ -565,6 +589,42 @@
  },
  {
   "method": "GET",
+  "template": "/internal/apps/{code}/deploy-resource-snapshot",
+  "caller": "engine",
+  "target": "app",
+  "action": "app.deploy-resource-snapshot.read",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/DeployResourceSnapshotController.java",
+  "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java",
+  "reason": "R-60: exact application-bound release snapshot"
+ },
+ {
+  "method": "POST",
+  "template": "/internal/deploy/resources/check",
+  "caller": "engine",
+  "target": "skill",
+  "action": "skill.deploy-resources.check",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/DeploySkillResourceController.java",
+  "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java",
+  "reason": "R-60: read current state for exact skill, plugin and MCP references"
+ },
+ {
+  "method": "POST",
+  "template": "/internal/deploy/resources/check",
+  "caller": "engine",
+  "target": "model",
+  "action": "model.deploy-resources.check",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "model-gateway/src/main/java/cn/agentplatform/model/api/DeployModelResourceController.java",
+  "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java",
+  "reason": "R-60: read availability for a frozen model binding"
+ },
+ {
+  "method": "GET",
   "template": "/internal/skills/{code}/references",
   "caller": "skill",
   "target": "app",
@@ -959,6 +1019,18 @@
   "reason": "T2-12 调用级对账提交（补登记基线缺失目录行；集成面不放行）"
  },
  {
+  "method": "GET",
+  "template": "/v1/tasks/{taskId}/plans",
+  "caller": "gateway",
+  "target": "engine",
+  "action": "proxy.engine.get.TaskController.listPlans",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/TaskController.java",
+  "callerSource": "admin-common/src/main/java/cn/agentplatform/common/authority/PortalTaskRoutes.java",
+  "reason": "1109 R-59 owner-scoped plan revision list"
+ },
+ {
   "method": "POST",
   "template": "/v1/tasks/{taskId}/plans",
   "caller": "gateway",
@@ -1041,6 +1113,18 @@
   "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/TaskController.java:160",
   "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java",
   "reason": "B4-1 计划导入草稿画布桥（接口稿 §6 plan-import 行：BUILDER 编辑权限；ADMIN 只读不放开；受限映射+不可表达降级）"
+ },
+ {
+  "method": "POST",
+  "template": "/internal/apps/{code}/draft/plan-import",
+  "caller": "engine",
+  "target": "app",
+  "action": "app.draft.plan-import",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/AppController.java",
+  "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java",
+  "reason": "1109 R-59 same-draft delegated import"
  },
  {
   "method": "GET",
@@ -1413,6 +1497,30 @@
   "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/RunController.java:53",
   "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
   "reason": ""
+ },
+ {
+  "method": "GET",
+  "template": "/admin/debug-runs/{id}/draft-state",
+  "caller": "gateway",
+  "target": "engine",
+  "action": "proxy.engine.get.RunController.draftDebugState",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/RunController.java",
+  "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+  "reason": "R-59 owner observation of a protected draft run"
+ },
+ {
+  "method": "POST",
+  "template": "/internal/platform-authorization/draft-debug-run",
+  "caller": "engine",
+  "target": "app",
+  "action": "app.draft-debug.run.access",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/AppController.java",
+  "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java",
+  "reason": "R-59 current workspace authorization for an owned draft run"
  },
  {
   "method": "GET",
@@ -2100,6 +2208,30 @@
  },
  {
   "method": "GET",
+  "template": "/internal/owned-flow/skill-facts/{callId}",
+  "caller": "engine",
+  "target": "skill",
+  "action": "skill.flow.fact.read",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/SkillController.java",
+  "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java",
+  "reason": "Frozen integration FLOW read-only skill fact; requires the original registered call and integration lineage"
+ },
+ {
+  "method": "POST",
+  "template": "/internal/owned-flow/skills/{code}/calls/{callId}/execute",
+  "caller": "engine",
+  "target": "skill",
+  "action": "skill.flow.execute",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/SkillController.java",
+  "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java",
+  "reason": "Frozen integration FLOW read-only skill execution; requires live owned node and exact registered call"
+ },
+ {
+  "method": "GET",
   "template": "/internal/skill-facts/{callId}",
   "caller": "engine",
   "target": "skill",
@@ -2241,6 +2373,18 @@
   "source": "model-gateway/src/main/java/cn/agentplatform/model/api/PromptDraftController.java:24",
   "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
   "reason": "Prompt template draft preview"
+ },
+ {
+  "method": "GET",
+  "template": "/admin/apps/{code}/flow-models",
+  "caller": "gateway",
+  "target": "model",
+  "action": "proxy.model.get.ModelController.flowModels",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "model-gateway/src/main/java/cn/agentplatform/model/api/ModelController.java",
+  "callerSource": "admin-common/src/main/java/cn/agentplatform/common/authority/ConsoleReadRoutes.java",
+  "reason": "R-59 read enabled inference choices only for a writable workspace"
  },
  {
   "method": "GET",
@@ -4128,6 +4272,30 @@
  },
  {
   "method": "POST",
+  "template": "/admin/plugin-sources/{id}/enable",
+  "caller": "gateway",
+  "target": "skill",
+  "action": "proxy.skill.post.PluginGovernanceController.enableSource",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/PluginGovernanceController.java",
+  "callerSource": "admin-common/src/main/java/cn/agentplatform/common/authority/PlatformBuildRoutes.java",
+  "reason": "R-57 插件来源启用"
+ },
+ {
+  "method": "POST",
+  "template": "/admin/plugin-sources/{id}/disable",
+  "caller": "gateway",
+  "target": "skill",
+  "action": "proxy.skill.post.PluginGovernanceController.disableSource",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/PluginGovernanceController.java",
+  "callerSource": "admin-common/src/main/java/cn/agentplatform/common/authority/PlatformBuildRoutes.java",
+  "reason": "R-57 插件来源停用"
+ },
+ {
+  "method": "POST",
   "template": "/admin/plugin-sources/{id}/discover",
   "caller": "gateway",
   "target": "skill",
@@ -4185,6 +4353,54 @@
   "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/PluginGovernanceController.java",
   "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:58",
   "reason": "A3-2 插件治理数据面（ADMIN，接口稿 §5.6）：来源登记/读取与发现触发、读取两条路径均经网关登记，授权与启停由 skill 服务校验"
+ },
+ {
+  "method": "GET",
+  "template": "/admin/plugins/{versionId}/grants",
+  "caller": "gateway",
+  "target": "skill",
+  "action": "proxy.skill.get.PluginGovernanceController.listGrants",
+  "mode": "delegated",
+  "integrationAllowed": false,
+  "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/PluginGovernanceController.java",
+  "callerSource": "admin-common/src/main/java/cn/agentplatform/common/authority/ConsoleReadRoutes.java",
+  "reason": "R-57 授权回读限制在平台实际授权工作区"
+ },
+ {
+  "method": "GET",
+  "template": "/internal/capability-packages/{packageId}/plugin-source",
+  "caller": "skill",
+  "target": "app",
+  "action": "capability-packages.plugin-source.read",
+  "mode": "workload",
+  "integrationAllowed": false,
+  "source": "app-management/src/main/java/cn/agentplatform/app/api/PluginCapabilityPackageSourceController.java",
+  "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/application/ConfiguredPluginSourceScanner.java",
+  "reason": "R-57 扫描仅按已受理批次的租户读取固定能力包"
+ },
+ {
+  "method": "POST",
+  "template": "/internal/plugins/resolve",
+  "caller": "app",
+  "target": "skill",
+  "action": "plugins.resolve",
+  "mode": "workload",
+  "integrationAllowed": false,
+  "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/PluginCapabilityController.java",
+  "callerSource": "app-management/src/main/java/cn/agentplatform/app/application/WorkspaceManifests.java",
+  "reason": "R-57 发布预检查固定插件授权事实"
+ },
+ {
+  "method": "POST",
+  "template": "/internal/plugins/resolve",
+  "caller": "engine",
+  "target": "skill",
+  "action": "plugins.resolve",
+  "mode": "workload",
+  "integrationAllowed": false,
+  "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/PluginCapabilityController.java",
+  "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/application/ResourceManifestService.java",
+  "reason": "R-57 受理和执行前检查固定插件授权事实"
  },
  {
   "method": "POST",

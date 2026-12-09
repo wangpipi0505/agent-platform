@@ -1,0 +1,48 @@
+{
+  "baseProject": "1109-r57-r60-20261207",
+  "sourceBase": "c4eab37717bc09ea93c48ecd13fe4fc0e0d1e032",
+  "changedSourceSha256": "ae1f07b99be2f1997e92b63d814e447e4f79477d44944dc58cea2fcbf00cc3a8",
+  "directory": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-d",
+  "jars": {
+    "app-management": "79d9b19f15b49374dbaabdf2811f5067a27fda675eb2a97a55c1fecdeb2db4e1",
+    "engine-runtime": "806ec796cdee3ac546a79b07cdef25ee78a5b9351bc3f91f4220826d21b3e192",
+    "platform-gateway": "aaaf2b73892fffc25e5cb3853f87148ac190fe95af06c6dc2f840abcc90b4b12",
+    "model-gateway": "502f4e619963e94ed25581420b47787a3e6efef5605f5b15d24fc8e6be14d10c"
+  },
+  "images": {
+    "app-management": "sha256:750cb32c8838ef661c8aec13223df7a00f48c970ee968a1e1c65389f8c44a913",
+    "engine-runtime": "sha256:97b6d49ddcf472cb303354d3f84fde628385d11c9abb28d48d9dad682cf1c6a5",
+    "platform-gateway": "sha256:61b9c1a29b7207c91f596059c906219cbfc3c53003f0ad7f00d8b7261d5ff375",
+    "model-gateway": "sha256:416103bdd0606322aa5d8a57e07d706a40106c2e786395d2c4841ad5b739e36b"
+  },
+  "frontendArchiveSha256": "6aba6524e019a745544e42e65885935867254eca07d9e195f24322c295dfdc34",
+  "frontendEntrySha256": {
+    "admin": "4d1f7aa82645d4331ddbc06c88b8103743d4a129f6a05f0ded539cdb70649bc1",
+    "webapp": "38e9e1d08a46999efe3c5b69d7b5c0b6c55295bd7344b2e62d2c1f16d3326703"
+  },
+  "supersededImageIds": {
+    "app-management": "sha256:3984cdf2ef7c6b4e8d0e1a782d4255fbb8c8e75a41bf9624a474e9c96cb6f4cc",
+    "engine-runtime": "sha256:683ed03de0f2edb3f5fc1f2a69086973fdb7abbba04b934b86ab7ccbff40cf3d",
+    "platform-gateway": "sha256:e81f2c6972a08255c5a368593fede206e03b0fc4d82bc5f47272b3c941dee4c3",
+    "model-gateway": "sha256:2624c7465a4d90ba863a6d20c2f33f1091b9633ac6f571b50d4c755e07340c04"
+  },
+  "resolvedComposeServices": [
+    "r60-network",
+    "minio",
+    "bucket-init",
+    "identity-fixture",
+    "pg",
+    "runtime-edge",
+    "authority-service",
+    "skill-registry",
+    "frontend",
+    "model-provider-fixture",
+    "platform-gateway",
+    "redis",
+    "engine-runtime",
+    "model-gateway",
+    "monitor",
+    "app-management"
+  ],
+  "overlay": "/home/agent-platform/r57-r60-acceptance-20261207/build-candidate-d/overlay.json"
+}

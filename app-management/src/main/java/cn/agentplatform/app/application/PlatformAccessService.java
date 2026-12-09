@@ -4,9 +4,14 @@ import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.TraceContextFilter;
+import cn.agentplatform.common.authority.AuthorityContext;
 import cn.agentplatform.common.authority.PlatformBuildRoutes;
 import cn.agentplatform.common.authority.ConsoleReadRoutes;
+import cn.agentplatform.common.authority.DraftDebugBinding;
 import cn.agentplatform.common.authority.PortalTaskRoutes;
+import cn.agentplatform.common.authority.ServiceRoutePolicy;
+import cn.agentplatform.common.authority.SubjectKey;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +21,7 @@ import java.util.TreeSet;
 
 @Service
 public class PlatformAccessService {
+    private static final ServiceRoutePolicy PROFILE_WRITE_ROUTES = new ServiceRoutePolicy();
     private static final String ACTIVE_GRANTS = """
             from app.platform_user_role g
             left join app.role_capability c on c.role=g.platform_role and c.enabled
@@ -31,6 +37,8 @@ public class PlatformAccessService {
     public static final String GRANT = "auth.grant";
 
     private final JdbcTemplate db;
+    @Value("${agent.security.mode:}")
+    private String securityMode;
 
     public PlatformAccessService(JdbcTemplate db) {
         this.db = db;
@@ -100,14 +108,59 @@ public class PlatformAccessService {
         }
     }
 
+    public void requireWorkspaceBuilder(Actor identity, String appCode) {
+        requireWorkspaceBuilder(identity, appCode, cn.agentplatform.common.authority.PlanImportBinding.TEMPLATE);
+    }
+
+    public void requireDraftDebug(Actor identity, String appCode) {
+        requireWorkspaceBuilder(identity, appCode, DraftDebugBinding.START);
+    }
+
+    private void requireWorkspaceBuilder(Actor identity, String appCode, String template) {
+        var builderGrants = access(identity).stream().filter(row -> "BUILDER".equals(row.role())).toList();
+        if (!scope(builderGrants, BUILD).allows(appCode))
+            deny(identity, BUILD, "POST", template);
+    }
+
     public void requireBuildWrite(Actor identity, String method, String template) {
         String capability = PlatformBuildRoutes.auditedCapability(method, template);
-        if (scope(identity, capability).all()) return;
+        var rows = access(identity);
+        if (PlatformBuildRoutes.requiresGlobalAdmin(method, template)) {
+            if (rows.stream().anyMatch(row -> "ADMIN".equals(row.role()) && row.applications().isEmpty()
+                    && capability.equals(row.capability()))) return;
+        } else if (scope(rows, capability).all()) return;
         deny(identity, capability, method, template);
     }
 
+    public void requireConnectionProfileWrite(Actor identity, String template) {
+        if (!"iam".equals(securityMode)) {
+            identity.requireRole("ADMIN");
+            return;
+        }
+        var current = AuthorityContext.current();
+        var expected = PlatformBuildRoutes.call(PROFILE_WRITE_ROUTES, "POST", template,
+                new SubjectKey(identity.tenantId(), identity.principalId()));
+        if (!PlatformBuildRoutes.requiresGlobalAdmin("POST", template) || !"gateway".equals(current.caller())
+                || !"PORTAL".equals(current.operation().sourceKind()) || !"PORTAL".equals(current.operation().originKind())
+                || !expected.resource().equals(current.operation().resource()) || !expected.equals(current.call()))
+            throw new PlatformException(403, "SYS-AUTH-403", "当前委派不能更改接入配置");
+        requireBuildWrite(identity, "POST", template);
+    }
+
     public void requireConsoleRead(Actor identity, ConsoleReadRoutes.Route route, String appCode) {
+        if (ConsoleReadRoutes.FLOW_MODELS.equals(route.template())) {
+            if (appCode != null && scope(identity, BUILD).allows(appCode)) return;
+            deny(identity, BUILD, "GET", route.template());
+        }
         for (var row : access(identity)) {
+            if (ConsoleReadRoutes.workspaceAssetRead(route)) {
+                if ("ADMIN".equals(row.role()) && row.page() != null && !"/runs".equals(row.page()) && route.pages().contains(row.page())
+                        && row.applications().isEmpty()) return;
+                if (appCode != null && ("BUILDER".equals(row.role()) || "OPERATOR".equals(row.role()))
+                        && "/runs".equals(row.page())
+                        && (row.applications().isEmpty() || row.applications().contains(appCode))) return;
+                continue;
+            }
             if (row.page() != null && route.pages().contains(row.page())
                     && (row.applications().isEmpty() || appCode != null && row.applications().contains(appCode))) return;
         }

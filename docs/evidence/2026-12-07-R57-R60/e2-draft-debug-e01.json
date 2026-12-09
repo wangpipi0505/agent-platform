@@ -1,0 +1,139 @@
+{
+  "checks": {
+    "debug.operatorCannotStart": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLATFORM_CAPABILITY_DENIED",
+        "data": null,
+        "message": "当前平台授权不允许此操作",
+        "retryable": false,
+        "traceId": "2aa15080-2ac6-4790-af3c-09d698d590da",
+        "userMessage": "当前平台授权不允许此操作"
+      },
+      "status": 403
+    },
+    "debug.startStep": {
+      "body": {
+        "category": "AUTH",
+        "code": "SYS-AUTH-403",
+        "data": null,
+        "message": "身份或授权验证未通过",
+        "retryable": false,
+        "traceId": "c7fd408e-31fd-4653-a7db-68afba7f550f",
+        "userMessage": "身份或授权验证未通过"
+      },
+      "status": 403
+    },
+    "debug.unknownBreakpoint": {
+      "body": {
+        "category": "PARAM",
+        "code": "DRAFT_DEBUG_REQUEST_INVALID",
+        "data": null,
+        "message": "草稿调试请求参数无效",
+        "retryable": false,
+        "traceId": "74dbf920-803d-45d9-9d84-43ae4de6ad3c",
+        "userMessage": "草稿调试请求参数无效"
+      },
+      "status": 400
+    },
+    "debug.wrongRevision": {
+      "body": {
+        "category": "BUSINESS",
+        "code": "DRAFT_DEBUG_CANDIDATE_STALE",
+        "data": null,
+        "message": "草稿已变更，请刷新后重新调试",
+        "retryable": false,
+        "traceId": "1225bf99-04b0-4df4-a335-642a14de464a",
+        "userMessage": "草稿已变更，请刷新后重新调试"
+      },
+      "status": 409
+    },
+    "draft.candidate": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "2db892a47769fa28bdc33e1dac622e50af1d1bd8af75ccbe1a6de0f5f0605986",
+          "definition": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "draftRev": 2,
+          "workspaceAccess": {
+            "build": true,
+            "precheck": true,
+            "publish": false
+          }
+        }
+      },
+      "status": 200
+    },
+    "draft.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "draftRev": 1
+        }
+      },
+      "status": 200
+    },
+    "draft.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "2db892a47769fa28bdc33e1dac622e50af1d1bd8af75ccbe1a6de0f5f0605986",
+          "draftRev": 2
+        }
+      },
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-operator": {
+      "code": "OK",
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T08:51:42.750512+00:00"
+}

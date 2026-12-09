@@ -38,12 +38,15 @@ class SkillExecutionTest {
     int submittedCalls;
     String authorityTrigger = "TASK";
     Map<String, Object> authorityMock = Map.of();
+    Map<String, Object> authorityPlugins = Map.of();
+    Runnable submittedHook = () -> {};
 
     @BeforeAll
     static void migrate() {
         var ds =
                 new DriverManagerDataSource(
-                        "jdbc:postgresql://127.0.0.1:25432/agent_platform_v12",
+                        System.getenv().getOrDefault("AGENT_PLUGIN_EGRESS_DB_URL",
+                                "jdbc:postgresql://127.0.0.1:25432/agent_platform_v12"),
                         "agent_v12",
                         System.getenv("AGENT_DB_PASSWORD"));
         Flyway.configure()
@@ -160,10 +163,14 @@ class SkillExecutionTest {
                                         .put(
                                                 "attempt_id",
                                                 ((Number) request.get("attemptId")).longValue());
+                                if (!authorityPlugins.isEmpty())
+                                    ((com.fasterxml.jackson.databind.node.ObjectNode) claim)
+                                            .set("pluginContext", Json.tree(authorityPlugins));
                                 return claim;
                             }
                             if (url.endsWith("/submitted")) {
                                 assertEquals(submittedCalls++, endpoint.calls.get());
+                                submittedHook.run();
                                 return Json.tree(Map.of("submitted", true));
                             }
                             if (url.endsWith("/fact")) {
@@ -181,6 +188,62 @@ class SkillExecutionTest {
                             }
                             throw new AssertionError("unexpected internal request " + url);
                         });
+    }
+
+    @Test
+    void revokedFrozenPluginGrantPreventsNewEgressAndKeepsOriginalReceipt() {
+        var governance = new PluginGovernance(db, manager);
+        String grant = registerPluginGrant(governance);
+        long original = ((Number) request.get("callId")).longValue();
+        assertEquals("SUCCEEDED", executor.execute(code, request).get("status"));
+        assertEquals(1, endpoint.calls.get());
+
+        governance.revoke(grant, Map.of("reason", "fixture removed"));
+        request.put("callId", ids.incrementAndGet());
+        request.put("pluginContext", Map.of("appCode", "forged-app", "plugins", List.of()));
+        var denied = executor.execute(code, request);
+        assertEquals("FAILED", denied.get("status"));
+        assertEquals("NO_PERMISSION", denied.get("errorSemantic"));
+        assertEquals(1, submittedCalls);
+        assertEquals(1, endpoint.calls.get(), "撤权后不得向真实 HTTP 夹具新增请求");
+
+        request.put("callId", original);
+        assertEquals("SUCCEEDED", executor.execute(code, request).get("status"));
+        assertEquals(1, endpoint.calls.get(), "读取历史结果不得重新派发");
+
+        authorityPlugins = Map.of();
+        request.put("callId", ids.incrementAndGet());
+        assertEquals("SUCCEEDED", executor.execute(code, request).get("status"));
+        assertEquals(2, endpoint.calls.get(), "独立技能路径保持可用");
+    }
+
+    @Test
+    void grantRevokedDuringEngineAcknowledgementNeverReachesAdapter() {
+        var governance = new PluginGovernance(db, manager);
+        String grant = registerPluginGrant(governance);
+        submittedHook = () -> governance.revoke(grant, Map.of("reason", "revoked while acknowledging"));
+
+        var result = executor.execute(code, request);
+
+        assertEquals("FAILED", result.get("status"));
+        assertEquals("NO_PERMISSION", result.get("errorSemantic"));
+        assertEquals(1, submittedCalls);
+        assertEquals(0, endpoint.calls.get(), "收到引擎确认后仍须在远端派发前复核授权");
+    }
+
+    private String registerPluginGrant(PluginGovernance governance) {
+        long source = ((Number) governance.createSource(Map.of("code", "plugin-source", "name", "Plugin fixture",
+                "sourceType", "DIRECTORY", "location", "plugin-fixture")).get("id")).longValue();
+        String sha = catalog.versionId(version).get("sha256").toString();
+        List<Map<String, Object>> capabilities = List.of(Map.of("type", "SKILL", "ref", code + "@1", "digest", sha));
+        long pluginVersion = governance.recordDiscoveredVersion(source, "plugin-fixture", "Plugin fixture", "1",
+                Map.of("code", "plugin-fixture", "version", "1", "capabilities", capabilities), capabilities);
+        governance.enableVersion(pluginVersion);
+        String grant = governance.grant(pluginVersion, Map.of("granteeType", "WORKSPACE", "granteeCode", "fixture-app",
+                "capabilities", capabilities)).get("grantId").toString();
+        authorityPlugins = Map.of("appCode", "fixture-app", "plugins", List.of(Map.of("pluginCode", "plugin-fixture",
+                "version", "1", "capabilities", List.of("SKILL:" + code + "@1"))));
+        return grant;
     }
 
     @Test

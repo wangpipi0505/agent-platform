@@ -1,0 +1,36 @@
+{
+  "candidate": "a2",
+  "code": "r59-browser-fixture-a2",
+  "checks": {
+    "appCreated": 200,
+    "baselineStatus": 200,
+    "baselineCode": "OK",
+    "initialRev": 2
+  },
+  "sizes": [
+    {
+      "width": 1440,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 1024,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 768,
+      "controlsVisible": true,
+      "focus": true
+    }
+  ],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps/r59-browser-fixture-a2": 200,
+    "/admin/model-entries": 403
+  },
+  "failure": {
+    "step": "node palette, add, undo and redo",
+    "type": "TimeoutError"
+  }
+}

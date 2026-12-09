@@ -5,10 +5,12 @@ import cn.agentplatform.app.application.ConnectionProfiles;
 import cn.agentplatform.app.application.PublishedMetadataService;
 import cn.agentplatform.app.application.IntegrationConfigReleases;
 import cn.agentplatform.app.application.IntegrationProfiles;
+import cn.agentplatform.app.application.DeployResourceSnapshots;
+import cn.agentplatform.common.Digest;
+import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 
 import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -90,6 +92,54 @@ class ConfigReleaseFlowTest {
     @BeforeEach
     void actor() {
         authenticate(TENANT);
+    }
+
+    @Test
+    void resourceSnapshotKeepsExactManifestAndEnforcesReleaseContext() {
+        Fixture f = fixture();
+        var manifest = Json.read("""
+                {"metadata":{"name":"pinned"},"model":{},"skills":{},"contextPolicy":{},"permission":{}}
+                """);
+        String manifestDigest = Digest.sha256(Json.canonical(manifest));
+        db.update("insert into app.workspace_manifest(tenant_id,app_code,revision,manifest,digest,created_by)"
+                + " values(?,?,1,?::jsonb,?,'test')", TENANT, f.appCode(), Json.write(manifest), manifestDigest);
+        int experience = approvedExperience(f.appCode());
+        String profile = approvedProfile(f.appCode(), experience);
+        String release = approvedRelease(f, experience, profile, "production");
+        String digest = String.valueOf(releases.get(release).get("digest"));
+        var newer = manifest.deepCopy();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) newer.path("metadata")).put("name", "unpublished head");
+        db.update("insert into app.workspace_manifest(tenant_id,app_code,revision,manifest,digest,created_by)"
+                + " values(?,?,2,?::jsonb,?,'test')", TENANT, f.appCode(), Json.write(newer),
+                Digest.sha256(Json.canonical(newer)));
+
+        var snapshots = new DeployResourceSnapshots(db);
+        var snapshot = Json.tree(snapshots.load(current(), f.appCode(), null, digest, null, false));
+        assertEquals(release, snapshot.path("configReleaseId").asText());
+        assertEquals("production", snapshot.path("environment").asText());
+        assertEquals(profile, snapshot.path("environmentBindingRevs").path(0).path("profileId").asText());
+        assertEquals(1, snapshot.path("manifestRevision").asInt());
+        assertEquals(manifestDigest, snapshot.path("manifestDigest").asText());
+        assertEquals(manifest, snapshot.path("manifest"));
+        assertEquals(409, assertThrows(PlatformException.class,
+                () -> snapshots.load(current(), f.appCode(), release, sha("wrong"), null, false)).status());
+        assertEquals(409, assertThrows(PlatformException.class,
+                () -> snapshots.load(current(), f.appCode(), null, digest, "demo", false)).status());
+        assertEquals(404, assertThrows(PlatformException.class,
+                () -> snapshots.load(current(), "another-app", release, null, null, false)).status());
+        var otherTenant = new cn.agentplatform.common.Actor(OTHER_TENANT, "outside", Set.of("ADMIN"), Map.of());
+        assertEquals(404, assertThrows(PlatformException.class,
+                () -> snapshots.load(otherTenant, f.appCode(), null, digest, null, false)).status());
+
+        String next = approvedRelease(f, experience, profile, "production");
+        assertEquals(digest, releases.get(next).get("digest"));
+        assertEquals(409, assertThrows(PlatformException.class,
+                () -> snapshots.load(current(), f.appCode(), null, digest, "production", false)).status());
+        var historical = snapshots.load(current(), f.appCode(), release, digest, "production", false);
+        assertEquals(1, historical.get("manifestRevision"));
+        assertEquals(2, snapshots.load(current(), f.appCode(), next, digest, "production", true).get("manifestRevision"));
+        assertEquals(409, assertThrows(PlatformException.class,
+                () -> snapshots.load(current(), f.appCode(), release, digest, "production", true)).status());
     }
 
     @Test
@@ -426,22 +476,9 @@ class ConfigReleaseFlowTest {
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
     }
 
-    private static void migrate(DriverManagerDataSource ds) throws Exception {
-        try {
-            Flyway.configure().dataSource(ds).schemas("app").defaultSchema("app")
-                .locations("classpath:db/migration").load().migrate();
-        } catch (FlywayException e) {
-            // 自愈：本卡的表若因前一次失败留下结构而没有迁移历史，先清掉本卡自己的表再迁移。
-            try (var connection = ds.getConnection(); var statement = connection.createStatement()) {
-                for (String table : List.of("integration_config_release_activation", "integration_config_release",
-                    "integration_profile_revision", "integration_profile", "assistant_experience_revision",
-                    "assistant_experience")) {
-                    statement.executeUpdate("drop table if exists app." + table + " cascade");
-                }
-            }
-            Flyway.configure().dataSource(ds).schemas("app").defaultSchema("app")
-                .locations("classpath:db/migration").load().migrate();
-        }
+    private static void migrate(DriverManagerDataSource ds) {
+        Flyway.configure().dataSource(ds).schemas("app").defaultSchema("app")
+            .locations("classpath:db/migration").outOfOrder(true).load().migrate();
     }
 
     private static String env(String key, String fallback) {

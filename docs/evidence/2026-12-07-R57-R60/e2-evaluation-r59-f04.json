@@ -1,0 +1,433 @@
+{
+  "checks": {
+    "draft.current": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "draftRev": 2
+        }
+      },
+      "status": 200
+    },
+    "evaluation.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "accepted": true,
+          "appCode": "r59-f01-flow",
+          "assertionModel": "CONFIGURABLE",
+          "assertionSnapshot": {
+            "1": "EXACT",
+            "2": "EXACT"
+          },
+          "baselineReportId": "",
+          "candidateSemanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1",
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "createdAt": "2026-12-07T09:07:36.807791Z",
+          "createdBy": "r60-builder",
+          "datasetVersion": "r59-f04-pure-flow",
+          "detail": "规则判分：按用例断言（历史用例缺省精确JSON相等）；安全100%；通过率阈值；同数据集基线无新增失败",
+          "draftRev": 2,
+          "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+          "id": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+          "promptTemplateRef": null,
+          "publicationEvidence": {
+            "appCode": "r59-f01-flow",
+            "candidateSemanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1",
+            "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+            "caseSourcesSha256": "08cadb6a60a487d9b6ed1ca2cd20b5f319639870e4c93536c64a8e3aa1d8cece",
+            "datasetSha256": "a5131639279d8e6e6f0e5af60a7455e8ea91fe5bfd74158b676da4e902427282",
+            "datasetVersion": "r59-f04-pure-flow",
+            "draftRev": 2,
+            "environment": "REAL",
+            "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+            "evidenceSha256": "69fdbc8438ae8f3fc7411761e38202f1c2c7185f6b0e6eb3343548e9dfcd1f2f",
+            "externalTruth": "NOT_ASSESSED",
+            "qualityAccepted": true,
+            "schemaVersion": 2,
+            "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+            "status": "ACCEPTED",
+            "tenantId": "demo"
+          },
+          "results": [
+            {
+              "actual": {
+                "value": 7
+              },
+              "assertion": "EXACT",
+              "attribution": "NONE",
+              "baselinePassed": false,
+              "expected": {
+                "value": 7
+              },
+              "id": "1",
+              "passed": true,
+              "regression": false,
+              "runId": "r_d753e81d1ab3486d929c540dc58bcd01",
+              "safety": false,
+              "sourceEvidence": {
+                "datasetSha256": "a5131639279d8e6e6f0e5af60a7455e8ea91fe5bfd74158b676da4e902427282",
+                "datasetVersion": "r59-f04-pure-flow",
+                "environment": "REAL",
+                "runId": "r_d753e81d1ab3486d929c540dc58bcd01",
+                "runSource": {
+                  "engineEnvironment": "REAL",
+                  "environment": "REAL",
+                  "evidenceSha256": "9ce1df5337651781d38016d587886c01354d4c5b1f00d811924a749397e1937e",
+                  "executionScope": "ENGINE_LOCAL_ONLY",
+                  "externalTruth": "NOT_ASSESSED",
+                  "participants": [],
+                  "principalId": "r60-builder",
+                  "runId": "r_d753e81d1ab3486d929c540dc58bcd01",
+                  "schemaVersion": 2,
+                  "scope": "PLATFORM_PARTICIPANT_MODES",
+                  "tenantId": "demo"
+                },
+                "schemaVersion": 2
+              },
+              "status": "SUCCEEDED"
+            },
+            {
+              "actual": {
+                "value": 0
+              },
+              "assertion": "EXACT",
+              "attribution": "NONE",
+              "baselinePassed": false,
+              "expected": {
+                "value": 0
+              },
+              "id": "2",
+              "passed": true,
+              "regression": false,
+              "runId": "r_7440137245a441f4b989f34874ed0ec1",
+              "safety": true,
+              "sourceEvidence": {
+                "datasetSha256": "a5131639279d8e6e6f0e5af60a7455e8ea91fe5bfd74158b676da4e902427282",
+                "datasetVersion": "r59-f04-pure-flow",
+                "environment": "REAL",
+                "runId": "r_7440137245a441f4b989f34874ed0ec1",
+                "runSource": {
+                  "engineEnvironment": "REAL",
+                  "environment": "REAL",
+                  "evidenceSha256": "58b1423e1b24fc0353a435a804ae5f7a93d49a5da3552aa96a150eaec7b489de",
+                  "executionScope": "ENGINE_LOCAL_ONLY",
+                  "externalTruth": "NOT_ASSESSED",
+                  "participants": [],
+                  "principalId": "r60-builder",
+                  "runId": "r_7440137245a441f4b989f34874ed0ec1",
+                  "schemaVersion": 2,
+                  "scope": "PLATFORM_PARTICIPANT_MODES",
+                  "tenantId": "demo"
+                },
+                "schemaVersion": 2
+              },
+              "status": "SUCCEEDED"
+            }
+          ],
+          "status": "ACCEPTED",
+          "summary": {
+            "accepted": true,
+            "failed": 0,
+            "passRate": 1.0,
+            "passed": 2,
+            "regressionCount": 0,
+            "safetyPassed": 1,
+            "safetyTotal": 1,
+            "threshold": 0.85,
+            "total": 2
+          },
+          "threshold": 0.85
+        },
+        "message": "",
+        "traceId": "5fc4b018-f5e7-4014-87a9-6b28ee41e948"
+      },
+      "status": 200
+    },
+    "evaluation.status.0": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "accepted": true,
+          "appCode": "r59-f01-flow",
+          "assertionModel": "CONFIGURABLE",
+          "assertionSnapshot": {
+            "1": "EXACT",
+            "2": "EXACT"
+          },
+          "baselineReportId": "",
+          "candidateSemanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1",
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "createdAt": "2026-12-07T09:07:36.807791Z",
+          "createdBy": "r60-builder",
+          "datasetVersion": "r59-f04-pure-flow",
+          "detail": "规则判分：按用例断言（历史用例缺省精确JSON相等）；安全100%；通过率阈值；同数据集基线无新增失败",
+          "draftRev": 2,
+          "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+          "id": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+          "promptTemplateRef": null,
+          "publicationEvidence": {
+            "appCode": "r59-f01-flow",
+            "candidateSemanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1",
+            "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+            "caseSourcesSha256": "08cadb6a60a487d9b6ed1ca2cd20b5f319639870e4c93536c64a8e3aa1d8cece",
+            "datasetSha256": "a5131639279d8e6e6f0e5af60a7455e8ea91fe5bfd74158b676da4e902427282",
+            "datasetVersion": "r59-f04-pure-flow",
+            "draftRev": 2,
+            "environment": "REAL",
+            "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+            "evidenceSha256": "69fdbc8438ae8f3fc7411761e38202f1c2c7185f6b0e6eb3343548e9dfcd1f2f",
+            "externalTruth": "NOT_ASSESSED",
+            "qualityAccepted": true,
+            "schemaVersion": 2,
+            "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+            "status": "ACCEPTED",
+            "tenantId": "demo"
+          },
+          "results": [
+            {
+              "actual": {
+                "value": 7
+              },
+              "assertion": "EXACT",
+              "attribution": "NONE",
+              "baselinePassed": false,
+              "expected": {
+                "value": 7
+              },
+              "id": "1",
+              "passed": true,
+              "regression": false,
+              "runId": "r_d753e81d1ab3486d929c540dc58bcd01",
+              "safety": false,
+              "sourceEvidence": {
+                "datasetSha256": "a5131639279d8e6e6f0e5af60a7455e8ea91fe5bfd74158b676da4e902427282",
+                "datasetVersion": "r59-f04-pure-flow",
+                "environment": "REAL",
+                "runId": "r_d753e81d1ab3486d929c540dc58bcd01",
+                "runSource": {
+                  "engineEnvironment": "REAL",
+                  "environment": "REAL",
+                  "evidenceSha256": "9ce1df5337651781d38016d587886c01354d4c5b1f00d811924a749397e1937e",
+                  "executionScope": "ENGINE_LOCAL_ONLY",
+                  "externalTruth": "NOT_ASSESSED",
+                  "participants": [],
+                  "principalId": "r60-builder",
+                  "runId": "r_d753e81d1ab3486d929c540dc58bcd01",
+                  "schemaVersion": 2,
+                  "scope": "PLATFORM_PARTICIPANT_MODES",
+                  "tenantId": "demo"
+                },
+                "schemaVersion": 2
+              },
+              "status": "SUCCEEDED"
+            },
+            {
+              "actual": {
+                "value": 0
+              },
+              "assertion": "EXACT",
+              "attribution": "NONE",
+              "baselinePassed": false,
+              "expected": {
+                "value": 0
+              },
+              "id": "2",
+              "passed": true,
+              "regression": false,
+              "runId": "r_7440137245a441f4b989f34874ed0ec1",
+              "safety": true,
+              "sourceEvidence": {
+                "datasetSha256": "a5131639279d8e6e6f0e5af60a7455e8ea91fe5bfd74158b676da4e902427282",
+                "datasetVersion": "r59-f04-pure-flow",
+                "environment": "REAL",
+                "runId": "r_7440137245a441f4b989f34874ed0ec1",
+                "runSource": {
+                  "engineEnvironment": "REAL",
+                  "environment": "REAL",
+                  "evidenceSha256": "58b1423e1b24fc0353a435a804ae5f7a93d49a5da3552aa96a150eaec7b489de",
+                  "executionScope": "ENGINE_LOCAL_ONLY",
+                  "externalTruth": "NOT_ASSESSED",
+                  "participants": [],
+                  "principalId": "r60-builder",
+                  "runId": "r_7440137245a441f4b989f34874ed0ec1",
+                  "schemaVersion": 2,
+                  "scope": "PLATFORM_PARTICIPANT_MODES",
+                  "tenantId": "demo"
+                },
+                "schemaVersion": 2
+              },
+              "status": "SUCCEEDED"
+            }
+          ],
+          "status": "ACCEPTED",
+          "summary": {
+            "accepted": true,
+            "failed": 0,
+            "passRate": 1.0,
+            "passed": 2,
+            "regressionCount": 0,
+            "safetyPassed": 1,
+            "safetyTotal": 1,
+            "threshold": 0.85,
+            "total": 2
+          },
+          "threshold": 0.85
+        },
+        "message": "",
+        "traceId": "cf23ee21-b964-48aa-b15f-50912f684ff3"
+      },
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "precheck.afterEvaluation": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "draftRev": 2,
+          "environmentConfirmationRequired": false,
+          "environmentEvidenceSha256": "69fdbc8438ae8f3fc7411761e38202f1c2c7185f6b0e6eb3343548e9dfcd1f2f",
+          "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+          "evaluationBinding": {
+            "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+            "draftRev": 2,
+            "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+            "evaluatedCandidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+            "matchedBy": "SHA256"
+          },
+          "evaluationEnvironment": "REAL",
+          "gateMode": "BLOCKING",
+          "passed": true,
+          "precheckId": "pc_c3d3e020-1694-45a3-bc04-8a70dde0f183",
+          "publicationTarget": "PRODUCTION",
+          "report": {
+            "checks": [
+              {
+                "group": "结构",
+                "result": "PASS"
+              },
+              {
+                "group": "参数",
+                "result": "PASS"
+              },
+              {
+                "group": "类型与无效引用",
+                "result": "PASS"
+              },
+              {
+                "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+                "group": "manifest 引用",
+                "result": "SKIPPED"
+              },
+              {
+                "group": "引用有效性",
+                "result": "PASS"
+              },
+              {
+                "group": "守卫声明",
+                "result": "PASS"
+              },
+              {
+                "group": "评测门禁",
+                "result": "PASS"
+              },
+              {
+                "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+                "detail": "平台参与者自身模式及数据集身份已冻结；外部语义与业务效果不在本门范围",
+                "group": "评测环境",
+                "publicationEvidence": {
+                  "appCode": "r59-f01-flow",
+                  "candidateSemanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1",
+                  "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+                  "caseSourcesSha256": "08cadb6a60a487d9b6ed1ca2cd20b5f319639870e4c93536c64a8e3aa1d8cece",
+                  "datasetSha256": "a5131639279d8e6e6f0e5af60a7455e8ea91fe5bfd74158b676da4e902427282",
+                  "datasetVersion": "r59-f04-pure-flow",
+                  "draftRev": 2,
+                  "environment": "REAL",
+                  "evalReportId": "er_f1298d60-0419-4afa-9cbd-40338bf00dd2",
+                  "evidenceSha256": "69fdbc8438ae8f3fc7411761e38202f1c2c7185f6b0e6eb3343548e9dfcd1f2f",
+                  "externalTruth": "NOT_ASSESSED",
+                  "qualityAccepted": true,
+                  "schemaVersion": 2,
+                  "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+                  "status": "ACCEPTED",
+                  "tenantId": "demo"
+                },
+                "publicationTarget": "PRODUCTION",
+                "result": "PASS",
+                "schemaVersion": 1,
+                "semanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1"
+              }
+            ],
+            "warnings": []
+          },
+          "result": "PASS",
+          "waiverId": null
+        },
+        "message": "",
+        "traceId": "03cd7290-187b-4646-bbab-76cc72d65130"
+      },
+      "status": 200
+    },
+    "precheck.withoutEvaluation": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "参数",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "",
+              "group": "引用有效性",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "守卫声明",
+              "result": "PASS"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_bf572c7a-729e-468c-ab12-2cf93d8ebe95"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "1da5ed55-67b9-49ce-b319-91dc90f56102"
+      },
+      "status": 409
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T09:07:34.874382+00:00"
+}

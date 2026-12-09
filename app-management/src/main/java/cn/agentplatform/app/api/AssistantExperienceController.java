@@ -1,6 +1,7 @@
 package cn.agentplatform.app.api;
 
 import cn.agentplatform.app.application.AssistantExperiences;
+import cn.agentplatform.app.application.PlatformAccessService;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.ApiResponse;
 
@@ -20,14 +21,26 @@ import java.util.*;
 public class AssistantExperienceController {
 
     private final AssistantExperiences experiences;
+    private final PlatformAccessService access;
 
     public AssistantExperienceController(AssistantExperiences experiences) {
+        this(experiences, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AssistantExperienceController(AssistantExperiences experiences, PlatformAccessService access) {
         this.experiences = experiences;
+        this.access = access;
     }
 
     /** requireRole("ADMIN")：体验描述决定用户看到什么，先鉴权再看请求体。 */
     private void admin() {
         Actor.current().requireRole("ADMIN");
+    }
+
+    private void requireWrite(String suffix) {
+        if (access == null) admin();
+        else access.requireConnectionProfileWrite(Actor.current(), "/admin/apps/{code}/experiences" + suffix);
     }
 
     @GetMapping
@@ -38,25 +51,25 @@ public class AssistantExperienceController {
 
     @PostMapping
     public Object create(@PathVariable String code, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("");
         return ApiResponse.ok(experiences.create(code, body));
     }
 
     @PostMapping("/versions")
     public Object revise(@PathVariable String code, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/versions");
         return ApiResponse.ok(experiences.revise(code, body));
     }
 
     @PostMapping("/approve")
     public Object approve(@PathVariable String code, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/approve");
         return ApiResponse.ok(experiences.approve(code, body));
     }
 
     @PostMapping("/disable")
     public Object disable(@PathVariable String code, @RequestBody Map<String, Object> body) {
-        admin();
+        requireWrite("/disable");
         return ApiResponse.ok(experiences.disable(code, body));
     }
 }

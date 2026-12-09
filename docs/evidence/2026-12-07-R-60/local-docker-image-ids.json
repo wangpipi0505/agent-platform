@@ -1,0 +1,12 @@
+{
+  "composeProject": "r60-local-20261207",
+  "artifacts": "local-candidate-jars.json",
+  "images": {
+    "jre": "sha256:371da296b8cb74c7e53fbe7083d5374befc0011b493231d97d45fa789915e434",
+    "pg": "sha256:07abc3f43c9395b0bdbbab36bc25ddb0e8d83cd4fcafb5fb7d6abe14ff156dd8",
+    "redis": "sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2",
+    "minio": "sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e",
+    "mc": "sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727",
+    "edge": "sha256:4a73073bd557c65b759505da037898b61f1be6cbcc3c2c3aeac22d2a470c1752"
+  }
+}

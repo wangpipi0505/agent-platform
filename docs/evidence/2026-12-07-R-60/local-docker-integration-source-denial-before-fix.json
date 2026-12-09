@@ -1,0 +1,12 @@
+{
+  "status": 403,
+  "body": {
+    "code": "APP_BINDING_DENIED",
+    "message": "身份或授权验证未通过",
+    "data": null,
+    "traceId": "67270981-8840-4fa4-8564-9741fc88dc76",
+    "userMessage": "身份或授权验证未通过",
+    "category": "AUTH",
+    "retryable": false
+  }
+}

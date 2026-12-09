@@ -11,10 +11,10 @@
  *   DELETE   /admin/plugins/grants/{grantId}           授权撤销
  */
 import { useApi } from "./api";
-import { guard, type ApiFailure } from "./api-task";
+import { guard } from "./api-task";
 
-export type PluginSourceStatus = "ACTIVE" | "PAUSED";
-export type PluginStatus = "ENABLED" | "DISABLED";
+export type PluginSourceStatus = "ACTIVE" | "DISABLED";
+export type PluginStatus = "DISCOVERED" | "ENABLED" | "DISABLED" | "REVOKED";
 export type DiscoveryStatus = "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
 
 export interface MockPluginSource {
@@ -33,6 +33,8 @@ export interface PluginGrant {
   grantId: string;
   granteeType: string;
   granteeCode: string;
+  capabilities: string[];
+  status: string;
   [key: string]: unknown;
 }
 export interface MockPlugin {
@@ -43,19 +45,44 @@ export interface MockPlugin {
   sourceId?: string;
   status: PluginStatus;
   grants: PluginGrant[];
+  capabilities: string[];
+  manifestDigest?: string;
+  confirmationDiscoveryId?: string;
   [key: string]: unknown;
 }
 export interface MockDiscovery {
   discoveryId: string;
   sourceId: string;
   status: DiscoveryStatus;
-  changes?: { added: unknown[]; changed: unknown[]; removed: unknown[] };
+  changes?: { added: PluginChange[]; changed: PluginChange[]; removed: PluginChange[] };
   /** 失败原因（{code,message} 形状；服务端原始字符串如实包装为 DISCOVERY_FAILED）。 */
   error?: { code: string; message: string };
   [key: string]: unknown;
 }
 
+interface PluginChange {
+  plugin: string;
+  version: string;
+  previousVersion?: string;
+  versionId: string | number;
+  capabilities: unknown[];
+}
+
 const asArray = (value: any): any[] => (Array.isArray(value) ? value : Array.isArray(value?.items) ? value.items : []);
+const capabilityNames = (values: unknown) => asArray(values).map((capability) =>
+  typeof capability === "string" ? capability : `${capability.type}:${capability.ref}`,
+);
+
+function normalizeGrant(row: any): PluginGrant {
+  return {
+    ...row,
+    grantId: String(row?.grantId ?? row?.id ?? ""),
+    granteeType: String(row?.granteeType ?? ""),
+    granteeCode: String(row?.granteeCode ?? ""),
+    capabilities: capabilityNames(row?.capabilities),
+    status: String(row?.status ?? ""),
+  };
+}
 
 function normalizeSource(row: any): MockPluginSource {
   const sourceId = String(row?.sourceId ?? row?.source_id ?? row?.id ?? "");
@@ -64,10 +91,10 @@ function normalizeSource(row: any): MockPluginSource {
     id: sourceId,
     sourceId,
     name: String(row?.name ?? ""),
-    type: String(row?.type ?? "HTTP"),
-    url: String(row?.url ?? row?.endpoint ?? ""),
+    type: String(row?.sourceType ?? row?.type ?? ""),
+    url: String(row?.location ?? row?.url ?? ""),
     status: (row?.status ?? "ACTIVE") as PluginSourceStatus,
-    lastDiscoveryAt: row?.lastDiscoveryAt ?? row?.last_discovery_at ?? null,
+    lastDiscoveryAt: row?.lastDiscoveredAt ?? row?.lastDiscoveryAt ?? null,
     lastDiscoveryId: row?.lastDiscoveryId ?? row?.last_discovery_id ?? null,
   };
 }
@@ -79,41 +106,47 @@ function normalizePlugin(row: any): MockPlugin {
     pluginId: row?.pluginId ?? row?.plugin_id,
     name: String(row?.name ?? row?.pluginName ?? ""),
     version: row?.version ?? row?.versionNo ?? "",
-    sourceId: row?.sourceId ?? row?.source_id,
+    sourceId: String(row?.sourceId ?? row?.source_id ?? ""),
     status: (row?.status ?? "DISABLED") as PluginStatus,
-    grants: asArray(row?.grants).map((grant: any) => ({
-      ...(grant ?? {}),
-      grantId: String(grant?.grantId ?? grant?.grant_id ?? grant?.id ?? ""),
-      granteeType: String(grant?.granteeType ?? grant?.grantee_type ?? ""),
-      granteeCode: String(grant?.granteeCode ?? grant?.grantee_code ?? ""),
-    })),
+    grants: asArray(row?.grants).map(normalizeGrant),
+    capabilities: capabilityNames(row?.capabilities),
   };
 }
 
 /** 来源目录（真实端点）。 */
 export async function listPluginSources(): Promise<MockPluginSource[]> {
   const api = useApi();
-  try {
-    return asArray(await api<any>("/admin/plugin-sources")).map(normalizeSource);
-  } catch {
-    return [];
-  }
+  return asArray(await api<any>("/admin/plugin-sources")).map(normalizeSource);
 }
 
 /** 登记来源（真实端点）。 */
-export async function createPluginSource(req: { name: string; type: string; url: string }) {
+export async function createPluginSource(req: { code: string; name: string; type: string; url: string; secretRef?: string }) {
   const api = useApi();
-  return guard(async () => normalizeSource(await api<any>("/admin/plugin-sources", "POST", req)));
+  return guard(async () => normalizeSource(await api<any>("/admin/plugin-sources", "POST", {
+    requestId: crypto.randomUUID(), code: req.code, name: req.name, sourceType: req.type, location: req.url,
+    ...(req.type === "REGISTRY" && req.secretRef ? { secretRef: req.secretRef } : {}),
+  })));
+}
+
+export async function setPluginSourceEnabled(sourceId: string, enabled: boolean, reason?: string) {
+  const api = useApi();
+  return guard(async () => normalizeSource(await api<any>(
+    `/admin/plugin-sources/${encodeURIComponent(sourceId)}/${enabled ? "enable" : "disable"}`, "POST",
+    { requestId: crypto.randomUUID(), ...(enabled ? {} : { reason }) },
+  )));
 }
 
 /** 触发发现（真实端点）：202 {discoveryId,status:'QUEUED'} → 轮询。 */
 export async function triggerDiscovery(sourceId: string) {
   const api = useApi();
   return guard(async () => {
-    const done = await api<any>(`/admin/plugin-sources/${encodeURIComponent(sourceId)}/discover`, "POST", {});
+    const done = await api<any>(`/admin/plugin-sources/${encodeURIComponent(sourceId)}/discover`, "POST", {
+      requestId: crypto.randomUUID(),
+    });
     return {
       discoveryId: String(done?.discoveryId ?? done?.discovery_id ?? ""),
       status: (done?.status ?? "QUEUED") as DiscoveryStatus,
+      batchNo: Number(done?.batchNo),
     };
   });
 }
@@ -151,28 +184,38 @@ export async function pollDiscovery(sourceId: string, discoveryId: string) {
 
 /** 插件目录（真实端点）：status/source 过滤。 */
 export async function listPlugins(
-  query: { status?: PluginStatus; source?: string } = {},
+  query: { status?: PluginStatus; source?: string; appCode?: string } = {},
 ): Promise<MockPlugin[]> {
   const api = useApi();
   const params = new URLSearchParams();
   if (query.status) params.set("status", query.status);
   if (query.source) params.set("source", query.source);
-  try {
-    const rows = await api<any>(`/admin/plugins?${params.toString()}`);
-    return asArray(rows).map(normalizePlugin);
-  } catch {
-    return [];
-  }
+  if (query.appCode) params.set("appCode", query.appCode);
+  const rows = await api<any>(`/admin/plugins?${params.toString()}`);
+  return asArray(rows).map(normalizePlugin);
 }
 
 /** 启停（真实端点）：disable 必填 reason。 */
-export async function setPluginEnabled(versionId: string, enabled: boolean, reason?: string) {
+export async function setPluginEnabled(
+  versionId: string, enabled: boolean, reason?: string,
+  confirmation?: { discoveryId: string; manifestDigest: string },
+) {
   const api = useApi();
   return guard(async () =>
     api<any>(`/admin/plugins/${encodeURIComponent(versionId)}/${enabled ? "enable" : "disable"}`, "POST", {
-      reason: enabled ? "页面启用" : reason ?? "",
+      requestId: crypto.randomUUID(), ...(enabled ? confirmation : { reason }),
     }),
   );
+}
+
+export async function listPluginGrants(versionId: string, appCode?: string, page = 1) {
+  const api = useApi();
+  const params = new URLSearchParams({ page: String(page), pageSize: "20" });
+  if (appCode) params.set("appCode", appCode);
+  return guard(async () => {
+    const data = await api<any>(`/admin/plugins/${encodeURIComponent(versionId)}/grants?${params}`);
+    return { items: asArray(data).map(normalizeGrant), total: Number(data?.total ?? 0) };
+  });
 }
 
 /** 授权登记（真实端点）：返回授权后的插件行（重新读取目录中该版本）。 */
@@ -181,18 +224,15 @@ export async function addPluginGrant(
   req: { granteeType: string; granteeCode: string; [key: string]: unknown },
 ) {
   const api = useApi();
-  return guard(async () => {
-    await api<any>(`/admin/plugins/${encodeURIComponent(versionId)}/grants`, "POST", req);
-    const rows = await listPlugins();
-    return rows.find((row) => row.versionId === versionId) ?? { versionId };
-  });
+  return guard(async () => normalizeGrant(await api<any>(`/admin/plugins/${encodeURIComponent(versionId)}/grants`,
+    "POST", { ...req, requestId: crypto.randomUUID() })));
 }
 
 /** 授权撤销（真实端点）。 */
 export async function removePluginGrant(grantId: string) {
   const api = useApi();
   return guard(async () => {
-    await api<any>(`/admin/plugins/grants/${encodeURIComponent(grantId)}`, "DELETE", {});
+    await api<any>(`/admin/plugins/grants/${encodeURIComponent(grantId)}`, "DELETE", { requestId: crypto.randomUUID() });
     return { grantId, revoked: true as const };
   });
 }

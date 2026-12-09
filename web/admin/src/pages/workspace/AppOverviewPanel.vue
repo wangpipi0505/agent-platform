@@ -12,6 +12,8 @@ const props = defineProps<{
   versions: any[];
   busy: boolean;
   refreshKey: number;
+  canBuild: boolean;
+  canPrecheck: boolean;
 }>();
 
 const api = useApi();
@@ -85,16 +87,14 @@ async function versionAction(versionNo:number,action:'restore'|'activate') {
   <div>
     <div class="row">
       <span class="muted">应用信息与生命周期</span>
-      <div class="actions">
+      <div v-if="canPrecheck" class="actions">
         <el-button
           v-if="app.currentVersionNo && !['DISABLED', 'ARCHIVED'].includes(app.status)"
-          v-permission="'edit'"
           @click="emit('lifecycle', 'disable')"
           >停用应用</el-button
         >
         <el-button
           v-if="app.status === 'DISABLED'"
-          v-permission="'edit'"
           @click="emit('lifecycle', 'enable')"
           >启用应用</el-button
         >
@@ -102,7 +102,6 @@ async function versionAction(versionNo:number,action:'restore'|'activate') {
           v-if="app.status === 'DISABLED'"
           type="danger"
           plain
-          v-permission="'edit'"
           @click="emit('lifecycle', 'archive')"
           >归档应用</el-button
         >
@@ -146,7 +145,7 @@ async function versionAction(versionNo:number,action:'restore'|'activate') {
       </p>
     </div>
     <div class="panel">
-      <el-collapse v-if="auth.can('edit')">
+      <el-collapse v-if="canBuild">
         <el-collapse-item title="编辑智能体名称与分类">
           <el-form label-position="left" label-width="6rem">
             <el-form-item label="名称"><el-input v-model="app.name" /></el-form-item>
@@ -168,7 +167,6 @@ async function versionAction(versionNo:number,action:'restore'|'activate') {
           <el-button
             type="primary"
             :loading="busy"
-            v-permission="'edit'"
             @click="emit('save-metadata')"
             >保存应用信息</el-button
           >
@@ -181,7 +179,7 @@ async function versionAction(versionNo:number,action:'restore'|'activate') {
         <el-table-column label="发布时间">
           <template #default="{ row }">{{ displayTime(row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column label="版本操作" min-width="240"><template #default="{row}"><el-button v-permission="'edit'" text :disabled="busy||versionBusy" @click="versionAction(row.versionNo,'restore')">恢复为草稿</el-button><el-button v-permission="'edit'" text :disabled="busy||versionBusy||row.versionNo===app.currentVersionNo" @click="versionAction(row.versionNo,'activate')">{{row.versionNo===app.currentVersionNo?'当前默认版本':'设为默认版本'}}</el-button></template></el-table-column>
+        <el-table-column v-if="canBuild" label="版本操作" min-width="240"><template #default="{row}"><el-button text :disabled="busy||versionBusy" @click="versionAction(row.versionNo,'restore')">恢复为草稿</el-button><el-button text :disabled="busy||versionBusy||row.versionNo===app.currentVersionNo" @click="versionAction(row.versionNo,'activate')">{{row.versionNo===app.currentVersionNo?'当前默认版本':'设为默认版本'}}</el-button></template></el-table-column>
         <template #empty>尚无发布版本，请先完成配置、调试与评测。</template>
       </el-table>
     </div>

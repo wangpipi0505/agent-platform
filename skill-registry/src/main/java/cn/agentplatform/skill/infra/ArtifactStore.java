@@ -279,6 +279,20 @@ public class ArtifactStore implements AutoCloseable {
                         .build();
     }
 
+    public boolean bucketReady() {
+        String endpoint = configuration.get("AGENT_MINIO_ENDPOINT");
+        String access = configuration.get("AGENT_MINIO_ACCESS_KEY");
+        String secret = configuration.get("AGENT_MINIO_SECRET_KEY");
+        String bucket = configuration.get("AGENT_MINIO_BUCKET");
+        if (endpoint == null || access == null || secret == null || bucket == null) return false;
+        try (var probe = MinioClient.builder().endpoint(endpoint).credentials(access, secret)
+                .httpClient(transport.newBuilder().callTimeout(java.time.Duration.ofMillis(1200)).build()).build()) {
+            return probe.bucketExists(BucketExistsArgs.builder().bucket(bucket).build());
+        } catch (Exception failure) {
+            return false;
+        }
+    }
+
     private synchronized MultipartApi asyncClient() {
         if (asyncMinio == null) {
             client();

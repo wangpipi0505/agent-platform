@@ -1,0 +1,13 @@
+
+> test
+> vitest run --maxWorkers=2 tests/graph.test.ts tests/workspace-shell.test.ts tests/publish-gate.test.ts tests/plan-detail.test.ts tests/asset-pages.test.ts
+
+
+ RUN  v4.1.12 G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web
+
+
+ Test Files  5 passed (5)
+      Tests  52 passed (52)
+   Start at  15:12:20
+   Duration  1.18s (transform 306ms, setup 0ms, import 1.14s, tests 550ms, environment 0ms)
+

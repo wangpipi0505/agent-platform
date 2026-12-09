@@ -15,6 +15,8 @@ const session=auth.snapshot();
 const observationStopped=ref(false);
 const inputForm = ref<InstanceType<typeof NamedInputs>>();
 const draft = ref<any>();
+const scopedDraft = computed(() => draft.value?.type === "FLOW" &&
+  import.meta.env.VITE_AUTH_MODE !== "dev" && import.meta.env.VITE_MOCK !== "true");
 const draftLoading = ref(false);
 let draftSequence = 0;
 let draftRequest = new AbortController();
@@ -64,7 +66,7 @@ const executing = ref<ReturnType<typeof executingNode>>(null);
 // UIF-A4：节点状态/LAST RUN 双 Tab——点击节点行查看其最近一次运行结果。
 // 数据源为状态接口已有的 nodeView（output/error/started_at/ended_at），只读展示。
 const runsTab = ref("nodes");
-const lastRunNode = ref<any>(null);
+const selectedRunNode = ref<string>();
 const runNodes = computed(() =>
   Object.entries(state.value.nodes).map(([node, status]) => {
     const detail = (snapshot.value.nodes || []).find(
@@ -73,6 +75,11 @@ const runNodes = computed(() =>
     return { node, status, ...detail };
   }),
 );
+const lastRunNode = computed(() => runNodes.value.find((row) => row.node === selectedRunNode.value));
+function showRunNode(nodeId: string) {
+  selectedRunNode.value = nodeId;
+  runsTab.value = "lastRun";
+}
 function tryParse(value: any) {
   if (typeof value !== "string") return value;
   try {
@@ -91,7 +98,8 @@ let disposed = false;
 let retry = 0;
 async function restore() {
   const id = runId.value, sequence = draftSequence;
-  const result = await api(`/admin/debug-runs/${id}/status`, 'GET', undefined, undefined, decodeRunStatus);
+  const endpoint = scopedDraft.value ? "draft-state" : "status";
+  const result = await api(`/admin/debug-runs/${id}/${endpoint}`, 'GET', undefined, undefined, decodeRunStatus);
   if (disposed || sequence !== draftSequence || id !== runId.value) return;
   snapshot.value = result;
   state.value = {
@@ -111,6 +119,10 @@ async function connect() {
   const current = () => !disposed && session.current()&&sequence === draftSequence && id === runId.value;
   try {
     await restore();
+    if (scopedDraft.value) {
+      retry = 0;
+      return;
+    }
     if (!current() || terminal(snapshot.value.status)) return;
     controller = new AbortController();
     connected.value = true;
@@ -150,7 +162,8 @@ async function connect() {
   } finally {
     if (current()) connected.value = false;
     if (current() && !observationStopped.value&&!terminal(snapshot.value.status))
-      timer = setTimeout(connect, Math.min(30000, 1000 * 2 ** retry++));
+      timer = setTimeout(connect, scopedDraft.value && snapshot.value.status === "WAITING_STEP"
+        ? 2500 : Math.min(30000, 1000 * 2 ** retry++));
   }
 }
 function observationError(e:any){
@@ -170,6 +183,7 @@ async function start() {
     clearTimeout(timer);
     const result = await api("/admin/debug-runs", "POST", {
       appCode: code,
+      ...(scopedDraft.value ? { draftRev: draft.value.draftRev, candidateSha256: draft.value.candidateSha256 } : {}),
       mode: mode.value,
       inputs: inputForm.value.collect(),
       breakpoints: breakpoints.value,
@@ -217,6 +231,10 @@ async function cancel() {
 async function inspect(kind: string) {
   const sequence = draftSequence;
   try {
+    if (scopedDraft.value) {
+      inspector.value = { inputs: snapshot.value.inputs, nodes: snapshot.value.nodes };
+      return;
+    }
     const p = snapshot.value.paused;
     const result = await api(
       kind === "prompt"
@@ -288,8 +306,9 @@ onBeforeUnmount(() => {
     <NamedInputs v-if="draft" :key="appCode + ':' + draft.draftId" ref="inputForm" :app-code="appCode" :draft-id="draft.draftId" :declaration="draft.type === 'FLOW' ? draft.definition?.inputs : (draft.config?.inputSchema ?? draft.config?.inputs ?? draft.inputSchema)" />
     <el-button v-else-if="!draftLoading" @click="loadDraft">重新载入草稿</el-button>
     <details>
-      <summary>断点与技能 Mock</summary>
-      <p class="muted">
+      <summary>{{ scopedDraft ? "断点" : "断点与技能 Mock" }}</summary>
+      <p v-if="scopedDraft" class="muted">断点随本次调试固定。调整断点后重新开始调试。</p>
+      <p v-else class="muted">
         规则仅影响本次调试。运行中修改须先载入控制版本，再保存后续节点规则。
       </p>
       <el-select
@@ -303,6 +322,7 @@ onBeforeUnmount(() => {
           :value="n.id"
           :label="n.name || n.id"
       /></el-select>
+      <template v-if="!scopedDraft">
       <div v-for="(m, i) in mocks" :key="i" class="row">
         <el-input
           v-model="m.skillCode"
@@ -340,7 +360,8 @@ onBeforeUnmount(() => {
         @click="mocks.push({ skillCode: '', response: '{}', mode: 'FIXED' })"
         >添加技能 Mock</el-button
       >
-      <template v-if="runId && !terminal(snapshot.status)"
+      </template>
+      <template v-if="!scopedDraft && runId && !terminal(snapshot.status)"
         ><el-button :loading="busy" @click="controls()">载入当前控制</el-button
         ><el-button
           :loading="busy"
@@ -373,7 +394,7 @@ onBeforeUnmount(() => {
           >执行中 · {{ executing.node }}</span
         >
         <span class="muted"
-          >{{ connected ? "事件已连接" : "事件未连接" }} · 游标
+          >{{ scopedDraft ? "状态轮询" : connected ? "事件已连接" : "事件未连接" }} · 游标
           {{ state.watermark }}</span
         >
       </div>
@@ -422,8 +443,9 @@ onBeforeUnmount(() => {
         ><el-table
           :data="runNodes"
           highlight-current-row
-          @row-click="(row: any) => (lastRunNode = row)"
-          ><el-table-column prop="node" label="节点" /><el-table-column label="状态"
+          ><el-table-column label="节点"><template #default="{ row }">
+            <el-button link @click="showRunNode(row.node)">{{ row.node }}</el-button>
+          </template></el-table-column><el-table-column label="状态"
             ><template #default="{ row }"
               ><span :class="['status', row.status]">{{
                 row.status
@@ -437,6 +459,7 @@ onBeforeUnmount(() => {
         </p>
         <template v-if="lastRunNode">
           <h3>节点 {{ lastRunNode.node }} · {{ lastRunNode.status }}</h3>
+          <p v-if="lastRunNode.inputPreviewTruncated" class="muted">节点输入超过预览大小。</p>
           <p v-if="lastRunNode.error && lastRunNode.error !== '{}'" class="error-text" role="alert">
             {{ lastRunNode.error }}
           </p>
@@ -444,8 +467,10 @@ onBeforeUnmount(() => {
             :content="
               JSON.stringify(
                 {
+                  input: tryParse(lastRunNode.input),
                   output: tryParse(lastRunNode.output),
                   error: tryParse(lastRunNode.error),
+                  durationMs: lastRunNode.durationMs,
                   startedAt: lastRunNode.started_at,
                   endedAt: lastRunNode.ended_at,
                 },

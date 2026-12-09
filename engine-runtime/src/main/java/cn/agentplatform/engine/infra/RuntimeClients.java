@@ -5,6 +5,7 @@ import cn.agentplatform.common.authority.*;
 import cn.agentplatform.common.authority.HttpCurrentAuthorityClient.RetainedAuthorization;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -20,6 +21,7 @@ public class RuntimeClients implements AutoCloseable {
             RuntimeClients.class.getName() + ".publishedDeadline";
     private final boolean iam;
     private final CurrentAuthorityClient authority;
+    private final boolean isolatedLoopback;
     private final java.net.URI publishedOrigin;
     private final org.apache.hc.client5.http.impl.classic.CloseableHttpClient publishedHttp;
     private final java.util.concurrent.ExecutorService publishedExecutor;
@@ -34,6 +36,7 @@ public class RuntimeClients implements AutoCloseable {
     public RuntimeClients() {
         iam = false;
         authority = null;
+        isolatedLoopback = false;
         publishedOrigin = null;
         publishedHttp = null;
         publishedExecutor = null;
@@ -258,6 +261,7 @@ public class RuntimeClients implements AutoCloseable {
             throw new IllegalArgumentException("ENGINE_TRUST_REQUIRED");
         iam = "iam".equals(properties.mode());
         authority = capability;
+        this.isolatedLoopback = isolatedLoopback;
         app = origin;
         if (iam) {
             if (authority == null) throw new IllegalStateException("IAM_CLIENT_REQUIRED");
@@ -373,16 +377,31 @@ public class RuntimeClients implements AutoCloseable {
     }
 
     public JsonNode publishedForRuntime(String code, Actor actor) {
-        if (!iam) return get("app", "/internal/apps/" + code + "/published", actor);
+        return publishedForRuntime(code, actor, null);
+    }
+
+    public JsonNode publishedForRuntime(String code, Actor actor, String environment) {
+        if (!iam) return environment == null
+                ? get("app", "/internal/apps/" + code + "/published", actor)
+                : configRequest(() -> get("app", "/internal/apps/" + code + "/published?environment=" + environment, actor));
         var current = AuthorityContext.current();
         var resource = PortalRuntimeRoutes.isPinnedTaskCall(current.call(), code) || PortalRuntimeRoutes.isSessionTurn(current)
                 || PortalRuntimeRoutes.memoryForApp(current.call().resource(), code)
                 ? current.call().resource() : PortalRuntimeRoutes.appResource(code);
         var retained = AuthorityContext.requireInitialFor(actor, resource);
-        return published(code, retained);
+        return published(code, retained, environment);
     }
 
     public JsonNode published(String code, RetainedAuthorization retained) {
+        return published(code, retained, null);
+    }
+
+    public JsonNode published(String code, RetainedAuthorization retained, String environment) {
+        if (environment == null) return readPublished(code, retained, null);
+        return configRequest(() -> readPublished(code, retained, environment));
+    }
+
+    private JsonNode readPublished(String code, RetainedAuthorization retained, String environment) {
         if (!iam || publishedHttp == null || publishedExecutor.isShutdown()) throw unavailable();
         AuthorityContext.requireBound(retained);
         MetadataSelectors.code(code);
@@ -407,14 +426,80 @@ public class RuntimeClients implements AutoCloseable {
                 || !(portal || integrated)
                 || !root.equals(current.operation().resource()))
             throw RunAuthorityStore.denied();
-        // Forward the bound main operation/grant. No portal source, retarget, resume or actor
-        // ticket.
-        var forwarded =
-                authority.forward(current, new ServiceCall("app", "app.published.read", root));
+        String selector = environment == null ? "" : "?environment=" + environment;
+        if (environment != null && !environment.matches("[a-z][a-z0-9-]{0,31}"))
+            throw new PlatformException(400, "INVALID_INPUT", "environment 格式不合法");
+        var request = new org.apache.hc.client5.http.classic.methods.HttpGet(
+                publishedOrigin.resolve("/internal/apps/" + code + "/published" + selector));
+        var value = authorizedResourceRequest(request, "app", "app.published.read", retained, environment != null);
+        var no = value.path("versionNo");
+        var id = value.path("appVersionId");
+        var alias = value.path("versionId");
+        if (!value.path("appCode").isTextual()
+                || !code.equals(value.path("appCode").textValue())
+                || !no.isIntegralNumber()
+                || !no.canConvertToLong()
+                || no.longValue() < 1
+                || !id.isIntegralNumber()
+                || !id.canConvertToLong()
+                || id.longValue() < 1
+                || !alias.isIntegralNumber()
+                || !alias.canConvertToLong()
+                || alias.longValue() != id.longValue()
+                || !(code + "@" + no.longValue()).equals(value.path("appVersionKey").asText())
+                || !value.path("candidateSha256").asText().matches("[0-9a-f]{64}")
+                || (runRead && (!root.id().equals(value.path("appVersionKey").asText())
+                        || !root.versionDigest().equals(value.path("candidateSha256").asText()))))
+            throw unavailable();
         AuthorityContext.requireBound(retained);
-        var request =
-                new org.apache.hc.client5.http.classic.methods.HttpGet(
-                        publishedOrigin.resolve("/internal/apps/" + code + "/published"));
+        return value;
+    }
+
+    public JsonNode deployResourceSnapshot(String code, String releaseId, String digest, String environment,
+            boolean admission, Actor actor, RetainedAuthorization retained) {
+        MetadataSelectors.code(code);
+        var url = org.springframework.web.util.UriComponentsBuilder
+                .fromPath("/internal/apps/" + code + "/deploy-resource-snapshot");
+        if (releaseId != null) url.queryParam("configReleaseId", releaseId);
+        if (digest != null) url.queryParam("releaseDigest", digest);
+        if (environment != null) url.queryParam("environment", environment);
+        if (admission) url.queryParam("admission", true);
+        String path = url.build().encode().toUriString();
+        if (!iam) return configRequest(() -> get("app", path, actor));
+        var request = new org.apache.hc.client5.http.classic.methods.HttpGet(publishedOrigin.resolve(path));
+        return configRequest(() -> authorizedResourceRequest(request, "app", DeployResourceRoutes.SNAPSHOT, retained, true));
+    }
+
+    public JsonNode deployResourceChecks(String service, JsonNode body, Actor actor, RetainedAuthorization retained) {
+        String path = "/internal/deploy/resources/check";
+        if (!iam) return post(service, path, body, actor);
+        String action = switch (service) {
+            case "model" -> DeployResourceRoutes.MODEL;
+            case "skill" -> DeployResourceRoutes.SKILL;
+            default -> throw RunAuthorityStore.denied();
+        };
+        var uri = java.net.URI.create(base(service));
+        boolean loopback = isolatedLoopback && "http".equals(uri.getScheme()) && "127.0.0.1".equals(uri.getHost());
+        if ((!"https".equals(uri.getScheme()) && !loopback) || uri.getHost() == null || uri.getUserInfo() != null
+                || uri.getRawQuery() != null || uri.getRawFragment() != null
+                || !uri.getRawPath().isEmpty()) throw unavailable();
+        var request = new org.apache.hc.client5.http.classic.methods.HttpPost(uri.resolve(path));
+        request.setEntity(new org.apache.hc.core5.http.io.entity.StringEntity(Json.write(body),
+                org.apache.hc.core5.http.ContentType.APPLICATION_JSON));
+        return authorizedResourceRequest(request, service, action, retained, false);
+    }
+
+    private JsonNode authorizedResourceRequest(org.apache.hc.client5.http.classic.methods.HttpUriRequestBase request,
+            String target, String action, RetainedAuthorization retained, boolean configErrors) {
+        if (!iam || publishedHttp == null || publishedExecutor.isShutdown()) throw unavailable();
+        AuthorityContext.requireBound(retained);
+        var current = retained.current();
+        var root = current.call().resource();
+        if (!"gateway".equals(current.caller()) || !"engine".equals(current.call().target())
+                || current.operation() == null || !root.equals(current.operation().resource()))
+            throw RunAuthorityStore.denied();
+        var forwarded = authority.forward(current, new ServiceCall(target, action, root));
+        AuthorityContext.requireBound(retained);
         request.setHeader("Authorization", "Bearer " + forwarded.value());
         String traceId = TraceContextFilter.current();
         request.setHeader(TraceContextFilter.HEADER, traceId);
@@ -488,6 +573,8 @@ public class RuntimeClients implements AutoCloseable {
             AuthorityContext.requireBound(retained);
             int status = result.status();
             if (status != 200) {
+                if (PlanImportBinding.WRITE.equals(action)) throw planImportError(status, result.body());
+                if (configErrors) throw configError(status, result.body());
                 if (status >= 400 && status <= 599)
                     throw new PlatformException(status, "APP_PUBLISHED_HTTP_" + status, "应用发布读取失败");
                 throw unavailable();
@@ -503,28 +590,7 @@ public class RuntimeClients implements AutoCloseable {
             if (!envelope.isObject()
                     || !"OK".equals(envelope.path("code").asText())
                     || !envelope.path("data").isObject()) throw unavailable();
-            JsonNode value = envelope.path("data");
-            var no = value.path("versionNo");
-            var id = value.path("appVersionId");
-            var alias = value.path("versionId");
-            if (!value.path("appCode").isTextual()
-                    || !code.equals(value.path("appCode").textValue())
-                    || !no.isIntegralNumber()
-                    || !no.canConvertToLong()
-                    || no.longValue() < 1
-                    || !id.isIntegralNumber()
-                    || !id.canConvertToLong()
-                    || id.longValue() < 1
-                    || !alias.isIntegralNumber()
-                    || !alias.canConvertToLong()
-                    || alias.longValue() != id.longValue()
-                    || !(code + "@" + no.longValue()).equals(value.path("appVersionKey").asText())
-                    || !value.path("candidateSha256").asText().matches("[0-9a-f]{64}")
-                    || (runRead && (!root.id().equals(value.path("appVersionKey").asText())
-                            || !root.versionDigest().equals(value.path("candidateSha256").asText()))))
-                throw unavailable();
-            AuthorityContext.requireBound(retained);
-            return value;
+            return envelope.path("data");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw unavailable();
@@ -544,6 +610,50 @@ public class RuntimeClients implements AutoCloseable {
         }
     }
 
+    private static JsonNode configRequest(java.util.function.Supplier<JsonNode> request) {
+        try {
+            return request.get();
+        } catch (org.springframework.web.client.RestClientResponseException upstream) {
+            throw configError(upstream.getStatusCode().value(), upstream.getResponseBodyAsByteArray());
+        } catch (org.springframework.web.client.ResourceAccessException failure) {
+            org.slf4j.LoggerFactory.getLogger(RuntimeClients.class).warn("DEPLOY_SNAPSHOT_TRANSPORT_UNAVAILABLE");
+            throw configUnavailable();
+        } catch (PlatformException failure) {
+            if (failure.code().startsWith("APP_PUBLISHED_")) {
+                org.slf4j.LoggerFactory.getLogger(RuntimeClients.class)
+                        .warn("DEPLOY_SNAPSHOT_FAILED reason={}", failure.code());
+                throw configUnavailable();
+            }
+            throw failure;
+        }
+    }
+
+    private static PlatformException configError(int status, byte[] bytes) {
+        String code;
+        try {
+            code = Json.read(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)).path("code").asText();
+        } catch (RuntimeException invalid) {
+            code = "";
+        }
+        if (status == 400 && "INVALID_INPUT".equals(code))
+            return new PlatformException(400, code, "发布资源请求参数无效");
+        if (status == 404 && "CONFIG_RELEASE_NOT_FOUND".equals(code))
+            return new PlatformException(404, code, "未找到指定配置发布");
+        if (status == 409 && Set.of("RELEASE_DIGEST_MISMATCH", "APP_PUBLICATION_CHANGED").contains(code))
+            return new PlatformException(409, "RELEASE_DIGEST_MISMATCH", "配置发布与当前上下文不符");
+        if (status == 401 || status == 403) {
+            if (!Set.of("CONFIG_ENVIRONMENT_DENIED", "PLATFORM_CAPABILITY_DENIED", "RESOURCE_MANIFEST_FORBIDDEN").contains(code))
+                code = "SYS-AUTH-403";
+            return new PlatformException(403, code, "当前权限不允许读取该发布");
+        }
+        org.slf4j.LoggerFactory.getLogger(RuntimeClients.class).warn("DEPLOY_SNAPSHOT_FAILED upstreamStatus={}", status);
+        return configUnavailable();
+    }
+
+    private static PlatformException configUnavailable() {
+        return new PlatformException(503, "RUN_CONFIG_UNAVAILABLE", "权威发布快照服务暂不可用");
+    }
+
     private static PlatformException unavailable() {
         return new PlatformException(503, "APP_PUBLISHED_UNAVAILABLE", "应用发布读取暂不可用");
     }
@@ -561,6 +671,8 @@ public class RuntimeClients implements AutoCloseable {
         try { if (initialHttp != null) initialHttp.close(org.apache.hc.core5.io.CloseMode.IMMEDIATE); }
         catch (Throwable close) { if (failure == null) failure = close; else failure.addSuppressed(close); }
         try { if (publishedHttp != null) publishedHttp.close(org.apache.hc.core5.io.CloseMode.IMMEDIATE); }
+        catch (Throwable close) { if (failure == null) failure = close; else failure.addSuppressed(close); }
+        try { skillHttp.shutdownNow(); }
         catch (Throwable close) { if (failure == null) failure = close; else failure.addSuppressed(close); }
         if (publishedExecutor != null) {
             publishedExecutor.shutdownNow();
@@ -617,17 +729,29 @@ public class RuntimeClients implements AutoCloseable {
     String model;
 
     public JsonNode planSkill(RetainedAuthorization proof, String code, long callId, Object body) {
+        return ownedSkill(proof, code, callId, body, false);
+    }
+
+    public JsonNode flowSkill(RetainedAuthorization proof, String code, long callId, Object body) {
+        return ownedSkill(proof, code, callId, body, true);
+    }
+
+    private JsonNode ownedSkill(RetainedAuthorization proof, String code, long callId, Object body, boolean flow) {
         if (!iam || callId < 1) throw RunAuthorityStore.denied();
         proof.requireVerified();
         var current = proof.current();
         if (!"engine".equals(current.caller()) || !"run.advance".equals(current.call().action())
-                || !"PORTAL".equals(current.operation().originKind()) || !IntegrationTaskRoutes.versionRoot(current.call().resource()))
+                || !(flow ? "INTEGRATION" : "PORTAL").equals(current.operation().originKind())
+                || !IntegrationTaskRoutes.versionRoot(current.call().resource()))
             throw RunAuthorityStore.denied();
         MetadataSelectors.code(code);
         boolean read = body == null;
-        String path = read ? "/internal/skill-facts/" + callId : "/internal/skills/" + code + "/execute";
-        var ticket = authority.forward(current, new ServiceCall("skill", read ? "skill.fact.read" : "skill.execute",
-                current.call().resource()));
+        String path = flow ? read ? IntegrationTaskRoutes.FLOW_SKILL_FACT_PATH.replace("{callId}", Long.toString(callId))
+                : IntegrationTaskRoutes.FLOW_SKILL_EXECUTE_PATH.replace("{code}", code).replace("{callId}", Long.toString(callId))
+                : read ? "/internal/skill-facts/" + callId : "/internal/skills/" + code + "/execute";
+        String action = flow ? read ? IntegrationTaskRoutes.FLOW_SKILL_FACT : IntegrationTaskRoutes.FLOW_SKILL_EXECUTE
+                : read ? "skill.fact.read" : "skill.execute";
+        var ticket = authority.forward(current, new ServiceCall("skill", action, current.call().resource()));
         var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(skill).resolve(path))
                 .timeout(java.time.Duration.ofSeconds(30)).header("Authorization", "Bearer " + ticket.value())
                 .header("Content-Type", "application/json").header(TraceContextFilter.HEADER, TraceContextFilter.current());
@@ -676,6 +800,73 @@ public class RuntimeClients implements AutoCloseable {
                         .body(body)
                         .retrieve()
                         .body(String.class));
+    }
+
+    public JsonNode writePlanDraft(String code, JsonNode request, Actor actor) {
+        var path = PlanImportBinding.INTERNAL_TEMPLATE.replace("{code}", MetadataSelectors.code(code));
+        if (!iam) {
+            try {
+                return post("app", path, request, actor);
+            } catch (org.springframework.web.client.RestClientResponseException response) {
+                throw planImportError(response.getStatusCode().value(), response.getResponseBodyAsByteArray());
+            }
+        }
+        var opening = AuthorityContext.requireInitialFor(actor, PlanImportBinding.draft(code));
+        if (!PlanImportBinding.ENTER.equals(opening.current().call().action()))
+            throw RunAuthorityStore.denied();
+        var outbound = new org.apache.hc.client5.http.classic.methods.HttpPost(publishedOrigin.resolve(path));
+        outbound.setEntity(new org.apache.hc.core5.http.io.entity.StringEntity(Json.write(request),
+                org.apache.hc.core5.http.ContentType.APPLICATION_JSON));
+        return authorizedResourceRequest(outbound, "app", PlanImportBinding.WRITE, opening, false);
+    }
+
+    public JsonNode draftDebugCandidate(DraftDebugBinding.Candidate candidate,
+            HttpCurrentAuthorityClient.RetainedAuthorization opening) {
+        var path = DraftDebugBinding.READ.replace("{code}", candidate.appCode())
+                + "?draftRev=" + candidate.draftRev() + "&candidateSha256=" + candidate.candidateSha256();
+        var request = new org.apache.hc.client5.http.classic.methods.HttpGet(publishedOrigin.resolve(path));
+        try {
+            return authorizedResourceRequest(request, "app", DraftDebugBinding.READ_ACTION, opening, false);
+        } catch (PlatformException failure) {
+            if (failure.status() == 409) throw DraftDebugBinding.stale();
+            throw failure;
+        }
+    }
+
+    public void requireDraftDebugAccess(String appCode, String runId,
+            HttpCurrentAuthorityClient.RetainedAuthorization proof) {
+        if (!DraftDebugRunBinding.of(runId).equals(proof.current().call().resource())) throw DraftDebugRunBinding.denied();
+        var outbound = new org.apache.hc.client5.http.classic.methods.HttpPost(publishedOrigin.resolve(DraftDebugRunBinding.ACCESS));
+        outbound.setEntity(new org.apache.hc.core5.http.io.entity.StringEntity(Json.write(Map.of("appCode", appCode, "runId", runId)),
+                org.apache.hc.core5.http.ContentType.APPLICATION_JSON));
+        try {
+            var result = authorizedResourceRequest(outbound, "app", DraftDebugRunBinding.ACCESS_ACTION, proof, false);
+            var subject = proof.current().actor();
+            if (!result.path("allowed").asBoolean() || !subject.tenantId().equals(result.path("tenantId").textValue())
+                    || !subject.principalId().equals(result.path("principalId").textValue())) throw DraftDebugRunBinding.denied();
+        } catch (PlatformException failure) {
+            if (failure.status() == 403) throw DraftDebugRunBinding.denied();
+            throw failure;
+        }
+    }
+
+    private static PlatformException planImportError(int status, byte[] body) {
+        var code = "";
+        try {
+            code = Json.read(new String(body, java.nio.charset.StandardCharsets.UTF_8)).path("code").asText();
+        } catch (RuntimeException ignored) {
+            // Only a known response code is exposed to the portal.
+        }
+        return switch (status) {
+            case 400 -> new PlatformException(400, "INVALID_INPUT", "计划导入参数无效");
+            case 401, 403 -> new PlatformException(403, "PLAN_IMPORT_FORBIDDEN", "当前权限不允许导入该草稿");
+            case 404 -> new PlatformException(404, "APP_NOT_FOUND", "目标应用不存在");
+            case 409 -> Set.of("DRAFT_CONFLICT", "REQUEST_REPLAY", "PLAN_DIGEST_CHANGED", "APP_STATE",
+                    "APP_TYPE", "CAPABILITY_SOURCE_CONFLICT").contains(code)
+                    ? new PlatformException(409, code, "计划导入与现有草稿或请求记录冲突")
+                    : new PlatformException(409, "PLAN_IMPORT_CONFLICT", "目标草稿暂不能导入计划");
+            default -> new PlatformException(503, "PLAN_IMPORT_UNAVAILABLE", "计划导入服务暂不可用");
+        };
     }
 
     /** 取消专用小收据传输；不改变普通执行的超时，不透传用户票据，也不重试外部动作。 */

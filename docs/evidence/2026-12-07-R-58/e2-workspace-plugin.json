@@ -1,0 +1,16 @@
+{
+  "plugins": [
+    {
+      "code": "r58-connection-test",
+      "version": "1.0.0",
+      "name": "MCP workspace connection test",
+      "capabilities": [
+        {
+          "type": "MCP_CONNECTION",
+          "ref": "r58-5e23623b-stream@2",
+          "digest": "96c36b9734572927fc588ca50c7b944e72f0242ef12958690fbff0f132bd25b1"
+        }
+      ]
+    }
+  ]
+}

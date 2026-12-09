@@ -1,0 +1,425 @@
+{
+  "checks": {
+    "fixture.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "bizCategory": "",
+          "candidateSha256": "a99396a0cabee21b4e8598cfea440b13119cc44e520d8c11297d9897817e9917",
+          "code": "r59-k-check-matrix",
+          "config": {},
+          "currentVersionNo": null,
+          "definition": {},
+          "description": "",
+          "domain": "",
+          "draftId": 64,
+          "draftNo": 1,
+          "draftRev": 1,
+          "id": 63,
+          "layout": {},
+          "name": "R59 isolated validation matrix",
+          "semanticDigest": "897cd9cf8576e7bf5f66334acea0f5ceb898d313b96734fda8ae48935640e0c6",
+          "status": "DRAFT",
+          "tags": [],
+          "type": "FLOW",
+          "updatedAt": "2026-12-07T09:47:07.282997Z"
+        },
+        "message": "",
+        "traceId": "042b91c0-5266-4ca6-92a8-2b93b1176cae"
+      },
+      "status": 200
+    },
+    "fixture.reference": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "bizCategory": "",
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "code": "r59-f01-flow",
+          "config": {},
+          "currentVersionNo": 1,
+          "definition": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "description": "",
+          "domain": "",
+          "draftId": 45,
+          "draftNo": 1,
+          "draftRev": 2,
+          "id": 43,
+          "layout": {},
+          "name": "E2 pure flow debug",
+          "semanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1",
+          "status": "PUBLISHED",
+          "tags": [],
+          "type": "FLOW",
+          "updatedAt": "2026-12-07T09:08:39.237006Z"
+        },
+        "message": "",
+        "traceId": "508f74a6-dd0e-4400-9f3f-ed6f7bc7b4b7"
+      },
+      "status": 200
+    },
+    "mapping.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "参数",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "",
+              "group": "引用有效性",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "守卫声明",
+              "result": "PASS"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_9d95b9ae-860f-4979-9836-e8d193a0e801"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "c91a2a98-70d8-413d-b1fa-04a83c1e2d97"
+      },
+      "status": 409
+    },
+    "mapping.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "4ca4e55269eb56d9504e71338e0e55f1cfd277a5bd60680309c2a4a2a8cc6a9f",
+          "draftRev": 4
+        }
+      },
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "missingField.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "参数",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "",
+              "group": "引用有效性",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "守卫声明",
+              "result": "PASS"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_ba441c41-5f98-4619-b09c-d46cfc650b3e"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "d7454fac-1bb6-4a4a-8d3d-0b81b1aad56e"
+      },
+      "status": 409
+    },
+    "missingField.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "65be04752b968f5c23d137a0c302839d87ca466de45ae5910955ab071bc348db",
+          "draftRev": 3
+        }
+      },
+      "status": 200
+    },
+    "reference.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "技能版本不存在",
+              "group": "参数",
+              "result": "ERROR"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "技能版本不存在",
+              "group": "引用有效性",
+              "result": "ERROR"
+            },
+            {
+              "detail": "技能版本不存在",
+              "group": "守卫声明",
+              "result": "ERROR"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_e17e4606-566a-4b83-9fde-466b194af4f2"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "bb499b2f-a385-4455-a22a-b056fbb14a74"
+      },
+      "status": 409
+    },
+    "reference.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "499defdf6cd8de7cdc5bab3cafbe1f4ad496b73de79dacfdf727806b5b68aa95",
+          "draftRev": 5
+        }
+      },
+      "status": 200
+    },
+    "repaired.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "参数",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "",
+              "group": "引用有效性",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "守卫声明",
+              "result": "PASS"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_965dafc6-70b2-4755-b8ba-ef96e086bd5d"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "a621fb99-a7ac-435d-ad1a-7ecc577ee1ee"
+      },
+      "status": 409
+    },
+    "repaired.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "574f9c00d5b13e7d7a99504c1c0c016403bfc42f0bb4e7d92206dbe88aab33f3",
+          "draftRev": 6
+        }
+      },
+      "status": 200
+    },
+    "structure.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "图存在环; START不可有入边，END不可有出边",
+              "group": "结构",
+              "result": "ERROR"
+            },
+            {
+              "detail": "",
+              "group": "参数",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "",
+              "group": "引用有效性",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "守卫声明",
+              "result": "PASS"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_8737341d-4851-4132-8cfb-21440664c875"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "6cc055a8-28e4-454e-b80f-0b2a11491fd7"
+      },
+      "status": 409
+    },
+    "structure.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "429968aaf8ad92ce0d8a383c22f1160dcb67410a4e316a18f42f6306fcaa2370",
+          "draftRev": 2
+        }
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T09:47:06.868025+00:00"
+}

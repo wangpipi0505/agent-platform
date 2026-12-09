@@ -10,6 +10,7 @@ import { statusLabel } from "./resources/resource-format";
 import { usePageOperation, usePageTitle } from "../usePageOperation";
 import { useUnsavedChanges } from "../../../shared/useUnsavedChanges";
 import { confirmDanger } from "../../../shared/components/DangerConfirm";
+import { planRevision } from "../../../shared/api-plan";
 import { buildEnvironmentConfirmation, isGateRejection, type EnvironmentConfirmation, type GateRejection } from "../publish-gate";
 import AppOverviewPanel from "./workspace/AppOverviewPanel.vue";
 // F3-5：概览 manifest 分区卡编辑（七分区受控编辑/CAS 保存/预检同屏），校验状态联动智能体头。
@@ -21,7 +22,6 @@ import PortalConversation from "../../../shared/PortalConversation.vue";
 import AppRunsPanel from "./workspace/AppRunsPanel.vue";
 import {
   emptyAppDetail,
-  parseAppDetail,
   type AppDetail,
   type EvaluationSnapshot,
   type PublishedPointer,
@@ -47,8 +47,20 @@ const tab = computed(() => {
 
 // MNT-03：应用详情/预检/评测/发布回执稳定外壳（预检复用 publish-gate 的 PublishPrecheck）。
 const app = ref<AppDetail>(emptyAppDetail());
+const legacyWorkspace = import.meta.env.VITE_AUTH_MODE === "dev" || import.meta.env.VITE_MOCK === "true";
+const canBuild = computed(() => app.value.workspaceAccess?.build ?? (legacyWorkspace && auth.can("edit")));
+const canPrecheck = computed(() => app.value.workspaceAccess?.precheck ?? (legacyWorkspace && auth.can("edit")));
 usePageTitle(() => app.value?.name || code.value || "智能体工作区");
 const flow = ref<any>();
+const planLink = computed(() => {
+  const { sourceTask, sourcePlan, sourceRevision } = route.query;
+  const revision = Number(sourceRevision);
+  return typeof sourceTask === "string" && typeof sourcePlan === "string" && Number.isInteger(revision)
+      && revision > 0 && auth.roles.some((role) => role === "BUILDER" || role === "EDITOR")
+    ? { task: sourceTask, plan: sourcePlan, revision } : null;
+});
+const importIssues = ref<{ stepId?: string; field?: string; message: string }[]>([]);
+let importRequest: { fingerprint: string; requestId: string } | undefined;
 const livePublishedChat = computed(() =>
   import.meta.env.VITE_MOCK !== 'true' && app.value.type === 'CHAT' && Number(app.value.currentVersionNo) > 0);
 const supportsChat = computed(() => app.value.type !== 'FLOW' || code.value === 'user-governance-assistant' || flow.value?.definition?.trigger === 'CHAT');
@@ -160,25 +172,27 @@ async function load() {
     // 离开页面时会弹出「有未保存的更改」并拦住正常导航。
     configBaseline.value = config.value;
     if (tab.value === "orchestration/flow") {
-      flow.value = await api(
-        `/admin/flows/${encodeURIComponent(code.value)}`,
-      );
-      const results = await Promise.allSettled(
-        ["/admin/model-entries", "/admin/skills", "/admin/prompt-templates"].map(
-          (path) => api<any[]>(path),
-        ),
-      );
-      results.forEach((result, index) => {
-        const key = (["models", "skills", "templates"] as const)[index];
-        catalogs.value[key] =
-          result.status === "fulfilled" ? result.value : [];
-        if (result.status === "rejected") failure(result.reason);
-      });
+      const target = encodeURIComponent(code.value);
+      const graph = await api(`/admin/flows/${target}`);
+      if (route.fullPath !== requested) return;
+      flow.value = graph;
+      if (canBuild.value) void loadFlowCatalogs(requested, target);
     }
     if (["overview", "run"].includes(tab.value))
       versions.value = await api(
         `/admin/apps/${encodeURIComponent(code.value)}/versions`,
       );
+  });
+}
+async function loadFlowCatalogs(requested: string, target: string) {
+  const paths = [legacyWorkspace ? "/admin/model-entries" : `/admin/apps/${target}/flow-models`,
+    "/admin/skills", "/admin/prompt-templates"];
+  const results = await Promise.allSettled(paths.map((path) => api<any[]>(path)));
+  if (route.fullPath !== requested) return;
+  results.forEach((result, index) => {
+    const key = (["models", "skills", "templates"] as const)[index];
+    catalogs.value[key] = result.status === "fulfilled" ? result.value : [];
+    if (result.status === "rejected") failure(result.reason);
   });
 }
 function detailReset() {
@@ -215,7 +229,7 @@ async function saveConfig(value?: any) {
       "PUT",
       { draftRev: app.value.draftRev, config: value || JSON.parse(config.value) },
     );
-    app.value = result;
+    app.value = { ...result, workspaceAccess: app.value.workspaceAccess };
     config.value = JSON.stringify(app.value?.config ?? {}, null, 2);
     configBaseline.value = config.value;
     precheckStale.value = true;
@@ -223,19 +237,55 @@ async function saveConfig(value?: any) {
   });
 }
 async function saveFlow(data: any) {
+  if (!canBuild.value || busy.value) return;
+  const target = code.value;
+  const baseline = app.value.draftRev;
   await operation(async () => {
-    const result = await api(`/admin/flows/${code.value}`, "PUT", {
-      draftRev: app.value.draftRev,
+    const result = await api(`/admin/flows/${encodeURIComponent(target)}`, "PUT", {
+      draftRev: baseline,
       ...data,
     });
+    if (code.value !== target) return;
     flow.value = result;
     app.value.draftRev = result.draftRev;
     precheckStale.value = true;
-    success("编排已保存并校验");
+    success(`编排已保存 · 草稿修订 ${result.draftRev}`);
+  });
+}
+async function importPlan() {
+  const source = planLink.value;
+  if (!canBuild.value || !source || busy.value || !flow.value) return;
+  const target = code.value;
+  const baseline = app.value.draftRev;
+  if (!(await confirmDanger({ title: "导入计划", message: "导入将用此计划替换当前画布。请先保存需要保留的修改。",
+    confirmText: "导入草稿" }))) return;
+  if (code.value !== target || app.value.draftRev !== baseline || busy.value) return;
+  importIssues.value = [];
+  await operation(async () => {
+    const revision = await planRevision(source.task, source.plan, source.revision);
+    if (!revision?.digest) throw new Error("无法读取计划修订，请检查来源任务权限");
+    const fields = { planId: revision.planId, revision: revision.revision, digest: revision.digest, draftBaselineRev: baseline };
+    const fingerprint = JSON.stringify([target, fields]);
+    if (importRequest?.fingerprint !== fingerprint)
+      importRequest = { fingerprint, requestId: crypto.randomUUID() };
+    try {
+      const result = await api(`/admin/apps/${encodeURIComponent(target)}/draft/plan-import`, "POST",
+        { ...fields, requestId: importRequest.requestId });
+      const saved = await api(`/admin/flows/${encodeURIComponent(target)}`);
+      if (code.value !== target) return;
+      flow.value = saved;
+      app.value.draftRev = saved.draftRev;
+      precheckStale.value = true;
+      success(`计划已导入 · 导入修订 ${result.draftRev}`);
+    } catch (failure: any) {
+      if (code.value === target && Array.isArray(failure?.data?.validation?.issues))
+        importIssues.value = failure.data.validation.issues;
+      throw failure;
+    }
   });
 }
 async function check() {
-  if (busy.value) return;
+  if (!canPrecheck.value || busy.value) return;
   environmentConfirmation.value = null;
   const requestedPath = route.fullPath;
   const requestedCode = code.value;
@@ -250,7 +300,7 @@ async function check() {
     } catch (e) {
       if (isGateRejection(e)) {
         // 门禁 409 是发布面板"为何被拦"的同屏素材：在此消费，不再弹全局错误条。
-        // 后端在抛 409 前已落完整检查快照，但响应体只带 code/message/traceId。
+        // 只回显当次请求的检查项，防止切工作区之后旧结果覆盖新面板。
         if (
           route.fullPath === requestedPath &&
           code.value === requestedCode &&
@@ -261,6 +311,7 @@ async function check() {
             code: e.code,
             message: e.message,
             traceId: e.traceId,
+            data: e.data,
           };
         return;
       }
@@ -295,10 +346,8 @@ function onEvaluationReport(value: any) {
   evaluation.value = value;
   evaluationNeedsCheck.value = true;
 }
-const canAuthorizeRelease = computed(() =>
-  auth.user?.capabilities?.includes("release.authorize")
-    ?? (import.meta.env.VITE_AUTH_MODE === "dev" && auth.roles.includes("ADMIN")),
-);
+const canAuthorizeRelease = computed(() => app.value.workspaceAccess?.publish ?? (legacyWorkspace &&
+  (auth.user?.capabilities?.includes("release.authorize") ?? auth.roles.includes("ADMIN"))));
 
 async function commit() {
   if (!canAuthorizeRelease.value) return;
@@ -385,8 +434,9 @@ async function lifecycle(action: string) {
   });
 }
 async function saveMetadata() {
+  if (!canBuild.value) return;
   await operation(async () => {
-    app.value = await api(`/admin/apps/${code.value}`, "PUT", {
+    const updated = await api<AppDetail>(`/admin/apps/${code.value}`, "PUT", {
       draftRev: app.value.draftRev,
       name: app.value.name,
       description: app.value.description,
@@ -394,13 +444,13 @@ async function saveMetadata() {
       bizCategory: app.value.bizCategory,
       tags: app.value.tags || [],
     });
+    app.value = { ...updated, workspaceAccess: app.value.workspaceAccess };
     precheckStale.value = true;
     success("应用信息已保存");
   });
 }
 
 watch(() => route.fullPath, () => void load());
-watch(code, () => void load());
 onMounted(() => void load());
 </script>
 
@@ -433,7 +483,7 @@ onMounted(() => void load());
       </div>
       <div class="actions">
         <!-- 主要动作入口沿用发布链路的既有 check/commit（预检与提交发布），不新造 API。 -->
-        <el-button :loading="busy" v-permission="'edit'" @click="check">预检</el-button>
+        <el-button v-if="canPrecheck" :loading="busy" @click="check">预检</el-button>
         <!-- F3-5 checklist 联动：manifest 校验不过 → 提交发布禁用 + tooltip 指明首条 issue；
              禁用按钮不派发鼠标事件，hover 说明包一层 span 承接。 -->
         <el-tooltip
@@ -447,7 +497,6 @@ onMounted(() => void load());
               type="primary"
               :loading="busy"
               :disabled="manifestBlocked"
-              v-permission="'edit'"
               @click="commit"
               >提交发布</el-button
             >
@@ -463,7 +512,7 @@ onMounted(() => void load());
             ...(supportsChat ? [['对话', 'chat'] as [string, string]] : []),
             ...(supportsChat && app.type === 'FLOW' ? [['对话配置', 'orchestration/chat'] as [string, string]] : []),
             ['编排', app.type === 'FLOW' ? 'orchestration/flow' : 'orchestration/chat'],
-            ['调试', 'orchestration/debug'],
+            ...(canBuild ? [['调试', 'orchestration/debug'] as [string, string]] : []),
             ['发布集成', 'orchestration/publish'],
             ['正式运行', 'run'],
             ['运行记录', 'runs'],
@@ -482,6 +531,8 @@ onMounted(() => void load());
         :versions="versions"
         :busy="busy"
         :refresh-key="refreshKey"
+        :can-build="canBuild"
+        :can-precheck="canPrecheck"
         @lifecycle="lifecycle"
         @save-metadata="saveMetadata"
         @reload="load"
@@ -489,7 +540,7 @@ onMounted(() => void load());
       <!-- F3-5：概览 manifest 分区卡（卡面口径「概览 manifest 分区卡编辑」——紧跟概览分区同屏；
            :key=code 切换智能体时重挂载重读；校验状态经 validation-change 联动智能体头）。 -->
       <ManifestPanel
-        v-if="tab === 'overview' && refreshKey && auth.can('edit')"
+        v-if="tab === 'overview' && refreshKey && canBuild"
         ref="manifestPanelRef"
         :key="code"
         :code="code"
@@ -521,9 +572,20 @@ onMounted(() => void load());
         :draft-key="code + ':chat'"
         @save="saveConfig"
       />
-      <FlowDesigner
-        v-else-if="tab === 'orchestration/flow' && flow?.definition"
-        :read-only="!auth.can('edit')"
+      <template v-else-if="tab === 'orchestration/flow' && flow?.definition">
+        <div v-if="planLink && canBuild" class="panel">
+          <div class="row">
+            <span>计划 {{ planLink.plan }} · 修订 {{ planLink.revision }} · 目标草稿修订 {{ app.draftRev }}</span>
+            <el-button :loading="busy" :disabled="busy" @click="importPlan">导入此计划</el-button>
+          </div>
+          <ul v-if="importIssues.length" role="alert">
+            <li v-for="(issue, index) in importIssues" :key="index">
+              {{ [issue.stepId, issue.field, issue.message].filter(Boolean).join(" · ") }}
+            </li>
+          </ul>
+        </div>
+        <FlowDesigner
+        :read-only="!canBuild"
         :definition="flow.definition"
         :catalogs="catalogs"
         :app-code="code"
@@ -532,8 +594,12 @@ onMounted(() => void load());
         :draft-key="code + ':flow'"
         :draft-rev="app.draftRev"
         @save="saveFlow"
-      />
-      <DebugPanel v-else-if="tab === 'orchestration/debug'" :key="code" :app-code="code" />
+        />
+      </template>
+      <template v-else-if="tab === 'orchestration/debug'">
+        <DebugPanel v-if="canBuild" :key="code" :app-code="code" />
+        <el-alert v-else title="当前账号没有此应用的调试权限" type="info" :closable="false" />
+      </template>
       <!-- F2-1：records/:runId 改独立路由 app-run-record（/apps/:code/records/:runId），
            不再内嵌在工作区 tab 里；运行记录锚点内的行链接跳该独立页并带面包屑返回。 -->
       <AppPublishPanel
@@ -548,6 +614,9 @@ onMounted(() => void load());
         :evaluation-working="evaluationWorking"
         :evaluation-needs-check="evaluationNeedsCheck"
         :gate-blocked="gateBlocked"
+        :can-build="canBuild"
+        :can-precheck="canPrecheck"
+        :can-publish="canAuthorizeRelease"
         :is-admin="auth.roles.includes('ADMIN')"
         :environment-confirmed="environmentConfirmed"
         @environment-confirm="confirmEnvironment"

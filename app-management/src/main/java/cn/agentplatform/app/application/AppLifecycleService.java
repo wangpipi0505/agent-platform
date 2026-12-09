@@ -3,8 +3,10 @@ package cn.agentplatform.app.application;
 import cn.agentplatform.app.domain.AppRules;
 import cn.agentplatform.app.domain.CapabilityValues;
 import cn.agentplatform.common.Actor;
+import cn.agentplatform.common.Digest;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -220,6 +222,86 @@ public class AppLifecycleService {
                                 Map.of("previousDraftRev", rev));
                     return port.reload(code);
                 });
+    }
+
+    public JsonNode importPlan(String code, JsonNode request) {
+        var actor = Actor.current();
+        var requestId = request.path("requestId").asText("");
+        var planId = request.path("planId").asText("");
+        var revision = request.path("revision");
+        var digest = request.path("digest").asText("");
+        var baseline = request.path("draftBaselineRev");
+        if (!request.path("requestId").isTextual() || requestId.isBlank() || requestId.length() > 128
+                || !request.path("planId").isTextual() || planId.isBlank() || planId.length() > 128
+                || !revision.isIntegralNumber() || !revision.canConvertToInt() || revision.intValue() < 1
+                || !digest.matches("[0-9a-f]{64}") || !baseline.isIntegralNumber()
+                || !baseline.canConvertToLong() || baseline.longValue() < 1 || baseline.longValue() == Long.MAX_VALUE)
+            throw err(400, "INVALID_INPUT", "计划导入需要有效的请求号、计划修订、摘要和草稿基线");
+        var scope = Json.canonical(List.of(actor.tenantId(), actor.principalId(), "plan-import", requestId));
+        var fingerprint = Digest.sha256(Json.canonical(Map.of(
+                "appCode", code, "planId", planId, "revision", revision.intValue(),
+                "digest", digest, "draftBaselineRev", baseline.longValue())));
+        return tx.execute(status -> {
+            // 锁请求而不是目标应用，避免同一请求号并发提交到两个不同工作区。
+            db.query("select pg_advisory_xact_lock(hashtextextended(?,0))", row -> null, scope);
+            var previous = db.queryForList("""
+                    select request_digest, receipt::text as receipt from app.plan_import_receipt
+                    where tenant_id=? and principal_id=? and operation='plan-import' and request_id=?
+                    """, actor.tenantId(), actor.principalId(), requestId);
+            if (!previous.isEmpty()) {
+                var receipt = previous.getFirst();
+                if (!fingerprint.equals(receipt.get("request_digest")))
+                    throw err(409, "REQUEST_REPLAY", "同一请求号已用于不同的计划导入参数");
+                return Json.read(receipt.get("receipt").toString());
+            }
+            var old = port.load(code, true);
+            if (((Number) old.get("draftRev")).longValue() != baseline.longValue())
+                throw err(409, "DRAFT_CONFLICT", "草稿已被更新，请刷新");
+            if (Set.of("DISABLED", "ARCHIVED").contains(old.get("status")))
+                throw err(409, "APP_STATE", "请先重新启用应用");
+            if (!"FLOW".equals(old.get("type")))
+                throw err(409, "APP_TYPE", "仅流程应用可导入计划");
+            if (!request.path("sourceDigestMatches").asBoolean())
+                throw err(409, "PLAN_DIGEST_CHANGED", "计划修订摘要不符");
+            var validation = request.path("validation");
+            if (!validation.path("ok").asBoolean() || !validation.path("issues").isArray()
+                    || !request.path("definition").isObject() || !request.path("nodeMapping").isObject())
+                return Json.tree(Map.of("validation", validation, "rejected", true));
+            var definition = object(Json.read(request.path("definition").toString(), Map.class));
+            var graphErrors = AppRules.graphErrors(definition);
+            if (!graphErrors.isEmpty()) {
+                var issues = graphErrors.stream().map(message -> Map.of("code", "INVALID_GRAPH",
+                        "field", "definition", "severity", "BLOCK", "message", message)).toList();
+                return Json.tree(Map.of("rejected", true, "validation", Map.of("ok", false, "issues", issues)));
+            }
+            var checked = new LinkedHashMap<>(old);
+            checked.put("definition", definition);
+            port.assertCapabilitySource(checked);
+            long next = baseline.longValue() + 1;
+            var source = Map.of("planId", planId, "revision", revision.intValue(), "digest", digest,
+                    "nodeMapping", request.path("nodeMapping"));
+            boolean changed = !AppRules.canonical(definition).equals(AppRules.canonical(old.get("definition")));
+            String previousStatus = old.get("status").toString();
+            String newStatus = changed ? "DRAFT" : previousStatus;
+            db.update("""
+                    update app.app_draft set definition=?::jsonb,layout='{}'::jsonb,plan_import_source=?::jsonb,
+                    draft_rev=?,draft_no=draft_no+?,updated_at=now() where tenant_id=? and app_code=?
+                    """, Json.write(definition), Json.write(source), next,
+                    changed && "PUBLISHED".equals(previousStatus) ? 1 : 0, actor.tenantId(), code);
+            db.update("update app.application set status=?,updated_at=now() where tenant_id=? and code=?",
+                    newStatus, actor.tenantId(), code);
+            var result = Json.tree(Map.of("validation", validation, "nodeMapping", request.path("nodeMapping"),
+                    "draftRev", next));
+            var stored = db.queryForObject("""
+                    insert into app.plan_import_receipt(tenant_id,principal_id,operation,request_id,request_digest,
+                    app_code,source_plan_id,source_revision,source_digest,base_draft_rev,result_draft_rev,receipt)
+                    values(?,?,'plan-import',?,?,?,?,?,?,?,?,?::jsonb) returning receipt::text
+                    """, String.class, actor.tenantId(), actor.principalId(), requestId, fingerprint, code, planId,
+                    revision.intValue(), digest, baseline.longValue(), next, Json.write(result));
+            log(code, "PLAN_IMPORT", previousStatus, newStatus, Map.of("planId", planId,
+                    "revision", revision.intValue(), "digest", digest, "draftRev", next));
+            return Json.read(stored);
+        });
     }
 
     public Map<String, Object> metadata(String code, Map<String, Object> body) {

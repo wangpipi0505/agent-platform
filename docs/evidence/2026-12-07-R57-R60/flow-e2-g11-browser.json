@@ -1,0 +1,48 @@
+{
+  "candidate": "g11",
+  "code": "r59-browser-fixture-g11",
+  "checks": {
+    "appCreated": 200,
+    "baselineStatus": 200,
+    "baselineCode": "OK",
+    "initialRev": 2,
+    "focusedSave": true,
+    "issues": [
+      "编排已保存 · 草稿修订 2"
+    ],
+    "uiErrors": [],
+    "draftRev": 2,
+    "candidateSha256": "fb2ead577a72482bdc04c5170da3430e588b74b0d53d3545fb44376530279987",
+    "layoutChanged": true,
+    "businessGraphPreserved": true,
+    "cleanReloadAndRecovery": true,
+    "debugRevisionMatches": true,
+    "publishRevisionMatches": true
+  },
+  "sizes": [
+    {
+      "width": 1440,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 1024,
+      "controlsVisible": true,
+      "focus": true
+    },
+    {
+      "width": 768,
+      "controlsVisible": true,
+      "focus": true
+    }
+  ],
+  "mutations": [
+    "/admin/flows/r59-browser-fixture-g11"
+  ],
+  "pageErrors": [],
+  "transport": {
+    "/auth/session": 200,
+    "/admin/apps/r59-browser-fixture-g11": 200,
+    "/admin/apps/r59-browser-fixture-g11/flow-models": 200
+  }
+}

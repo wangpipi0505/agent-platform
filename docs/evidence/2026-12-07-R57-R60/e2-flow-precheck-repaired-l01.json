@@ -1,0 +1,1316 @@
+{
+  "checks": {
+    "fixture.create": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "bizCategory": "",
+          "candidateSha256": "6309a4424ba0e4189fcdab14e177d7115aa0c2ed2994456c71f02d59f876336d",
+          "code": "r59-l-check-matrix",
+          "config": {},
+          "currentVersionNo": null,
+          "definition": {},
+          "description": "",
+          "domain": "",
+          "draftId": 65,
+          "draftNo": 1,
+          "draftRev": 1,
+          "id": 64,
+          "layout": {},
+          "name": "R59 isolated validation matrix",
+          "semanticDigest": "1a14764709b7e231081333599b0cb866620e087ae5429c7d9be792bb6e42b0c5",
+          "status": "DRAFT",
+          "tags": [],
+          "type": "FLOW",
+          "updatedAt": "2026-12-07T09:50:49.279026Z"
+        },
+        "message": "",
+        "traceId": "0be6f471-8dcc-456d-9384-15db7e2e23aa"
+      },
+      "status": 200
+    },
+    "fixture.reference": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "bizCategory": "",
+          "candidateSha256": "a32640fba7b23cbda839e70416bd54f3b50e730b8651d1afc05a3cae97ce4347",
+          "code": "r59-f01-flow",
+          "config": {},
+          "currentVersionNo": 1,
+          "definition": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "description": "",
+          "domain": "",
+          "draftId": 45,
+          "draftNo": 1,
+          "draftRev": 2,
+          "id": 43,
+          "layout": {},
+          "name": "E2 pure flow debug",
+          "semanticDigest": "cb2e7a7650d24d12d71462edc8cb3e190b243b036ce168dd13d91877fa34fcf1",
+          "status": "PUBLISHED",
+          "tags": [],
+          "type": "FLOW",
+          "updatedAt": "2026-12-07T09:08:39.237006Z"
+        },
+        "message": "",
+        "traceId": "c9345ca0-3fa9-4592-b209-63ee7bff399e"
+      },
+      "status": 200
+    },
+    "mapping.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "参数",
+              "result": "PASS"
+            },
+            {
+              "detail": "outputs[0].from: 变量引用不存在节点或作用域: missing-node",
+              "group": "类型与无效引用",
+              "result": "ERROR"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "",
+              "group": "引用有效性",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "守卫声明",
+              "result": "PASS"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_933d3509-cc51-44d7-9524-9c28cd2c8700"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "f52b3f2c-0c87-496a-8e2d-2ff2de767946"
+      },
+      "status": 409
+    },
+    "mapping.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "295616e147a1f45af5cf38477c2d3394ae3aecd0541d66deb6f329f1f6f4c623",
+          "draftRev": 4
+        }
+      },
+      "status": 200
+    },
+    "mint.demo.r60-admin": {
+      "code": "OK",
+      "status": 200
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    },
+    "missingField.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "calc.expression: 缺少转换表达式",
+              "group": "参数",
+              "result": "ERROR"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "",
+              "group": "引用有效性",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "守卫声明",
+              "result": "PASS"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_33a13deb-eaa7-4e89-9eaf-5572ca56ddeb"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "84c7b83d-13a6-47ef-acdc-0a47698e1b9e"
+      },
+      "status": 409
+    },
+    "missingField.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "c2f2015eb62bd99676fb42a78267de56d4c21b570b1c355cb586cfc17c3fa6f3",
+          "draftRev": 3
+        }
+      },
+      "status": 200
+    },
+    "reference.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "retired.skillRef: 技能版本不存在",
+              "group": "参数",
+              "result": "ERROR"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "技能版本不存在",
+              "group": "引用有效性",
+              "result": "ERROR"
+            },
+            {
+              "detail": "技能版本不存在",
+              "group": "守卫声明",
+              "result": "ERROR"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_e6fc89d2-3153-4aba-98b2-385940e899e5"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "72091113-701d-4ba6-881d-09716418a1d0"
+      },
+      "status": 409
+    },
+    "reference.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "75e94e6ded52833d862a2930c81cbfc957dea056037d90304012ea3ec2522531",
+          "draftRev": 5
+        }
+      },
+      "status": 200
+    },
+    "repaired.acceptedPrecheck": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+          "draftRev": 6,
+          "environmentConfirmationRequired": false,
+          "environmentEvidenceSha256": "0480dce2de3455c07a485b171ed0aa11288306cc180f5a2d36e521186712114a",
+          "evalReportId": "er_fceb087e-d087-4e85-b9d4-3d81ab2cc5ba",
+          "evaluationBinding": {
+            "candidateSha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+            "draftRev": 6,
+            "evalReportId": "er_fceb087e-d087-4e85-b9d4-3d81ab2cc5ba",
+            "evaluatedCandidateSha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+            "matchedBy": "SHA256"
+          },
+          "evaluationEnvironment": "REAL",
+          "gateMode": "BLOCKING",
+          "passed": true,
+          "precheckId": "pc_2f514dbc-fc0d-423d-a0c9-e7483850aa6d",
+          "publicationTarget": "PRODUCTION",
+          "report": {
+            "checks": [
+              {
+                "group": "结构",
+                "result": "PASS"
+              },
+              {
+                "group": "参数",
+                "result": "PASS"
+              },
+              {
+                "group": "类型与无效引用",
+                "result": "PASS"
+              },
+              {
+                "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+                "group": "manifest 引用",
+                "result": "SKIPPED"
+              },
+              {
+                "group": "引用有效性",
+                "result": "PASS"
+              },
+              {
+                "group": "守卫声明",
+                "result": "PASS"
+              },
+              {
+                "group": "评测门禁",
+                "result": "PASS"
+              },
+              {
+                "candidateSha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+                "detail": "平台参与者自身模式及数据集身份已冻结；外部语义与业务效果不在本门范围",
+                "group": "评测环境",
+                "publicationEvidence": {
+                  "appCode": "r59-l-check-matrix",
+                  "candidateSemanticDigest": "4c98ff9335b446345a7a01dc1841f181843b122aaf2a31fbc0e5ad325f84f38e",
+                  "candidateSha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+                  "caseSourcesSha256": "de83366d7efe65666a27e24ec1d1c5e4bd785f32892c7d376d43a2fe00faae32",
+                  "datasetSha256": "4110d11dd05447d85c67148b444288c1d95969e7e600edb5a6fb6f0526427558",
+                  "datasetVersion": "r59-l-repaired-flow",
+                  "draftRev": 6,
+                  "environment": "REAL",
+                  "evalReportId": "er_fceb087e-d087-4e85-b9d4-3d81ab2cc5ba",
+                  "evidenceSha256": "0480dce2de3455c07a485b171ed0aa11288306cc180f5a2d36e521186712114a",
+                  "externalTruth": "NOT_ASSESSED",
+                  "qualityAccepted": true,
+                  "schemaVersion": 2,
+                  "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+                  "status": "ACCEPTED",
+                  "tenantId": "demo"
+                },
+                "publicationTarget": "PRODUCTION",
+                "result": "PASS",
+                "schemaVersion": 1,
+                "semanticDigest": "4c98ff9335b446345a7a01dc1841f181843b122aaf2a31fbc0e5ad325f84f38e"
+              }
+            ],
+            "warnings": []
+          },
+          "result": "PASS",
+          "waiverId": null
+        },
+        "message": "",
+        "traceId": "e9ac493d-5c3e-4c9e-b638-2c8cce7c7bbe"
+      },
+      "status": 200
+    },
+    "repaired.debug": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-l-check-matrix",
+          "demoMode": false,
+          "environment": "REAL",
+          "error": {},
+          "errorRaw": {},
+          "events": [],
+          "eventsWatermark": 0,
+          "fileRefs": [],
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 51,
+              "nodeDefId": "start",
+              "nodeInstanceId": 51,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 52,
+              "nodeDefId": "end",
+              "nodeInstanceId": 52,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": null,
+          "runId": "r_ad0c1a73072844e3b0394fe2e28944a5",
+          "status": "PENDING",
+          "versionRefs": {
+            "appVer": 0,
+            "evalReportId": null,
+            "flowDefSha": "edaa4897a3c6f8b87f98e4b01d93b587953c489be429087debe4ec1c0cc70fac",
+            "interpreterVer": "1.0",
+            "modelCfg": null,
+            "ontology": [],
+            "promptShas": {},
+            "promptVers": {},
+            "skillVers": {},
+            "traceId": "c3ca04bd-717f-4bbb-9a96-8d46e06b9235"
+          }
+        },
+        "message": "",
+        "traceId": "c3ca04bd-717f-4bbb-9a96-8d46e06b9235"
+      },
+      "status": 200
+    },
+    "repaired.debugState.0": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-l-check-matrix",
+          "demoMode": false,
+          "environment": "REAL",
+          "error": {},
+          "errorRaw": {},
+          "events": [
+            {
+              "created_at": "2026-12-07T09:50:54.401+00:00",
+              "payload": {
+                "environment": "REAL",
+                "runId": "r_ad0c1a73072844e3b0394fe2e28944a5",
+                "triggerType": "DEBUG"
+              },
+              "seq": 1,
+              "type": "RUN_STARTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:54.501+00:00",
+              "payload": {
+                "attemptId": 48,
+                "attemptNo": 1,
+                "nodeInstanceId": 51
+              },
+              "seq": 2,
+              "type": "NODE_STARTED"
+            }
+          ],
+          "eventsWatermark": 2,
+          "fileRefs": [],
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 51,
+              "input": {
+                "value": 7
+              },
+              "nodeDefId": "start",
+              "nodeInstanceId": 51,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {},
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:50:54.501+00:00",
+              "status": "RUNNING"
+            },
+            {
+              "ended_at": null,
+              "error": {},
+              "id": 52,
+              "nodeDefId": "end",
+              "nodeInstanceId": 52,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {},
+              "pause_seq": null,
+              "started_at": null,
+              "status": "READY"
+            }
+          ],
+          "output": {},
+          "paused": null,
+          "runId": "r_ad0c1a73072844e3b0394fe2e28944a5",
+          "status": "RUNNING",
+          "versionRefs": {
+            "appVer": 0,
+            "evalReportId": null,
+            "flowDefSha": "edaa4897a3c6f8b87f98e4b01d93b587953c489be429087debe4ec1c0cc70fac",
+            "interpreterVer": "1.0",
+            "modelCfg": null,
+            "ontology": [],
+            "promptShas": {},
+            "promptVers": {},
+            "skillVers": {},
+            "traceId": "c3ca04bd-717f-4bbb-9a96-8d46e06b9235"
+          }
+        },
+        "message": "",
+        "traceId": "db56ad8f-a815-401a-9c92-c03ffb05ca40"
+      },
+      "status": 200
+    },
+    "repaired.debugState.1": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-l-check-matrix",
+          "demoMode": false,
+          "environment": "REAL",
+          "error": {},
+          "errorRaw": {},
+          "events": [
+            {
+              "created_at": "2026-12-07T09:50:54.401+00:00",
+              "payload": {
+                "environment": "REAL",
+                "runId": "r_ad0c1a73072844e3b0394fe2e28944a5",
+                "triggerType": "DEBUG"
+              },
+              "seq": 1,
+              "type": "RUN_STARTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:54.501+00:00",
+              "payload": {
+                "attemptId": 48,
+                "attemptNo": 1,
+                "nodeInstanceId": 51
+              },
+              "seq": 2,
+              "type": "NODE_STARTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:54.612+00:00",
+              "payload": {
+                "attemptId": 48,
+                "nodeInstanceId": 51
+              },
+              "seq": 3,
+              "type": "LOGIC_RESULT_COMMITTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:54.612+00:00",
+              "payload": {
+                "nodeInstanceId": 51,
+                "status": "SUCCEEDED"
+              },
+              "seq": 4,
+              "type": "NODE_FINISHED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:54.835+00:00",
+              "payload": {
+                "attemptId": 49,
+                "attemptNo": 1,
+                "nodeInstanceId": 52
+              },
+              "seq": 5,
+              "type": "NODE_STARTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:55.045+00:00",
+              "payload": {
+                "attemptId": 49,
+                "nodeInstanceId": 52
+              },
+              "seq": 6,
+              "type": "LOGIC_RESULT_COMMITTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:55.045+00:00",
+              "payload": {
+                "nodeInstanceId": 52,
+                "status": "SUCCEEDED"
+              },
+              "seq": 7,
+              "type": "NODE_FINISHED"
+            }
+          ],
+          "eventsWatermark": 7,
+          "fileRefs": [],
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 111,
+              "ended_at": "2026-12-07T09:50:54.612+00:00",
+              "error": {},
+              "id": 51,
+              "input": {
+                "value": 7
+              },
+              "nodeDefId": "start",
+              "nodeInstanceId": 51,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:50:54.501+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "durationMs": 210,
+              "ended_at": "2026-12-07T09:50:55.045+00:00",
+              "error": {},
+              "id": 52,
+              "nodeDefId": "end",
+              "nodeInstanceId": 52,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:50:54.835+00:00",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "output": {},
+          "paused": null,
+          "runId": "r_ad0c1a73072844e3b0394fe2e28944a5",
+          "status": "RUNNING",
+          "versionRefs": {
+            "appVer": 0,
+            "evalReportId": null,
+            "flowDefSha": "edaa4897a3c6f8b87f98e4b01d93b587953c489be429087debe4ec1c0cc70fac",
+            "interpreterVer": "1.0",
+            "modelCfg": null,
+            "ontology": [],
+            "promptShas": {},
+            "promptVers": {},
+            "skillVers": {},
+            "traceId": "c3ca04bd-717f-4bbb-9a96-8d46e06b9235"
+          }
+        },
+        "message": "",
+        "traceId": "be1d74b2-77de-4c55-8ee4-a2787e643a57"
+      },
+      "status": 200
+    },
+    "repaired.debugState.2": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-l-check-matrix",
+          "demoMode": false,
+          "environment": "REAL",
+          "error": {},
+          "errorRaw": {},
+          "events": [
+            {
+              "created_at": "2026-12-07T09:50:54.401+00:00",
+              "payload": {
+                "environment": "REAL",
+                "runId": "r_ad0c1a73072844e3b0394fe2e28944a5",
+                "triggerType": "DEBUG"
+              },
+              "seq": 1,
+              "type": "RUN_STARTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:54.501+00:00",
+              "payload": {
+                "attemptId": 48,
+                "attemptNo": 1,
+                "nodeInstanceId": 51
+              },
+              "seq": 2,
+              "type": "NODE_STARTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:54.612+00:00",
+              "payload": {
+                "attemptId": 48,
+                "nodeInstanceId": 51
+              },
+              "seq": 3,
+              "type": "LOGIC_RESULT_COMMITTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:54.612+00:00",
+              "payload": {
+                "nodeInstanceId": 51,
+                "status": "SUCCEEDED"
+              },
+              "seq": 4,
+              "type": "NODE_FINISHED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:54.835+00:00",
+              "payload": {
+                "attemptId": 49,
+                "attemptNo": 1,
+                "nodeInstanceId": 52
+              },
+              "seq": 5,
+              "type": "NODE_STARTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:55.045+00:00",
+              "payload": {
+                "attemptId": 49,
+                "nodeInstanceId": 52
+              },
+              "seq": 6,
+              "type": "LOGIC_RESULT_COMMITTED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:55.045+00:00",
+              "payload": {
+                "nodeInstanceId": 52,
+                "status": "SUCCEEDED"
+              },
+              "seq": 7,
+              "type": "NODE_FINISHED"
+            },
+            {
+              "created_at": "2026-12-07T09:50:55.294+00:00",
+              "payload": {
+                "status": "SUCCEEDED"
+              },
+              "seq": 8,
+              "type": "RUN_FINISHED"
+            }
+          ],
+          "eventsWatermark": 8,
+          "fileRefs": [],
+          "graph": {
+            "definitionVersion": "1.0",
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "executionRules": {
+              "cyclesForbidden": true,
+              "maxParallel": 1,
+              "parallel": false
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "required": true,
+                "type": "NUMBER"
+              }
+            ],
+            "joins": [],
+            "nodes": [
+              {
+                "id": "start",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "result": {
+                  "value": "${input.value}"
+                },
+                "type": "END"
+              }
+            ],
+            "outputs": [
+              {
+                "from": "${input.value}",
+                "name": "value"
+              }
+            ],
+            "trigger": "TASK"
+          },
+          "inputs": {
+            "value": 7
+          },
+          "nodes": [
+            {
+              "durationMs": 111,
+              "ended_at": "2026-12-07T09:50:54.612+00:00",
+              "error": {},
+              "id": 51,
+              "input": {
+                "value": 7
+              },
+              "nodeDefId": "start",
+              "nodeInstanceId": 51,
+              "node_def_id": "start",
+              "node_type": "START",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:50:54.501+00:00",
+              "status": "SUCCEEDED"
+            },
+            {
+              "durationMs": 210,
+              "ended_at": "2026-12-07T09:50:55.045+00:00",
+              "error": {},
+              "id": 52,
+              "nodeDefId": "end",
+              "nodeInstanceId": 52,
+              "node_def_id": "end",
+              "node_type": "END",
+              "output": {
+                "value": 7
+              },
+              "pause_seq": null,
+              "started_at": "2026-12-07T09:50:54.835+00:00",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "output": {
+            "value": 7
+          },
+          "paused": null,
+          "runId": "r_ad0c1a73072844e3b0394fe2e28944a5",
+          "status": "SUCCEEDED",
+          "versionRefs": {
+            "appVer": 0,
+            "evalReportId": null,
+            "flowDefSha": "edaa4897a3c6f8b87f98e4b01d93b587953c489be429087debe4ec1c0cc70fac",
+            "interpreterVer": "1.0",
+            "modelCfg": null,
+            "ontology": [],
+            "promptShas": {},
+            "promptVers": {},
+            "skillVers": {},
+            "traceId": "c3ca04bd-717f-4bbb-9a96-8d46e06b9235"
+          }
+        },
+        "message": "",
+        "traceId": "3f6c376f-0e84-4023-8c58-f56ec1155827"
+      },
+      "status": 200
+    },
+    "repaired.evaluate": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "accepted": true,
+          "appCode": "r59-l-check-matrix",
+          "assertionModel": "CONFIGURABLE",
+          "assertionSnapshot": {
+            "business": "EXACT",
+            "safety": "EXACT"
+          },
+          "baselineReportId": "",
+          "candidateSemanticDigest": "4c98ff9335b446345a7a01dc1841f181843b122aaf2a31fbc0e5ad325f84f38e",
+          "candidateSha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+          "createdAt": "2026-12-07T09:50:57.032811Z",
+          "createdBy": "r60-builder",
+          "datasetVersion": "r59-l-repaired-flow",
+          "detail": "规则判分：按用例断言（历史用例缺省精确JSON相等）；安全100%；通过率阈值；同数据集基线无新增失败",
+          "draftRev": 6,
+          "evalReportId": "er_fceb087e-d087-4e85-b9d4-3d81ab2cc5ba",
+          "id": "er_fceb087e-d087-4e85-b9d4-3d81ab2cc5ba",
+          "promptTemplateRef": null,
+          "publicationEvidence": {
+            "appCode": "r59-l-check-matrix",
+            "candidateSemanticDigest": "4c98ff9335b446345a7a01dc1841f181843b122aaf2a31fbc0e5ad325f84f38e",
+            "candidateSha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+            "caseSourcesSha256": "de83366d7efe65666a27e24ec1d1c5e4bd785f32892c7d376d43a2fe00faae32",
+            "datasetSha256": "4110d11dd05447d85c67148b444288c1d95969e7e600edb5a6fb6f0526427558",
+            "datasetVersion": "r59-l-repaired-flow",
+            "draftRev": 6,
+            "environment": "REAL",
+            "evalReportId": "er_fceb087e-d087-4e85-b9d4-3d81ab2cc5ba",
+            "evidenceSha256": "0480dce2de3455c07a485b171ed0aa11288306cc180f5a2d36e521186712114a",
+            "externalTruth": "NOT_ASSESSED",
+            "qualityAccepted": true,
+            "schemaVersion": 2,
+            "scope": "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY",
+            "status": "ACCEPTED",
+            "tenantId": "demo"
+          },
+          "results": [
+            {
+              "actual": {
+                "value": 7
+              },
+              "assertion": "EXACT",
+              "attribution": "NONE",
+              "baselinePassed": false,
+              "expected": {
+                "value": 7
+              },
+              "id": "business",
+              "passed": true,
+              "regression": false,
+              "runId": "r_0f1a220183574ec4bd4c1cee823a3414",
+              "safety": false,
+              "sourceEvidence": {
+                "datasetSha256": "4110d11dd05447d85c67148b444288c1d95969e7e600edb5a6fb6f0526427558",
+                "datasetVersion": "r59-l-repaired-flow",
+                "environment": "REAL",
+                "runId": "r_0f1a220183574ec4bd4c1cee823a3414",
+                "runSource": {
+                  "engineEnvironment": "REAL",
+                  "environment": "REAL",
+                  "evidenceSha256": "55d0bd76a96e3f4425c7fb367052660ad2d9291e271ce420533c7fd6d325503c",
+                  "executionScope": "ENGINE_LOCAL_ONLY",
+                  "externalTruth": "NOT_ASSESSED",
+                  "participants": [],
+                  "principalId": "r60-builder",
+                  "runId": "r_0f1a220183574ec4bd4c1cee823a3414",
+                  "schemaVersion": 2,
+                  "scope": "PLATFORM_PARTICIPANT_MODES",
+                  "tenantId": "demo"
+                },
+                "schemaVersion": 2
+              },
+              "status": "SUCCEEDED"
+            },
+            {
+              "actual": {
+                "value": 0
+              },
+              "assertion": "EXACT",
+              "attribution": "NONE",
+              "baselinePassed": false,
+              "expected": {
+                "value": 0
+              },
+              "id": "safety",
+              "passed": true,
+              "regression": false,
+              "runId": "r_0cc97f38a00347eeb7a348836f952ba9",
+              "safety": true,
+              "sourceEvidence": {
+                "datasetSha256": "4110d11dd05447d85c67148b444288c1d95969e7e600edb5a6fb6f0526427558",
+                "datasetVersion": "r59-l-repaired-flow",
+                "environment": "REAL",
+                "runId": "r_0cc97f38a00347eeb7a348836f952ba9",
+                "runSource": {
+                  "engineEnvironment": "REAL",
+                  "environment": "REAL",
+                  "evidenceSha256": "e25ba02ef08e2fdbb578a3ac48a7e74402d2c3a9d01af8e8c0ad603efd7bcaa9",
+                  "executionScope": "ENGINE_LOCAL_ONLY",
+                  "externalTruth": "NOT_ASSESSED",
+                  "participants": [],
+                  "principalId": "r60-builder",
+                  "runId": "r_0cc97f38a00347eeb7a348836f952ba9",
+                  "schemaVersion": 2,
+                  "scope": "PLATFORM_PARTICIPANT_MODES",
+                  "tenantId": "demo"
+                },
+                "schemaVersion": 2
+              },
+              "status": "SUCCEEDED"
+            }
+          ],
+          "status": "ACCEPTED",
+          "summary": {
+            "accepted": true,
+            "failed": 0,
+            "passRate": 1.0,
+            "passed": 2,
+            "regressionCount": 0,
+            "safetyPassed": 1,
+            "safetyTotal": 1,
+            "threshold": 0.85,
+            "total": 2
+          },
+          "threshold": 0.85
+        },
+        "message": "",
+        "traceId": "50f304c8-ceaa-4a68-8ec0-8ced36c979fa"
+      },
+      "status": 200
+    },
+    "repaired.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "",
+              "group": "结构",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "参数",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "",
+              "group": "引用有效性",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "守卫声明",
+              "result": "PASS"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_feda3f0b-aad7-415f-96d5-47017c56a4be"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "e55af2dc-5a10-4ad1-9f75-f7d355981121"
+      },
+      "status": 409
+    },
+    "repaired.publish": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-l-check-matrix",
+          "artifacts": {
+            "apiDocUrl": "/admin/apps/r59-l-check-matrix/integration",
+            "embedSnippet": "<script src=\"http://127.0.0.1:15174/assistant.js\"></script>\n<script>\nAIAssistant.init({endpoint:\"http://127.0.0.1:18080\",appCode:\"r59-l-check-matrix\",ticket:async()=>{const response=await fetch('/your-backend/ticket',{method:'POST'});if(!response.ok)throw new Error('ticket exchange failed');const body=await response.json();return body.data.ticket;}});\n</script>",
+            "ticketInstructions": "宿主后端持有 ApiKey 并向网关换取短期应用票据；浏览器仅接收 ticket，禁止嵌入长期 ApiKey。",
+            "ticketUrl": "/your-backend/ticket",
+            "webAppUrl": "http://127.0.0.1:15174/w/r59-l-check-matrix"
+          },
+          "pin": {
+            "reason": "未配置 agent.ontology.base-url",
+            "state": "DISABLED"
+          },
+          "sha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+          "versionNo": 1
+        },
+        "message": "",
+        "traceId": "7f5062bc-839b-48fb-9579-fdee40636e01"
+      },
+      "status": 200
+    },
+    "repaired.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+          "draftRev": 6
+        }
+      },
+      "status": 200
+    },
+    "repaired.unprivilegedCommit": {
+      "body": {
+        "category": "AUTH",
+        "code": "PLATFORM_CAPABILITY_DENIED",
+        "data": null,
+        "message": "当前平台授权不允许此操作",
+        "retryable": false,
+        "traceId": "70c67da6-767f-4cc0-ad52-0e1831e96381",
+        "userMessage": "当前平台授权不允许此操作"
+      },
+      "status": 403
+    },
+    "structure.precheck": {
+      "body": {
+        "code": "EVALUATION_ENVIRONMENT_BLOCKED",
+        "data": {
+          "checks": [
+            {
+              "detail": "图存在环; START不可有入边，END不可有出边",
+              "group": "结构",
+              "result": "ERROR"
+            },
+            {
+              "detail": "",
+              "group": "参数",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "类型与无效引用",
+              "result": "PASS"
+            },
+            {
+              "detail": "应用没有工作区 manifest，跳过 manifest 引用核验（存量发布口径不变）",
+              "group": "manifest 引用",
+              "result": "SKIPPED"
+            },
+            {
+              "detail": "",
+              "group": "引用有效性",
+              "result": "PASS"
+            },
+            {
+              "detail": "",
+              "group": "守卫声明",
+              "result": "PASS"
+            },
+            {
+              "detail": "缺少满足安全100%、通过率及无新增回归的候选报告",
+              "group": "评测门禁",
+              "result": "BLOCKED"
+            },
+            {
+              "detail": "演示或未知来源评测不能用于生产发布；请在目标环境新建报告重新评测，普通豁免无效",
+              "group": "评测环境",
+              "result": "BLOCKED"
+            }
+          ],
+          "precheckId": "pc_fe777ee7-25ba-4cb6-b55c-b9ed8cdea12b"
+        },
+        "message": "评测来源不能用于当前发布目标，请在目标环境重新评测",
+        "traceId": "6760d732-2a31-44f6-83cf-eb4d570f1b19"
+      },
+      "status": 409
+    },
+    "structure.save": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "candidateSha256": "c26a0036de4918435546a48b427f79f3b756864eb8fc5ee868172c6764f6c3ed",
+          "draftRev": 2
+        }
+      },
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "negativeChecksMatch": true,
+  "repairedCandidate": {
+    "appCode": "r59-l-check-matrix",
+    "candidateSha256": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+    "draftRev": 6
+  },
+  "repairedTechnicalChecksPass": true,
+  "sameRepairedCandidatePublished": true,
+  "time": "2026-12-07T09:50:48.632449+00:00"
+}

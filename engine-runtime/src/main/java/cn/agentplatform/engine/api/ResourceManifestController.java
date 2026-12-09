@@ -2,6 +2,7 @@ package cn.agentplatform.engine.api;
 
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.ApiResponse;
+import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.engine.infra.PortalRuntimeAccess;
 
 import org.springframework.web.bind.annotation.*;
@@ -22,14 +23,22 @@ public class ResourceManifestController {
     this.runtime = access;
   }
 
-  /** GET /v1/deploy/resource-manifest?releaseDigest=&environment=（BUILDER/OPERATOR/ADMIN）。 */
+  /** GET /v1/deploy/resource-manifest?appCode=&releaseDigest=&environment=（BUILDER/OPERATOR/ADMIN）。 */
   @GetMapping("/v1/deploy/resource-manifest")
   public Object manifest(
           @RequestParam("appCode") String appCode,
           @RequestParam(value = "releaseDigest", required = false) String releaseDigest,
           @RequestParam(value = "environment", required = false) String environment) {
     var actor = Actor.current();
-    if (runtime != null) actor = runtime.current().actorFor(actor, appCode);
-    return ApiResponse.ok(manifest.manifest(appCode, releaseDigest, environment, actor));
+    if (releaseDigest == null || !releaseDigest.matches("[a-f0-9]{64}"))
+      throw new PlatformException(400, "INVALID_INPUT", "请提供有效的 releaseDigest");
+    try {
+      var scoped = runtime == null ? actor : runtime.current().actorFor(actor, appCode);
+      return ApiResponse.ok(manifest.manifest(appCode, releaseDigest, environment, scoped, actor));
+    } catch (PlatformException failure) {
+      if ("PLATFORM_ACCESS_UNAVAILABLE".equals(failure.code()))
+        throw new PlatformException(503, "RUN_CONFIG_UNAVAILABLE", "权威发布快照服务暂不可用");
+      throw failure;
+    }
   }
 }

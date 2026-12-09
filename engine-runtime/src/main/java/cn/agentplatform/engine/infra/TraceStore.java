@@ -8,6 +8,8 @@ import cn.agentplatform.common.authority.HttpCurrentAuthorityClient.RetainedAuth
 import cn.agentplatform.engine.domain.GraphRules;
 import cn.agentplatform.engine.domain.InitialChatRules;
 import cn.agentplatform.engine.domain.RunDispatch;
+import cn.agentplatform.engine.domain.RuntimeFault;
+import cn.agentplatform.engine.domain.Values;
 import cn.agentplatform.engine.harness.session.SessionEvents;
 import cn.agentplatform.engine.harness.session.SessionStore;
 
@@ -402,6 +404,54 @@ public class TraceStore {
         view.requireCurrent();return view;
     }
 
+    public PublishedView draftDebugStatus(long id, RetainedAuthorization portal) {
+        AuthorityContext.requireBound(portal);
+        var view = MaterialScopeStore.snapshot(source, () -> {
+            var binding = RunAuthorityStore.load(db, id, true);
+            requireDraftDebugControl(binding, "proxy.engine.get.RunController.draftDebugState", portal);
+            var plan = statusPlan(binding);
+            var values = new LinkedHashMap<String, JsonNode>();
+            var nulls = new HashSet<String>();
+            for (var scope : plan.scopes())
+                putStatusValue(values, nulls, scope, materials.readDraftDebugValue(binding, scope, portal));
+            var data = statusData(binding, plan, values, nulls);
+            var requests = new HashMap<Long, MaterialScopeV1>();
+            for (var scope : materials.currentScopes(binding)) {
+                if ("attempt-request".equals(scope.material().kind()))
+                    requests.put(Long.parseLong(scope.material().id()), scope);
+            }
+            var latest = db.query("""
+                    select distinct on (a.node_instance_id) a.node_instance_id,a.id from engine.attempt a
+                    join engine.node_instance n on n.id=a.node_instance_id where n.run_id=?
+                    order by a.node_instance_id,a.attempt_no desc
+                    """, (row, index) -> Map.entry(row.getLong("node_instance_id"), row.getLong("id")), id);
+            var inputByNode = new HashMap<Long, JsonNode>();
+            for (var attempt : latest) {
+                var scope = requests.get(attempt.getValue());
+                if (scope == null) throw denied();
+                var input = materials.readDraftDebugValue(binding, scope, portal).value().path("debugInput");
+                if (!input.isMissingNode()) inputByNode.put(attempt.getKey(), input);
+            }
+            for (var node : data.nodes()) {
+                var input = inputByNode.get(number(node, "id"));
+                if (input != null) node.put("debugInput", input);
+            }
+            return new PublishedView(data.run(), data.nodes(), data.events(), portal);
+        });
+        view.requireCurrent();
+        return view;
+    }
+
+    private void requireDraftDebugControl(Binding binding, String action, RetainedAuthorization portal) {
+        AuthorityContext.requireBound(portal);
+        var current = portal.current();
+        if (!DraftDebugBinding.KIND.equals(binding.root().kind())
+                || !DraftDebugRunBinding.of(binding.publicId()).equals(current.call().resource())
+                || !binding.owner().equals(current.delegation().subject())
+                || !DraftDebugRunBinding.portal(current, "gateway", new ServiceCall("engine", action,
+                        DraftDebugRunBinding.of(binding.publicId())))) throw denied();
+    }
+
     /** Reuse only completed turns belonging to the same protected conversation. */
     public JsonNode conversationHistory(String session, int turn, JsonNode snapshot, RetainedAuthorization proof) {
         AuthorityContext.requireBound(proof);
@@ -554,7 +604,7 @@ public class TraceStore {
                 putStatusValue(values,nulls,inputScope,materials.readObservedValue(binding,inputScope,proof));
                 InitialChatRules.requireSources(snapshot,values.get(key("run-inputs",id)));
                 cn.agentplatform.engine.application.FrozenModels.reference(snapshot,InitialChatRules.entryId(snapshot));
-            } else GraphRules.requirePublishedFlow(snapshot);
+            } else requireStoredFlowShape(binding, snapshot);
             for(var scope:plan.scopes()){
                 if(values.containsKey(key(scope.material().kind(),scope.material().id())))continue;
                 putStatusValue(values,nulls,scope,materials.readObservedValue(binding,scope,proof));
@@ -608,6 +658,12 @@ public class TraceStore {
             run.put("tenant_id", b.owner().tenantId());
             run.put("principal_id", b.owner().principalId());
             run.put("eval_candidate", Json.tree(Map.of("candidateSha256", snapshot.path("candidateSha256"))));
+        }
+        if (DraftDebugBinding.KIND.equals(b.root().kind())) {
+            var snapshot = values.get(key("run-snapshot", b.publicId()));
+            same(b.root(), DraftDebugBinding.of(snapshot.path("appCode").asText(), snapshot.path("draftRev").asLong(),
+                    snapshot.path("candidateSha256").asText()));
+            run.put("snapshot", snapshot);
         }
         for(String kind:List.of("run-inputs","run-output","run-error","run-version-refs")){
             String locator=key(kind,b.publicId());run.put(kind.substring(4).replace('-','_'),nulls.contains(locator)?null:values.get(locator));
@@ -938,6 +994,51 @@ public class TraceStore {
         if (view == null) event(run, "RUN_FINISHED", Map.of("status", "CANCELLED"));
         else appendEvent(view, "RUN_FINISHED", Map.of("status", "CANCELLED"), proof);
         return true;
+    }
+
+    public Map<String, Object> resumeDraftDebug(long id, long node, long pauseSeq, String action, String requestId,
+            RetainedAuthorization local, RetainedAuthorization portal) {
+        return protectedAtomic(local, () -> {
+            var view = writable(id, local);
+            requireDraftDebugControl(view.binding(), "proxy.engine.post.RunController.resume", portal);
+            pureFlow(view);
+            var previous = db.queryForList("select payload::text as payload from engine.run_event where run_id=?"
+                    + " and type='RESUMED' and payload->>'requestId'=?", id, requestId);
+            if (!previous.isEmpty()) {
+                var replay = json(previous.getFirst().get("payload"));
+                if (replay.path("nodeInstanceId").asLong() != node || replay.path("pauseSeq").asLong() != pauseSeq
+                        || !action.equals(replay.path("action").asText()))
+                    throw new PlatformException(409, "REQUEST_REPLAY", "请求号已绑定其他调试动作");
+                return Map.of("deduped", true);
+            }
+            if (!"WAITING_STEP".equals(flowRun(view).get("status"))
+                    || db.update("update engine.node_instance set status='READY',released=true"
+                        + " where run_id=? and id=? and status='WAITING_STEP' and pause_seq=?", id, node, pauseSeq) != 1)
+                return Map.of("stale", true);
+            String mode = switch (action) {
+                case "NEXT_NODE" -> "STEP";
+                case "RUN_TO_END" -> "RUN_TO_END";
+                default -> "FULL";
+            };
+            db.update("update engine.run set status='RUNNING',dispatch_next_at=now(),mode=? where id=?", mode, id);
+            append(view, "node-state", Long.toString(node), local);
+            append(view, "run-state", view.binding().publicId(), local);
+            appendEvent(view, "RESUMED", Map.of("requestId", requestId, "nodeInstanceId", node,
+                    "pauseSeq", pauseSeq, "action", action), local);
+            AuthorityContext.requireBound(portal);
+            return Map.of("status", "RUNNING");
+        });
+    }
+
+    public void cancelDraftDebug(long id, RetainedAuthorization local, RetainedAuthorization portal) {
+        protectedAtomic(local, () -> {
+            var view = writable(id, local);
+            requireDraftDebugControl(view.binding(), "proxy.engine.post.RunController.cancel", portal);
+            pureFlow(view);
+            if (cancelRun(view, id, "USER_CANCEL", local)) append(view, "run-state", view.binding().publicId(), local);
+            AuthorityContext.requireBound(portal);
+            return null;
+        });
     }
 
     /** Concrete insertion seam for N3. It never attaches initial authority to an existing node. */
@@ -1764,9 +1865,11 @@ public class TraceStore {
     private void pureFlow(WriteView view) {
         var run = flowRun(view);
         var snapshot = json(run.get("snapshot"));
-        if (!"FULL".equals(run.get("mode"))
-                || !(EvaluationCandidateBinding.KIND.equals(view.binding().root().kind())
-                        ? "EVALUATION" : "TASK").equals(run.get("trigger_type"))
+        boolean debug = DraftDebugBinding.KIND.equals(view.binding().root().kind());
+        String trigger = debug ? "DEBUG" : EvaluationCandidateBinding.KIND.equals(view.binding().root().kind())
+                ? "EVALUATION" : "TASK";
+        if (!(debug ? Set.of("FULL", "STEP", "RUN_TO_END").contains(run.get("mode")) : "FULL".equals(run.get("mode")))
+                || !trigger.equals(run.get("trigger_type"))
                 || !snapshot.path("type").asText().equals("FLOW")
                 || !snapshot.path("definition").isObject()
                 || flowNodes(view).isEmpty()) throw denied();
@@ -1775,29 +1878,37 @@ public class TraceStore {
                         "controlledReplay",
                         "debugSnapshot",
                         "evalCandidate",
-                        "controlledDraftId",
-                        "debugControls")) if (snapshot.hasNonNull(field)) throw denied();
-        GraphRules.requirePublishedFlow(snapshot);
+                        "controlledDraftId")) if (snapshot.hasNonNull(field)) throw denied();
+        if (debug) GraphRules.requireDraftDebugFlow(snapshot);
+        else if (snapshot.hasNonNull("debugControls")) throw denied();
+        boolean integration = GraphRules.hasIntegrationFlowSkill(snapshot);
+        if (integration) {
+            GraphRules.requireIntegrationFlowSkills(snapshot);
+            if (!confirmedIntegrationFlow(view.binding(), snapshot)) throw denied();
+        } else if (!debug) GraphRules.requirePublishedFlow(snapshot);
         boolean skill = cn.agentplatform.engine.domain.PlanSkill.derived(snapshot);
         if (skill && (!"app-version".equals(view.binding().root().kind())
                 || !confirmedSkill(view.binding().runId(), snapshot.path("planSkillTarget").asText()))) throw denied();
         for (var node : flowNodes(view)) {
             var def = json(node.get("definition"));
-            if (!Set.of("START", "END", "CODE", "CONDITION").contains(def.path("type").asText()) && !(skill && "SKILL".equals(def.path("type").asText()))
+            if (!Set.of("START", "END", "CODE", "CONDITION").contains(def.path("type").asText()) && !((skill || integration) && "SKILL".equals(def.path("type").asText()))
                     || !def.path("type").asText().equals(node.get("node_type"))) throw denied();
             for (String field :
                     List.of("skillRef", "promptRef", "modelOverride", "tools", "dataSources"))
-                if (presentDependency(def.get(field))) throw denied();
+                if (!(integration && "SKILL".equals(def.path("type").asText()) && field.equals("skillRef"))
+                        && presentDependency(def.get(field))) throw denied();
         }
         var definitions = new LinkedHashMap<String, JsonNode>();
         for (var def : snapshot.path("definition").path("nodes")) {
-            if (!Set.of("START", "END", "CODE", "CONDITION").contains(def.path("type").asText()) && !(skill && "SKILL".equals(def.path("type").asText()))
+            if (!Set.of("START", "END", "CODE", "CONDITION").contains(def.path("type").asText()) && !((skill || integration) && "SKILL".equals(def.path("type").asText()))
                     || definitions.put(def.path("id").asText(), def) != null) throw denied();
         }
         if (definitions.size() != flowNodes(view).size()) throw denied();
-        for (var node : flowNodes(view))
-            if (!Objects.equals(definitions.get(node.get("node_def_id")), node.get("definition")))
+        for (var node : flowNodes(view)) {
+            var definition = definitions.get(node.get("node_def_id"));
+            if (definition == null || !Json.canonical(definition).equals(Json.canonical(node.get("definition"))))
                 throw denied();
+        }
         if (!db.queryForList(
                         "select id from engine.run where id=? and"
                                 + " (controlled_draft_skill_version_id is not null or"
@@ -1805,7 +1916,7 @@ public class TraceStore {
                         Long.class,
                         view.binding().runId())
                 .isEmpty()) throw denied();
-        if (!skill && !db.queryForList(
+        if (!skill && !integration && !db.queryForList(
                         "select id from engine.tool_call where run_id=? limit 1",
                         Long.class,
                         view.binding().runId())
@@ -1824,22 +1935,68 @@ public class TraceStore {
                 """, Boolean.class, run, target));
     }
 
+    static void requireStoredFlowShape(Binding binding, JsonNode snapshot) {
+        if (!GraphRules.hasIntegrationFlowSkill(snapshot)) {
+            GraphRules.requirePublishedFlow(snapshot);
+            return;
+        }
+        if (!fixedIntegrationGraph(binding, snapshot)) throw denied();
+        GraphRules.requireIntegrationFlowSkills(snapshot);
+    }
+
+    private static boolean fixedIntegrationGraph(Binding binding, JsonNode snapshot) {
+        return "INTEGRATION".equals(binding.sourceKind())
+                && IntegrationTaskRoutes.versionRoot(binding.root())
+                && snapshot.at("/config/flowRef").isTextual()
+                && !snapshot.at("/config/flowRef").asText().isBlank()
+                && snapshot.at("/config/flowRef").equals(snapshot.at("/manifest/flowRef"));
+    }
+
+    private boolean confirmedIntegrationFlow(Binding binding, JsonNode snapshot) {
+        return fixedIntegrationGraph(binding, snapshot)
+                && Boolean.TRUE.equals(db.queryForObject("""
+                    select exists(select 1 from engine.run r
+                      join engine.task_step s on s.run_id=r.id and s.step_id='entry'
+                      join engine.task_dispatch d on d.task_id=s.task_id and d.step_id=s.step_id and d.run_id=r.id
+                      join engine.task t on t.id=s.task_id and t.tenant_id=r.tenant_id
+                        and t.principal_id=r.principal_id and t.app_code=r.app_code
+                      join engine.task_integration_scope i on i.task_id=t.id
+                      where r.id=? and t.mode='AGENT' and t.purpose='EXECUTE' and r.trigger_type='TASK'
+                        and t.config_release_id=r.config_release_id and t.config_digest=r.config_digest
+                        and r.snapshot->>'candidateSha256'=? and r.snapshot->>'type'='FLOW')
+                    """, Boolean.class, binding.runId(), binding.root().versionDigest()));
+    }
+
     public Map<String,Object> registerPlanSkill(RunDispatch dispatch, long nodeId, long attempt,
             String owner, RetainedAuthorization proof) {
+        return registerOwnedSkill(dispatch, nodeId, attempt, owner, proof, false);
+    }
+
+    public Map<String,Object> registerIntegrationFlowSkill(RunDispatch dispatch, long nodeId, long attempt,
+            String owner, RetainedAuthorization proof) {
+        return registerOwnedSkill(dispatch, nodeId, attempt, owner, proof, true);
+    }
+
+    private Map<String,Object> registerOwnedSkill(RunDispatch dispatch, long nodeId, long attempt,
+            String owner, RetainedAuthorization proof, boolean integration) {
         return protectedAtomic(proof, () -> {
             var view = writable(dispatch.runId(), proof, nodeId, attempt, dispatch);
             pureFlow(view);
             var run = flowRun(view);
             var snapshot = json(run.get("snapshot"));
-            var pin = cn.agentplatform.engine.domain.PlanSkill.pin(snapshot, snapshot.path("planSkillTarget").asText());
             var node = node(view, nodeId);
-            if (!"SKILL".equals(node.get("node_type")) || !"invoke".equals(node.get("node_def_id"))
+            if (!"SKILL".equals(node.get("node_type")) || !integration && !"invoke".equals(node.get("node_def_id"))
                     || !"RUNNING".equals(node.get("status")) || !Boolean.TRUE.equals(db.queryForObject("""
                         select exists(select 1 from engine.node_instance n join engine.attempt a on a.node_instance_id=n.id
                           where n.id=? and a.id=? and n.lease_owner=? and n.lease_until>clock_timestamp()
                           and a.status='RUNNING' and a.attempt_no=(select max(attempt_no) from engine.attempt where node_instance_id=n.id))
                         """, Boolean.class,nodeId,attempt,owner))) throw denied();
-            var args = json(run.get("inputs"));
+            if (integration && !confirmedIntegrationFlow(view.binding(), snapshot)) throw denied();
+            var def = json(node.get("definition"));
+            var pin = integration ? GraphRules.integrationFlowPin(snapshot, def)
+                    : cn.agentplatform.engine.domain.PlanSkill.pin(snapshot, snapshot.path("planSkillTarget").asText());
+            var args = integration ? Values.resolve(def.path("args"), flowScope(view)) : json(run.get("inputs"));
+            if (!args.isObject()) throw new RuntimeFault("PARAM_ERROR", "inputs", "流程技能参数必须为对象");
             String digest = Digest.sha256(Json.canonical(args));
             long version = pin.path("skillVersionId").longValue();
             String key = Digest.sha256(dispatch.runId() + ":" + nodeId + ":1:" + version);
@@ -1879,12 +2036,14 @@ public class TraceStore {
         var bound = RunAuthorityStore.load(db, run, true);
         var retained = AuthorityContext.currentRetained();
         var proof = retained.current();
+        boolean integration = "INTEGRATION".equals(proof.operation().originKind());
         // Resume creates a new operation on the same grant. The signed login, ceiling,
         // subject and app-version root identify the original admission across these hops.
         if (!"skill".equals(proof.caller()) || !"engine".equals(proof.call().target())
-                || !Set.of("tool.authority.read","tool.claim","tool.submit","tool.fact.record","tool.approval.read").contains(proof.call().action())
+                || !(integration ? IntegrationTaskRoutes.flowSkillCallback(proof.call().action())
+                        : Set.of("tool.authority.read","tool.claim","tool.submit","tool.fact.record","tool.approval.read").contains(proof.call().action()))
                 || !bound.root().equals(proof.call().resource()) || !bound.root().equals(proof.operation().resource())
-                || !"PORTAL".equals(proof.operation().originKind()) || !"app-version".equals(bound.root().kind())
+                || !bound.sourceKind().equals(proof.operation().originKind()) || !"app-version".equals(bound.root().kind())
                 || !bound.originId().equals(retained.requireOriginAuthenticationId())
                 || !bound.initial().equals(retained.requireInitialCeiling())
                 || !bound.delegation().equals(proof.delegation())
@@ -1892,6 +2051,26 @@ public class TraceStore {
                 || bound.scopes().isEmpty()) throw denied();
         for (var scope : bound.scopes()) MaterialAuthorization.require(scope, proof, clock);
         if (!bound.snapshotSha().equals(MaterialScopeStore.payloadDigest(db,"run-snapshot",run))) throw denied();
+        if (integration) {
+            var snapshot = Json.read(db.queryForObject("select snapshot::text from engine.run where id=?", String.class, run));
+            if (!confirmedIntegrationFlow(bound, snapshot)) throw denied();
+            GraphRules.requireIntegrationFlowSkills(snapshot);
+            var registered = db.queryForList("""
+                    select c.skill_code,c.skill_version_id,c.skill_contract_sha256,c.args_digest,c.args::text,n.definition::text
+                      from engine.tool_call c join engine.node_instance n on n.id=c.node_instance_id and n.run_id=c.run_id
+                      where c.id=? and c.run_id=? and n.node_type='SKILL' and c.call_seq=1 and not c.is_mock
+                    """, callId, run);
+            if (registered.size()!=1) throw denied();
+            var row = registered.getFirst();
+            var pin = GraphRules.integrationFlowPin(snapshot, Json.read(row.get("definition").toString()));
+            if (!pin.path("code").asText().equals(row.get("skill_code"))
+                    || pin.path("skillVersionId").asLong()!=number(row,"skill_version_id")
+                    || !pin.path("sha256").asText().equals(row.get("skill_contract_sha256"))
+                    || !Digest.sha256(Json.canonical(Json.read(row.get("args").toString()))).equals(row.get("args_digest")))
+                throw denied();
+            return;
+        }
+        if (!"PORTAL".equals(proof.operation().originKind())) throw denied();
         var targets = db.queryForList("""
                 select 'skill:' || c.skill_code || '@' || (p->>'version') || '#' || c.skill_contract_sha256
                 from engine.tool_call c join engine.run r on r.id=c.run_id join engine.node_instance n on n.id=c.node_instance_id
@@ -2007,6 +2186,7 @@ public class TraceStore {
                         requireDispatch(dispatch);
                         return null;
                     }
+                    if ("READY".equals(row.get("status")) && pauseDraftDebug(view, row, proof, dispatch)) return null;
                     if (!claimable(view, node)) {
                         requireDispatch(dispatch);
                         return null;
@@ -2029,10 +2209,54 @@ public class TraceStore {
                     requireDispatch(dispatch);
                     var claimed = claim(view, node, owner, proof, dispatch);
                     requireDispatch(dispatch);
-                    return claimed == null
-                            ? null
-                            : new FlowClaim(flowRun(view), claimed, flowScope(view), null);
+                    if (claimed == null) return null;
+                    var run = flowRun(view);
+                    var scope = flowScope(view);
+                    if (DraftDebugBinding.KIND.equals(view.binding().root().kind()))
+                        captureDraftInput(view, run, claimed, scope, proof);
+                    return new FlowClaim(run, claimed, scope, null);
                 });
+    }
+
+    private void captureDraftInput(WriteView view, Map<String, Object> run, Map<String, Object> claimed,
+                                   JsonNode scope, RetainedAuthorization proof) {
+        JsonNode input;
+        try {
+            input = "START".equals(claimed.get("node_type")) ? json(run.get("inputs"))
+                    : Values.resolve(json(claimed.get("definition")).path("args"), scope);
+        } catch (IllegalArgumentException unresolved) {
+            return;
+        }
+        if (input.isMissingNode()) return;
+        if (Json.write(input).getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 16 * 1024)
+            input = Json.tree(Map.of("truncated", true));
+        long attempt = number(claimed, "attemptId");
+        db.update("update engine.attempt set request_snapshot=?::jsonb where id=?", Json.write(Map.of("debugInput", input)), attempt);
+        append(view, "attempt-request", Long.toString(attempt), proof);
+    }
+
+    private boolean pauseDraftDebug(WriteView view, Map<String, Object> node, RetainedAuthorization proof,
+                                    RunDispatch dispatch) {
+        if (!DraftDebugBinding.KIND.equals(view.binding().root().kind()) || Boolean.TRUE.equals(node.get("released")))
+            return false;
+        var run = flowRun(view);
+        var mode = run.get("mode");
+        if ("RUN_TO_END".equals(mode)) return false;
+        if (!"STEP".equals(mode)) {
+            var breaks = json(run.get("snapshot")).at("/debugControls/breakpoints");
+            boolean match = false;
+            for (var item : breaks) if (item.asText().equals(node.get("node_def_id"))) match = true;
+            if (!match) return false;
+        }
+        long nodeId = number(node, "id");
+        long sequence = appendEvent(view, "WAITING_STEP", Map.of("nodeInstanceId", nodeId,
+                "nodeDefId", node.get("node_def_id")), proof);
+        if (db.update("update engine.node_instance set status='WAITING_STEP',pause_seq=? where id=? and status='READY'"
+                        + dispatchFence(), sequence, nodeId, dispatch.owner(), dispatch.generation()) != 1)
+            throw new DispatchLost();
+        append(view, "node-state", Long.toString(nodeId), proof);
+        requireDispatch(dispatch);
+        return true;
     }
 
     public boolean commitFlow(

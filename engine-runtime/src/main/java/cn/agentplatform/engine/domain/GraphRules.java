@@ -178,6 +178,29 @@ public final class GraphRules {
     }
 
     public static void requirePublishedFlow(JsonNode snapshot) {
+        requirePublishedFlow(snapshot, false);
+    }
+
+    /** Called only after the integration task has pinned a published FLOW and its app-version authority. */
+    public static void requireIntegrationFlowSkills(JsonNode snapshot) {
+        requirePublishedFlow(snapshot, true);
+    }
+
+    public static void requireDraftDebugFlow(JsonNode snapshot) {
+        if (!snapshot.isObject() || PlanSkill.derived(snapshot) || hasIntegrationFlowSkill(snapshot))
+            throw new cn.agentplatform.common.PlatformException(409, "DRAFT_DEBUG_NODE_UNSUPPORTED", "草稿调试需要受保护的节点类型");
+        var graph = ((com.fasterxml.jackson.databind.node.ObjectNode) snapshot).deepCopy();
+        var controls = graph.remove("debugControls");
+        if (controls != null && !controls.path("mocks").isEmpty())
+            throw new cn.agentplatform.common.PlatformException(409, "DRAFT_DEBUG_MOCK_UNSUPPORTED", "当前草稿无法安全执行 Mock");
+        try {
+            requirePublishedFlow(graph);
+        } catch (cn.agentplatform.common.PlatformException denied) {
+            throw new cn.agentplatform.common.PlatformException(409, "DRAFT_DEBUG_NODE_UNSUPPORTED", "当前草稿包含尚无受保护调试授权的节点或引用");
+        }
+    }
+
+    private static void requirePublishedFlow(JsonNode snapshot, boolean integrationSkill) {
         var graph = snapshot.path("definition");
         if (!"FLOW".equals(snapshot.path("type").asText())
                 || !graph.isObject()
@@ -208,20 +231,76 @@ public final class GraphRules {
             if (dependency(snapshot.path("config").path(key))) throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","运行授权或材料范围不匹配");
         // The owned worker has the same finite dependency gate. Reject its unsupported inputs
         // before prepareSnapshot can resolve any external reference or admission can write PENDING.
-        if (!planSkillsOnly(snapshot))
+        if (!integrationSkill && !planSkillsOnly(snapshot))
             throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","计划技能与发布快照不匹配");
         for (String key : List.of("modelRefs", "promptRefs", "ontology"))
             if (dependency(snapshot.path("dependencyVersions").path(key)))
                 throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","运行授权或材料范围不匹配");
         boolean planSkill = PlanSkill.derived(snapshot);
+        if (integrationSkill && (planSkill || dependency(snapshot.path("config").path("skillRefs"))
+                || !snapshot.at("/dependencyVersions/skillRefs").isArray()
+                || snapshot.at("/dependencyVersions/skillRefs").size() != 1)) throw integrationFlowDenied();
+        int ownedSkills = 0;
         for (var node : graph.path("nodes")) {
-            if (!(planSkill && "SKILL".equals(node.path("type").asText()))
+            boolean direct = integrationSkill && "SKILL".equals(node.path("type").asText());
+            if (!((planSkill || direct) && "SKILL".equals(node.path("type").asText()))
                     && !Set.of("START", "END", "CODE", "CONDITION").contains(node.path("type").asText()))
                 throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","运行授权或材料范围不匹配");
+            if (direct) {
+                if (++ownedSkills != 1) throw integrationFlowDenied();
+                integrationFlowPin(snapshot, node);
+            }
             for (String key :
                     List.of("skillRef", "promptRef", "modelOverride", "tools", "dataSources"))
-                if (dependency(node.path(key))) throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","运行授权或材料范围不匹配");
+                if (!(direct && key.equals("skillRef")) && dependency(node.path(key)))
+                    throw new cn.agentplatform.common.PlatformException(403,"RUN_AUTHORITY_DENIED","运行授权或材料范围不匹配");
         }
+        if (integrationSkill && ownedSkills != 1) throw integrationFlowDenied();
+    }
+
+    public static boolean hasIntegrationFlowSkill(JsonNode snapshot) {
+        if (snapshot.hasNonNull("planSkillTarget")) return false;
+        for (var node : snapshot.at("/definition/nodes"))
+            if ("SKILL".equals(node.path("type").asText())) return true;
+        return false;
+    }
+
+    public static JsonNode integrationFlowPin(JsonNode snapshot, JsonNode node) {
+        String id = node.path("id").asText();
+        JsonNode exact = null;
+        if (!id.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") || !"SKILL".equals(node.path("type").asText()))
+            throw integrationFlowDenied();
+        for (var candidate : snapshot.at("/definition/nodes")) {
+            if (!id.equals(candidate.path("id").asText())) continue;
+            if (exact != null || !cn.agentplatform.common.Json.canonical(candidate).equals(cn.agentplatform.common.Json.canonical(node)))
+                throw integrationFlowDenied();
+            exact = candidate;
+        }
+        if (exact == null) throw integrationFlowDenied();
+        var ref = node.path("skillRef");
+        var code = ref.path("code").asText();
+        var version = ref.path("version");
+        if (!code.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") || !version.isIntegralNumber()
+                || !version.canConvertToInt() || version.asInt() < 1 || "PLAN".equals(ref.path("usage").asText())
+                || ref.has("enabled") && (!ref.path("enabled").isBoolean() || !ref.path("enabled").asBoolean()))
+            throw integrationFlowDenied();
+        for (var candidate : snapshot.at("/dependencyVersions/skillRefs")) {
+            if (!code.equals(candidate.path("code").asText()) || !candidate.path("version").isIntegralNumber()
+                    || !candidate.path("version").canConvertToInt() || version.intValue() != candidate.path("version").intValue()) continue;
+            if (!candidate.path("enabled").isBoolean() || !candidate.path("enabled").asBoolean()
+                    || !candidate.path("skillVersionId").isIntegralNumber() || !candidate.path("skillVersionId").canConvertToLong()
+                    || candidate.path("skillVersionId").asLong() < 1 || !candidate.path("sha256").asText().matches("[0-9a-f]{64}")
+                    || !ref.path("usage").equals(candidate.path("usage"))) throw integrationFlowDenied();
+            for (String field : List.of("skillVersionId", "sha256"))
+                if (ref.has(field) && !cn.agentplatform.common.Json.canonical(ref.path(field))
+                        .equals(cn.agentplatform.common.Json.canonical(candidate.path(field)))) throw integrationFlowDenied();
+            return candidate;
+        }
+        throw integrationFlowDenied();
+    }
+
+    private static cn.agentplatform.common.PlatformException integrationFlowDenied() {
+        return new cn.agentplatform.common.PlatformException(403, "RUN_AUTHORITY_DENIED", "外部流程与固定技能引用不一致");
     }
 
 

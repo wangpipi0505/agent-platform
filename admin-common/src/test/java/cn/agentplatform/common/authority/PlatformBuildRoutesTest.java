@@ -63,6 +63,59 @@ class PlatformBuildRoutesTest {
     }
 
     @Test
+    void approvedConnectionMutationsBindExactAdminRoutes() {
+        var routes = new ServiceRoutePolicy();
+        var subject = new SubjectKey("tenant", "admin");
+        for (var route : java.util.Map.of(
+                "/admin/connection-profiles", "/admin/connection-profiles",
+                "/admin/connection-profiles/x91/approve", "/admin/connection-profiles/{profileId}/approve",
+                "/admin/connection-profiles/x91/versions/2/grants", "/admin/connection-profiles/{profileId}/versions/{profileRev}/grants",
+                "/admin/connection-profiles/x91/versions/2/grants/5/revoke", "/admin/connection-profiles/{profileId}/versions/{profileRev}/grants/{grantId}/revoke",
+                "/admin/environment-bindings", "/admin/environment-bindings",
+                "/admin/environment-bindings/x91/approve", "/admin/environment-bindings/{bindingId}/approve").entrySet()) {
+            assertThat(PlatformBuildRoutes.template("POST", route.getKey())).isEqualTo(route.getValue());
+            assertThat(PlatformBuildRoutes.auditedCapability("POST", route.getValue())).isEqualTo("integration.manage");
+            assertThat(PlatformBuildRoutes.requiresGlobalAdmin("POST", route.getValue())).isTrue();
+            assertThat(PlatformBuildRoutes.call(routes, "POST", route.getValue(), subject).target()).isEqualTo("app");
+        }
+        assertThat(PlatformBuildRoutes.template("POST", "/admin/connection-profiles/x91/versions/0/grants")).isNull();
+        assertThat(PlatformBuildRoutes.template("POST", "/admin/environment-bindings/x91/approve/extra")).isNull();
+        assertThat(PlatformBuildRoutes.template("PUT", "/admin/environment-bindings/x91/approve")).isNull();
+    }
+
+    @Test
+    void integrationReleaseMutationsUseExactGlobalAdminRoutes() {
+        var routes = new ServiceRoutePolicy();
+        var subject = new SubjectKey("tenant", "admin");
+        for (var entry : java.util.Map.of(
+                "/admin/apps/example/experiences", "/admin/apps/{code}/experiences",
+                "/admin/apps/example/experiences/approve", "/admin/apps/{code}/experiences/approve",
+                "/admin/integration-profiles", "/admin/integration-profiles",
+                "/admin/integration-profiles/demo/approve", "/admin/integration-profiles/{profileId}/approve",
+                "/admin/config-releases", "/admin/config-releases",
+                "/admin/config-releases/demo/validate", "/admin/config-releases/{releaseId}/validate",
+                "/admin/config-releases/demo/approve", "/admin/config-releases/{releaseId}/approve",
+                "/admin/config-releases/demo/activate", "/admin/config-releases/{releaseId}/activate").entrySet()) {
+            assertThat(PlatformBuildRoutes.template("POST", entry.getKey())).isEqualTo(entry.getValue());
+            assertThat(PlatformBuildRoutes.requiresGlobalAdmin("POST", entry.getValue())).isTrue();
+            assertThat(PlatformBuildRoutes.call(routes, "POST", entry.getValue(), subject).target()).isEqualTo("app");
+            assertThat(PlatformBuildRoutes.template("PUT", entry.getKey())).isNull();
+        }
+        assertThat(PlatformBuildRoutes.template("POST", "/admin/config-releases/demo/activate/extra")).isNull();
+    }
+
+    @Test
+    void mcpProfileResolutionOnlyFollowsARegistryOperationWithTheSameSubject() {
+        var subject = new SubjectKey("tenant", "admin");
+        var call = new ServiceCall("app", PlatformBuildRoutes.MCP_PROFILE_RESOLVE, PlatformBuildRoutes.resource(subject));
+        var action = "proxy.skill.post.McpConnectionController.discover";
+        assertThat(PlatformBuildRoutes.permitsMcpProfileResolve("skill", action, call, subject)).isTrue();
+        assertThat(PlatformBuildRoutes.permitsMcpProfileResolve("model", action, call, subject)).isFalse();
+        assertThat(PlatformBuildRoutes.permitsMcpProfileResolve("skill", "proxy.skill.post.SkillController.create", call, subject)).isFalse();
+        assertThat(PlatformBuildRoutes.permitsMcpProfileResolve("skill", action, call, new SubjectKey("other", "admin"))).isFalse();
+    }
+
+    @Test
     void draftGenerationRequiresTheAuditedBuildCapabilityOnAnExactModelRoute() {
         var template = PlatformBuildRoutes.PROMPT_DRAFT_GENERATE;
         var subject = new SubjectKey("tenant", "builder");

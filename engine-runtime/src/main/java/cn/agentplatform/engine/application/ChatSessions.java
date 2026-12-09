@@ -22,6 +22,12 @@ public class ChatSessions {
     // H1-9：活动 SSE 观察流（每连接一个泵；closeSessionStreams/@PreDestroy 收口）。
     private final Set<StreamPump> streams = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private PortalRuntimeAccess runtime;
+    private ResourceManifestService resources;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void deployResources(ResourceManifestService resources) {
+        this.resources = resources;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void runtime(PortalRuntimeAccess access) {
@@ -64,12 +70,19 @@ public class ChatSessions {
      * 未提议时保持旧行为（配置列保持 null，轮次不绑定配置版本）。
      */
     public Map<String, Object> create(String code, JsonNode body, Actor actor) {
-        JsonNode snapshot = clients.publishedForRuntime(code, actor);
+        JsonNode snapshot = resources == null ? clients.publishedForRuntime(code, actor)
+                : clients.publishedForRuntime(code, actor, resources.environment());
         if (!snapshot.path("type").asText().equals("CHAT"))
             throw new PlatformException(409, "CHAT_REQUIRED", "只有已发布对话应用可创建会话");
+        RunService.ConfigReference config = resources != null
+                ? resources.requireAdmission(code, body, actor, resources.retained(actor), snapshot)
+                : runs == null ? null : runs.resolveConfig(code, body, actor);
+        if (config != null && config.manifest() != null && config.manifest().isObject()) {
+            com.fasterxml.jackson.databind.node.ObjectNode pinned = snapshot.deepCopy();
+            pinned.set("manifest", config.manifest());
+            snapshot = pinned;
+        }
         maxTurns(snapshot);
-        RunService.ConfigReference config =
-                runs == null ? null : runs.resolveConfig(code, body, actor);
         String id = "s_" + UUID.randomUUID().toString().replace("-", "");
         if (config == null) {
             store.db()
@@ -167,7 +180,17 @@ public class ChatSessions {
         if (!known) {
             requireTurnLimit(pinnedSession);
             ChatHistory.checkScope(store, id, code, actor);
-            clients.publishedForRuntime(code, actor);
+            if (resources == null) clients.publishedForRuntime(code, actor);
+            else if (pinnedConfig != null) {
+                pinnedConfig = resources.requirePinnedAdmission(code, actor,
+                        TraceStore.json(pinnedSession.get("snapshot")), pinnedConfig);
+            } else {
+                var priorPublication = TraceStore.json(pinnedSession.get("snapshot"));
+                var currentPublication = clients.publishedForRuntime(code, actor, resources.environment());
+                if (!priorPublication.path("candidateSha256").equals(currentPublication.path("candidateSha256")))
+                    throw new PlatformException(409, "RELEASE_DIGEST_MISMATCH", "会话候选已不适用于当前配置发布");
+                pinnedConfig = resources.requireAdmission(code, null, actor, resources.retained(actor), currentPublication);
+            }
         }
         RunScheduler.Admission ticket = null;
         if (!known) {
@@ -989,7 +1012,8 @@ public class ChatSessions {
 
     /** 上限随会话创建时的发布快照固定；后续应用改稿不会改变旧会话，缺省40轮。 */
     private static int maxTurns(JsonNode snapshot) {
-        var value = snapshot.path("config").path("context").path("maxTurns");
+        var value = snapshot.path("manifest").path("contextPolicy").path("maxTurns");
+        if (value.isMissingNode()) value = snapshot.path("config").path("context").path("maxTurns");
         if (value.isMissingNode()) return 40;
         if (!value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() < 1 || value.intValue() > 200)
             throw new PlatformException(400, "CHAT_CONTEXT_INVALID", "会话最大轮数须为1至200的整数");

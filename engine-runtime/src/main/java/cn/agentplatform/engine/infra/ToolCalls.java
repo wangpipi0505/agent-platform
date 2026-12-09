@@ -820,12 +820,15 @@ public class ToolCalls {
                 store.db()
                         .queryForMap(
                                 "select"
-                                    + " public_id,status,trigger_type,controlled_draft_skill_version_id,controlled_draft_skill_digest,controlled_skill_test_version_id,controlled_skill_test_digest,controlled_skill_test_status,snapshot"
+                                    + " public_id,app_code,status,trigger_type,controlled_draft_skill_version_id,controlled_draft_skill_digest,controlled_skill_test_version_id,controlled_skill_test_digest,controlled_skill_test_status,snapshot"
                                     + " from engine.run where id=?",
                                 call.get("run_id"));
         result.put("runId", run.get("public_id"));
         result.put("runStatus", run.get("status"));
         result.put("trigger_type", run.get("trigger_type"));
+        var frozenPlugins = TraceStore.json(run.get("snapshot")).path("manifest").path("plugins");
+        if (frozenPlugins.isArray() && !frozenPlugins.isEmpty())
+            result.put("pluginContext", Map.of("appCode", run.get("app_code"), "plugins", frozenPlugins));
         result.put(
                 "controlled_draft_skill_version_id", run.get("controlled_draft_skill_version_id"));
         result.put("controlled_draft_skill_digest", run.get("controlled_draft_skill_digest"));

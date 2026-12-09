@@ -1,0 +1,12 @@
+{
+  "status": 403,
+  "body": {
+    "code": "SYS-AUTH-403",
+    "message": "身份或授权验证未通过",
+    "data": null,
+    "traceId": "e89c84c9-c34d-4528-8ffe-e2d823e07256",
+    "userMessage": "身份或授权验证未通过",
+    "category": "AUTH",
+    "retryable": false
+  }
+}

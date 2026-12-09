@@ -1,0 +1,16 @@
+{
+  "checks": {
+    "integration.issue": {
+      "body": {
+        "code": "NON_JSON"
+      },
+      "status": 403
+    },
+    "mint.demo.r60-admin": {
+      "code": "OK",
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T09:09:51.399963+00:00"
+}

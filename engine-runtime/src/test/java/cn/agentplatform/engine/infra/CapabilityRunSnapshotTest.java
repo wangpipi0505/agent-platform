@@ -96,13 +96,15 @@ class CapabilityRunSnapshotTest {
         scheduler = new RunScheduler(queue, 4, 4, 20, 1000, 1000) {
             @Override public void created(long id, Admission ticket) { /* 仅隔离执行通知；原 admission 和 PG 提交保持真实。 */ }
         };
-        runs = new RunService(store, clients, null, null, scheduler);
+        runs = new RunService(store, clients, new FlowDriver(store, null), null, scheduler);
     }
     @AfterEach void cleanup() {
         try { if (scheduler != null) scheduler.close(); if (clients != null) clients.close(); }
         finally {
             // 无调度/工具/模型运行；只清本次随机租户的登记行，不调用共享 fixture.clean。
             db.update("delete from engine.run_event where run_id in(select id from engine.run where tenant_id=?)", actor.tenantId());
+            db.update("delete from engine.attempt_note where node_instance_id in (select n.id from engine.node_instance n join engine.run r on r.id=n.run_id where r.tenant_id=?)", actor.tenantId());
+            db.update("delete from engine.attempt where node_instance_id in (select n.id from engine.node_instance n join engine.run r on r.id=n.run_id where r.tenant_id=?)", actor.tenantId());
             db.update("delete from engine.node_instance where run_id in(select id from engine.run where tenant_id=?)", actor.tenantId());
             db.update("delete from engine.run where tenant_id=?", actor.tenantId());
         }
@@ -141,6 +143,69 @@ class CapabilityRunSnapshotTest {
     JsonNode snapshot(String id) { return TraceStore.json(store.run(id, actor).get("snapshot")); }
     JsonNode refs(String id) { return TraceStore.json(store.run(id, actor).get("version_refs")); }
     int count() { return db.queryForObject("select count(*) from engine.run where tenant_id=?", Integer.class, actor.tenantId()); }
+
+    @Test void integrationTaskBindsTheFrozenFlowAndReplaysAfterThePublicationMoves() {
+        var published = source();
+        published.put("candidateSha256", Digest.sha256("integration-flow-v1"));
+        published.putObject("config").putObject("manifest").put("flowRef", "flow-capability-fixture");
+        published.set("definition", Json.read("""
+                {"definitionVersion":"1.0","trigger":"TASK","entry":"s",
+                 "inputs":[{"name":"value","type":"NUMBER","required":true}],
+                 "outputs":[{"name":"value","from":"${s.output.value}"}],
+                 "nodes":[{"id":"s","type":"START"},{"id":"e","type":"END"}],
+                 "edges":[{"from":"s","to":"e"}],"joins":[],
+                 "executionRules":{"parallel":false,"maxParallel":1,"cyclesForbidden":true}}
+                """));
+        application.set(published);
+        var external = new Actor(actor.tenantId(), actor.principalId(), Set.of("AGENT_OPERATOR"), Map.of());
+        var scope = new cn.agentplatform.common.authority.IntegrationRuntimeRoutes.TaskScope(
+                "capability_fixture", "controlled-host", Set.of(), 1);
+        var dispatcher = new TaskDispatcher(store);
+        var tasks = new Tasks(store, new SubagentPlanning(store), clients,
+                new TaskAgentExecution(store, runs, new StepExecutionMapping(store), dispatcher));
+        var request = Json.tree(Map.of("mode", "AGENT", "requestId", "frozen-flow", "goal", "execute", "inputs", Map.of("value", 7)));
+        try {
+            var accepted = tasks.createIntegration("capability_fixture", request, external, scope);
+            var row = db.queryForMap("""
+                    select r.id,r.trigger_type,r.snapshot->>'type' as type,r.app_version_id
+                    from engine.task t join engine.task_step s on s.task_id=t.id
+                    join engine.run r on r.id=s.run_id
+                    where t.tenant_id=? and t.public_id=? and s.step_id='entry'
+                    """, actor.tenantId(), accepted.get("taskId"));
+            assertEquals("TASK", row.get("trigger_type"));
+            assertEquals("FLOW", row.get("type"));
+            assertEquals(91L, ((Number) row.get("app_version_id")).longValue());
+            String taskId = accepted.get("taskId").toString();
+            String runId = accepted.get("runId").toString();
+            runs.drive(((Number) row.get("id")).longValue(), external);
+            dispatcher.pollEntries();
+            var finished = tasks.integrationDetail(taskId, external, scope);
+            assertEquals("SUCCEEDED", finished.get("state"));
+            assertEquals(2, ((List<?>) finished.get("nodes")).size());
+            var attachment = tasks.downloadIntegrationResult(runId,
+                    cn.agentplatform.common.authority.IntegrationRuntimeRoutes.resultFileId(runId), external, scope);
+            var bytes = new String(attachment.content(), StandardCharsets.UTF_8);
+            assertEquals(7, Json.read(bytes).path("value").asInt());
+            assertEquals(Digest.sha256(bytes), attachment.digest());
+
+            var next = published.deepCopy().put("versionNo", 2).put("appVersionId", 92);
+            next.withObject("/config/manifest").remove("flowRef");
+            application.set(next);
+            assertEquals(accepted.get("taskId"), tasks.createIntegration("capability_fixture", request, external, scope).get("taskId"));
+            assertEquals(1, count());
+            var newRequest = ((ObjectNode) request.deepCopy()).put("requestId", "invalid-flow");
+            var failure = assertThrows(PlatformException.class,
+                    () -> tasks.createIntegration("capability_fixture", newRequest, external, scope));
+            assertEquals("FLOW_SNAPSHOT_INVALID", failure.code());
+            assertEquals(1, count());
+        } finally {
+            db.update("delete from engine.task_dispatch where task_id in (select id from engine.task where tenant_id=?)", actor.tenantId());
+            db.update("delete from engine.task_step where task_id in (select id from engine.task where tenant_id=?)", actor.tenantId());
+            db.update("delete from engine.task_event where task_id in (select id from engine.task where tenant_id=?)", actor.tenantId());
+            db.update("delete from engine.task where tenant_id=?", actor.tenantId());
+        }
+    }
+
     void mismatch(Runnable create) {
         var error = assertThrows(PlatformException.class, create::run, "CAPABILITY_SNAPSHOT_MUST_REJECT");
         assertEquals(409, error.status()); assertEquals("CAPABILITY_SNAPSHOT_CONFLICT", error.code());

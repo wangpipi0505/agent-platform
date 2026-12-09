@@ -1,10 +1,19 @@
 package cn.agentplatform.skill.api;
 
+import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.ApiResponse;
+import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.common.authority.AuthorityContext;
+import cn.agentplatform.common.authority.ConsoleReadRoutes;
+import cn.agentplatform.common.authority.ServiceRoutePolicy;
+import cn.agentplatform.common.authority.SubjectKey;
 import cn.agentplatform.skill.application.PluginDiscoveryExecutor;
 import cn.agentplatform.skill.application.PluginGovernance;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -31,7 +40,7 @@ public class PluginGovernanceController {
 
     @PostMapping("/admin/plugin-sources")
     public Object create(@RequestBody Map<String, Object> body) {
-        return ApiResponse.ok(governance.createSource(body));
+        return ApiResponse.ok(governance.withReceipt("SOURCE_CREATE", "sources", body, () -> governance.createSource(body)));
     }
 
     @GetMapping("/admin/plugin-sources")
@@ -41,8 +50,20 @@ public class PluginGovernanceController {
 
     /** 发现受理（异步）：202 承载 {discoveryId,status:'QUEUED'}，受理即派发执行器异步执行。 */
     @PostMapping("/admin/plugin-sources/{id}/discover")
-    public ResponseEntity<Object> discover(@PathVariable long id) {
-        return ResponseEntity.accepted().body(ApiResponse.ok(discoveryExecutor.trigger(id)));
+    public ResponseEntity<Object> discover(@PathVariable long id, @RequestBody Map<String, Object> body) {
+        return ResponseEntity.accepted().body(ApiResponse.ok(discoveryExecutor.trigger(id, body)));
+    }
+
+    @PostMapping("/admin/plugin-sources/{id}/enable")
+    public Object enableSource(@PathVariable long id, @RequestBody Map<String, Object> body) {
+        return ApiResponse.ok(governance.withReceipt("SOURCE_ENABLE", Long.toString(id), body, () -> governance.enableSource(id)));
+    }
+
+    @PostMapping("/admin/plugin-sources/{id}/disable")
+    public Object disableSource(@PathVariable long id, @RequestBody Map<String, Object> body) {
+        if (!(body.get("reason") instanceof String reason) || reason.isBlank() || reason.length() > 512)
+            throw new PlatformException(400, "INVALID_PLUGIN_REQUEST", "来源停用须提供原因");
+        return ApiResponse.ok(governance.withReceipt("SOURCE_DISABLE", Long.toString(id), body, () -> governance.disableSource(id)));
     }
 
     @GetMapping("/admin/plugin-sources/{id}/discoveries/{discoveryId}")
@@ -53,29 +74,61 @@ public class PluginGovernanceController {
     @GetMapping("/admin/plugins")
     public Object plugins(
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) Long source) {
-        return ApiResponse.ok(governance.listPlugins(status, source));
+            @RequestParam(required = false) Long source,
+            @RequestParam(required = false) String appCode,
+            HttpServletRequest request) {
+        requireScopedRead(request);
+        return ApiResponse.ok(governance.listPlugins(status, source, appCode));
     }
 
     @PostMapping("/admin/plugins/{versionId}/enable")
-    public Object enable(@PathVariable long versionId) {
-        return ApiResponse.ok(governance.enableVersion(versionId));
+    public Object enable(@PathVariable long versionId, @RequestBody Map<String, Object> body) {
+        return ApiResponse.ok(governance.enableConfirmedVersion(versionId, body));
     }
 
     @PostMapping("/admin/plugins/{versionId}/disable")
     public Object disable(@PathVariable long versionId, @RequestBody Map<String, Object> body) {
-        return ApiResponse.ok(governance.disableVersion(versionId, body));
+        return ApiResponse.ok(governance.withReceipt("VERSION_DISABLE", Long.toString(versionId), body,
+                () -> governance.disableVersion(versionId, body)));
+    }
+
+    @GetMapping("/admin/plugins/{versionId}/grants")
+    public Object listGrants(@PathVariable long versionId,
+                             @RequestParam(required = false) String appCode,
+                             @RequestParam(defaultValue = "1") int page,
+                             @RequestParam(defaultValue = "20") int pageSize,
+                             HttpServletRequest request) {
+        requireScopedRead(request);
+        return ApiResponse.ok(governance.listGrants(versionId, appCode, page, pageSize));
     }
 
     @PostMapping("/admin/plugins/{versionId}/grants")
     public Object grants(@PathVariable long versionId, @RequestBody Map<String, Object> body) {
-        return ApiResponse.ok(governance.grant(versionId, body));
+        return ApiResponse.ok(governance.withReceipt("GRANT", Long.toString(versionId), body,
+                () -> governance.grant(versionId, body)));
     }
 
     @DeleteMapping("/admin/plugins/grants/{grantId}")
     public Object revoke(
             @PathVariable String grantId,
-            @RequestBody(required = false) Map<String, Object> body) {
-        return ApiResponse.ok(governance.revoke(grantId, body));
+            @RequestBody Map<String, Object> body) {
+        return ApiResponse.ok(governance.withReceipt("REVOKE", grantId, body,
+                () -> governance.revoke(grantId, body)));
+    }
+
+    private static void requireScopedRead(HttpServletRequest request) {
+        Actor actor = Actor.current();
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof Jwt token)
+                || !"delegated".equals(token.getClaimAsString("authority_mode"))) {
+            actor.requireRole("ADMIN");
+            return;
+        }
+        var route = ConsoleReadRoutes.match(request.getMethod(), request.getRequestURI());
+        if (route == null) throw new PlatformException(403, "SYS-APP-4031", "插件读取需要已授权的工作区");
+        var call = ConsoleReadRoutes.call(new ServiceRoutePolicy(), new SubjectKey(actor.tenantId(), actor.principalId()), route, request);
+        var current = AuthorityContext.requireFor(AuthorityContext.current().actor(), call.resource());
+        if (!"gateway".equals(current.caller()) || !call.action().equals(current.call().action()))
+            throw new PlatformException(403, "SYS-APP-4031", "插件读取需要已授权的工作区");
     }
 }

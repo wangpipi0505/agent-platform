@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
                 AuthorityTestSupport.P_GATEWAY,
                 AuthorityTestSupport.P_APP,
                 DelegatedTestSupport.P_ENGINE,
+                "agent.authority.clients.skill=test-skill-secret",
                 DelegatedTestSupport.P_DELEGATION_ON})
 class DelegatedForwardContractTest extends DelegatedTestSupport {
 
@@ -83,6 +84,27 @@ class DelegatedForwardContractTest extends DelegatedTestSupport {
         assertThat(lines).anyMatch(line -> line.contains("operation=authorize") && line.contains("outcome=permit"));
         assertThat(lines).anyMatch(line -> line.contains("operation=forward") && line.contains("outcome=permit"));
         assertThat(lines).noneMatch(line -> line.contains("eyJ"));
+    }
+
+    @Test
+    void mcpProfileResolveOnlyInheritsAnExactMcpRegistryAction() {
+        var subject = new SubjectKey(DelegatedTickets.TENANT_ID, DelegatedTickets.SUBJECT);
+        var resource = PlatformBuildRoutes.resource(subject);
+        var discovery = new ServiceCall(SKILL, "proxy.skill.post.McpConnectionController.discover", resource);
+        var unrelated = new ServiceCall(SKILL, "proxy.skill.post.SkillController.create", resource);
+        var resolve = new ServiceCall("app", PlatformBuildRoutes.MCP_PROFILE_RESOLVE, resource);
+        try (var skill = client(SKILL, "env:AGENT_SECRET_IAM_SKILL_CLIENT", "test-skill-secret")) {
+            var allowed = skill.authorize(DelegatedTickets.bootstrap(keys, discovery, GATEWAY), discovery);
+            var forwarded = skill.forward(allowed, resolve);
+            var claims = TestJwt.verifiedClaims(forwarded.value(), "at+jwt", publishedKey());
+            assertThat(claims.path("action").asText()).isEqualTo(resolve.action());
+            assertThat(claims.path("resource").path("id").asText()).isEqualTo(resource.id());
+
+            var denied = skill.authorize(DelegatedTickets.bootstrap(keys, unrelated, GATEWAY), unrelated);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> skill.forward(denied, resolve))
+                    .isInstanceOfSatisfying(cn.agentplatform.common.PlatformException.class,
+                            problem -> assertThat(problem.status()).isEqualTo(403));
+        }
     }
 
     @Test

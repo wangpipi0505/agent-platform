@@ -200,6 +200,53 @@ public class ModelCalls {
         return health(store.entry(id, actor, true), actor);
     }
 
+    /** Read the provider catalog and quota without starting inference or reserving tokens. */
+    public void checkDeployModel(JsonNode binding, String appCode, Actor actor) {
+        var entry = store.deployBinding(binding, actor);
+        String base = Objects.toString(entry.get("baseUrl"), "").replaceAll("/+$", "");
+        if (base.isBlank()) throw new PlatformException(503, "MODEL_ENDPOINT_UNAVAILABLE", "模型端点不可用");
+        String secretRef = Objects.toString(entry.get("secretRef"), "");
+        String target = base.endsWith("/v1") ? base + "/models" : base + "/v1/models";
+        var factory = new SimpleClientHttpRequestFactory() {
+            @Override protected void prepareConnection(java.net.HttpURLConnection connection, String method)
+                    throws java.io.IOException {
+                super.prepareConnection(connection, method);
+                connection.setInstanceFollowRedirects(false);
+            }
+        };
+        factory.setConnectTimeout(600);
+        factory.setReadTimeout(800);
+        var request = RestClient.builder().requestFactory(factory).build().get().uri(target);
+        if (!secretRef.isBlank()) {
+            try {
+                request.header("Authorization", "Bearer " + SecretVault.resolve(secretRef, actor));
+            } catch (RuntimeException invalid) {
+                throw new PlatformException(403, "MODEL_CREDENTIAL_UNAVAILABLE", "模型凭据引用不可解析");
+            }
+        }
+        String name = Objects.toString(entry.get("modelName"), "");
+        request.exchange((sent, response) -> {
+            int status = response.getStatusCode().value();
+            if (status == 401 || status == 403)
+                throw new PlatformException(403, "MODEL_PROVIDER_AUTH_DENIED", "模型服务拒绝访问");
+            if (status != 200)
+                throw new PlatformException(503, "MODEL_ENDPOINT_UNAVAILABLE", "模型清单不可读取");
+            byte[] bytes = response.getBody().readNBytes(524289);
+            if (bytes.length > 524288)
+                throw new PlatformException(503, "MODEL_CATALOG_LIMIT", "模型清单超过读取预算");
+            var data = Json.read(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)).path("data");
+            for (var model : data) if (name.equals(model.path("id").asText())) return null;
+            throw new PlatformException(404, "MODEL_PROVIDER_ENTRY_NOT_FOUND", "供应商未提供固定模型");
+        });
+        long provider = ((Number) entry.get("providerId")).longValue();
+        var limits = store.quota(provider, appCode, actor);
+        var available = quota.snapshot(actor, provider, ((Number) limits.get("tpm")).intValue(),
+                ((Number) limits.get("rpm")).intValue());
+        if (((Number) available.get("tokensRemaining")).intValue() < 1
+                || ((Number) available.get("requestsRemaining")).intValue() < 1)
+            throw new PlatformException(429, "MODEL_QUOTA_EXHAUSTED", "模型配额不足");
+    }
+
     private Map<String, Object> health(Map<String, Object> entry, Actor actor) {
         long started = System.nanoTime();
         String base = Objects.toString(entry.get("baseUrl"), "").replaceAll("/+$", "");

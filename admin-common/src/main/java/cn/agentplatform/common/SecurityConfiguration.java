@@ -8,6 +8,7 @@ import cn.agentplatform.common.authority.AuthorityProperties;
 import cn.agentplatform.common.authority.CoverageGate;
 import cn.agentplatform.common.authority.IamStartupGate;
 import cn.agentplatform.common.authority.IntegrationRuntimeRoutes;
+import cn.agentplatform.common.authority.PortalRuntimeRoutes;
 import cn.agentplatform.common.authority.ServiceAuthorization;
 import cn.agentplatform.common.authority.ServiceRoutePolicy;
 import cn.agentplatform.common.authority.ServiceTrustChain;
@@ -326,7 +327,9 @@ public class SecurityConfiguration {
                         "AUDIT INTEGRATION_PATH_FORBIDDEN credential={} method={} pathSha256={} traceId={}",
                         source.getClaim("credential_id"), request.getMethod(),
                         Digest.sha256(request.getRequestURI()), org.slf4j.MDC.get("traceId"));
-                authError(response, 403, "APP_BINDING_DENIED");
+                authError(response, 403, "GET".equals(request.getMethod())
+                        && PortalRuntimeRoutes.RESOURCE_MANIFEST.equals(request.getRequestURI())
+                        ? "SYS-AUTH-403" : "APP_BINDING_DENIED");
                 return;
             }
         }

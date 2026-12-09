@@ -1,0 +1,40 @@
+{
+  "checks": {
+    "integration.actualTask": {
+      "body": {
+        "category": "BUSINESS",
+        "code": "CONFIG_RELEASE_NOT_FOUND",
+        "data": null,
+        "message": "未找到指定配置发布",
+        "retryable": false,
+        "traceId": "11e1a7f1-d5be-4b3e-9f0f-f34814c7d957",
+        "userMessage": "未找到指定配置发布"
+      },
+      "status": 404
+    },
+    "integration.issue": {
+      "body": {
+        "code": "OK"
+      },
+      "status": 200
+    },
+    "integration.revoke": {
+      "body": {
+        "code": "OK"
+      },
+      "status": 200
+    },
+    "integration.shortTicket": {
+      "body": {
+        "code": "OK"
+      },
+      "status": 200
+    },
+    "mint.demo.r60-admin": {
+      "code": "OK",
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T09:10:30.960393+00:00"
+}

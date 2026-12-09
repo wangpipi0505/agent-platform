@@ -1,0 +1,206 @@
+{
+  "checks": {
+    "flow.firstSave": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "bizCategory": "",
+          "candidateSha256": "4718c529f217bded92deea7c40120328e16f758f713aca26b5c5ab87becef0f0",
+          "code": "r59-browser-fixture-g11",
+          "config": {},
+          "currentVersionNo": null,
+          "definition": {
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "inputs": [],
+            "nodes": [
+              {
+                "id": "start",
+                "name": "CAS winner",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "name": "结束",
+                "type": "END"
+              }
+            ],
+            "outputs": [],
+            "trigger": "TASK"
+          },
+          "description": "",
+          "domain": "",
+          "draftId": 58,
+          "draftNo": 1,
+          "draftRev": 3,
+          "id": 57,
+          "layout": {
+            "end": {
+              "x": 410,
+              "y": 150
+            },
+            "start": {
+              "x": 128,
+              "y": 112
+            }
+          },
+          "name": "1109 E2 画布验收",
+          "semanticDigest": "c18c14bfb6fddb84beaded1f86e62a155289b206642eaf261a7cac74507ea764",
+          "status": "DRAFT",
+          "tags": [],
+          "type": "FLOW",
+          "updatedAt": "2026-12-07T09:39:39.324971Z"
+        },
+        "message": "",
+        "traceId": "d86d51c2-1054-4198-8bb1-76d5969ef7ea"
+      },
+      "status": 200
+    },
+    "flow.initial": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "bizCategory": "",
+          "candidateSha256": "fb2ead577a72482bdc04c5170da3430e588b74b0d53d3545fb44376530279987",
+          "code": "r59-browser-fixture-g11",
+          "config": {},
+          "currentVersionNo": null,
+          "definition": {
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "inputs": [],
+            "nodes": [
+              {
+                "id": "start",
+                "name": "开始",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "name": "结束",
+                "type": "END"
+              }
+            ],
+            "outputs": [],
+            "trigger": "TASK"
+          },
+          "description": "",
+          "domain": "",
+          "draftId": 58,
+          "draftNo": 1,
+          "draftRev": 2,
+          "id": 57,
+          "layout": {
+            "end": {
+              "x": 410,
+              "y": 150
+            },
+            "start": {
+              "x": 128,
+              "y": 112
+            }
+          },
+          "name": "1109 E2 画布验收",
+          "semanticDigest": "3f5d463e12e2879b3b92e3ad6200f1287200646247f1a5f8a0f38160f7795c42",
+          "status": "DRAFT",
+          "tags": [],
+          "type": "FLOW",
+          "updatedAt": "2026-12-07T09:36:06.812074Z"
+        },
+        "message": "",
+        "traceId": "62c9e33d-d4d6-499d-a571-2cb1b47282b8"
+      },
+      "status": 200
+    },
+    "flow.reopen": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "bizCategory": "",
+          "candidateSha256": "4718c529f217bded92deea7c40120328e16f758f713aca26b5c5ab87becef0f0",
+          "code": "r59-browser-fixture-g11",
+          "config": {},
+          "currentVersionNo": null,
+          "definition": {
+            "edges": [
+              {
+                "from": "start",
+                "to": "end"
+              }
+            ],
+            "entry": "start",
+            "inputs": [],
+            "nodes": [
+              {
+                "id": "start",
+                "name": "CAS winner",
+                "type": "START"
+              },
+              {
+                "id": "end",
+                "name": "结束",
+                "type": "END"
+              }
+            ],
+            "outputs": [],
+            "trigger": "TASK"
+          },
+          "description": "",
+          "domain": "",
+          "draftId": 58,
+          "draftNo": 1,
+          "draftRev": 3,
+          "id": 57,
+          "layout": {
+            "end": {
+              "x": 410,
+              "y": 150
+            },
+            "start": {
+              "x": 128,
+              "y": 112
+            }
+          },
+          "name": "1109 E2 画布验收",
+          "semanticDigest": "c18c14bfb6fddb84beaded1f86e62a155289b206642eaf261a7cac74507ea764",
+          "status": "DRAFT",
+          "tags": [],
+          "type": "FLOW",
+          "updatedAt": "2026-12-07T09:39:39.324971Z"
+        },
+        "message": "",
+        "traceId": "6363ef73-a80d-4069-8db5-a48bed3aaf1a"
+      },
+      "status": 200
+    },
+    "flow.staleSave": {
+      "body": {
+        "category": "BUSINESS",
+        "code": "DRAFT_CONFLICT",
+        "data": null,
+        "message": "草稿已被更新，请刷新",
+        "retryable": false,
+        "traceId": "2ec0a105-dc50-4ce9-b22f-185bffe2b79c",
+        "userMessage": "草稿已被更新，请刷新"
+      },
+      "status": 409
+    },
+    "mint.demo.r60-builder": {
+      "code": "OK",
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "time": "2026-12-07T09:39:38.291976+00:00",
+  "verified": true
+}

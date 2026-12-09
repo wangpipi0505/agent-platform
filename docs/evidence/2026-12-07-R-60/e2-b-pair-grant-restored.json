@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "body": {
+    "code": "OK",
+    "message": "",
+    "data": {
+      "grantId": 2,
+      "pluginVersionId": 2,
+      "granteeType": "WORKSPACE",
+      "granteeCode": "r57-precheck-flow",
+      "capabilities": [
+        {
+          "ref": "r57-controlled-read@1",
+          "type": "SKILL",
+          "digest": "18b11f25e0f6bb5fc06f2013b8bb10baf913c68a1e03e22da741977ef2fc3c45"
+        }
+      ],
+      "status": "REVOKED",
+      "grantedBy": "r60-admin",
+      "grantedAt": "2026-12-07 07:34:12.250448",
+      "revokedAt": "2026-12-07 08:00:19.603112",
+      "revokeReason": "restore isolated fixture grant status"
+    },
+    "traceId": "347e2699-1af0-4e79-895c-bec42708db01"
+  }
+}

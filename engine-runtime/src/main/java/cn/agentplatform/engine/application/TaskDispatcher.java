@@ -100,10 +100,12 @@ public class TaskDispatcher {
           join engine.run r on r.id=s.run_id join engine.run_authority a on a.run_id=r.id
           where t.mode='AGENT' and t.role is distinct from 'PLANNED_EXEC' and s.step_id='entry'
             and t.state in ('QUEUED','RUNNING') and s.state in ('READY','RUNNING')
-            and d.state in ('PENDING','LEASED') and r.status in ('PENDING','RUNNING') and r.trigger_type='CHAT'
+            and d.state in ('PENDING','LEASED') and r.status in ('PENDING','RUNNING') and r.trigger_type in ('CHAT','TASK')
             and a.source_kind='INTEGRATION' and a.root_kind='app-version'
             and a.root_id=r.app_code || '@' || a.app_version_no and a.app_version_id=r.app_version_id
-            and t.config_release_id='appver-' || r.app_version_id and a.resource_digest=t.config_digest
+            and t.config_release_id=coalesce(r.config_release_id,'appver-' || r.app_version_id)
+            and t.config_digest=coalesce(r.config_digest,r.snapshot->>'candidateSha256')
+            and a.resource_digest=r.snapshot->>'candidateSha256'
             and t.tenant_id=r.tenant_id and t.principal_id=r.principal_id and t.app_code=r.app_code
             and a.tenant_id=t.tenant_id and a.principal_id=t.principal_id
             and a.blocked_reason in ('AUTHORITY_DENIED','AUTHORITY_EXPIRED')

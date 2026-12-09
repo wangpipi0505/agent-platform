@@ -95,7 +95,7 @@ public class FlowDriver {
     }
 
     public JsonNode execute(Map<String, Object> run, Map<String, Object> node, Actor actor) {
-        return execute(run, node, actor, scope(run));
+        return execute(run, node, actor, scope(run), true);
     }
 
     /** Work data carries no authority. The owned action still supplies its explicit live proof. */
@@ -107,7 +107,7 @@ public class FlowDriver {
         if (!Set.of("START", "END", "CODE", "CONDITION")
                 .contains(TraceStore.json(work.node().get("definition")).path("type").asText()))
             throw RunAuthorityStore.denied();
-        var result = execute(work.run(), work.node(), proof.current().actor(), work.scope());
+        var result = execute(work.run(), work.node(), proof.current().actor(), work.scope(), false);
         proof.requireVerified();
         return result;
     }
@@ -116,7 +116,7 @@ public class FlowDriver {
             Map<String, Object> run,
             Map<String, Object> node,
             Actor actor,
-            JsonNode materializedScope) {
+            JsonNode materializedScope, boolean legacy) {
         JsonNode def = TraceStore.json(node.get("definition")),
                 scope = materializedScope,
                 snapshot = TraceStore.json(run.get("snapshot")),
@@ -130,6 +130,14 @@ public class FlowDriver {
                 && def.path("skillRef").path("skillVersionId").asLong()
                         == ((Number) controlledVersion).longValue())
             args = TraceStore.json(run.get("inputs"));
+        if (legacy && "DEBUG".equals(run.get("trigger_type"))) {
+            JsonNode recordedInput = "START".equals(def.path("type").asText())
+                    ? TraceStore.json(run.get("inputs")) : args;
+            store.db().update("""
+                    insert into engine.attempt_note(node_instance_id,attempt_id,kind,payload)
+                    values(?,?,'DEBUG_INPUT',?::jsonb)
+                    """, node.get("id"), node.get("attemptId"), Json.write(recordedInput));
+        }
         JsonNode raw =
                 switch (def.path("type").asText()) {
                     case "START" -> {
@@ -215,6 +223,17 @@ public class FlowDriver {
                             throw new IllegalArgumentException(
                                     "NODE_HANDLER_UNAVAILABLE:" + def.path("type").asText());
                 };
+        return projectOutput(def, raw);
+    }
+
+    JsonNode projectSkillOutput(TraceStore.FlowClaim work, JsonNode result) {
+        JsonNode definition = TraceStore.json(work.node().get("definition"));
+        if (!"SKILL".equals(definition.path("type").asText()) || !result.isObject())
+            throw RunAuthorityStore.denied();
+        return projectOutput(definition, result);
+    }
+
+    private JsonNode projectOutput(JsonNode def, JsonNode raw) {
         boolean modelValidated =
                 Set.of("LLM", "AGENT").contains(def.path("type").asText())
                         && raw.has("outputValidation");

@@ -13,6 +13,7 @@ import cn.agentplatform.authority.sign.KeyRing;
 import cn.agentplatform.common.Digest;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.common.authority.DeployResourceRoutes;
 import cn.agentplatform.common.authority.EvaluationCandidateBinding;
 import cn.agentplatform.common.authority.IntegrationRuntimeRoutes;
 import cn.agentplatform.common.authority.IntegrationTaskRoutes;
@@ -24,6 +25,7 @@ import cn.agentplatform.common.authority.RunObservationSelectors;
 import cn.agentplatform.common.authority.ServiceCall;
 import cn.agentplatform.common.authority.ServiceRoutePolicy;
 import cn.agentplatform.common.authority.SubjectKey;
+import cn.agentplatform.common.authority.SkillReferenceRoutes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
@@ -88,6 +90,8 @@ public final class DelegatedAuthority {
     private static final Logger audit = LoggerFactory.getLogger("agent.authority.audit");
     private static final Set<String> RESERVED_ROLES = Set.of("SERVICE", "GATEWAY_AUTH");
     private static final Set<String> ATTRIBUTE_KEYS = Set.of("region", "dataLabels", "bizSystemCode", "userId");
+    private static final Set<String> INTEGRATION_ADMISSION_READS = Set.of("app.published.read",
+            DeployResourceRoutes.SNAPSHOT, DeployResourceRoutes.MODEL, DeployResourceRoutes.SKILL);
     /** 委派来源：本服务只从"人"（PORTAL）或"上游已委派的票据"出发，永不从 INTERNAL 自举。 */
     private static final String SOURCE_KIND = "PORTAL";
     /** S3 只接受 gateway 观测 profile；engine/child profile 是 EX-45 的另一跳，不能在这里混用。 */
@@ -210,13 +214,26 @@ public final class DelegatedAuthority {
                 // 目录里没有 caller->新 target 的 delegated 行：跨目标转发到这里必须停住。
                 throw AuthorityException.denied("FORWARD_ESCALATION");
             }
+            if (request.call().resource() != null && "platform-build".equals(request.call().resource().kind())
+                    && cn.agentplatform.common.authority.PlatformBuildRoutes.MCP_PROFILE_RESOLVE.equals(request.call().action())) {
+                var subject = new SubjectKey(textClaim(decision.actor(), "tenant_id"), textClaim(decision.actor(), "sub"));
+                if (!"PORTAL".equals(decision.operation().get("origin_kind"))
+                        || !cn.agentplatform.common.authority.PlatformBuildRoutes.permitsMcpProfileResolve(
+                                clientId, decision.action(), request.call(), subject))
+                    throw AuthorityException.denied("FORWARD_ESCALATION");
+            }
+            if (SkillReferenceRoutes.KIND.equals(decision.resource().get("kind"))
+                    && !SkillReferenceRoutes.downstream(decision.action(), clientId, request.call())) {
+                throw AuthorityException.denied("FORWARD_ESCALATION");
+            }
             if ("INTEGRATION".equals(decision.operation().get("origin_kind"))) {
                 String next = request.call().action();
                 boolean exactHop = switch (decision.action()) {
-                    case IntegrationTaskRoutes.CREATE -> "app.published.read".equals(next);
-                    case "run.advance" -> "model.chat-stream".equals(next);
+                    case IntegrationTaskRoutes.CREATE -> INTEGRATION_ADMISSION_READS.contains(next);
+                    case "run.advance" -> Set.of("model.chat-stream", IntegrationTaskRoutes.FLOW_SKILL_EXECUTE,
+                            IntegrationTaskRoutes.FLOW_SKILL_FACT).contains(next);
                     case "model.chat-stream" -> "material.scope.read".equals(next);
-                    default -> false;
+                    default -> IntegrationTaskRoutes.flowSkillHop(decision.action(), next);
                 };
                 if (!exactHop || !IntegrationTaskRoutes.downstream(clientId, request.call()))
                     throw AuthorityException.denied("INTEGRATION_PATH_FORBIDDEN");
@@ -1728,10 +1745,11 @@ public final class DelegatedAuthority {
                     && IntegrationRuntimeRoutes.permits(call, app) && IntegrationRuntimeRoutes.permitsRoles(call, roles)
                     && "INTEGRATION".equals(source)
                     && (markedTask == IntegrationTaskRoutes.starts(call, app));
+            String downstreamSource = INTEGRATION_ADMISSION_READS.contains(call.action()) ? "INTEGRATION" : "DELEGATED";
             boolean taskHop = markedTask && IntegrationTaskRoutes.submitRoles(roles)
                     && IntegrationTaskRoutes.versionRoot(call.resource()) && call.resource().id().startsWith(app + "@")
                     && ((IntegrationTaskRoutes.downstream(upstream, call)
-                            && ("app".equals(call.target()) ? "INTEGRATION" : "DELEGATED").equals(source))
+                            && downstreamSource.equals(source))
                         || ServiceRoutePolicy.localRunAdvance(upstream, call, MODE, source, routeOriginKind));
             if (!initial && !taskHop) throw AuthorityException.denied("INTEGRATION_PATH_FORBIDDEN");
             integrationPolicy.require(identity, text(operationNode, "request_origin"));

@@ -1,0 +1,16 @@
+{
+  "status": 404,
+  "body": {
+    "code": "CONFIG_RELEASE_NOT_FOUND",
+    "message": "未找到指定配置发布",
+    "data": null,
+    "traceId": "71308dfb-16fd-4b74-b097-096e1d6ef48a",
+    "userMessage": "未找到指定配置发布",
+    "category": "BUSINESS",
+    "retryable": false
+  },
+  "requestTenant": "demo",
+  "publishedTenant": "r60-alternate",
+  "fixtureApp": "r60-foreign-only",
+  "foreignReleaseDigest": "af5990ffd00efe25d48c8cafd6035a7c33c99effeb7a87fcb2bf710715913cee"
+}

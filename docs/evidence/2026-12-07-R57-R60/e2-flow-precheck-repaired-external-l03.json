@@ -1,0 +1,276 @@
+{
+  "checks": {
+    "integration.actualTask": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-l-check-matrix",
+          "availableActions": [
+            "CANCEL"
+          ],
+          "configReleaseId": "r59-l02-config",
+          "createdAt": "2026-12-07 09:51:37.741158",
+          "dependencies": [],
+          "eventWatermark": 2,
+          "goal": "R59 same candidate browser-to-runtime",
+          "hasCompression": false,
+          "mode": "AGENT",
+          "nodes": [
+            {
+              "elapsedMs": null,
+              "nodeId": "start",
+              "startedAt": null,
+              "status": "READY"
+            },
+            {
+              "elapsedMs": null,
+              "nodeId": "end",
+              "startedAt": null,
+              "status": "READY"
+            }
+          ],
+          "parentTaskId": null,
+          "principalId": "r59-fixture-l02:r59-flow-fixture-actor",
+          "purpose": "EXECUTE",
+          "recovery": null,
+          "releaseDigest": "c6dbe907f59840c6f17c491705eac731a1c64e2bd2cc44e947740e3e041f7f40",
+          "role": null,
+          "runId": "r_ec31d13b009c47aebabe09d019fb62ed",
+          "state": "QUEUED",
+          "stateVersion": 2,
+          "steps": [
+            {
+              "attempt_no": 1,
+              "state": "READY",
+              "step_id": "entry"
+            }
+          ],
+          "subtasks": [],
+          "taskId": "task-2afa591a29404d098503"
+        },
+        "message": "",
+        "traceId": "6a85f060-9b7f-43a6-be28-aabcd736280b"
+      },
+      "status": 200
+    },
+    "integration.download": {
+      "bytes": 11,
+      "matchesReceipt": true,
+      "sha256": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+      "status": 200
+    },
+    "integration.issue": {
+      "body": {
+        "code": "OK"
+      },
+      "status": 200
+    },
+    "integration.result": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "artifacts": [
+            {
+              "artifactId": "task_result_ec31d13b009c47aebabe09d019fb62ed",
+              "bytes": 11,
+              "digest": "9d709bba0358da8fdf5600bb3692fa32d0aa2a19a08152cf4307e0b4240e71ac",
+              "downloadPath": "/v1/runs/r_ec31d13b009c47aebabe09d019fb62ed/artifacts/task_result_ec31d13b009c47aebabe09d019fb62ed/download",
+              "mediaType": "application/json",
+              "publishedDigest": "084c541bd88b5b95ce87cee9b6c60f81572594843cd93b64493003b4a6759208",
+              "runId": "r_ec31d13b009c47aebabe09d019fb62ed"
+            }
+          ],
+          "result": {
+            "value": 7
+          },
+          "resultSummary": "R59 same candidate browser-to-runtime",
+          "state": "SUCCEEDED",
+          "taskId": "task-2afa591a29404d098503"
+        },
+        "message": "",
+        "traceId": "4445245e-8ad1-4d58-ab48-619cd1a150c8"
+      },
+      "status": 200
+    },
+    "integration.revoke": {
+      "body": {
+        "code": "OK"
+      },
+      "status": 200
+    },
+    "integration.shortTicket": {
+      "body": {
+        "code": "OK"
+      },
+      "status": 200
+    },
+    "integration.task.0": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-l-check-matrix",
+          "availableActions": [
+            "CANCEL"
+          ],
+          "configReleaseId": "r59-l02-config",
+          "createdAt": "2026-12-07 09:51:37.741158",
+          "dependencies": [],
+          "eventWatermark": 2,
+          "goal": "R59 same candidate browser-to-runtime",
+          "hasCompression": false,
+          "mode": "AGENT",
+          "nodes": [
+            {
+              "elapsedMs": null,
+              "nodeId": "start",
+              "startedAt": null,
+              "status": "READY"
+            },
+            {
+              "elapsedMs": null,
+              "nodeId": "end",
+              "startedAt": null,
+              "status": "READY"
+            }
+          ],
+          "parentTaskId": null,
+          "principalId": "r59-fixture-l02:r59-flow-fixture-actor",
+          "purpose": "EXECUTE",
+          "recovery": null,
+          "releaseDigest": "c6dbe907f59840c6f17c491705eac731a1c64e2bd2cc44e947740e3e041f7f40",
+          "role": null,
+          "runId": "r_ec31d13b009c47aebabe09d019fb62ed",
+          "state": "QUEUED",
+          "stateVersion": 2,
+          "steps": [
+            {
+              "attempt_no": 1,
+              "state": "READY",
+              "step_id": "entry"
+            }
+          ],
+          "subtasks": [],
+          "taskId": "task-2afa591a29404d098503"
+        },
+        "message": "",
+        "traceId": "87f8af0f-25f4-4dc8-afad-d34975fb75d4"
+      },
+      "status": 200
+    },
+    "integration.task.1": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-l-check-matrix",
+          "availableActions": [
+            "CANCEL"
+          ],
+          "configReleaseId": "r59-l02-config",
+          "createdAt": "2026-12-07 09:51:37.741158",
+          "dependencies": [],
+          "eventWatermark": 3,
+          "goal": "R59 same candidate browser-to-runtime",
+          "hasCompression": false,
+          "mode": "AGENT",
+          "nodes": [
+            {
+              "elapsedMs": 109,
+              "nodeId": "start",
+              "startedAt": "2026-12-07T09:51:38.087097Z",
+              "status": "SUCCEEDED"
+            },
+            {
+              "elapsedMs": 185,
+              "nodeId": "end",
+              "startedAt": "2026-12-07T09:51:38.353914Z",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "parentTaskId": null,
+          "principalId": "r59-fixture-l02:r59-flow-fixture-actor",
+          "purpose": "EXECUTE",
+          "recovery": null,
+          "releaseDigest": "c6dbe907f59840c6f17c491705eac731a1c64e2bd2cc44e947740e3e041f7f40",
+          "role": null,
+          "runId": "r_ec31d13b009c47aebabe09d019fb62ed",
+          "state": "RUNNING",
+          "stateVersion": 3,
+          "steps": [
+            {
+              "attempt_no": 1,
+              "state": "RUNNING",
+              "step_id": "entry"
+            }
+          ],
+          "subtasks": [],
+          "taskId": "task-2afa591a29404d098503"
+        },
+        "message": "",
+        "traceId": "5e0ae5e9-7296-4e3a-a699-195698e69443"
+      },
+      "status": 200
+    },
+    "integration.task.2": {
+      "body": {
+        "code": "OK",
+        "data": {
+          "appCode": "r59-l-check-matrix",
+          "availableActions": [
+            "REISSUE",
+            "EXPORT"
+          ],
+          "configReleaseId": "r59-l02-config",
+          "createdAt": "2026-12-07 09:51:37.741158",
+          "dependencies": [],
+          "eventWatermark": 5,
+          "goal": "R59 same candidate browser-to-runtime",
+          "hasCompression": false,
+          "mode": "AGENT",
+          "nodes": [
+            {
+              "elapsedMs": 109,
+              "nodeId": "start",
+              "startedAt": "2026-12-07T09:51:38.087097Z",
+              "status": "SUCCEEDED"
+            },
+            {
+              "elapsedMs": 185,
+              "nodeId": "end",
+              "startedAt": "2026-12-07T09:51:38.353914Z",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "parentTaskId": null,
+          "principalId": "r59-fixture-l02:r59-flow-fixture-actor",
+          "purpose": "EXECUTE",
+          "recovery": null,
+          "releaseDigest": "c6dbe907f59840c6f17c491705eac731a1c64e2bd2cc44e947740e3e041f7f40",
+          "role": null,
+          "runId": "r_ec31d13b009c47aebabe09d019fb62ed",
+          "state": "SUCCEEDED",
+          "stateVersion": 4,
+          "steps": [
+            {
+              "attempt_no": 1,
+              "state": "SUCCEEDED",
+              "step_id": "entry"
+            }
+          ],
+          "subtasks": [],
+          "taskId": "task-2afa591a29404d098503"
+        },
+        "message": "",
+        "traceId": "c98d776c-40c4-4e1f-b2dc-b2beaafbdaeb"
+      },
+      "status": 200
+    },
+    "mint.demo.r60-admin": {
+      "code": "OK",
+      "status": 200
+    }
+  },
+  "composeProject": "1109-r57-r60-20261207",
+  "runId": "r_ec31d13b009c47aebabe09d019fb62ed",
+  "sameFrozenCandidate": true,
+  "time": "2026-12-07T09:51:36.135198+00:00"
+}

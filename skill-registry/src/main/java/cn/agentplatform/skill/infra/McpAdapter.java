@@ -16,13 +16,14 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.Semaphore;
 
-/** SDK-native SSE tools only. No automatic reconnect or business retry. */
+/** Explicit MCP transport dispatch. Profiles are resolved by the skill execution boundary. */
 public final class McpAdapter {
     // Both raw JSON and SDK records/text can coexist while decoding. Bound the whole
     // session before opening sockets, not only the final OutputGate byte array.
     static final Semaphore SESSIONS = new Semaphore(2, true);
 
     public Map<String, Object> discover(Map<String, Object> contract) {
+        if (streamable(contract)) return streamableSession(contract, null, null, 0, null, 0);
         return session(contract, null, null, 0, null);
     }
 
@@ -34,9 +35,107 @@ public final class McpAdapter {
             long expectedAttempt,
             SkillAdapters gate) {
         SkillAdapters.requireAttempt(expectedAttempt);
+        if (streamable(contract)) {
+            try {
+                return (SkillAdapters.Raw) streamableSession(contract, arguments, gate, callId, runId, expectedAttempt)
+                        .get("result");
+            } catch (McpTransport.McpTransportFailure failure) {
+                String semantic = switch (failure.category()) {
+                    case McpTransport.Categories.AUTH_FAILED -> "NO_PERMISSION";
+                    case McpTransport.Categories.PROTOCOL_ERROR -> "OUTPUT_INVALID";
+                    default -> "RETRYABLE_FAILURE";
+                };
+                throw new SkillAdapters.Failure(semantic, false, failure.getMessage(), failure.category(), null);
+            }
+        }
         // SSE has no durable cross-generation send fence; the verified original attempt is
         // mandatory, and queryOnly remains rejected by SkillAdapters before opening a session.
         return (SkillAdapters.Raw) session(contract, arguments, gate, callId, runId).get("result");
+    }
+
+    private static boolean streamable(Map<String, Object> contract) {
+        return contract.get("mcpBinding") instanceof Map<?, ?> binding
+                && "STREAMABLE_HTTP".equals(binding.get("transport"));
+    }
+
+    private Map<String, Object> streamableSession(Map<String, Object> contract, Map<String, Object> arguments,
+            SkillAdapters gate, long callId, String runId, long attempt) {
+        long deadline = System.nanoTime() + Duration.ofMillis(((Number) contract.get("timeoutMs")).longValue()).toNanos();
+        if (!SESSIONS.tryAcquire())
+            throw new SkillAdapters.Failure("QUOTA", false, "MCP本机并发会话已满，请稍后重试");
+        try (var ignored = SchemaDeadline.until(deadline); var http = new BoundedMcpHttpSession(contract, deadline)) {
+            var init = http.initialize();
+            var tools = http.tools();
+            if (arguments == null) return Map.of("protocolVersion", init.path("protocolVersion").textValue(),
+                    "serverInfo", init.path("serverInfo"), "capabilities", init.path("capabilities"), "tools", tools);
+
+            String name = text(contract, "toolName");
+            var selected = tools.stream().filter(tool -> name.equals(tool.get("name"))).findFirst()
+                    .orElseThrow(McpAdapter::schemaChanged);
+            checkFrozenSchema(contract, selected);
+            validateInput(contract, selected, arguments);
+            com.fasterxml.jackson.databind.JsonNode result;
+            try {
+                result = http.call(name, arguments);
+            } catch (McpTransport.McpTransportFailure failure) {
+                if (http.callSent() && !McpTransport.Categories.AUTH_FAILED.equals(failure.category()))
+                    throw unknownResult();
+                throw failure;
+            }
+            if (result.path("isError").asBoolean()) {
+                if (Boolean.TRUE.equals(object(contract.get("execution")).get("sideEffect"))) throw unknownResult();
+                throw new SkillAdapters.Failure("RETRYABLE_FAILURE", false, "MCP工具返回执行错误");
+            }
+            var output = result.path("structuredContent");
+            var content = result.path("content");
+            String encoded;
+            if (!output.isMissingNode()) encoded = Json.write(output);
+            else if (content.isArray() && content.size() == 1 && "text".equals(content.get(0).path("type").asText()))
+                encoded = content.get(0).path("text").asText();
+            else encoded = Json.write(result);
+            try {
+                return Map.of("result", gate.read(new ByteArrayInputStream(encoded.getBytes(StandardCharsets.UTF_8)),
+                        contract, callId, runId, attempt, deadline));
+            } catch (IOException failure) {
+                throw unknownResult();
+            }
+        } finally {
+            SESSIONS.release();
+        }
+    }
+
+    private static void validateInput(Map<String, Object> contract, Map<String, Object> selected,
+            Map<String, Object> arguments) {
+        try {
+            SkillRules.validate(contract.get("inputSchema"), arguments);
+            SkillRules.validate(selected.get("inputSchema"), arguments);
+        } catch (RuntimeException invalid) {
+            throw new SkillAdapters.Failure("PARAM_ERROR", false, "参数不同时符合冻结与当前MCP工具Schema");
+        }
+    }
+
+    public static String schemaDigest(Object input, Object output) {
+        var document = new LinkedHashMap<String, Object>();
+        document.put("inputSchema", input);
+        document.put("outputSchema", output);
+        return Digest.sha256(Json.canonical(document));
+    }
+
+    private static void checkFrozenSchema(Map<String, Object> contract, Map<String, Object> selected) {
+        if (!(contract.get("mcpBinding") instanceof Map<?, ?> binding) || !binding.containsKey("schemaDigest")) return;
+        String actual = Integer.valueOf(1).equals(binding.get("schemaDigestVersion"))
+                ? Digest.sha256(Json.canonical(selected.get("inputSchema")))
+                : schemaDigest(selected.get("inputSchema"), selected.get("outputSchema"));
+        if (!actual.equals(binding.get("schemaDigest"))) throw schemaChanged();
+    }
+
+    private static SkillAdapters.Failure schemaChanged() {
+        return new SkillAdapters.Failure("PARAM_ERROR", false, "远端 MCP 工具或 Schema 已变更，请重新发现并审核",
+                "MCP_TOOL_SCHEMA_CHANGED", null);
+    }
+
+    private static SkillAdapters.Failure unknownResult() {
+        return new SkillAdapters.Failure("RESULT_UNKNOWN", true, "MCP调用已开始，外部效果尚未核实，禁止自动重发");
     }
 
     private Map<String, Object> session(
@@ -47,15 +146,23 @@ public final class McpAdapter {
             String runId) {
         long millis = ((Number) contract.get("timeoutMs")).longValue();
         long deadline = System.nanoTime() + Duration.ofMillis(millis).toNanos();
-        boolean sideEffect =
-                Boolean.TRUE.equals(object(contract.get("execution")).get("sideEffect"));
+        boolean sideEffect = arguments != null
+                && Boolean.TRUE.equals(object(contract.get("execution")).get("sideEffect"));
+        boolean bound = contract.get("mcpBinding") instanceof Map<?, ?>;
         if (!SESSIONS.tryAcquire())
             throw new SkillAdapters.Failure("QUOTA", false, "MCP本机并发会话已满，请稍后重试");
         BoundedMcpSseTransport transport = null;
         McpAsyncClient client = null;
         try (var ignored = SchemaDeadline.until(deadline)) {
             String ref = Objects.toString(contract.get("authRef"), "");
-            String authorization = ref.isBlank() ? null : "Bearer " + SecretVault.resolve(ref);
+            String authorization;
+            try {
+                authorization = ref.isBlank() ? null : "Bearer " + SecretVault.resolve(ref);
+            } catch (RuntimeException denied) {
+                if (bound && arguments == null)
+                    throw new McpTransport.McpTransportFailure(McpTransport.Categories.AUTH_FAILED, "MCP 凭据引用不可用");
+                throw denied;
+            }
             transport =
                     new BoundedMcpSseTransport(text(contract, "endpoint"), authorization, deadline, contract);
             client =
@@ -80,7 +187,7 @@ public final class McpAdapter {
                     throw new SkillAdapters.Failure("OUTPUT_INVALID", false, "MCP工具分页游标无效或循环");
             }
             var tools = transport.tools();
-            if (tools.isEmpty())
+            if (tools.isEmpty() && !bound)
                 throw new SkillAdapters.Failure("PARAM_ERROR", false, "MCP服务器没有可用工具");
             if (arguments == null) {
                 return Map.of(
@@ -116,16 +223,10 @@ public final class McpAdapter {
                             .findFirst()
                             .orElseThrow(
                                     () ->
-                                            new SkillAdapters.Failure(
+                                            bound ? schemaChanged() : new SkillAdapters.Failure(
                                                     "PARAM_ERROR", false, "绑定的MCP工具已不存在"));
-            try {
-                // The server cannot replace the frozen application contract. Validate
-                // both, retaining all raw schema keywords (SDK 0.10 JsonSchema drops some).
-                SkillRules.validate(contract.get("inputSchema"), arguments);
-                SkillRules.validate(selected.get("inputSchema"), arguments);
-            } catch (Exception ex) {
-                throw new SkillAdapters.Failure("PARAM_ERROR", false, "参数不同时符合冻结与当前MCP工具Schema");
-            }
+            checkFrozenSchema(contract, selected);
+            validateInput(contract, selected, arguments);
             var result =
                     client.callTool(new McpSchema.CallToolRequest(name, arguments))
                             .block(transport.remaining());
@@ -151,6 +252,13 @@ public final class McpAdapter {
                             1L,
                             System.nanoTime() + transport.remaining().toNanos()));
         } catch (Exception ex) {
+            if (bound && arguments == null) {
+                if (ex instanceof McpTransport.McpTransportFailure failure) throw failure;
+                String category = transport == null ? null : transport.failureCategory();
+                if (category == null) category = deadline <= System.nanoTime()
+                        ? McpTransport.Categories.TIMEOUT : McpTransport.Categories.PROTOCOL_ERROR;
+                throw new McpTransport.McpTransportFailure(category, "MCP SSE 握手或目录读取失败");
+            }
             if (ex instanceof PlatformException denied && denied.status() == 403)
                 throw new SkillAdapters.Failure("NO_PERMISSION", false, "MCP认证引用不允许用于当前租户");
             var failure =
@@ -160,7 +268,7 @@ public final class McpAdapter {
             if (failure != null
                     && Set.of("NO_PERMISSION", "QUOTA", "PARAM_ERROR").contains(failure.semantic))
                 throw failure;
-            boolean unknown = sideEffect && transport != null && transport.callSent();
+            boolean unknown = (sideEffect || bound) && transport != null && transport.callSent();
             if (unknown)
                 throw new SkillAdapters.Failure("RESULT_UNKNOWN", true, "MCP调用已开始，外部效果尚未核实，禁止自动重发");
             if (failure != null) throw failure;
