@@ -1,0 +1,2252 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "Agent Platform Admin & Integration API（快速构建链）",
+  "version": "1.0.0-u03",
+  "description": "算法重组工具快速构建链的管理面 API 契约（U03）。\n\n来源：GET /v3/api-docs 活文档（网关 springdoc，与实现同源）裁减合并；/embed/ticket 与 /admin/confirmation-center/counts 活文档未暴露，按源码手工补充（差异清单见卡面）。\n\n快速构建标准流程（八步）：①OpenAPI 导入技能草稿 → ②连接测试/选型验收 → ③发布技能 → ④创建应用绑定模型/模板/技能 → ⑤软件说明转提示词模板 → ⑥命名输入提升评测用例→候选评测→预检 → ⑦发布（digest 冻结）→ ⑧集成凭据 + 出票 + assistant.js 嵌入。\n\n鉴权：管理端点用 bearerDev（POST /auth/dev-token 开发令牌，或门户令牌）；嵌入端点 /embed/ticket 用 integrationApiKey（ApiKey credentialId:secret）。\n\n统一响应包装：{code:'OK'|错误码, message, data}；鉴权失败 401/403，候选冲突 409。"
+ },
+ "servers": [
+  {
+   "url": "http://{host}:{port}",
+   "description": "网关入口（本地默认 18080；E2 为 192.168.1.2 回环经代理）",
+   "variables": {
+    "host": {
+     "default": "127.0.0.1"
+    },
+    "port": {
+     "default": "18080"
+    }
+   }
+  }
+ ],
+ "tags": [
+  {
+   "name": "技能",
+   "description": "注册/导入/门禁/发布（skill-registry）"
+  },
+  {
+   "name": "应用",
+   "description": "构建/配置/评测/预检/发布/集成凭据/会话轮次（app-management）"
+  },
+  {
+   "name": "评测",
+   "description": "数据集与候选评测报告（monitor）"
+  },
+  {
+   "name": "嵌入",
+   "description": "集成凭据出票（platform-gateway /embed）"
+  },
+  {
+   "name": "确认中心",
+   "description": "四类待办计数（engine-runtime）"
+  }
+ ],
+ "paths": {
+  "/admin/apps/{code}": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_get__admin_apps_code_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_put__admin_apps_code_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_delete__admin_apps_code_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/integration/credentials/{biz}": {
+   "put": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_put__admin_apps_code_integration_credentials_biz_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "biz",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/config": {
+   "put": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_put__admin_apps_code_config",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_get__admin_apps",
+    "parameters": [
+     {
+      "name": "filters",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_post__admin_apps",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/{action}": {
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_post__admin_apps_code_action_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "action",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/publish/precheck": {
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_post__admin_apps_code_publish_precheck",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/publish/commit": {
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_post__admin_apps_code_publish_commit",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/integration/credentials": {
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_post__admin_apps_code_integration_credentials",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/integration/credentials/{biz}/revoke": {
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_post__admin_apps_code_integration_credentials_biz_revoke",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "biz",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/copy": {
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_post__admin_apps_code_copy",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/versions": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_get__admin_apps_code_versions",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/versions/{versionNo}": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_get__admin_apps_code_versions_versionNo_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "versionNo",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/versions/diff": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_get__admin_apps_code_versions_diff",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "fromVersion",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "name": "toVersion",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/pin-status": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_get__admin_apps_code_pin_status",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/lifecycle-logs": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_get__admin_apps_code_lifecycle_logs",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/integration": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "app_get__admin_apps_code_integration",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/sessions/{id}/turns": {
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "engine_post__admin_apps_code_sessions_id_turns",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JsonNode"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/sessions": {
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "engine_post__admin_apps_code_sessions",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/runs": {
+   "post": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "engine_post__admin_apps_code_runs",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JsonNode"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/apps/{code}/sessions/{id}": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "engine_get__admin_apps_code_sessions_id_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}": {
+   "get": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_get__admin_skills_code_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_put__admin_skills_code_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_delete__admin_skills_code_",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/draft": {
+   "put": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_put__admin_skills_code_draft",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills": {
+   "get": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_get__admin_skills",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/versions/{version}/service-probe": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_code_versions_version_service_probe",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/versions/{version}/rebind-evidence": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_code_versions_version_rebind_evidence",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/drafts/{version}/publish": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_code_drafts_version_publish",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/versions/{version}/publish": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_code_versions_version_publish",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/drafts/{version}/mcp-tools": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_code_drafts_version_mcp_tools",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/drafts/{version}/connection-test": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_code_drafts_version_connection_test",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/drafts/{version}/acceptance": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_code_drafts_version_acceptance",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/disable": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_code_disable",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/import-openapi": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_import_openapi",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/import-openapi/preview": {
+   "post": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_post__admin_skills_import_openapi_preview",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/versions": {
+   "get": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_get__admin_skills_code_versions",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/stats": {
+   "get": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_get__admin_skills_code_stats",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "groupBy",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "day"
+      }
+     },
+     {
+      "name": "version",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/{code}/referenced-by": {
+   "get": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_get__admin_skills_code_referenced_by",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/skills/tasks/{callId}/result": {
+   "get": {
+    "tags": [
+     "技能"
+    ],
+    "operationId": "skill_get__admin_skills_tasks_callId_result",
+    "parameters": [
+     {
+      "name": "callId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/evaluations": {
+   "get": {
+    "tags": [
+     "评测"
+    ],
+    "operationId": "monitor_get__admin_evaluations",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "评测"
+    ],
+    "operationId": "monitor_post__admin_evaluations",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/evaluations/{id}/resume": {
+   "post": {
+    "tags": [
+     "评测"
+    ],
+    "operationId": "monitor_post__admin_evaluations_id_resume",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/evaluations/{id}": {
+   "get": {
+    "tags": [
+     "评测"
+    ],
+    "operationId": "monitor_get__admin_evaluations_id_",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/evaluation-datasets": {
+   "get": {
+    "tags": [
+     "评测"
+    ],
+    "operationId": "monitor_get__admin_evaluation_datasets",
+    "parameters": [
+     {
+      "name": "appCode",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "afterVersion",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": ""
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32",
+       "default": 20
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/evaluation-datasets/{appCode}/{version}": {
+   "get": {
+    "tags": [
+     "评测"
+    ],
+    "operationId": "monitor_get__admin_evaluation_datasets_appCode_version_",
+    "parameters": [
+     {
+      "name": "appCode",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/embed/ticket": {
+   "post": {
+    "tags": [
+     "嵌入"
+    ],
+    "summary": "集成凭据出票（300s 短票）",
+    "description": "业务后端持集成凭据（ApiKey credentialId:secret，由 POST /admin/apps/{code}/integration/credentials 签发）换取 300 秒 integration JWT；校验凭据 active + Origin 头（须在凭据 allowedOrigins 内）+ SecretVault 密钥比对，并按 IntegrationPolicy 裁剪身份（claim_limits）。出票成功后限流。",
+    "security": [
+     {
+      "integrationApiKey": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmbedTicketRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "出票成功",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmbedTicketResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "凭据无效或密钥不匹配",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Origin 不在 allowedOrigins",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "限流",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/confirmation-center/counts": {
+   "get": {
+    "tags": [
+     "确认中心"
+    ],
+    "summary": "四类待办计数（发布评审/高危/计划确认/DRAFT 记忆）",
+    "description": "源码：engine-runtime ConfirmationCenterController（B4-1）。口径与 webapp/admin 确认中心矩阵一致；计数包含可见但不可办理条目，total=四类未分页总数之和。可受理角色：ADMIN/APPROVER/BUILDER/EDITOR。注意：E2 当前部署的网关构建（主检出 12-08 jar）未含该路由，随 U 批 upgrade 线新候选消除（差异清单 #1）。",
+    "parameters": [
+     {
+      "name": "appCode",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "可选按工作区过滤"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "计数（data 为 Map：四类计数+total=Σ）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "string",
+           "example": "OK"
+          },
+          "data": {
+           "type": "object",
+           "properties": {
+            "total": {
+             "type": "integer",
+             "description": "四类之和"
+            },
+            "publishReviews": {
+             "type": "integer",
+             "description": "发布评审待审"
+            },
+            "highRisk": {
+             "type": "integer",
+             "description": "高危操作待确认"
+            },
+            "planConfirmations": {
+             "type": "integer",
+             "description": "计划确认待办"
+            },
+            "draftMemories": {
+             "type": "integer",
+             "description": "DRAFT 记忆待确认"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ApiResponsePublishedMetadata": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "$ref": "#/components/schemas/PublishedMetadata"
+     },
+     "traceId": {
+      "type": "string"
+     },
+     "userMessage": {
+      "type": "string"
+     },
+     "category": {
+      "type": "string"
+     },
+     "retryable": {
+      "type": "boolean"
+     }
+    }
+   },
+   "PublishedMetadata": {
+    "type": "object",
+    "properties": {
+     "appCode": {
+      "type": "string"
+     },
+     "versionId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "versionNo": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "versionSha256": {
+      "type": "string"
+     }
+    }
+   },
+   "JsonNode": {},
+   "ApiResponseModelInputManifest": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "$ref": "#/components/schemas/ModelInputManifest"
+     },
+     "traceId": {
+      "type": "string"
+     },
+     "userMessage": {
+      "type": "string"
+     },
+     "category": {
+      "type": "string"
+     },
+     "retryable": {
+      "type": "boolean"
+     }
+    }
+   },
+   "MaterialRef": {
+    "type": "object",
+    "properties": {
+     "producer": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "payloadSha256": {
+      "type": "string"
+     }
+    }
+   },
+   "MaterialScopeV1": {
+    "type": "object",
+    "properties": {
+     "schemaVersion": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "material": {
+      "$ref": "#/components/schemas/MaterialRef"
+     },
+     "owner": {
+      "$ref": "#/components/schemas/SubjectKey"
+     },
+     "sourceDecisionId": {
+      "type": "string"
+     },
+     "sourceAuthorizationVersion": {
+      "type": "string"
+     },
+     "initialCeilingSha256": {
+      "type": "string"
+     },
+     "requiredRoles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "uniqueItems": true
+     },
+     "requiredEntitlements": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "uniqueItems": true
+      }
+     },
+     "requiredDataLabels": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "uniqueItems": true
+     },
+     "parentScopeSha256": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "scopeSha256": {
+      "type": "string"
+     }
+    }
+   },
+   "ModelInputManifest": {
+    "type": "object",
+    "properties": {
+     "schemaVersion": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "producer": {
+      "type": "string"
+     },
+     "profile": {
+      "type": "string"
+     },
+     "owner": {
+      "$ref": "#/components/schemas/SubjectKey"
+     },
+     "root": {
+      "$ref": "#/components/schemas/ResourceBinding"
+     },
+     "runId": {
+      "type": "string"
+     },
+     "acceptedSnapshotSha256": {
+      "type": "string"
+     },
+     "requestSha256": {
+      "type": "string"
+     },
+     "modelEntryId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "modelBindingRef": {
+      "$ref": "#/components/schemas/JsonNode"
+     },
+     "material": {
+      "$ref": "#/components/schemas/MaterialRef"
+     },
+     "scope": {
+      "$ref": "#/components/schemas/MaterialScopeV1"
+     },
+     "parents": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/MaterialScopeV1"
+      }
+     },
+     "manifestSha256": {
+      "type": "string"
+     }
+    }
+   },
+   "ResourceBinding": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "versionDigest": {
+      "type": "string"
+     }
+    }
+   },
+   "SubjectKey": {
+    "type": "object",
+    "properties": {
+     "tenantId": {
+      "type": "string"
+     },
+     "principalId": {
+      "type": "string"
+     }
+    }
+   },
+   "StreamingResponseBody": {},
+   "SseEmitter": {
+    "type": "object",
+    "properties": {
+     "timeout": {
+      "type": "integer",
+      "format": "int64"
+     }
+    }
+   },
+   "EmbedTicketRequest": {
+    "type": "object",
+    "required": [
+     "appCode"
+    ],
+    "properties": {
+     "appCode": {
+      "type": "string"
+     },
+     "subject": {
+      "type": "string",
+      "description": "可选业务主体标识，出票后按 policy 裁剪"
+     }
+    }
+   },
+   "EmbedTicketResponse": {
+    "type": "object",
+    "properties": {
+     "ticket": {
+      "type": "string",
+      "description": "300s integration JWT"
+     },
+     "accessToken": {
+      "type": "string"
+     },
+     "expiresIn": {
+      "type": "integer",
+      "example": 300
+     },
+     "tokenType": {
+      "type": "string",
+      "example": "Bearer"
+     }
+    }
+   },
+   "ApiError": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "example": "INVALID_CREDENTIAL"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {}
+    }
+   }
+  },
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer",
+    "bearerFormat": "JWT"
+   },
+   "bearerDev": {
+    "type": "http",
+    "scheme": "bearer",
+    "bearerFormat": "JWT",
+    "description": "POST /auth/dev-token（开发形态）或门户签发令牌"
+   },
+   "integrationApiKey": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "Authorization",
+    "description": "集成凭据 ApiKey：credentialId:secret"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerDev": []
+  }
+ ]
+}
