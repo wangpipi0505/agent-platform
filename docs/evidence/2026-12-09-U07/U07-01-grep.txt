@@ -1,0 +1,64 @@
+# U07-01 裸 JSON 清零 grep（实测 2026-12-09，分支 feat/u-batch-20261209 @ 工作区）
+
+## A. 卡面五处目标文件：JSON 载荷 textarea 命中（期望 0）
+$ grep -rnE "type=\"textarea\"" web/admin/src/SkillWizard.vue web/admin/src/ChatConfig.vue web/admin/src/EvaluationInputs.vue | grep -iE "JSON|Schema|契约|数组|attributes|用例"
+（无输出 = 0 命中，grep 退出码 1）
+
+## A2. 五处原锚点逐处核对
+①②③ SkillWizard 输入/输出 Schema(:160,:175-178)/process 契约(:134)/守卫属性(:212-214) → SchemaForm 承载：
+  SkillWizard 中 SchemaForm 引用次数: 13
+④ ChatConfig 完整配置编辑(:239-242 textarea) → SchemaForm 承载：
+6:import SchemaForm from "../../shared/components/SchemaForm.vue";
+7:import { CHAT_CONFIG_SCHEMA } from "./chat-config-schema";
+109:  // U07：完整配置编辑已由 SchemaForm 承载（源码模式只回写合法 JSON），不再有裸 JSON
+234:        <!-- U07：完整配置编辑由 SchemaForm 按应用 config 契约生成（透传键不丢失），
+236:        <SchemaForm
+239:          :schema="CHAT_CONFIG_SCHEMA"
+⑤ EvaluationInputs 手工用例数组 textarea(:43) → 用例行编辑表：
+4:import AssertionEditor from "../../shared/AssertionEditor.vue";
+13:// expected+assertion（复用 shared/AssertionEditor）、safety（开关）逐列编辑；
+65:    <div class="case-grid" role="table" aria-label="手工用例行编辑表">
+67:      <div v-for="(row,index) in manualRows" :key="index" class="case-row" role="row" :data-case-row="index">
+71:        <div class="case-cell" role="cell"><AssertionEditor v-model:draft="row.assertion" :safety="row.safety" /></div>
+末步整包 pre(SkillWizard:221) → 分组只读摘要：
+5:import CodeViewer from "../../shared/CodeViewer.vue";
+14: * 只读摘要（CodeViewer），不再是裸 pre。
+158:// —— 末步检查注册：分组只读摘要（CodeViewer），不再是裸 pre ——
+299:      <section v-for="group in reviewGroups" :key="group.title" class="review-group">
+301:        <CodeViewer :content="JSON.stringify(group.data ?? {}, null, 2)" />
+  SkillWizard 残留 pre 标签数: 0
+
+## B. 全 web JSON textarea 残留（按行内容匹配，剥离文件名前缀防文件名误匹配）
+$ grep -rnE "type=\"textarea\"" web --include="*.vue" | sed "s/^[^:]*:[0-9]*://" | grep -inE "JSON|契约|数组"
+6:                <el-form-item label="精确技能绑定（JSON 数组）"><el-input v-model="bindingsText" type="textarea" :rows="5" :disabled="busy" aria-label="精确技能绑定 JSON" /></el-form-item>
+7:                <el-input v-model="applicationsText" type="textarea" :rows="9" aria-label="完整应用草稿计划 JSON" placeholder="输入完整 applications 计划对象" :disabled="busy" />
+8:      <el-input v-model="declarationText" type="textarea" :rows="15" aria-label="完整能力包声明 JSON" :disabled="busy" />
+9:            <el-input v-model="document" aria-label="OpenAPI 文档文本" type="textarea" :rows="8" :disabled="busy" placeholder="粘贴 OpenAPI 3.0 JSON 或 YAML 文档" />
+18:          <el-form-item label="端点策略 JSON"><el-input v-model="draft.endpointPolicy" type="textarea" :rows="3" /></el-form-item>
+19:          <el-form-item label="认证方式 JSON"><el-input v-model="draft.authScheme" type="textarea" :rows="3" placeholder='{"kind":"API_KEY","headerName":"X-Api-Key"}' /></el-form-item>
+20:          <el-form-item label="身份策略 JSON"><el-input v-model="draft.identityPolicy" type="textarea" :rows="2" /></el-form-item>
+21:          <el-form-item label="操作白名单 JSON"><el-input v-model="draft.operationAllowlist" type="textarea" :rows="2" /></el-form-item>
+22:          <el-form-item label="允许用途 JSON"><el-input v-model="draft.allowedUses" type="textarea" :rows="2" /></el-form-item>
+23:          <el-form-item label="输入契约引用 JSON"><el-input v-model="draft.inputContractRefs" type="textarea" :rows="2" /></el-form-item>
+24:          <el-form-item label="输出契约引用 JSON"><el-input v-model="draft.outputContractRefs" type="textarea" :rows="2" /></el-form-item>
+26:            <el-form-item label="上下文声明 JSON"><el-input v-model="draft.contextSchema" type="textarea" :rows="3" /></el-form-item>
+28:          <el-form-item label="能力说明 JSON"><el-input v-model="draft.capabilityDescriptions" type="textarea" :rows="4" /></el-form-item>
+29:          <el-form-item label="推荐问法 JSON"><el-input v-model="draft.promptRefs" type="textarea" :rows="4" /></el-form-item>
+30:          <el-form-item label="输入呈现 JSON"><el-input v-model="draft.inputPresentation" type="textarea" :rows="3" /></el-form-item>
+31:          <el-form-item label="结果呈现 JSON"><el-input v-model="draft.resultPresentation" type="textarea" :rows="3" /></el-form-item>
+32:          <el-form-item label="帮助引用 JSON"><el-input v-model="draft.helpRefs" type="textarea" :rows="2" /></el-form-item>
+39:          <el-form-item label="运行引用 JSON"><el-input v-model="draft.runtimeRef" type="textarea" :rows="2" /></el-form-item>
+40:          <el-form-item label="来源策略 JSON"><el-input v-model="draft.originPolicy" type="textarea" :rows="2" /></el-form-item>
+41:          <el-form-item label="健康检查 JSON"><el-input v-model="draft.healthPolicy" type="textarea" :rows="2" /></el-form-item>
+42:        <el-input v-model="json" type="textarea" :rows="8" />
+62:  <el-form v-else label-position="top"><el-form-item label="高级输入 JSON（草稿未声明输入 Schema）"><el-input v-model="raw" type="textarea" :rows="4" aria-label="调试输入 JSON" /></el-form-item></el-form>
+63:    <SchemaInputs v-if="declaration !== undefined" ref="editForm" :declaration="declaration" /><el-input v-else v-model="editRaw" type="textarea" :rows="5" aria-label="保存项输入 JSON" />
+
+## C. 残留清单归口说明（均非卡面五处、非本卡范围）
+1. integration/*（ExperienceEditor/ConnectionProfilesPage/EnvironmentBindingsPage/IntegrationProfilesPanel）= 集成域控制台嵌入面板，本卡禁改区（其他泳道在途）
+2. CapabilityPackagesPage = 能力包声明/绑定 JSON（能力包域交付物，不在卡面五处清单）
+3. debug-panel/NamedInputs + shared/SchemaInputs = 调试域（非业务表单场景）
+4. OpenApiImport = OpenAPI 文档导入粘贴框（文档导入器，非 Schema 表单字段）
+5. onboarding/GoalCriteriaStep = 引导域回退输入（U04 域）
+6. workspace/AppRunPanel = 运行调试高级输入（运行监控域）
+7. shared/components/SchemaFields.vue 长文本字段与 SchemaNodeEditor.vue description = 自由文本（非 JSON 载荷）

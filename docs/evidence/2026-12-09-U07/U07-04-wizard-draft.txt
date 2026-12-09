@@ -1,0 +1,26 @@
+# U07-04 Wizard 草稿恢复测试
+
+$ cd web && npx vitest run tests/wizard-draft.test.ts
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mG:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web[39m
+
+ [32m✓[39m tests/wizard-draft.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 89[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 22:27:17
+[2m   Duration [22m 496ms[2m (transform 73ms, setup 0ms, import 291ms, tests 89ms, environment 0ms)[22m
+
+
+# 既有 SkillWizard 测试适配后全绿（U07-05 一部分）
+$ cd web && npx vitest run tests/process-registration.test.ts tests/mcp-registration.test.ts tests/resource-workbench.test.ts
+[90mstderr[2m | tests/mcp-registration.test.ts[2m > [22m[2mselected skill definition[2m > [22m[2mdiscards stale resource loads after switching code or account
+[22m[39m[Vue Router warn]: No active route record was found when calling `onBeforeRouteLeave()`. Make sure you call this function inside a component child of <router-view>. Maybe you called it inside of App.vue?
+
+ [32m✓[39m tests/mcp-registration.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 298[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m38 passed[39m[22m[90m (38)[39m
+[2m   Start at [22m 22:27:19
+[2m   Duration [22m 739ms[2m (transform 211ms, setup 0ms, import 686ms, tests 437ms, environment 0ms)[22m
+

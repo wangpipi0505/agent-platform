@@ -1,0 +1,32 @@
+# U07-05 回归零新增失败（对照基线）
+
+基线（改动前 HEAD=e3b60bbb，实测 2026-12-09）：npx vitest run → Tests 660 passed / 1 failed（唯一失败 semantic-product-mounts 既有环境性失败，ENOENT 外部 ontorepo 路径）
+
+## 改动后全量
+$ cd web && npx vitest run
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m88 passed[39m[22m[90m (89)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m674 passed[39m[22m[90m (675)[39m
+[2m   Start at [22m 22:27:30
+[2m   Duration [22m 3.59s[2m (transform 6.48s, setup 0ms, import 21.75s, tests 12.58s, environment 9ms)[22m
+
+
+## vue-tsc
+$ cd web && npx vue-tsc --noEmit
+vue-tsc 退出码: 0
+
+## 额外定向：挂载 ChatConfig 的 planning-ui 配置测试（1 失败为 HEAD 既有，与 U07 无关，已用 stash 对照验证）
+$ cd web && npx vitest run --config tests/planning-ui.config.ts
+ [31m❯[39m tests/planning-ui.check.ts [2m([22m[2m2 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 21[2mms[22m[39m
+   [32m✓[39m 配置页选择本体并保存完整版本引用，可清除选择[32m 11[2mms[22m[39m
+[31m   [31m×[31m 对话页点击示例发送具体问法和独立会话[39m[32m 10[2mms[22m[39m
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+
+## 其余 .check 定向配置
+$ npx vitest run --config tests/configuration-pages.config.ts / onboarding-session / app-chat-tools
+[2m      Tests [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m

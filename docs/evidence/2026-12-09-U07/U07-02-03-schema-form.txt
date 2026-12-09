@@ -1,0 +1,19 @@
+# U07-02/U07-03 SchemaForm 组件测试（六维契约 + 源码双向同步）
+
+$ cd web && npx vitest run tests/schema-form.test.ts
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mG:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web[39m
+
+[90mstderr[2m | tests/schema-form.test.ts[2m > [22m[2mSchemaForm 数据模式（U07-02 六维契约）[2m > [22m[2m必填/枚举/长度校验就地显示（ajv 2020 + 中文文案，validate 返回逐路径错误）
+
+[90mstderr[2m | tests/schema-form.test.ts[2m > [22m[2mSchemaForm 源码模式（U07-03 双向同步）[2m > [22m[2m表单改 → 源码刷新；非法 JSON → 就地报错且不污染表单；修正后表单重建
+
+[90mstderr[2m | tests/schema-form.test.ts[2m > [22m[2mSchemaForm 源码模式（U07-03 双向同步）[2m > [22m[2m源码合法但违反 Schema：报首条 ajv 错误并定位行号，不回写表单
+
+ [32m✓[39m tests/schema-form.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 314[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 22:27:15
+[2m   Duration [22m 725ms[2m (transform 77ms, setup 0ms, import 296ms, tests 314ms, environment 0ms)[22m
+
