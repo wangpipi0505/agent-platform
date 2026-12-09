@@ -333,7 +333,8 @@ const buildWriteTools = (authRef) => [
       "平台内置功能技能：对技能草稿发起真实连接测试（POST /admin/skills/{code}/drafts/{version}/connection-test）。首查返回 WAIT_AND_RECHECK/APPROVE_AND_RECHECK 与 runId；发起动作本身经平台既有审批链（confirmRoles=[ADMIN]）。",
     probe: {
       intent: "U12 种子发布门禁受控调试（连接测试探针）",
-      code: "ap-demo-skill",
+      // 探针目标=只读已发布技能（走查 10 号 S2 要求清理 ap-demo-skill 后重指；走查库 ap-list-apps 为 v1）
+      code: "ap-list-apps",
       version: 1,
       body: { requestId: "u12-seed-conn-probe", inputs: {} },
     },
@@ -348,6 +349,7 @@ const GUIDES = [
     whenToUse:
       "用户要登记/接入业务 API 为技能、填写技能注册六维契约（端点/Schema/执行语义/守卫/错误语义/返回声明）、使用一站式快速构建向导，或技能发布被门禁拦下时。",
     description: "技能注册全流程指引：一站式快速构建向导或技能库手工登记，六维契约填写要点与发布门禁。",
+    acceptanceQuestions: ["怎么把业务 API 登记成平台技能？", "技能注册的六维契约怎么填？"],
     content: `# 技能注册指南（guide-skill-wizard）
 
 ## 何时用本指南
@@ -381,6 +383,7 @@ const GUIDES = [
     whenToUse:
       "用户要创建/编排智能体应用：绑定工具与模型、使用能力卡片墙选择能力、绑定提示词模板、对话式试运行时。",
     description: "应用编排指引：工作区配置（模型/提示词/工具绑定/能力卡片墙）与对话式试运行。",
+    acceptanceQuestions: ["怎么给应用绑定工具技能和模型？", "能力卡片墙在哪里用来选能力？"],
     content: `# 应用编排指南（guide-app-orchestration）
 
 ## 何时用本指南
@@ -410,6 +413,7 @@ const GUIDES = [
     whenToUse:
       "用户准备发布应用或技能、评测未过或被发布门禁阻断、需要理解评测断言选择与安全用例约束时。",
     description: "发布门禁指引：评测断言七模式与安全用例约束、技能双证据门禁、应用预检与环境确认。",
+    acceptanceQuestions: ["技能发布门禁需要哪些证据？", "评测断言的七种模式怎么选？"],
     content: `# 评测与发布门禁指南（guide-publish-gate）
 
 ## 应用发布门禁
@@ -440,6 +444,7 @@ const GUIDES = [
       "用户遇到技能调用失败、发布被拒、审批被拒（APPROVAL_REJECTED/自批拒绝）、权限 403 或运行错误码，需要处置步骤时。",
     description:
       "常见拒绝码与失败排查：TOOL_READONLY_CONFLICT / RUN_AUTHORITY_DENIED / SCHEMA_INVALID / NO_PERMISSION / 审批链问题处置。",
+    acceptanceQuestions: ["技能调用报 403 该怎么排查？", "审批被拒或自批被拒了怎么办？"],
     content: `# 故障排查指南（guide-troubleshooting）
 
 ## 按拒绝码处置
@@ -661,6 +666,21 @@ async function publishTool(def, modelEntryId, force = false) {
 }
 
 /** 连接测试门禁：发起受控 DEBUG 调用 →（写技能）ADMIN 批准 → 终态后带 controlledCallId 重检。 */
+/** GUIDE 选型验收：fixture 关键词路由按问题选中指南（dev-fixture-model U12 路由）；双用例全中=hit_rate 1.0 ≥0.8 门槛。 */
+async function guideAcceptance(g, version, modelEntryId) {
+  const cases = (g.acceptanceQuestions ?? []).map((q) => ({ question: q, expectSelected: g.code }));
+  if (!cases.length) throw new Error(`GUIDE ${g.code} 缺验收问题（acceptanceQuestions）`);
+  const acc = await api(
+    "POST",
+    `/admin/skills/${g.code}/drafts/${version}/acceptance`,
+    { modelEntryId, cases },
+    seedAdmin(),
+  );
+  if (acc.status !== 200 || acc.code !== "OK")
+    throw new Error(`GUIDE ${g.code} 选型验收失败: ${JSON.stringify(acc).slice(0, 300)}`);
+  log(`GUIDE ${g.code}@v${version} 选型验收通过`);
+}
+
 async function runConnectionGate(def, version) {
   const probe = def.probe ?? {};
   const inputs = probe.body
@@ -794,7 +814,11 @@ async function ensureApp(modelEntryId, secondPass) {
   });
   const publishedTools = app.currentVersionNo != null ? await publishedSkillRefs() : null;
   const needConfigSave = draftRefs !== desiredRefs || draftGuard !== desiredGuard;
+  // 发布判定必须含应用级状态：currentVersionNo 存在但 status=DRAFT = 只有未提交的候选版本
+  // （走查 10 号 S2 实测教训——仅按工具清单比对会把候选误判为已发布而跳过发布）
+  const appPublished = app.status === "PUBLISHED";
   const needPublish =
+    !appPublished ||
     !(publishedTools && expected.every((c) => publishedTools.some((r) => `${r.code}:${r.version}` === `${c}:${versions[c]}`)));
   if (!needConfigSave && !needPublish) {
     log(`应用 ${APP.code} 已发布 v${app.currentVersionNo} 且工具齐装（${publishedTools.length}），全部跳过（幂等）`);
@@ -933,9 +957,11 @@ async function main() {
   // 1. 模型条目（tools 能力，指向本机 fixture 供应商 id=1）
   const entry = await ensureModelEntry(admin);
 
-  // 2. GUIDE ×4 登记（既有校验登记；发布门禁对 GUIDE 双轨不可达 → 保留 DRAFT，见证据 README 遗留 R1）
+  // 2. GUIDE ×4：登记 →（契约补章漂移则升版）→ 双证据门禁（连接测试+选型验收）→ 发布。
+  //    V321 双轨补全（台账 v1.211/记录 168）后门禁可达：GuideExecutionAdapter+契约 type 章，
+  //    R1「GUIDE 双轨发布门禁不可达」就此解除；走查 10 号 S2 解除条件②。
   for (const g of GUIDES) {
-    const prior = await skillState(g.code);
+    let prior = await skillState(g.code);
     if (!prior) {
       if (DRY_RUN) log(`[dry-run] 将登记 GUIDE ${g.code}`);
       else {
@@ -943,50 +969,42 @@ async function main() {
         if (r.status !== 200) throw new Error(`GUIDE ${g.code} 登记失败: ${JSON.stringify(r).slice(0, 300)}`);
         log(`登记 GUIDE ${g.code}（v1 草稿）`);
       }
-      inventory.guides.push({ code: g.code, name: g.name, status: prior?.status ?? (DRY_RUN ? "dry-run" : "DRAFT") });
+      prior = await skillState(g.code);
     } else {
-      log(`GUIDE ${g.code} 已登记（${prior.status}@v${prior.currentVersionNo ?? "?"}），跳过`);
-      inventory.guides.push({ code: g.code, name: g.name, status: prior.status });
+      // 契约补章漂移：旧草稿缺 type（分发不可达）/inputSchema（参数校验拒绝）/outputSchema
+      // （输出校验拒绝）/guard（授权拒绝，实测 r_1de5a6c0 教训）时重存升版携带派生键；
+      // 四章齐备后跳过（幂等）
+      const cur = await api("GET", `/admin/skills/${g.code}`, undefined, admin);
+      const def0 = data(cur)?.definition ?? {};
+      if ((def0.type !== "GUIDE" || !def0.inputSchema || !def0.outputSchema || !def0.guard) && !DRY_RUN) {
+        const saved = await api("PUT", `/admin/skills/${g.code}`, guideBody(g), admin);
+        if (saved.status !== 200) throw new Error(`GUIDE ${g.code} 契约补章升版失败: ${JSON.stringify(saved).slice(0, 300)}`);
+        log(`GUIDE ${g.code} 契约补章（type=GUIDE）已重存升版`);
+        prior = await skillState(g.code);
+      } else log(`GUIDE ${g.code} 已登记（${prior.status}@v${prior.currentVersionNo ?? "?"}）`);
     }
+    const draftVersion =
+      (prior?.versions || []).filter((v) => v.status === "DRAFT").map((v) => v.versionNo).sort((a, b) => b - a)[0] ?? 1;
+    if (!DRY_RUN && prior?.status !== "PUBLISHED") {
+      await runConnectionGate({ code: g.code }, draftVersion);
+      await guideAcceptance(g, draftVersion, entry.id);
+      const pub = await api("POST", `/admin/skills/${g.code}/drafts/${draftVersion}/publish`, {}, admin);
+      if (pub.status !== 200 || pub.code !== "OK")
+        throw new Error(`GUIDE ${g.code}@v${draftVersion} 发布失败: ${JSON.stringify(pub).slice(0, 300)}`);
+      log(`GUIDE ${g.code}@v${draftVersion} 已发布`);
+      prior = await skillState(g.code);
+    }
+    inventory.guides.push({
+      code: g.code,
+      name: g.name,
+      status: prior?.status ?? (DRY_RUN ? "dry-run" : "DRAFT"),
+      version: draftVersion,
+    });
   }
 
-  // 3. 演示草稿 ap-demo-skill（预检未过示例 + 连接测试探针目标，保持 DRAFT）
-  {
-    const demoBody = {
-      code: DEMO_SKILL.code,
-      name: DEMO_SKILL.name,
-      kind: "TOOL",
-      category: "platform-builtin",
-      tags: ["platform-builtin", "demo"],
-      description: DEMO_SKILL.description,
-      type: "HTTP",
-      endpoint: GW + DEMO_SKILL.endpointPath,
-      httpMethod: "GET",
-      execution: { ...RO_EXEC },
-      guard: { roles: GUARD_ROLES, attributes: GUARD_ATTRS },
-      inputSchema: objSchema({}, []),
-      outputSchema: { type: "object" },
-    };
-    const prior = await skillState(DEMO_SKILL.code);
-    if (!prior) {
-      if (DRY_RUN) log(`[dry-run] 将登记演示草稿 ${DEMO_SKILL.code}`);
-      else {
-        const r = await api("POST", "/admin/skills", demoBody, admin);
-        if (r.status !== 200) throw new Error("演示草稿登记失败: " + JSON.stringify(r).slice(0, 300));
-        log(`登记演示草稿 ${DEMO_SKILL.code}（v1 DRAFT，不发布）`);
-      }
-    } else {
-      // 演示草稿是 ap-run-connection-test 探针与 ap-get-skill-precheck 演示目标：
-      // 守卫漂移必须对齐，否则探针经引擎受控调试会被旧守卫拒绝。
-      const drift = await contractDrift(DEMO_SKILL.code, demoBody);
-      if (drift && !DRY_RUN) {
-        const saved = await api("PUT", `/admin/skills/${DEMO_SKILL.code}`, demoBody, admin);
-        if (saved.status !== 200) throw new Error("演示草稿契约对齐失败: " + JSON.stringify(saved).slice(0, 300));
-        log(`演示草稿 ${DEMO_SKILL.code} 契约漂移已对齐`);
-      } else log(`演示草稿 ${DEMO_SKILL.code} 已登记（${prior.status}）${drift ? "，漂移将对齐" : "，跳过"}`);
-    }
-    inventory.demo = { code: DEMO_SKILL.code, status: "DRAFT（保持未发布）" };
-  }
+  // 3. 演示草稿 ap-demo-skill 已移除（走查 10 号 S2：测试残留清理；探针目标重指 ap-list-apps）。
+  //    历史库里已存在的同名残留由一次性清理删除/停用，种子不再创建；DEMO_SKILL 常量保留仅为
+  //    证据文档对照。
 
   // 4. 只读 TOOL ×4：登记 + 双门禁发布
   const force = new Map();
@@ -1030,7 +1048,7 @@ async function main() {
   console.log("\n===== U12 资产清点 =====");
   console.log(JSON.stringify(inventory, null, 2));
   const unpublished = [
-    ...inventory.guides.filter((g) => g.status !== "PUBLISHED").map((g) => `${g.code}(DRAFT·预期内)`),
+    ...inventory.guides.filter((g) => g.status !== "PUBLISHED").map((g) => `${g.code}(${g.status})`),
     ...inventory.tools.filter((t) => t.status && t.status !== "PUBLISHED").map((t) => t.code),
   ];
   if (unpublished.length) log(`未发布资产：${unpublished.join(", ")}`);
