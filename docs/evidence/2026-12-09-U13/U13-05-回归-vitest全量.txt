@@ -1,0 +1,247 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mG:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web[39m
+
+ [31m❯[39m tests/resource-workbench.test.ts [2m([22m[2m8 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 19[2mms[22m[39m
+   [32m✓[39m 详情主从布局：左侧版本列表约31%、右侧分段详情约69%，窄屏回落单列[32m 2[2mms[22m[39m
+   [32m✓[39m 详情任务分段：技能五段（契约→连接调试→重检→选型→发布），模板三段[32m 1[2mms[22m[39m
+   [32m✓[39m 不可发布时禁用发布并说明条件；发布版本只读、编辑创建新草稿[32m 1[2mms[22m[39m
+   [32m✓[39m R06/R07/R08回归锚：重检提交边界正整数number、无工具预期空串、共享上传函数[32m 1[2mms[22m[39m
+   [32m✓[39m R12回归锚：OpenAPI诊断动态展示，不写死数量，不把业务限制转为接口要求[32m 1[2mms[22m[39m
+   [32m✓[39m 四协议入口保留：HTTP/MCP/ALGORITHM/PROCESS 与 MCP 工具检查、Schema 输入[32m 1[2mms[22m[39m
+   [32m✓[39m 创建与登记按钮在列表工具栏，名称和操作列各有明确宽度[32m 1[2mms[22m[39m
+[31m   [31m×[31m 壳层只接收刷新，页面错误使用全局 Message[39m[32m 10[2mms[22m[39m
+ [31m❯[39m tests/semantic-product-mounts.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 339[2mms[22m[39m
+   [32m✓[39m 原组合组件真实提交config.goals和draftRev，保留现有配置并只在成功回执后emit[32m 250[2mms[22m[39m
+   [32m✓[39m 切换应用或退出立即清除正式选择集和旧草稿[32m 78[2mms[22m[39m
+   [32m✓[39m 服务端UNKNOWN与数字callId保留，模型output伪造goals不起作用[32m 2[2mms[22m[39m
+   [32m✓[39m 生成正式引用目录白名单，不把扩展正文塞进目录协议[32m 2[2mms[22m[39m
+[31m   [31m×[31m 菜单和既有工作台挂载生产组件，SDK使用同一个服务端边界[39m[32m 5[2mms[22m[39m
+[90mstderr[2m | tests/mock-selected-tools.test.ts[2m > [22m[2mexact skill schemas drive planning parameters and the stored run, with version and input rejection
+[22m[39munknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+
+[90mstderr[2m | tests/mock-selected-tools.test.ts[2m > [22m[2mexact skill schemas drive planning parameters and the stored run, with version and input rejection
+[22m[39munknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+
+[90mstderr[2m | tests/mock-selected-tools.test.ts[2m > [22m[2mexact skill schemas drive planning parameters and the stored run, with version and input rejection
+[22m[39munknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/startTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+unknown format "date-time" ignored in schema at path "#/properties/endTime"
+
+ [32m✓[39m tests/mock-config-releases.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 885[2mms[22m[39m
+   [33m[2m✓[22m[39m configuration demo records use the DTO consumed by the console for planning and account assistants [33m 586[2mms[22m[39m
+ [32m✓[39m tests/evaluation-panel-review-fixes.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 557[2mms[22m[39m
+ [32m✓[39m tests/frontend-query-state.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 583[2mms[22m[39m
+ [32m✓[39m tests/process-registration.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 594[2mms[22m[39m
+ [31m❯[39m tests/assertion-editor.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m6 failed[39m[2m)[22m[33m 698[2mms[22m[39m
+     [32m✓[39m builds the canonical assertion shape for every mode and keeps parameters out of assertion[32m 4[2mms[22m[39m
+     [32m✓[39m names the seven modes and their contract semantics in the UI hints[32m 2[2mms[22m[39m
+     [32m✓[39m rejects blank patterns, unsafe modes and negative tolerance with readable reasons[32m 2[2mms[22m[39m
+     [32m✓[39m reads missing assertion as EXACT and shows the real tolerance instead of guessing[32m 1[2mms[22m[39m
+[31m     [31m×[31m submits the selected assertion and re-reads the frozen server case[39m[32m 260[2mms[22m[39m
+[31m     [31m×[31m omits the default EXACT assertion but still submits the independently entered expected value[39m[32m 141[2mms[22m[39m
+[31m     [31m×[31m blocks a blank REGEX pattern before sending the promote request[39m[32m 67[2mms[22m[39m
+[31m     [31m×[31m shows a readable backend error, keeps the dialog open and never fabricates a created version[39m[32m 72[2mms[22m[39m
+[31m     [31m×[31m reports a server assertion mismatch after create instead of trusting the local draft[39m[32m 32[2mms[22m[39m
+     [32m✓[39m disables every non EXACT/SCHEMA option and ignores programmatic mode switches[32m 61[2mms[22m[39m
+[31m     [31m×[31m switches a previously selected unsafe mode back to EXACT with an explicit note[39m[32m 53[2mms[22m[39m
+ [32m✓[39m tests/task-console.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 636[2mms[22m[39m
+ [32m✓[39m tests/mock-selected-tools.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1494[2mms[22m[39m
+   [33m[2m✓[22m[39m exact skill schemas drive planning parameters and the stored run, with version and input rejection [33m 1147[2mms[22m[39m
+ [32m✓[39m tests/session-drill.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 846[2mms[22m[39m
+     [33m[2m✓[22m[39m 压缩标记无正文②：USER 显式 surfaceOnly=false → 403 诊断门+拒绝审计；页面 USER 视角无正文、OPERATOR 有 [33m 401[2mms[22m[39m
+[90mstderr[2m | tests/mcp-registration.test.ts[2m > [22m[2mselected skill definition[2m > [22m[2muses the selected nested definition, never the published top-level binding
+[22m[39m[Vue Router warn]: No active route record was found when calling `onBeforeRouteLeave()`. Make sure you call this function inside a component child of <router-view>. Maybe you called it inside of App.vue?
+
+ [32m✓[39m tests/publish-gate.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 623[2mms[22m[39m
+     [33m[2m✓[22m[39m submits a waiver bound to the current candidate and re-runs the precheck [33m 417[2mms[22m[39m
+ [32m✓[39m tests/asset-pages.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 757[2mms[22m[39m
+     [33m[2m✓[22m[39m 记忆编辑版本 CAS：过期 409 MEMORY_VERSION_CONFLICT（页面冲突提示重载口径） [33m 308[2mms[22m[39m
+[90mstderr[2m | tests/mcp-registration.test.ts[2m > [22m[2mselected skill definition[2m > [22m[2mdiscards stale resource loads after switching code or account
+[22m[39m[Vue Router warn]: No active route record was found when calling `onBeforeRouteLeave()`. Make sure you call this function inside a component child of <router-view>. Maybe you called it inside of App.vue?
+
+[90mstderr[2m | tests/schema-form.test.ts[2m > [22m[2mSchemaForm 数据模式（U07-02 六维契约）[2m > [22m[2m必填/枚举/长度校验就地显示（ajv 2020 + 中文文案，validate 返回逐路径错误）
+[22m[39munknown format "binary" ignored in schema at path "#/properties/report"
+unknown format "binary" ignored in schema at path "#/properties/report"
+
+[90mstderr[2m | tests/schema-form.test.ts[2m > [22m[2mSchemaForm 源码模式（U07-03 双向同步）[2m > [22m[2m表单改 → 源码刷新；非法 JSON → 就地报错且不污染表单；修正后表单重建
+[22m[39munknown format "binary" ignored in schema at path "#/properties/report"
+unknown format "binary" ignored in schema at path "#/properties/report"
+
+[90mstderr[2m | tests/schema-form.test.ts[2m > [22m[2mSchemaForm 源码模式（U07-03 双向同步）[2m > [22m[2m源码合法但违反 Schema：报首条 ajv 错误并定位行号，不回写表单
+[22m[39munknown format "binary" ignored in schema at path "#/properties/report"
+unknown format "binary" ignored in schema at path "#/properties/report"
+
+ [32m✓[39m tests/schema-form.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1299[2mms[22m[39m
+     [33m[2m✓[22m[39m 类型/枚举/必填/嵌套/数组/文件六类字段全部表单化：控件逐一驱动后生成 JSON 与手写样例等价 [33m 930[2mms[22m[39m
+ [32m✓[39m tests/mcp-registration.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 1289[2mms[22m[39m
+     [33m[2m✓[22m[39m blocks a blank or whitespace tool binding at the connection step [33m 306[2mms[22m[39m
+     [33m[2m✓[22m[39m uses the selected nested definition, never the published top-level binding [33m 456[2mms[22m[39m
+ [32m✓[39m tests/quick-build-wizard.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1482[2mms[22m[39m
+     [33m[2m✓[22m[39m 恢复后 step 与表单回放，el-steps active 同步，预览自动重解析并沿用草稿勾选 [33m 1466[2mms[22m[39m
+ [32m✓[39m tests/chat-session-restore.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 391[2mms[22m[39m
+ [32m✓[39m tests/u05-config-contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1454[2mms[22m[39m
+     [33m[2m✓[22m[39m 同选项编辑后保存：卡片墙载荷与行编辑载荷逐字段一致（含透传键与摘要清除） [33m 1417[2mms[22m[39m
+ [32m✓[39m tests/run-detail-navigation.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 544[2mms[22m[39m
+ [32m✓[39m tests/satellite-planning.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 2163[2mms[22m[39m
+     [33m[2m✓[22m[39m 登记完整规划工具并绑定正式本体与提示词 [33m 843[2mms[22m[39m
+     [33m[2m✓[22m[39m 工具链实际输入输出符合各自声明的Schema [33m 326[2mms[22m[39m
+ [32m✓[39m tests/input-form.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 158[2mms[22m[39m
+ [32m✓[39m tests/u13-assistant-theme.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 126[2mms[22m[39m
+ [32m✓[39m tests/f4-04-responsive-light.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 178[2mms[22m[39m
+[90mstderr[2m | tests/mock-demo-upgrade.test.ts[2m > [22m[2mdemo writes, frozen FLOW version and independent governance approval share actual state
+[22m[39m[mock] 未实现的接口 POST /admin/unknown-demo-action
+
+ [32m✓[39m tests/mock-demo-upgrade.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 115[2mms[22m[39m
+ [32m✓[39m tests/mock-tool-catalog.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 115[2mms[22m[39m
+[90mstderr[2m | tests/stream-mock.test.ts[2m > [22m[2mmock missing streams remain local failures
+[22m[39m[mock] 未实现的接口 GET /missing-stream/events
+
+ [32m✓[39m tests/stream-mock.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 73[2mms[22m[39m
+ [32m✓[39m tests/artifact-upload.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m tests/chunk.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/run-observer.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+ [32m✓[39m tests/webapp-assistant.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/expiry.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/mock-transport.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m tests/mock-task-plan-session.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/quick-build.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/portal-auth.test.ts [2m([22m[2m37 tests[22m[2m)[22m[32m 213[2mms[22m[39m
+ [32m✓[39m tests/wizard-draft.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 263[2mms[22m[39m
+ [32m✓[39m tests/manifest-panel.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/integration-console.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/plan-detail.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 308[2mms[22m[39m
+ [32m✓[39m tests/use-live-list.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/approval.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 177[2mms[22m[39m
+ [32m✓[39m tests/skill-precheck.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/stream-auth.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/assistant-host-events.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/navigation-policy.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/run-protocol.test.ts [2m([22m[2m51 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/controlled-recheck.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 439[2mms[22m[39m
+ [32m✓[39m tests/resource-types.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/stream.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/evaluation-observer.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/statistics-lifecycle.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/semantic-runtime.test.ts [2m([22m[2m30 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/openapi-import.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/workspace-shell.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/onboarding-fields.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/prompt-template-creation.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+[90mstderr[2m | tests/login.test.ts[2m > [22m[2mlogin explains unavailable gateway instead of leaking JSON parser error
+[22m[39m[🍍]: Pinia instance not found in context. This falls back to the global activePinia which exposes you to cross-request pollution on the server. Most of the time, it means you are calling "useStore()" in the wrong place.
+Read https://vuejs.org/guide/reusability/composables.html to learn more
+
+ [32m✓[39m tests/schema-dialect.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+[90mstderr[2m | tests/login.test.ts[2m > [22m[2mD4b late development login cannot mutate a later identity
+[22m[39m[🍍]: Pinia instance not found in context. This falls back to the global activePinia which exposes you to cross-request pollution on the server. Most of the time, it means you are calling "useStore()" in the wrong place.
+Read https://vuejs.org/guide/reusability/composables.html to learn more
+
+ [32m✓[39m tests/login.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/dict.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/evaluation-environment-gate.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/operations.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/app-governance-visual.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/service-access.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/capability-package-page.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/use-data-page-columns.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/onboarding-handover.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/portal-conversation.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/assistant-visual.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/onboarding-preflight.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/node-form.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/error-boundary.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/onboarding-templates.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/core.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/role-page-matrix.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/graph.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unsaved-changes.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/controlled-test.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/reason-code-text.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/draft.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/mock-run-failures.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/assistant-experience-policy.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/onboarding-launch.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/mock-rules.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/artifact.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/service-admin.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/session.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/control.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/output.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/evaluation-binding.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/onboarding-recovery.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/validation.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/drafts.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/error.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/permission.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/u05-debug-chat.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 4598[2mms[22m[39m
+     [33m[2m✓[22m[39m 对话式试运行与旧调试视图状态机对同一 SSE 帧流产生相同事件序列；CHUNK 增量与终局输出按既有口径投影 [33m 2188[2mms[22m[39m
+     [33m[2m✓[22m[39m 工具调用卡内容与 engine.tool_call 投影逐行一致（skillCode/args/result/status + 字典化状态文案） [33m 1262[2mms[22m[39m
+     [33m[2m✓[22m[39m 结构化单字符串输入应用：对话输入框预填声明字段后走同一 collect() 链路，载荷与高级面板一致 [33m 1145[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 8 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/assertion-editor.test.ts[2m > [22mpromotion dialog assertion editor[2m > [22msubmits the selected assertion and re-reads the frozen server case
+[41m[1m FAIL [22m[49m tests/assertion-editor.test.ts[2m > [22mpromotion dialog assertion editor[2m > [22momits the default EXACT assertion but still submits the independently entered expected value
+[41m[1m FAIL [22m[49m tests/assertion-editor.test.ts[2m > [22mpromotion dialog assertion editor[2m > [22mblocks a blank REGEX pattern before sending the promote request
+[41m[1m FAIL [22m[49m tests/assertion-editor.test.ts[2m > [22mpromotion dialog assertion editor[2m > [22mshows a readable backend error, keeps the dialog open and never fabricates a created version
+[41m[1m FAIL [22m[49m tests/assertion-editor.test.ts[2m > [22mpromotion dialog assertion editor[2m > [22mreports a server assertion mismatch after create instead of trusting the local draft
+[41m[1m FAIL [22m[49m tests/assertion-editor.test.ts[2m > [22msafety case mode lockout[2m > [22mswitches a previously selected unsafe mode back to EXACT with an explicit note
+[31m[1mError[22m: Cannot find module '../shared/components/DangerConfirm'
+Require stack:
+- G:\207\项目\算法重组工具\代码\_worktrees\upgrade-20261103\agent-platform\web\tests\assertion-editor.test.ts[39m
+[36m [2m❯[22m tests/assertion-editor.test.ts:[2m28:7[22m[39m
+
+[90m [2m❯[22m eval tests/assertion-editor.test.ts:[2m23:3[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/resource-workbench.test.ts[2m > [22m壳层只接收刷新，页面错误使用全局 Message
+[31m[1mAssertionError[22m: expected '<script lang="ts">\n// U11（卡面 §2.1）：P…' to contain 'ErrorMessage.vue'[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- ErrorMessage.vue[39m
+[31m+ <script lang="ts">[39m
+[31m+ // U11（卡面 §2.1）：PageError 恢复为持久错误位——页面级操作错误渲染为 ErrorBanner[39m
+[31m+ // 吸顶横幅（主文案中文、traceId 收详情折叠可复制），不再退化为 toast；[39m
+[31m+ // 成功提示与轻提示仍走 ErrorMessage（toast）。[39m
+[31m+ export { default } from "../../shared/components/ErrorBanner.vue";[39m
+[31m+ </script>[39m
+[31m+[39m
+
+[36m [2m❯[22m tests/resource-workbench.test.ts:[2m93:33[22m[39m
+    [90m 91|[39m   [34mexpect[39m(teleport)[33m.[39m[34mtoContain[39m([32m"刷新"[39m)[33m;[39m
+    [90m 92|[39m   [34mexpect[39m(teleport)[33m.[39mnot[33m.[39m[34mtoContain[39m([32m'<slot name="actions"'[39m)[33m;[39m
+    [90m 93|[39m   [34mexpect[39m([34mread[39m([32m"PageError.vue"[39m))[33m.[39m[34mtoContain[39m([32m"ErrorMessage.vue"[39m)[33m;[39m
+    [90m   |[39m                                 [31m^[39m
+    [90m 94|[39m   const error = readFileSync(new URL("../shared/components/ErrorMessag…
+    [90m 95|[39m   [34mexpect[39m(error)[33m.[39m[34mtoContain[39m([32m'type: "error"'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/semantic-product-mounts.test.ts[2m > [22m菜单和既有工作台挂载生产组件，SDK使用同一个服务端边界
+[31m[1mError[22m: ENOENT: no such file or directory, open 'G:\207\项目\算法重组工具\代码\_worktrees\upgrade-20261103\ontorepo\web\apps\onto-admin\src\views\ReleaseHubView.vue'[39m
+[36m [2m❯[22m tests/semantic-product-mounts.test.ts:[2m57:86[22m[39m
+    [90m 55|[39m })[33m;[39m
+    [90m 56|[39m [34mit[39m([32m'菜单和既有工作台挂载生产组件，SDK使用同一个服务端边界'[39m[33m,[39m()[33m=>[39m{
+    [90m 57|[39m   const ap=readFileSync(new URL('../admin/src/router.ts',import.meta.u…
+    [90m   |[39m                                                                                      [31m^[39m
+    [90m 58|[39m   expect(ap).toContain('./pages/integration/SemanticBindingsPanel.vue'…
+    [90m 59|[39m   expect(readFileSync(new URL('../shared/Chat.vue',import.meta.url),'u…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m91 passed[39m[22m[90m (94)[39m
+[2m      Tests [22m [1m[31m8 failed[39m[22m[2m | [22m[1m[32m715 passed[39m[22m[90m (723)[39m
+[2m   Start at [22m 01:13:32
+[2m   Duration [22m 5.72s[2m (transform 8.95s, setup 0ms, import 30.85s, tests 24.30s, environment 14ms)[22m
+

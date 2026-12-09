@@ -1,0 +1,472 @@
+{
+  "compat": {
+    "old": {
+      "launcher": {
+        "styleElements": [
+          "base",
+          "base"
+        ],
+        "ball": {
+          "text": "AI",
+          "aria": "打开智能助手",
+          "background-color": "rgb(14, 165, 233)",
+          "color": "rgb(15, 22, 35)",
+          "left": "1368px",
+          "right": "24px",
+          "border-radius": "50%"
+        },
+        "drawer": {
+          "title": "智能助手",
+          "background-color": "rgb(15, 22, 35)",
+          "left": "auto",
+          "right": "0px"
+        },
+        "bubble": {
+          "background-color": "rgb(18, 27, 44)",
+          "border-radius": "12px",
+          "padding-top": "12px",
+          "padding-bottom": "12px"
+        },
+        "send": {
+          "background-color": "rgb(14, 165, 233)",
+          "color": "rgb(15, 22, 35)",
+          "border-radius": "6px"
+        },
+        "input": {
+          "background-color": "rgb(15, 22, 35)",
+          "border-radius": "8px",
+          "color": "rgb(241, 245, 249)"
+        },
+        "error": ""
+      },
+      "drawer": {
+        "styleElements": [
+          "base",
+          "base"
+        ],
+        "ball": {
+          "text": "AI",
+          "aria": "打开智能助手",
+          "background-color": "rgb(14, 165, 233)",
+          "color": "rgb(15, 22, 35)",
+          "left": "1368px",
+          "right": "24px",
+          "border-radius": "50%"
+        },
+        "drawer": {
+          "title": "智能助手",
+          "background-color": "rgb(15, 22, 35)",
+          "left": "1008px",
+          "right": "0px"
+        },
+        "bubble": {
+          "background-color": "rgb(18, 27, 44)",
+          "border-radius": "12px",
+          "padding-top": "12px",
+          "padding-bottom": "12px"
+        },
+        "send": {
+          "background-color": "rgb(14, 165, 233)",
+          "color": "rgb(15, 22, 35)",
+          "border-radius": "6px"
+        },
+        "input": {
+          "background-color": "rgb(15, 22, 35)",
+          "border-radius": "8px",
+          "color": "rgb(241, 245, 249)"
+        },
+        "error": ""
+      }
+    },
+    "new": {
+      "launcher": {
+        "styleElements": [
+          "base",
+          "base"
+        ],
+        "ball": {
+          "text": "AI",
+          "aria": "打开智能助手",
+          "background-color": "rgb(14, 165, 233)",
+          "color": "rgb(15, 22, 35)",
+          "left": "1368px",
+          "right": "24px",
+          "border-radius": "50%"
+        },
+        "drawer": {
+          "title": "智能助手",
+          "background-color": "rgb(15, 22, 35)",
+          "left": "auto",
+          "right": "0px"
+        },
+        "bubble": {
+          "background-color": "rgb(18, 27, 44)",
+          "border-radius": "12px",
+          "padding-top": "12px",
+          "padding-bottom": "12px"
+        },
+        "send": {
+          "background-color": "rgb(14, 165, 233)",
+          "color": "rgb(15, 22, 35)",
+          "border-radius": "6px"
+        },
+        "input": {
+          "background-color": "rgb(15, 22, 35)",
+          "border-radius": "8px",
+          "color": "rgb(241, 245, 249)"
+        },
+        "error": ""
+      },
+      "drawer": {
+        "styleElements": [
+          "base",
+          "base"
+        ],
+        "ball": {
+          "text": "AI",
+          "aria": "打开智能助手",
+          "background-color": "rgb(14, 165, 233)",
+          "color": "rgb(15, 22, 35)",
+          "left": "1368px",
+          "right": "24px",
+          "border-radius": "50%"
+        },
+        "drawer": {
+          "title": "智能助手",
+          "background-color": "rgb(15, 22, 35)",
+          "left": "1008px",
+          "right": "0px"
+        },
+        "bubble": {
+          "background-color": "rgb(18, 27, 44)",
+          "border-radius": "12px",
+          "padding-top": "12px",
+          "padding-bottom": "12px"
+        },
+        "send": {
+          "background-color": "rgb(14, 165, 233)",
+          "color": "rgb(15, 22, 35)",
+          "border-radius": "6px"
+        },
+        "input": {
+          "background-color": "rgb(15, 22, 35)",
+          "border-radius": "8px",
+          "color": "rgb(241, 245, 249)"
+        },
+        "error": ""
+      }
+    },
+    "checks": {
+      "launcherIdentical": true,
+      "drawerIdentical": true,
+      "newBundleInjectsNoThemeStyle": true
+    },
+    "pixelDiff": {
+      "launcher": {
+        "width": 1440,
+        "height": 900,
+        "totalPixels": 1296000,
+        "diffPixels": 0,
+        "diffRatio": 0
+      },
+      "drawer": {
+        "width": 1440,
+        "height": 900,
+        "totalPixels": 1296000,
+        "diffPixels": 0,
+        "diffRatio": 0
+      }
+    }
+  },
+  "lineA": {
+    "full": {
+      "styleElements": [
+        "base",
+        "base",
+        "theme"
+      ],
+      "ball": {
+        "text": "业务助手",
+        "aria": "业务助手",
+        "background-color": "rgb(37, 99, 235)",
+        "color": "rgb(255, 255, 255)",
+        "left": "24px",
+        "right": "1368px",
+        "border-radius": "50%"
+      },
+      "drawer": {
+        "title": "订单业务助手",
+        "background-color": "rgb(19, 32, 58)",
+        "left": "0px",
+        "right": "auto"
+      },
+      "bubble": {
+        "background-color": "rgb(32, 45, 69)",
+        "border-radius": "8px",
+        "padding-top": "8px",
+        "padding-bottom": "8px"
+      },
+      "send": {
+        "background-color": "rgb(37, 99, 235)",
+        "color": "rgb(255, 255, 255)",
+        "border-radius": "8px"
+      },
+      "input": {
+        "background-color": "rgb(19, 32, 58)",
+        "border-radius": "8px",
+        "color": "rgb(241, 245, 249)"
+      },
+      "error": ""
+    },
+    "reskin": {
+      "styleElements": [
+        "base",
+        "base",
+        "theme"
+      ],
+      "ball": {
+        "text": "AI",
+        "aria": "打开智能助手",
+        "background-color": "rgb(22, 163, 74)",
+        "color": "rgb(0, 0, 0)",
+        "left": "1368px",
+        "right": "24px",
+        "border-radius": "50%"
+      },
+      "drawer": {
+        "title": "智能助手",
+        "background-color": "rgb(15, 22, 35)",
+        "left": "1008px",
+        "right": "0px"
+      },
+      "bubble": null,
+      "send": {
+        "background-color": "rgb(22, 163, 74)",
+        "color": "rgb(0, 0, 0)",
+        "border-radius": "16px"
+      },
+      "input": {
+        "background-color": "rgb(15, 22, 35)",
+        "border-radius": "16px",
+        "color": "rgb(241, 245, 249)"
+      },
+      "error": ""
+    },
+    "light": {
+      "styleElements": [
+        "base",
+        "base",
+        "theme"
+      ],
+      "ball": {
+        "text": "AI",
+        "aria": "打开智能助手",
+        "background-color": "rgb(14, 165, 233)",
+        "color": "rgb(0, 0, 0)",
+        "left": "1368px",
+        "right": "24px",
+        "border-radius": "50%"
+      },
+      "drawer": {
+        "title": "智能助手",
+        "background-color": "rgb(255, 255, 255)",
+        "left": "auto",
+        "right": "0px"
+      },
+      "bubble": {
+        "background-color": "rgb(241, 241, 242)",
+        "border-radius": "12px",
+        "padding-top": "12px",
+        "padding-bottom": "12px"
+      },
+      "send": {
+        "background-color": "rgb(14, 165, 233)",
+        "color": "rgb(0, 0, 0)",
+        "border-radius": "6px"
+      },
+      "input": {
+        "background-color": "rgb(255, 255, 255)",
+        "border-radius": "8px",
+        "color": "rgb(16, 24, 40)"
+      },
+      "error": ""
+    }
+  },
+  "guard": {
+    "probe": {
+      "styleElements": [
+        "base",
+        "base",
+        "theme"
+      ],
+      "ball": {
+        "text": "AI",
+        "aria": "打开智能助手",
+        "background-color": "rgb(119, 119, 119)",
+        "color": "rgb(0, 0, 0)",
+        "left": "1368px",
+        "right": "24px",
+        "border-radius": "50%"
+      },
+      "drawer": {
+        "title": "智能助手",
+        "background-color": "rgb(15, 22, 35)",
+        "left": "auto",
+        "right": "0px"
+      },
+      "bubble": {
+        "background-color": "rgb(29, 35, 48)",
+        "border-radius": "12px",
+        "padding-top": "12px",
+        "padding-bottom": "12px"
+      },
+      "send": {
+        "background-color": "rgb(119, 119, 119)",
+        "color": "rgb(0, 0, 0)",
+        "border-radius": "6px"
+      },
+      "input": {
+        "background-color": "rgb(15, 22, 35)",
+        "border-radius": "8px",
+        "color": "rgb(241, 245, 249)"
+      },
+      "error": ""
+    },
+    "consoleWarnings": [
+      {
+        "type": "warning",
+        "text": "[agent-platform-assistant] 助手主题：textOn 与 brandColor 对比度 4.48:1 低于 4.5:1，已自动回退为黑色文字以保证可读。"
+      }
+    ]
+  },
+  "lineB": {
+    "gsa": {
+      "draft": {
+        "brandColor": "#1a73e8",
+        "surface": "#0b1d36",
+        "textOn": "#000000",
+        "mode": "dark"
+      },
+      "swatches": [
+        {
+          "hex": "#f8f9fa",
+          "share": 0.6775630482456141
+        },
+        {
+          "hex": "#1a73e8",
+          "share": 0.1822002923976608
+        },
+        {
+          "hex": "#202124",
+          "share": 0.10361842105263158
+        },
+        {
+          "hex": "#5d5e60",
+          "share": 0.014802631578947368
+        },
+        {
+          "hex": "#dfe0e4",
+          "share": 0.014802631578947368
+        },
+        {
+          "hex": "#6fa6ee",
+          "share": 0.00701297514619883
+        }
+      ],
+      "brand": "#1a73e8",
+      "fallback": "none",
+      "hue": 214.07766990291262
+    },
+    "gsaProbe": {
+      "styleElements": [
+        "base",
+        "base",
+        "theme"
+      ],
+      "ball": {
+        "text": "AI",
+        "aria": "打开智能助手",
+        "background-color": "rgb(26, 115, 232)",
+        "color": "rgb(0, 0, 0)",
+        "left": "1368px",
+        "right": "24px",
+        "border-radius": "50%"
+      },
+      "drawer": {
+        "title": "智能助手",
+        "background-color": "rgb(11, 29, 54)",
+        "left": "1008px",
+        "right": "0px"
+      },
+      "bubble": null,
+      "send": {
+        "background-color": "rgb(26, 115, 232)",
+        "color": "rgb(0, 0, 0)",
+        "border-radius": "6px"
+      },
+      "input": {
+        "background-color": "rgb(11, 29, 54)",
+        "border-radius": "8px",
+        "color": "rgb(241, 245, 249)"
+      },
+      "error": ""
+    },
+    "whiteFallback": {
+      "fallback": "median-lightness",
+      "brand": "#ffffff",
+      "swatches": 2
+    },
+    "green": {
+      "brand": "#188038",
+      "hue": 138.46153846153845,
+      "fallback": "none"
+    }
+  },
+  "snippet": {
+    "generatedChars": 1169,
+    "hostProbe": {
+      "styleElements": [
+        "base",
+        "base",
+        "theme"
+      ],
+      "ball": {
+        "text": "业务助手",
+        "aria": "业务助手",
+        "background-color": "rgb(37, 99, 235)",
+        "color": "rgb(255, 255, 255)",
+        "left": "1368px",
+        "right": "24px",
+        "border-radius": "50%"
+      },
+      "drawer": {
+        "title": "订单业务助手",
+        "background-color": "rgb(19, 32, 58)",
+        "left": "1008px",
+        "right": "0px"
+      },
+      "bubble": null,
+      "send": {
+        "background-color": "rgb(37, 99, 235)",
+        "color": "rgb(255, 255, 255)",
+        "border-radius": "8px"
+      },
+      "input": {
+        "background-color": "rgb(19, 32, 58)",
+        "border-radius": "8px",
+        "color": "rgb(241, 245, 249)"
+      },
+      "error": ""
+    }
+  },
+  "consoleErrors": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "warning",
+      "text": "[agent-platform-assistant] 助手主题：textOn 与 brandColor 对比度 4.48:1 低于 4.5:1，已自动回退为黑色文字以保证可读。"
+    }
+  ]
+}

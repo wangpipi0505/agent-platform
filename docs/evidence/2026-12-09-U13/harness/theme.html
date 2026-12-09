@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>宿主页（U13 线 A 主题用例 / U13-04 护栏用例）</title>
+<style>
+  body { margin: 0; height: 100vh; background: #f8fafc; font-family: system-ui; }
+  header { padding: 16px 24px; background: #ffffff; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>业务系统宿主页（线 A：init({theme}) 主题注入）</header>
+<main id="host-main"></main>
+<script>
+  const s = document.createElement("script");
+  s.src = "/new-assistant.js";
+  s.onload = () => {
+    const c = new URLSearchParams(location.search).get("case") || "full";
+    const themes = {
+      full: {
+        brandColor: "#2563eb",
+        surface: "#13203a",
+        textOn: "#ffffff",
+        radius: 8,
+        density: "compact",
+        position: "bl",
+        launcherLabel: "业务助手",
+        headerTitle: "订单业务助手",
+        mode: "dark",
+      },
+      guard: { brandColor: "#777777", textOn: "#ffffff", mode: "dark" },
+      light: { brandColor: "#0ea5e9", mode: "light" },
+      minimal: { radius: 16 },
+    };
+    window.__case = c;
+    window.__theme = themes[c];
+    window.AIAssistant.init({
+      endpoint: "https://stub.local",
+      appCode: "orders",
+      ticket: () => Promise.resolve("stub-ticket"),
+      theme: themes[c],
+    });
+    // 样例对话（气泡/输入区/按钮在主题化外观下的可视证据）。
+    const root = document.querySelector("agent-platform-assistant").shadowRoot;
+    root.querySelector(".welcome").textContent = "您好，我是业务助手。";
+    const log = root.querySelector(".log");
+    for (const text of ["帮我查一下昨天的工单量", "昨日共 128 单，其中待处理 12 单。需要看明细吗？"]) {
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      log.append(bubble);
+    }
+    window.__loaded = true;
+  };
+  document.head.append(s);
+</script>
+</body>
+</html>

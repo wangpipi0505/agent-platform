@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>助手嵌入预览（应用 orders）</title></head>
+<body style="font-family:system-ui;margin:0;min-height:100vh">
+<!-- U13 助手主题嵌入片段（应用 orders）：复制即用；theme 未传字段=平台默认，文案字段未传回退应用体验描述（INT-03）。 -->
+<div id="agent-platform-assistant"></div>
+<script src="https://<平台网关地址>/static/assistant.js"></script>
+<script>
+  window.AIAssistant.init({
+    endpoint: "https://<平台网关地址>",
+    appCode: "orders",
+    // U13 助手主题参数（与集成控制台预览一致；未设置的字段保持平台默认）：
+    theme: {
+      "brandColor": "#2563eb",
+      "surface": "#13203a",
+      "textOn": "#ffffff",
+      "radius": 8,
+      "density": "compact",
+      "position": "br",
+      "launcherLabel": "业务助手",
+      "headerTitle": "订单业务助手",
+      "mode": "dark"
+    },
+    // 从宿主后端换取 300 秒出票短票（凭据不出浏览器）：
+    ticket: function () {
+      return fetch("https://<宿主后端地址>/embed/ticket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+      }).then(function (r) { return r.json(); }).then(function (b) { return b.ticket; });
+    },
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>宿主页（U13 线 B 风格图提色 → 线 A 应用链路）</title>
+<style>
+  body { margin: 0; height: 100vh; background: #f8fafc; font-family: system-ui; }
+  header { padding: 16px 24px; background: #ffffff; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>业务系统宿主页（线 B：canvas k-means 提色草稿 → init({theme}) 应用）</header>
+<script>
+  const s = document.createElement("script");
+  s.src = "/new-assistant.js";
+  s.onload = () => { window.__sdkReady = true; };
+  document.head.append(s);
+</script>
+<script type="module">
+  const base = "http://127.0.0.1:25199/@fs/G:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web";
+  const { extractThemeFromImageFile } = await import(base + "/shared/assistant-theme-extract.ts");
+  const { buildThemedEmbedHtml } = await import(base + "/shared/assistant-theme.ts");
+
+  /** 合成一张 GSA 工作台风格的截图（白底 UI + 品牌蓝头带/按钮 + 灰色文字）。 */
+  function makeStyleImage(palette) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 800;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = palette.bg;
+    ctx.fillRect(0, 0, 1200, 800);
+    ctx.fillStyle = palette.brand;
+    ctx.fillRect(0, 0, 1200, 96); // 顶栏
+    for (let i = 0; i < 6; i++) ctx.fillRect(64, 180 + i * 90, 240, 44); // 左侧按钮组
+    ctx.fillStyle = palette.ink;
+    for (let i = 0; i < 8; i++) ctx.fillRect(360, 160 + i * 76, 760, 18); // 文本行
+    ctx.fillStyle = palette.line;
+    for (let i = 0; i < 7; i++) ctx.fillRect(360, 132 + i * 76, 760, 2); // 分隔线
+    return canvas;
+  }
+  function canvasFile(canvas, name) {
+    return new Promise((resolve) =>
+      canvas.toBlob((blob) => resolve(new File([blob], name, { type: "image/png" })), "image/png"),
+    );
+  }
+  window.__extract = async (kind) => {
+    const palettes = {
+      gsa: { bg: "#f8f9fa", brand: "#1a73e8", ink: "#202124", line: "#dadce0" },
+      white: { bg: "#ffffff", brand: "#ffffff", ink: "#ffffff", line: "#fefefe" },
+      green: { bg: "#f6faf7", brand: "#188038", ink: "#202124", line: "#dadce0" },
+    };
+    const file = await canvasFile(makeStyleImage(palettes[kind]), "style-" + kind + ".png");
+    const result = await extractThemeFromImageFile(file, "dark");
+    result.hue = (() => {
+      const hex = result.brand.replace("#", "");
+      const r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+      if (d === 0) return -1;
+      let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+      return h < 0 ? h + 360 : h;
+    })();
+    return result;
+  };
+  window.__applyDraft = (draft) => {
+    window.AIAssistant.init({
+      endpoint: "https://stub.local",
+      appCode: "orders",
+      ticket: () => Promise.resolve("stub-ticket"),
+      theme: draft,
+    });
+    window.__applied = draft;
+  };
+  window.__snippet = () => buildThemedEmbedHtml({
+    appCode: "orders",
+    theme: { brandColor: "#2563eb", surface: "#13203a", textOn: "#ffffff", radius: 8, density: "compact", position: "br", launcherLabel: "业务助手", headerTitle: "订单业务助手", mode: "dark" },
+  });
+  window.__harnessReady = true;
+</script>
+</body>
+</html>
