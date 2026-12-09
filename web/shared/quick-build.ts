@@ -401,7 +401,7 @@ ${originNote}
 <div id="agent-platform-assistant"></div>
 <script src="${base}/static/assistant.js"><\/script>
 <script>
-  window.AgentPlatformAssistant.init({
+  window.AIAssistant.init({
     endpoint: "${base}",
     appCode: "${ctx.appCode}",${ctx.credentialId ? `\n    integrationId: "${ctx.credentialId}",` : ""}
     // 从宿主后端换取 300 秒出票短票（凭据不出浏览器）：
