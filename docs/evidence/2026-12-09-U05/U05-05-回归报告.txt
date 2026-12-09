@@ -1,0 +1,49 @@
+# U05-05 回归对照基线（分支 feat/u-batch-20261209，改动后实测 2026-12-09 @ 本卡工作区）
+
+> 归因口径：本卡改动文件=ChatConfig.vue / debug-panel/{DebugPanel,NamedInputs}.vue /
+> shared/dict.ts / webapp/src/cards/ToolCallCard.vue / webapp/src/demo-flow.ts /
+> tests/u05-*.test.ts / tests/fixtures/chat-config-before-u05.vue / tsconfig.json(exclude fixtures)。
+> 同仓另有 U04 泳道在途未跟踪文件（web/admin/src/pages/quick-build/、web/shared/quick-build.ts、
+> web/tests/quick-build*.test.ts），其失败/类型错误归属 U04，与本卡无关（文件归属见 git status 未跟踪清单）。
+
+## 全量 vitest（最终时点）
+$ cd web && npx vitest run
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+[41m[1m FAIL [22m[49m tests/quick-build-wizard.test.ts[2m > [22mQuickBuildWizard 草稿恢复（U04 状态与续接）[2m > [22m恢复后 step 与表单回放，el-steps active 同步，预览自动重解析并沿用草稿勾选
+[41m[1m FAIL [22m[49m tests/semantic-product-mounts.test.ts[2m > [22m菜单和既有工作台挂载生产组件，SDK使用同一个服务端边界
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m91 passed[39m[22m[90m (93)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m698 passed[39m[22m[90m (700)[39m
+
+失败清单与归因：
+1. tests/semantic-product-mounts.test.ts — 既有环境性失败（ENOENT 外部 ontorepo 路径，基线 674/675 同败，按编码与交付规范 §3 豁免）；
+2. tests/quick-build-wizard.test.ts — U04 泳道在途未跟踪测试（本卡开始后新出现并持续迭代中），非本卡改动面。
+本卡新增 9 例（u05-config-contract 5 + u05-debug-chat 4）全部通过；既有测试零新增失败。
+
+## vue-tsc
+$ cd web && npx vue-tsc --noEmit 2>&1 | grep -v quick-build
+输出为空 = 本卡改动文件 0 错误；quick-build-wizard.test.ts 的 TS2339 归属 U04 在途文件。
+（上方无输出）
+
+## 四个 .check 定向配置（对照 U07 基线口径）
+
+### planning-ui
+$ npx vitest run --config tests/planning-ui.config.ts
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+
+### configuration-pages
+$ npx vitest run --config tests/configuration-pages.config.ts
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+
+### onboarding-session
+$ npx vitest run --config tests/onboarding-session.config.ts
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+
+### app-chat-tools
+$ npx vitest run --config tests/app-chat-tools.config.ts
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m

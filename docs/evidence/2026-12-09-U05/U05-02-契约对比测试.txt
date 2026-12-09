@@ -1,0 +1,14 @@
+# U05-02 契约一致快照对比测试输出
+$ cd web && npx vitest run tests/u05-config-contract.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mG:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web[39m
+
+ [32m✓[39m tests/u05-config-contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 374[2mms[22m[39m
+     [33m[2m✓[22m[39m 同选项编辑后保存：卡片墙载荷与行编辑载荷逐字段一致（含透传键与摘要清除） [33m 366[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 23:11:52
+[2m   Duration [22m 777ms[2m (transform 76ms, setup 0ms, import 292ms, tests 374ms, environment 0ms)[22m
+

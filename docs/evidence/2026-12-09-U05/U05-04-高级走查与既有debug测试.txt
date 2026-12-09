@@ -1,0 +1,23 @@
+# U05-04 高级能力走查（源码锚点）与既有 debug 域测试
+
+## 源码走查（u05-debug-chat.test.ts 第 4 例，22 锚点）
+$ cd web && npx vitest run tests/u05-debug-chat.test.ts -t 高级能力
+
+ [32m✓[39m tests/u05-debug-chat.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m3 skipped[39m[2m)[22m[32m 2[2mms[22m[39m
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[2m | [22m[33m3 skipped[39m[90m (4)[39m
+
+## 既有 debug 域测试（control/chunk/stream/expiry/core）
+$ cd web && npx vitest run tests/control.test.ts tests/chunk.test.ts tests/stream.test.ts tests/expiry.test.ts tests/core.test.ts
+
+ [32m✓[39m tests/control.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m tests/expiry.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/chunk.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/core.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/stream.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m14 passed[39m[22m[90m (14)[39m
+
+## 演示走查
+高级调试折叠展开截图：U05-04/高级调试展开-全能力清单.png（含 全量/单步切换、高级输入 JSON、命名测试输入、断点与技能 Mock、节点状态/LAST RUN 表格）；
+展开后 aria 树含：radiogroup（全量[checked]/单步）、调试输入 JSON、命名测试输入、断点与技能 Mock、节点状态 tab[selected]、LAST RUN tab、节点行 start/answer SUCCEEDED。

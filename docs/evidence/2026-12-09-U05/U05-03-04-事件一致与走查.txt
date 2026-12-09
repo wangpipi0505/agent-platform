@@ -1,0 +1,16 @@
+# U05-03 事件一致 + 工具调用卡一致 + U05-04 高级能力走查（可执行形态）
+$ cd web && npx vitest run tests/u05-debug-chat.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mG:/207/项目/算法重组工具/代码/_worktrees/upgrade-20261103/agent-platform/web[39m
+
+ [32m✓[39m tests/u05-debug-chat.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 2742[2mms[22m[39m
+     [33m[2m✓[22m[39m 对话式试运行与旧调试视图状态机对同一 SSE 帧流产生相同事件序列；CHUNK 增量与终局输出按既有口径投影 [33m 1142[2mms[22m[39m
+     [33m[2m✓[22m[39m 工具调用卡内容与 engine.tool_call 投影逐行一致（skillCode/args/result/status + 字典化状态文案） [33m 786[2mms[22m[39m
+     [33m[2m✓[22m[39m 结构化单字符串输入应用：对话输入框预填声明字段后走同一 collect() 链路，载荷与高级面板一致 [33m 814[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 23:11:54
+[2m   Duration [22m 3.16s[2m (transform 78ms, setup 0ms, import 300ms, tests 2.74s, environment 0ms)[22m
+
