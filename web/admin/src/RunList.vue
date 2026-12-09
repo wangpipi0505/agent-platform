@@ -17,6 +17,9 @@ import StatusTag from "../../shared/components/StatusTag.vue";
 // F2-3（方案 §5.6 运行中心）：数据面改挂 useLiveList 轮询（默认 15s）——状态列实时变色、
 // 失败行内联错误摘要列；分页/筛选参数在 fetcher 闭包内读取，total/traceId 由闭包旁路落位，
 // 行数据/加载/错误/轮询生命周期全部交给 hook（onUnmounted 清理定时器）。
+// D2（U08「筛选变更即查」）：移除「查询」按钮——筛选变更经 300ms 防抖自动查询（与
+// CapabilityPackagesPage 同规范），chips 改为筛选值的即时投影（选择后立即回显）；
+// 刷新语义由页头 PageHeader 刷新承载（RunsPage 重挂本组件与用量区）。
 const props = defineProps<{ appCode?: string; title?: string; subtitle?: string }>();
 const emit = defineEmits<{ (e: "refresh"): void }>();
 const api = useApi();
@@ -107,7 +110,8 @@ const failureSummaries = computed(() => {
   return map;
 });
 // —— 已生效筛选 chip 回显（方案 §4 DataPage 行）：折叠的高级筛选生效后仍可见、可单个移除。
-// chips 拍“查询”时点的快照（服务端筛选按查询语义生效），不是输入框实时值。
+// D2（U08「筛选变更即查」）：chips 改为当前筛选的即时投影（computed）——筛选变更立即回显，
+// 查询随 300ms 防抖自动生效，不再需要“查询”时点的快照。
 type FilterKey = Exclude<keyof typeof filter, "range">;
 type Chip = { key: FilterKey | "rangeFrom" | "rangeTo"; label: string; value: string };
 const chipLabels: Record<Chip["key"], string> = {
@@ -115,8 +119,7 @@ const chipLabels: Record<Chip["key"], string> = {
   routeProfileId: "路线", toolId: "工具", releaseId: "本体发布", traceId: "Trace",
   rangeFrom: "开始日期", rangeTo: "结束日期",
 };
-const applied = ref<Chip[]>([]);
-function snapshotChips(): Chip[] {
+const applied = computed<Chip[]>(() => {
   const chips: Chip[] = [];
   const push = (key: Chip["key"], value?: string) => {
     const text = String(value ?? "").trim();
@@ -133,13 +136,19 @@ function snapshotChips(): Chip[] {
   push("rangeFrom", filter.range?.[0]);
   push("rangeTo", filter.range?.[1]);
   return chips;
-}
+});
 function search() {
   page.value = 1;
-  applied.value = snapshotChips();
   error.value = ""; // 换筛选即视为放弃旧错误；新一轮失败由 hook 如实回填。
   void load();
 }
+// D2：筛选变更即查（300ms 防抖，与 CapabilityPackagesPage 同规范）；移除单个 chip 与
+// 「重置筛选/清除全部」只改筛选值，查询统一由本 watch 触发（避免即时+防抖双请求）。
+let queryTimer: ReturnType<typeof setTimeout> | undefined;
+watch(filter, () => {
+  clearTimeout(queryTimer);
+  queryTimer = setTimeout(search, 300);
+});
 function onPage(value: number) {
   page.value = value;
   void load();
@@ -156,11 +165,11 @@ function removeChip(chip: Chip) {
   } else {
     filter[chip.key] = "";
   }
-  search();
+  // D2：chips 即时消失（computed 投影），查询由筛选 watch 的 300ms 防抖统一触发。
 }
 function reset() {
   Object.assign(filter, { q: "", status: "", range: [], appCode: "", packageId: "", routeProfileId: "", toolId: "", releaseId: "", traceId: "" });
-  search();
+  // D2：重置同样走筛选 watch（有实际变更才触发查询；无变更时列表已反映空筛选）。
 }
 // F2-3：首轮拉取与 15s 轮询由 useLiveList 在装配时启动，卸载时清理定时器；
 // 这里只保留 appCode 变化（外部宿主切换上下文）的立即重取。
@@ -187,24 +196,23 @@ watch(() => props.appCode, () => { page.value = 1; void load(); });
       <ErrorBanner :error="error" :trace="trace" />
     </template>
     <template #filters>
-      <!-- 基础 3 字段常显（方案 §4） -->
-      <el-input v-model="filter.q" clearable placeholder="运行编码 / 应用编码" aria-label="运行编码搜索" style="width: 16rem" @keyup.enter="search" />
+      <!-- 基础 3 字段常显（方案 §4）；D2：无「查询」按钮——筛选变更即查（300ms 防抖），刷新走页头。 -->
+      <el-input v-model="filter.q" clearable placeholder="运行编码 / 应用编码" aria-label="运行编码搜索" style="width: 16rem" />
       <el-select v-model="filter.status" clearable placeholder="状态" aria-label="运行状态" style="width: 10rem">
         <el-option v-for="option in statuses" :key="option.value" :value="option.value" :label="option.label" />
       </el-select>
       <el-date-picker v-model="filter.range" type="daterange" value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 16rem" />
-      <el-button type="primary" :loading="busy" @click="search">查询</el-button>
       <el-button :disabled="busy" @click="reset">重置筛选</el-button>
       <!-- 高级筛选折叠：按应用、能力来源与关联标识 -->
       <details class="observation-filters">
         <summary>按应用、能力来源与关联标识筛选</summary>
         <div class="advanced-fields">
-          <el-input v-if="!props.appCode" v-model="filter.appCode" clearable maxlength="128" placeholder="精确应用编码" aria-label="精确应用编码" @keyup.enter="search" />
-          <el-input v-model="filter.packageId" clearable maxlength="128" placeholder="能力包 packageId" aria-label="能力包标识" @keyup.enter="search" />
-          <el-input v-model="filter.routeProfileId" clearable maxlength="128" placeholder="路线 routeProfileId" aria-label="路线标识" @keyup.enter="search" />
-          <el-input v-model="filter.toolId" clearable maxlength="128" placeholder="工具 toolId" aria-label="工具标识" @keyup.enter="search" />
-          <el-input v-model="filter.releaseId" clearable maxlength="128" placeholder="本体发布 releaseId" aria-label="本体发布标识" @keyup.enter="search" />
-          <el-input v-model="filter.traceId" clearable maxlength="128" placeholder="关联 traceId" aria-label="关联追踪标识" @keyup.enter="search" />
+          <el-input v-if="!props.appCode" v-model="filter.appCode" clearable maxlength="128" placeholder="精确应用编码" aria-label="精确应用编码" />
+          <el-input v-model="filter.packageId" clearable maxlength="128" placeholder="能力包 packageId" aria-label="能力包标识" />
+          <el-input v-model="filter.routeProfileId" clearable maxlength="128" placeholder="路线 routeProfileId" aria-label="路线标识" />
+          <el-input v-model="filter.toolId" clearable maxlength="128" placeholder="工具 toolId" aria-label="工具标识" />
+          <el-input v-model="filter.releaseId" clearable maxlength="128" placeholder="本体发布 releaseId" aria-label="本体发布标识" />
+          <el-input v-model="filter.traceId" clearable maxlength="128" placeholder="关联 traceId" aria-label="关联追踪标识" />
         </div>
         <p class="muted">包与路线按同一冻结来源匹配；工具同时核对实际调用的精确技能版本。本体发布来自本次运行的上下文包记录。</p>
       </details>
