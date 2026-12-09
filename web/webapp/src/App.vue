@@ -13,6 +13,7 @@ import { createPortalSession, trustedPortal } from "../../shared/portal-auth";
 import BrowserLogin from "../../shared/BrowserLogin.vue";
 import { browserPortal, browserPortalEnabled, browserSecureUrl, logoutBrowser } from "../../shared/browser-portal";
 import type { SessionView } from "./demo-flow";
+import { demoFlowEnabled } from "./demo-flow";
 
 const auth = useAuth();
 const provider = trustedPortal(window as Window & { agentPlatformPortal?: unknown });
@@ -48,6 +49,8 @@ async function leave() {
     signingOut.value = false;
   }
 }
+/** 走查 10 号 S6：空编码守卫放行 demo 模式（?demo=1 / VITE_DEMO_MODE）。 */
+const demo = demoFlowEnabled();
 const code = decodeURIComponent(
   location.pathname.split("/").filter(Boolean).pop() || "",
 );
@@ -133,7 +136,16 @@ onMounted(() => {
 onBeforeUnmount(stopMedia);
 </script>
 <template>
-  <div class="app">
+  <!-- 走查 10 号 S6 补强：直开根路径（无应用编码）不再发起注定被网关兜底拒绝的调用，
+       给出可行动中文指引（demo 模式放行）。业务入口 URL 配方=/<应用编码>。 -->
+  <div v-if="!code && !demo" class="panel" role="alert">
+    <h1>缺少应用编码</h1>
+    <p class="muted">
+      业务助手按应用编码访问：URL 路径需携带应用编码，如 <code>/satellite-planning-assistant</code>；
+      可从管理台「智能体管理」的应用详情复制入口链接。
+    </p>
+  </div>
+  <div v-else class="app">
     <header class="topbar">
       <span class="topbar-left">
         <el-button
