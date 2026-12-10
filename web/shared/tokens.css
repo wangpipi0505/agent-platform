@@ -50,13 +50,9 @@
   --text-meta: 0.8125rem;
   --text-title: 1rem;
   --text-module: 1.125rem;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  /* 间距六档（方案 §7.2：4/8/12/16/24/32 → --sp-1..6，重构线新页面统一用这套；
-     旧 --space-* 保留供存量页面，密度档不改六档值——密度由使用侧选 24/16 表达）。 */
+  /* 间距六档（方案 §7.2：4/8/12/16/24/32 → --sp-1..6，全站唯一间距词表；
+     U09 已删除旧 space 词表双轨（G7 收口：存量引用按值对应档位全量替换为 --sp-*，
+     旧第 6 档 1.5rem 对应 --sp-5）；密度档不改六档值——密度由使用侧选 24/16 表达）。 */
   --sp-1: 0.25rem;
   --sp-2: 0.5rem;
   --sp-3: 0.75rem;
@@ -313,11 +309,6 @@ html.light .el-select--small {
   --text-meta: 0.8125rem;
   --text-title: 0.9375rem;
   --text-module: 1.0625rem;
-  --space-1: 0.2rem;
-  --space-2: 0.4rem;
-  --space-3: 0.6rem;
-  --space-4: 0.8rem;
-  --space-6: 1.2rem;
 }
 [data-density="宽松"] {
   --text-body: 1rem;
@@ -325,11 +316,6 @@ html.light .el-select--small {
   --text-meta: 0.875rem;
   --text-title: 1.0625rem;
   --text-module: 1.25rem;
-  --space-1: 0.3rem;
-  --space-2: 0.6rem;
-  --space-3: 0.9rem;
-  --space-4: 1.2rem;
-  --space-6: 1.8rem;
 }
 .output-warning {
   color: var(--st-suspend-text);
@@ -342,6 +328,15 @@ html.light .el-select--small {
 }
 * {
   box-sizing: border-box;
+}
+/* U09 骨架锁启用（F1-2 预留位落地，方案 §7.1 高度铁律①②）：html/body 锁定视口高并关闭
+   文档级滚动——全站唯一滚动条收进内容区（.content 兜底 / .page-scroll / 表体内部滚动），
+   画布页与 webapp 消息流为明示例外（卡面 §2 设计定稿1）。webapp 本身即 100dvh 内滚壳、
+   弹层均为 fixed 定位，不受本规则影响。 */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
 }
 body {
   margin: 0;
@@ -400,7 +395,7 @@ pre {
    1280px 视口不再被强制 1366px 宽 → 无横向滚动的壳层机制）。
    行模板 auto 1fr（顶栏/主体）为 F1-2 壳层重排预留：现顶栏仍在 .main 内部，
    故 nav/main 两个直接子元素纵跨两行，渲染与原 flex 布局等价；
-   html,body 的 overflow:hidden 与 .page-scroll 接线随 F1-2 启用（§7.4 断言7：老页面暂许整页滚动）。 */
+   html,body 的 overflow:hidden 骨架锁已随 U09 启用（§7.4 断言7 过渡口径收口）。 */
 .shell {
   height: 100dvh;
   display: grid;
@@ -477,6 +472,14 @@ pre {
   min-height: 0;
   padding: 1.5rem;
   max-width: 100%;
+  /* U09：未挂 .page-scroll 的存量页由本容器兜底滚动（骨架锁下唯一内容滚动点，壳层
+     顶栏/侧栏钉住不再随页面滚动）；已挂 .page-scroll 的页面根 height:100% 恰好填满
+     本容器，不产生第二条滚动条（U09-01 断言：document 级滚动条恒 0）。 */
+  overflow-y: auto;
+}
+/* 兜底滚动的收尾：末元素下边距不再计入滚动余量，避免「内容恰好一屏仍出滚动条」。 */
+.content > :last-child {
+  margin-bottom: 0;
 }
 .pagehead,
 .row {
@@ -618,12 +621,18 @@ pre {
   max-width: min(100%, 60rem);
 }
 .canvas-layout {
+  /* U09 画布 full-bleed（F05 修正锚点）：画布区不再 58vh 固定嵌卡片——由宿主高度链拿高
+     （编排页 designer-root flex:1 伸展占满内容区）；58vh 降级为无确定高度宿主
+     （运行详情/调试只读画布）的下限兜底。position:relative 供浮层面板（节点库/属性面板）
+     绝对定位覆盖，浮层不参与文档流、不挤出滚动条（U09-02）。 */
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 25%);
   gap: 1rem;
+  min-height: 58vh;
 }
 .canvas {
-  height: 58vh;
+  height: 100%;
   min-height: 24rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -637,12 +646,15 @@ pre {
 .chart {
   height: 12rem;
 }
-/* 表格14px：移除旧的12px压缩；表头用二级表面 */
+/* 表格14px：移除旧的12px压缩；表头用二级表面。
+   U09 样式债清零（R8 回滚锚点，真线 :631/:634）：两处属性级强制标记迁 EP CSS 变量覆盖——
+   EP 表格字号读取 --el-font-size-base（small 档读 --el-font-size-extra-small）、
+   表头底色读取 --el-table-header-bg-color（th.el-table__cell 与固定列同源），变量随
+   选择器特异性生效；渲染与原规则逐像素一致。 */
 .el-table {
-  font-size: var(--text-table) !important;
-}
-.el-table th {
-  background: var(--surface-2) !important;
+  --el-font-size-base: var(--text-table);
+  --el-font-size-extra-small: var(--text-table);
+  --el-table-header-bg-color: var(--surface-2);
 }
 textarea {
   font-family: var(--font-mono);
@@ -652,8 +664,11 @@ textarea {
      （下限 28rem / 随视口 50vw / 上限 60rem），窄视口不产生横向溢出。
      U08 复审 D7 修正（两轮）：①全屏向导（is-fullscreen）不受本规则压制；
      ②显式声明宽度的弹层（内联 --el-dialog-width，如技能注册向导 1080px）
-     同样不受压制——全局档只兜底"未声明宽度"的默认弹窗。 */
-  width: min(60rem, max(50vw, 28rem)) !important;
+     同样不受压制——全局档只兜底"未声明宽度"的默认弹窗。
+     U09 样式债清零（真线 :642）：width 属性级强制标记迁 EP 变量覆盖——EP .el-dialog
+     自身 width:var(--el-dialog-width,50%)，本变量随 :not 守卫的特异性生效
+     （D7 两守卫原样保留，内联声明的弹层仍以行内变量优先）。 */
+  --el-dialog-width: min(60rem, max(50vw, 28rem));
 }
 /* Teleport 到 body 的弹层由 html.dark 的 EP 变量覆盖；此处只补边框对比 */
 html.dark .el-popper.is-light {
@@ -691,6 +706,8 @@ html.dark .el-popper.is-light {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* 无障碍规则：本文件仅存的两处属性级强制标记（U09-03 命令口径 grep=2，D04 定稿豁免）——
+     强制关闭动画/过渡，与 U11 动效尊重 reduced-motion 同口径，不迁变量。 */
   * {
     animation: none !important;
     transition: none !important;

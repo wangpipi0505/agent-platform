@@ -516,45 +516,19 @@ async function logout() {
     font-size: inherit;
   }
 }
+/* —— U09 样式债收口（G7）：原 statistics/capability/test-input/skill-detail 四段几乎
+   相同的 900px 媒体查询（AppShell.vue 基线 :505-554）合并为一份分组规则——窄视口下
+   顶栏换行、内容区不再被固定高顶栏+min-width 撑出滚动，行为与合并前逐条一致。 —— */
 @media (max-width: 900px) {
-  .capability-mode { min-width: 0; }
-  .capability-mode .topbar { height: auto; min-height: 3.5rem; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); }
-  .capability-mode .topbar .actions { flex-wrap: wrap; }
-}
-@media (max-width: 900px) {
-  .statistics-mode {
-    min-width: 0;
-  }
-  .statistics-mode .topbar {
-    height: auto;
-    min-height: 3.5rem;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-    padding: var(--sp-3) var(--sp-4);
-  }
-  .statistics-mode .topbar .actions {
-    flex-wrap: wrap;
-  }
-}
-@media (max-width: 900px) {
-  .test-input-mode {
-    min-width: 0;
-  }
-  .test-input-mode .topbar {
-    height: auto;
-    min-height: 3.5rem;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-    padding: var(--sp-3) var(--sp-4);
-  }
-  .test-input-mode .topbar .actions {
-    flex-wrap: wrap;
-  }
-}
-@media (max-width: 900px) {
+  .capability-mode,
+  .statistics-mode,
+  .test-input-mode,
   .skill-detail-mode {
     min-width: 0;
   }
+  .capability-mode .topbar,
+  .statistics-mode .topbar,
+  .test-input-mode .topbar,
   .skill-detail-mode .topbar {
     height: auto;
     min-height: 3.5rem;
@@ -562,6 +536,9 @@ async function logout() {
     gap: var(--sp-2);
     padding: var(--sp-3) var(--sp-4);
   }
+  .capability-mode .topbar .actions,
+  .statistics-mode .topbar .actions,
+  .test-input-mode .topbar .actions,
   .skill-detail-mode .topbar .actions {
     flex-wrap: wrap;
   }

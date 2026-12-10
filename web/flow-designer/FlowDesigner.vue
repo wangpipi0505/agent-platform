@@ -329,89 +329,137 @@ onBeforeUnmount(() => {
 defineExpose({ focusNode });
 </script>
 <template>
-  <div v-if="recoverable && !readOnly" class="panel row">
-    <span>发现同一修订的未提交草稿。</span
-    ><el-button @click="recover">恢复未提交草稿</el-button>
-  </div>
-  <div v-if="!readOnly" class="row">
-    <div class="actions">
-      <el-dropdown @command="add"
-        ><el-button>添加节点 ▾</el-button
-        ><template #dropdown
-          ><el-dropdown-menu
-            ><el-dropdown-item
-              v-for="t in nodeTypes"
-              :key="t.type"
-              :command="t.type"
-              >{{ t.label }} · {{ t.type }}</el-dropdown-item
-            ></el-dropdown-menu
-          ></template
-        ></el-dropdown
-      ><el-button @click="graph.zoomToFit({ maxScale: 1, padding: 40 })"
-        >适应画布</el-button
-      ><span class="muted">拖动连接桩连线 · Ctrl+S 保存 · Delete 删除</span>
+  <!-- U09 画布 full-bleed 容器段（只包容器，不动 U06 拖拽/布局逻辑）：根容器吃满
+       page-scroll 宿主高度成为 flex 列——工具行 auto、画布区 flex:1 占满剩余内容区；
+       只读宿主（运行详情/调试）无确定高度时 height:100% 退化为 auto，画布区由
+       tokens .canvas-layout 的 58vh 下限兜底，与原 58vh 视觉一致。 -->
+  <div class="designer-root">
+    <div v-if="recoverable && !readOnly" class="panel row">
+      <span>发现同一修订的未提交草稿。</span
+      ><el-button @click="recover">恢复未提交草稿</el-button>
     </div>
-    <el-button type="primary" @click="save">保存编排</el-button>
-  </div>
-  <pre v-if="error" class="error" role="alert">{{ error }}</pre>
-  <div v-if="issues.length" class="error" role="alert">
-    <strong>请修正以下配置后再保存</strong>
-    <ul>
-      <li v-for="(issue, i) in issues" :key="i">
-        <button
-          v-if="issue.nodeId"
-          class="issue-link"
-          @click="focusNode(issue.nodeId)"
-        >
-          {{ issue.nodeId }} · {{ issue.message }}</button
-        ><span v-else>{{ issue.message }}</span>
-      </li>
-    </ul>
-  </div>
-  <div class="canvas-layout">
-    <!-- U06：节点库面板——拖拽到画布落点创建，或点击添加（智能摆放） -->
-    <aside v-if="!readOnly" class="node-palette" aria-label="节点库">
-      <div class="np-title">节点库</div>
-      <div
-        v-for="t in nodeTypes"
-        :key="t.type"
-        class="np-item"
-        draggable="true"
-        @dragstart="onPaletteDragStart($event, t.type)"
-        @click="add(t.type)"
-      >
-        <span class="np-dot" :style="{ background: typeVisual(t.type).color }">{{ typeVisual(t.type).glyph }}</span
-        ><span class="np-label">{{ t.label }}</span>
+    <div v-if="!readOnly" class="row">
+      <div class="actions">
+        <el-dropdown @command="add"
+          ><el-button>添加节点 ▾</el-button
+          ><template #dropdown
+            ><el-dropdown-menu
+              ><el-dropdown-item
+                v-for="t in nodeTypes"
+                :key="t.type"
+                :command="t.type"
+                >{{ t.label }} · {{ t.type }}</el-dropdown-item
+              ></el-dropdown-menu
+            ></template
+          ></el-dropdown
+        ><el-button @click="graph.zoomToFit({ maxScale: 1, padding: 40 })"
+          >适应画布</el-button
+        ><span class="muted">拖动连接桩连线 · Ctrl+S 保存 · Delete 删除</span>
       </div>
-    </aside>
-    <div
-      ref="host"
-      class="canvas"
-      @dragover.prevent
-      @drop="onDrop"
-    ><div ref="graphHost" /></div>
-    <div class="panel properties-panel">
-      <NodeProperties
-        v-if="selectedData"
-        ref="propertyPanel"
-        :key="selectedData.id"
-        :value="selectedData"
-        :definition="metadata"
-        :catalogs="catalogs"
-        :app-code="appCode"
-        :biz-category="bizCategory"
-        :read-only="readOnly"
-        @update="update"
-        @inputs="metadata.inputs = $event"
-        @outputs="metadata.outputs = $event"
-      /><template v-else
-        ><h2>节点属性</h2>
-        <el-empty description="点击节点配置属性" :image-size="60"
-      /></template>
+      <el-button type="primary" @click="save">保存编排</el-button>
+    </div>
+    <pre v-if="error" class="error" role="alert">{{ error }}</pre>
+    <div v-if="issues.length" class="error" role="alert">
+      <strong>请修正以下配置后再保存</strong>
+      <ul>
+        <li v-for="(issue, i) in issues" :key="i">
+          <button
+            v-if="issue.nodeId"
+            class="issue-link"
+            @click="focusNode(issue.nodeId)"
+          >
+            {{ issue.nodeId }} · {{ issue.message }}</button
+          ><span v-else>{{ issue.message }}</span>
+        </li>
+      </ul>
+    </div>
+    <div class="canvas-layout" :class="{ 'overlay-panels': !readOnly }">
+      <!-- U06：节点库面板——拖拽到画布落点创建，或点击添加（智能摆放）；
+           U09：可编辑态浮动覆盖画布左侧（不参与文档流、不挤出滚动条，U09-02） -->
+      <aside v-if="!readOnly" class="node-palette" aria-label="节点库">
+        <div class="np-title">节点库</div>
+        <div
+          v-for="t in nodeTypes"
+          :key="t.type"
+          class="np-item"
+          draggable="true"
+          @dragstart="onPaletteDragStart($event, t.type)"
+          @click="add(t.type)"
+        >
+          <span class="np-dot" :style="{ background: typeVisual(t.type).color }">{{ typeVisual(t.type).glyph }}</span
+          ><span class="np-label">{{ t.label }}</span>
+        </div>
+      </aside>
+      <div
+        ref="host"
+        class="canvas"
+        @dragover.prevent
+        @drop="onDrop"
+      ><div ref="graphHost" /></div>
+      <div class="panel properties-panel">
+        <NodeProperties
+          v-if="selectedData"
+          ref="propertyPanel"
+          :key="selectedData.id"
+          :value="selectedData"
+          :definition="metadata"
+          :catalogs="catalogs"
+          :app-code="appCode"
+          :biz-category="bizCategory"
+          :read-only="readOnly"
+          @update="update"
+          @inputs="metadata.inputs = $event"
+          @outputs="metadata.outputs = $event"
+        /><template v-else
+          ><h2>节点属性</h2>
+          <el-empty description="点击节点配置属性" :image-size="60"
+        /></template>
+      </div>
     </div>
   </div>
 </template>
 <style scoped>
+/* —— U09 画布 full-bleed 容器段（方案 §7.1 高度铁律①③；只动容器样式，U06 拖拽逻辑不变）：
+   根容器在编排页吃满 .page-scroll 宿主（height:100% 确定高 → flex 列），
+   画布区 flex:1 占满剩余空间；min-height:auto 的内容下限由 tokens .canvas-layout
+   的 58vh 下限承接（窄视口最多回退到旧 58vh 观感，不裁内容）。 —— */
+.designer-root {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.designer-root > .row,
+.designer-root > .panel.row {
+  flex-shrink: 0;
+}
+.designer-root > .canvas-layout {
+  flex: 1;
+}
+/* —— U09-02：节点库/属性面板浮动覆盖（仅可编辑形态挂 .overlay-panels）——
+   浮层绝对定位不参与文档流，画布单列吃满内容区宽；浮层自身内部滚动，
+   不向页面挤出第二条滚动条。只读宿主（运行详情/调试）不挂本类，
+   保持原两栏文档流（无节点库，属性面板空态跟随画布右侧）。 —— */
+.canvas-layout.overlay-panels {
+  grid-template-columns: minmax(0, 1fr);
+}
+.canvas-layout.overlay-panels .node-palette {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 5;
+  max-height: 100%;
+  box-shadow: var(--elev-2, 0 4px 12px rgba(0, 0, 0, 0.45));
+}
+.canvas-layout.overlay-panels .properties-panel {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  z-index: 5;
+  width: min(22rem, 45%);
+  max-height: 100%;
+  box-shadow: var(--elev-2, 0 4px 12px rgba(0, 0, 0, 0.45));
+}
 .properties-panel {
   max-height: 68vh;
   overflow: auto;

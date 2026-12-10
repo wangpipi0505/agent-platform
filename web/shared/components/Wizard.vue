@@ -116,13 +116,24 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* U09（U07 遗留收口，台账记录 160）：向导弹层限高视口内——技能注册向导实测弹层总高
+   1118px 超出 800/900 视口。壳体改 flex 列并 max-height 封顶（预算=视口高-弹窗头/
+   边距/注册方式切换行），步骤条、草稿条、底部导航钉住，表单体（.wizard-body）成为
+   唯一内部滚动点——弹窗不再整体溢出视口（U09-01「向导步」抽样判据）。
+   消费方：SkillWizard（技能注册弹窗）与 QuickBuildWizard（快速构建弹窗），行为一致。 */
 .wizard-shell {
   width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 21rem);
 }
 .wizard-steps {
+  flex-shrink: 0;
   margin-bottom: var(--sp-4, 1rem);
 }
 .wizard-draft {
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -134,9 +145,12 @@ onBeforeUnmount(() => {
   margin-bottom: var(--sp-3, 0.75rem);
 }
 .wizard-body {
+  flex: 1;
   min-height: 12rem;
+  overflow-y: auto;
 }
 .wizard-nav {
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
   gap: var(--sp-2, 0.5rem);

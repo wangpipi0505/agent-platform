@@ -1,0 +1,17 @@
+# U09-03 命令口径三连（2026-12-10 实测）
+
+## a) !important 计数（期望=2，仅 reduced-motion 两处 a11y 豁免 D04）
+$ grep -c "!important" web/shared/tokens.css
+2
+
+$ grep -n "!important" web/shared/tokens.css
+712:    animation: none !important;
+713:    transition: none !important;
+
+## b) 旧间距词表残留（定义与引用，期望 0；排除 dist-mock 构建产物与 evidence 历史快照）
+$ git grep -n -- "--space-" -- "web/" ":(exclude)web/admin/dist-mock" ":(exclude)docs/evidence" | wc -l
+0
+
+## c) AppShell 900px 媒体查询段数（期望 1，原四段复制合并）
+$ grep -c "max-width: 900px" web/admin/src/AppShell.vue
+1

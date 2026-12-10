@@ -1,0 +1,945 @@
+{
+  "base": "http://127.0.0.1:15173",
+  "startedAt": "2026-12-10T02:37:36.119Z",
+  "pages": [
+    {
+      "key": "apps",
+      "viewports": {
+        "1440x900": {
+          "url": "#/apps",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-apps-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/apps",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            },
+            {
+              "cls": "el-scrollbar__wrap el-scrollbar__wrap--hidden-default",
+              "overflowPx": 24
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-apps-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "tasks",
+      "viewports": {
+        "1440x900": {
+          "url": "#/tasks",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            },
+            {
+              "cls": "page-scroll task-list",
+              "overflowPx": 164
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-tasks-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/tasks",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            },
+            {
+              "cls": "page-scroll task-list",
+              "overflowPx": 248
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-tasks-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "runs",
+      "viewports": {
+        "1440x900": {
+          "url": "#/runs",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            },
+            {
+              "cls": "el-scrollbar__wrap el-scrollbar__wrap--hidden-default",
+              "overflowPx": 39
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-runs-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/runs",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            },
+            {
+              "cls": "el-scrollbar__wrap el-scrollbar__wrap--hidden-default",
+              "overflowPx": 123
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-runs-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "evaluations",
+      "viewports": {
+        "1440x900": {
+          "url": "#/evaluations",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            },
+            {
+              "cls": "el-scrollbar__wrap el-scrollbar__wrap--hidden-default",
+              "overflowPx": 237
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-evaluations-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/evaluations",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            },
+            {
+              "cls": "el-scrollbar__wrap el-scrollbar__wrap--hidden-default",
+              "overflowPx": 321
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-evaluations-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "audit",
+      "viewports": {
+        "1440x900": {
+          "url": "#/audit",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            },
+            {
+              "cls": "el-scrollbar__wrap el-scrollbar__wrap--hidden-default",
+              "overflowPx": 482
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-audit-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/audit",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            },
+            {
+              "cls": "el-scrollbar__wrap el-scrollbar__wrap--hidden-default",
+              "overflowPx": 566
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-audit-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "statistics",
+      "viewports": {
+        "1440x900": {
+          "url": "#/statistics",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-statistics-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/statistics",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-statistics-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "model-management",
+      "viewports": {
+        "1440x900": {
+          "url": "#/model/management?provider=1",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-model-management-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/model/management?provider=1",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-model-management-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "approvals",
+      "viewports": {
+        "1440x900": {
+          "url": "#/approvals",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-approvals-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/approvals",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-approvals-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "prompt-templates",
+      "viewports": {
+        "1440x900": {
+          "url": "#/model/prompt-templates",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-prompt-templates-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/model/prompt-templates",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-prompt-templates-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "system",
+      "viewports": {
+        "1440x900": {
+          "url": "#/system",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 44,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            },
+            {
+              "cls": "content",
+              "overflowPx": 44
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-system-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/system",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 128,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            },
+            {
+              "cls": "content",
+              "overflowPx": 128
+            }
+          ],
+          "transientFirstRead": 0,
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-system-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "run-detail",
+      "viewports": {
+        "1440x900": {
+          "url": "#/runs/r_a4f73e6682724264b3d1a489609b0a4d",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            }
+          ],
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-run-detail-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/runs/r_a4f73e6682724264b3d1a489609b0a4d",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 0,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            }
+          ],
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-run-detail-1280x800.png",
+          "pass": true
+        }
+      }
+    },
+    {
+      "key": "skill-detail",
+      "viewports": {
+        "1440x900": {
+          "url": "#/skills/guide-troubleshooting",
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 734,
+          "scrollers": [
+            {
+              "cls": "nav",
+              "overflowPx": 295
+            },
+            {
+              "cls": "content",
+              "overflowPx": 734
+            },
+            {
+              "cls": "el-textarea__inner",
+              "overflowPx": 273
+            }
+          ],
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-skill-detail-1440x900.png",
+          "pass": true
+        },
+        "1280x800": {
+          "url": "#/skills/guide-troubleshooting",
+          "viewport": {
+            "w": 1280,
+            "h": 800
+          },
+          "htmlOverflowY": "hidden",
+          "docOverflowY": 0,
+          "docOverflowX": 0,
+          "docScrollbarGutter": 0,
+          "contentScrollPx": 818,
+          "scrollers": [
+            {
+              "cls": "nav icon-mode",
+              "overflowPx": 295
+            },
+            {
+              "cls": "content",
+              "overflowPx": 818
+            },
+            {
+              "cls": "el-textarea__inner",
+              "overflowPx": 273
+            }
+          ],
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-skill-detail-1280x800.png",
+          "pass": true
+        }
+      }
+    }
+  ],
+  "wizard": {
+    "1440x900": {
+      "steps": [
+        {
+          "viewportH": 900,
+          "dialog": {
+            "h": 682,
+            "top": 115,
+            "bottom": 797
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 448,
+          "bodyRect": {
+            "h": 372,
+            "top": 352,
+            "bottom": 724
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step1-1440x900.png"
+        },
+        {
+          "viewportH": 900,
+          "dialog": {
+            "h": 550,
+            "top": 135,
+            "bottom": 685
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 0,
+          "bodyRect": {
+            "h": 240,
+            "top": 372,
+            "bottom": 612
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step2-1440x900.png"
+        },
+        {
+          "viewportH": 900,
+          "dialog": {
+            "h": 682,
+            "top": 135,
+            "bottom": 817
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 772,
+          "bodyRect": {
+            "h": 372,
+            "top": 372,
+            "bottom": 744
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step3-1440x900.png"
+        },
+        {
+          "viewportH": 900,
+          "dialog": {
+            "h": 630,
+            "top": 135,
+            "bottom": 765
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 0,
+          "bodyRect": {
+            "h": 320,
+            "top": 372,
+            "bottom": 692
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step4-1440x900.png"
+        },
+        {
+          "viewportH": 900,
+          "dialog": {
+            "h": 502,
+            "top": 135,
+            "bottom": 637
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 0,
+          "bodyRect": {
+            "h": 192,
+            "top": 372,
+            "bottom": 564
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step5-1440x900.png"
+        },
+        {
+          "viewportH": 900,
+          "dialog": {
+            "h": 682,
+            "top": 135,
+            "bottom": 817
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 901,
+          "bodyRect": {
+            "h": 372,
+            "top": 372,
+            "bottom": 744
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step6-1440x900.png"
+        }
+      ],
+      "allStepsFitViewport": true
+    },
+    "1280x800": {
+      "steps": [
+        {
+          "viewportH": 800,
+          "dialog": {
+            "h": 582,
+            "top": 100,
+            "bottom": 682
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 548,
+          "bodyRect": {
+            "h": 272,
+            "top": 337,
+            "bottom": 609
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step1-1280x800.png"
+        },
+        {
+          "viewportH": 800,
+          "dialog": {
+            "h": 550,
+            "top": 120,
+            "bottom": 670
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 0,
+          "bodyRect": {
+            "h": 240,
+            "top": 357,
+            "bottom": 597
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step2-1280x800.png"
+        },
+        {
+          "viewportH": 800,
+          "dialog": {
+            "h": 582,
+            "top": 120,
+            "bottom": 702
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 872,
+          "bodyRect": {
+            "h": 272,
+            "top": 357,
+            "bottom": 629
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step3-1280x800.png"
+        },
+        {
+          "viewportH": 800,
+          "dialog": {
+            "h": 582,
+            "top": 120,
+            "bottom": 702
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 48,
+          "bodyRect": {
+            "h": 272,
+            "top": 357,
+            "bottom": 629
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step4-1280x800.png"
+        },
+        {
+          "viewportH": 800,
+          "dialog": {
+            "h": 502,
+            "top": 120,
+            "bottom": 622
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 0,
+          "bodyRect": {
+            "h": 192,
+            "top": 357,
+            "bottom": 549
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step5-1280x800.png"
+        },
+        {
+          "viewportH": 800,
+          "dialog": {
+            "h": 582,
+            "top": 120,
+            "bottom": 702
+          },
+          "dialogFitsViewport": true,
+          "overlayScroll": 0,
+          "bodyScrolls": 1001,
+          "bodyRect": {
+            "h": 272,
+            "top": 357,
+            "bottom": 629
+          },
+          "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-wizard-step6-1280x800.png"
+        }
+      ],
+      "allStepsFitViewport": true
+    }
+  },
+  "canvas": {
+    "1440x900": {
+      "url": "#/apps/u09-canvas-walk/orchestration/flow",
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "htmlOverflowY": "hidden",
+      "docOverflowY": 0,
+      "docOverflowX": 0,
+      "docScrollbarGutter": 0,
+      "scrollers": [
+        {
+          "cls": "nav",
+          "overflowPx": 295
+        }
+      ],
+      "canvasBox": {
+        "top": 202,
+        "bottom": 876,
+        "height": 674,
+        "width": 1008
+      },
+      "layoutBox": {
+        "top": 202,
+        "bottom": 876,
+        "height": 674,
+        "width": 1008
+      },
+      "contentBox": {
+        "top": 154,
+        "bottom": 876,
+        "height": 722,
+        "width": 1008
+      },
+      "canvasFillsContent": true,
+      "palettePosition": "absolute",
+      "panelPosition": "absolute",
+      "layoutColumns": "1008px",
+      "screenshot": "evidence/2026-12-09-U09/screenshots/U09-02-canvas-fullbleed-1440x900.png",
+      "pass": true
+    },
+    "1280x800": {
+      "url": "#/apps/u09-canvas-walk/orchestration/flow",
+      "viewport": {
+        "w": 1280,
+        "h": 800
+      },
+      "htmlOverflowY": "hidden",
+      "docOverflowY": 0,
+      "docOverflowX": 0,
+      "docScrollbarGutter": 0,
+      "scrollers": [
+        {
+          "cls": "nav icon-mode",
+          "overflowPx": 295
+        }
+      ],
+      "canvasBox": {
+        "top": 194,
+        "bottom": 784,
+        "height": 590,
+        "width": 1016
+      },
+      "layoutBox": {
+        "top": 194,
+        "bottom": 784,
+        "height": 590,
+        "width": 1016
+      },
+      "contentBox": {
+        "top": 146,
+        "bottom": 784,
+        "height": 638,
+        "width": 1016
+      },
+      "canvasFillsContent": true,
+      "palettePosition": "absolute",
+      "panelPosition": "absolute",
+      "layoutColumns": "1016px",
+      "screenshot": "evidence/2026-12-09-U09/screenshots/U09-02-canvas-fullbleed-1280x800.png",
+      "pass": true
+    }
+  },
+  "webapp": {
+    "htmlOverflowY": "hidden",
+    "docOverflowY": 0,
+    "docOverflowX": 0,
+    "screenshot": "evidence/2026-12-09-U09/screenshots/U09-01-webapp-exception-1440x900.png"
+  },
+  "errors": [],
+  "login": {
+    "skeletonLock": "hidden",
+    "shellVisible": true
+  },
+  "finishedAt": "2026-12-10T02:39:14.792Z",
+  "summary": {
+    "pageViewportsMeasured": 24,
+    "pageAllPass": true,
+    "wizardAllFit": true,
+    "canvasPass": true,
+    "errorCount": 0
+  }
+}

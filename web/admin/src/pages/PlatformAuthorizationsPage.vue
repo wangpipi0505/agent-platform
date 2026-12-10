@@ -185,20 +185,20 @@ onMounted(() => run(async () => {
 <style scoped>
 .platform-authorizations {
   display: grid;
-  gap: var(--space-4, 16px);
+  gap: var(--sp-4, 1rem);
 }
 
 .authorization-section {
   min-width: 0;
-  padding: var(--space-4, 16px);
+  padding: var(--sp-4, 1rem);
 }
 
 .authorization-section h2 {
-  margin: 0 0 var(--space-4, 16px);
+  margin: 0 0 var(--sp-4, 1rem);
 }
 
 .authorization-section .el-form:not(.el-form--inline) {
   max-width: 32rem;
-  margin-bottom: var(--space-4, 16px);
+  margin-bottom: var(--sp-4, 1rem);
 }
 </style>
