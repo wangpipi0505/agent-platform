@@ -82,6 +82,10 @@ function add(type: string, pos?: { x: number; y: number }) {
   // S7 修复（走查二轮）：下拉绑定改单参 lambda——EP el-dropdown emit 附带的第二参数（含 vnode 的
   // 内部对象）会被本函数第二形参 pos 吸收并写入 cell.position，X6 以之做变换计算 → 主线程冻结。
   (cell as any).position = pos || nextFreePosition(nodeBoxes());
+  const node = graph.addNode(cell);
+  applyTypeVisual(node, type);
+  selectNode(node);
+  graph.zoomToFit({ maxScale: 1, padding: 40 });
 }
 // U06：画布既有节点占位盒（外扩 40px 间距）——避让扫描数据源
 function nodeBoxes() {
