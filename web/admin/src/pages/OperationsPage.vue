@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import ErrorMessage from "../../../shared/components/ErrorMessage.vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
+import { init, chartBaseTheme } from "../../../shared/chart";
 import { useApi, useAuth } from "../../../shared/api";
 import PageHeader from "../PageHeader.vue";
 import { usePageTitle } from "../usePageOperation";
@@ -15,6 +16,7 @@ import {
   timeLabel,
   windowLabel,
 } from "./operations-admin";
+import { fillTrendBuckets, type TrendPoint } from "./statistics-portrait";
 
 usePageTitle(() => "运行中心");
 
@@ -37,6 +39,36 @@ const checks = computed<any[]>(() => overview.value?.checks || []);
 const openAlerts = computed(() => overview.value?.openAlerts ?? 0);
 const failureRate = computed(() => runs.value.runs?.failureRate);
 
+// —— U15-01 趋势卡：24h 运行量/成功率双序列折线（engine 权威聚合，独立容错）——
+const trendBusy = ref(false);
+const trendFailed = ref(false);
+const trend = ref<any>(null);
+const hourlyTrend = computed(() =>
+  fillTrendBuckets(trend.value?.hourly as TrendPoint[] | undefined, "hour"),
+);
+
+async function loadTrend() {
+  trendBusy.value = true;
+  trendFailed.value = false;
+  try {
+    trend.value = await api("/admin/operations/trend?hours=24&days=1");
+  } catch {
+    // 趋势是增量能力：失败不拖垮运行中心既有五卡，卡片内如实提示。
+    trendFailed.value = true;
+  } finally {
+    trendBusy.value = false;
+  }
+}
+
+// —— U15-01 待处理告警卡：计数卡片化 + 直达处置（滚动到告警表）——
+const alertsPanel = ref<HTMLElement | null>(null);
+const openAlertCount = computed(
+  () => alerts.value.filter((row) => row?.status === "OPEN").length,
+);
+function goToAlerts() {
+  alertsPanel.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 async function load() {
   if (!auth.can("admin") || busy.value) return;
   busy.value = true;
@@ -55,6 +87,7 @@ async function load() {
   } finally {
     busy.value = false;
   }
+  void loadTrend();
 }
 
 async function evaluate() {
@@ -115,7 +148,84 @@ async function purge() {
   }
 }
 
-onMounted(load);
+// —— U15-01 趋势折线渲染（LineChart 按需注册；配色经 chartBaseTheme 解析语义令牌）——
+const trendHost = ref<HTMLElement | null>(null);
+let trendChart: ReturnType<typeof init> | undefined;
+
+function tokenColor(name: string, fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+function trendOption() {
+  const base = chartBaseTheme();
+  const filled = hourlyTrend.value;
+  return {
+    ...base,
+    tooltip: { ...(base.tooltip as Record<string, unknown>), trigger: "axis" },
+    legend: { bottom: 0, icon: "circle", itemWidth: 8, itemHeight: 8 },
+    grid: { left: 44, right: 44, top: 20, bottom: 48 },
+    xAxis: { type: "category", data: filled.labels, boundaryGap: false },
+    yAxis: [
+      { type: "value", minInterval: 1 },
+      {
+        type: "value",
+        min: 0,
+        max: 1,
+        axisLabel: {
+          color: tokenColor("--muted", "#8ea0b8"),
+          formatter: (value: number) => `${Math.round(value * 100)}%`,
+        },
+        splitLine: { show: false },
+      },
+    ],
+    series: [
+      {
+        name: "运行量",
+        type: "line",
+        smooth: true,
+        showSymbol: false,
+        data: filled.volumes,
+        itemStyle: { color: tokenColor("--st-run", "#38bdf8") },
+      },
+      {
+        name: "成功率",
+        type: "line",
+        smooth: true,
+        showSymbol: false,
+        yAxisIndex: 1,
+        connectNulls: false,
+        data: filled.rates,
+        itemStyle: { color: tokenColor("--st-ok", "#4ade80") },
+      },
+    ],
+  };
+}
+
+function renderTrend() {
+  if (!trendHost.value || trendFailed.value || hourlyTrend.value.labels.length === 0) return;
+  if (!trendChart) trendChart = init(trendHost.value);
+  trendChart.setOption(trendOption(), true);
+  trendChart.resize();
+}
+
+function onResize() {
+  trendChart?.resize();
+}
+
+// flush:post——数据到达与趋势卡 DOM 挂载同一 flush 周期，pre 触发时 ref 尚为 null。
+watch(hourlyTrend, () => renderTrend(), { flush: "post" });
+onMounted(() => {
+  load();
+  // 非 DOM 环境（SSR/node 测试）跳过 resize 监听，与 chart.ts 同一可调用口径。
+  if (typeof window !== "undefined") window.addEventListener("resize", onResize);
+});
+onBeforeUnmount(() => {
+  if (typeof window !== "undefined") window.removeEventListener("resize", onResize);
+  trendChart?.dispose();
+  trendChart = undefined;
+});
 </script>
 
 <template>
@@ -167,23 +277,56 @@ onMounted(load);
           <span class="muted">窗口</span>
           <strong>{{ windowLabel(overview.windowMinutes) }}</strong>
         </div>
-        <div>
+        <!-- U15-01 待处理告警卡：计数卡片化+直达处置（滚动到告警表并确认）。 -->
+        <button
+          type="button"
+          class="alert-card"
+          :class="{ 'alert-card--open': openAlerts > 0 }"
+          :aria-label="`待处理告警 ${openAlerts} 条，直达处置`"
+          @click="goToAlerts"
+        >
           <span class="muted">待处理告警</span>
           <strong :class="{ danger: openAlerts > 0 }">{{ openAlerts }}</strong>
-        </div>
+          <span class="alert-card__action">{{ openAlerts > 0 ? "直达处置 →" : "暂无待处理" }}</span>
+        </button>
         <div>
           <span class="muted">请求追踪号</span>
           <strong class="mono">{{ overview.traceId || "—" }}</strong>
         </div>
       </div>
 
+      <!-- U15-01 趋势卡：24h 运行量/成功率双序列折线（缺数据/来源不可用如实呈现）。 -->
+      <div class="panel">
+        <div class="row">
+          <h2>24 小时运行趋势</h2>
+          <span class="muted" v-if="trend?.hourFrom">
+            {{ timeLabel(trend.hourFrom) }} → {{ timeLabel(trend.hourTo) }}（按小时聚合）
+          </span>
+        </div>
+        <el-skeleton v-if="trendBusy && !trend" class="trend-skeleton" :rows="4" animated />
+        <template v-else-if="trendFailed">
+          <p class="muted" role="alert">运行趋势来源暂不可用（不影响上方窗口统计）。</p>
+        </template>
+        <template v-else-if="hourlyTrend.labels.length">
+          <div ref="trendHost" class="trend-chart" aria-label="24小时运行量与成功率趋势图" />
+          <p class="muted">成功率分母=该小时已完成（成功/失败/取消）运行；无完成运行的时段不绘制。</p>
+        </template>
+        <p v-else class="muted">最近 24 小时没有运行记录。</p>
+      </div>
+
       <div class="panel">
         <div class="row">
           <h2>服务健康</h2>
-          <span class="muted">实时 GET /actuator/health，4 秒并发上限。</span>
+          <span class="muted">实时 GET /actuator/health，4 秒并发上限；点击卡片下钻服务管理。</span>
         </div>
         <div class="health-grid">
-          <div v-for="check in checks" :key="check.key" class="health-card">
+          <!-- U15：服务健康卡下钻到服务管理对应行（按服务编码预置搜索）。 -->
+          <RouterLink
+            v-for="check in checks"
+            :key="check.key"
+            class="health-card health-card--link"
+            :to="{ path: '/services', query: { q: check.key } }"
+          >
             <div class="row">
               <strong>{{ check.label }}</strong>
               <el-tag :type="checkType(check.ok)" size="small">
@@ -192,7 +335,7 @@ onMounted(load);
             </div>
             <p>{{ check.detail }}</p>
             <span class="muted">{{ millis(check.latencyMs) }}</span>
-          </div>
+          </RouterLink>
         </div>
         <p v-if="overview.sourceError" class="error" role="alert">
           {{ overview.sourceError }}：运行指标不可用，不能据此判断“没有运行”。
@@ -261,7 +404,7 @@ onMounted(load);
         </el-table>
       </div>
 
-      <div class="panel">
+      <div ref="alertsPanel" class="panel">
         <div class="row">
           <h2>告警</h2>
           <span class="muted">
@@ -368,9 +511,53 @@ onMounted(load);
   border-radius: var(--el-border-radius-base);
   padding: 0.8rem;
 }
+.health-card--link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+.health-card--link:hover {
+  border-color: var(--el-color-primary);
+}
 .health-card p {
   margin: 0.5rem 0;
   overflow-wrap: anywhere;
+}
+/* U15-01：待处理告警计数卡（按钮语义，键盘可达；有告警时醒目）。 */
+.alert-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  text-align: left;
+  background: var(--el-fill-color-lighter);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+  padding: 0.6rem 0.8rem;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.alert-card:hover {
+  border-color: var(--el-color-primary);
+}
+.alert-card--open {
+  border-color: var(--el-color-danger);
+}
+.alert-card__action {
+  color: var(--el-text-color-secondary);
+  font-size: 0.85rem;
+}
+.alert-card--open .alert-card__action {
+  color: var(--el-color-danger);
+}
+.trend-chart {
+  width: 100%;
+  height: 240px;
+}
+.trend-skeleton {
+  height: 200px;
 }
 .metric-grid {
   display: grid;

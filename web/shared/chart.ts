@@ -1,9 +1,14 @@
 import { init, use } from "echarts/core";
-import { BarChart, PieChart } from "echarts/charts";
+import { BarChart, LineChart, PieChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-use([BarChart, PieChart, GridComponent, TooltipComponent, CanvasRenderer]);
+// U15：LineChart 按需注册——运行中心 24h 趋势（运行量/成功率双序列）与统计页
+// 趋势卡复用同一注册点；BarChart/PieChart 维持既有按需形态不变。
+use([BarChart, LineChart, PieChart, GridComponent, TooltipComponent, CanvasRenderer]);
 export { init };
+
+/** 折线/柱状趋势图的系列类型（U15 趋势卡消费，避免各页散落 "line"/"bar" 字面量）。 */
+export type TrendSeriesType = "line" | "bar";
 
 /**
  * UI-04：ECharts 轴/图例/tooltip 基础配色从语义令牌解析（暗夜流光主题下
