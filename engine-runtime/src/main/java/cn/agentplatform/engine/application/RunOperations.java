@@ -9,6 +9,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.sql.Timestamp;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /**
@@ -137,6 +138,102 @@ public final class RunOperations {
                     result.put("recentFailures", recentFailures);
                     return result;
                 });
+    }
+
+    /**
+     * U15（运行中心/统计页趋势）：运行量与成功率的小时/天双粒度只读聚合。与 overview 同一
+     * REPEATABLE READ 快照边界；桶时间以 epoch 秒返回（ISO-UTC 串由消费端格式化，避免会话
+     * 时区漂移）；空桶不回填由前端补零。响应点数上界 = hours(≤48) + days(≤30) ≤ 100，
+     * 由入参校验保证而非截断。成功率口径与 overview.failureRate 一致：分母=已完成
+     * （成功/失败/取消），未结束运行不入成功率。
+     */
+    public Map<String, Object> trend(int hours, int days) {
+        Actor actor = Actor.current();
+        // U15 角色矩阵：聚合端点 ADMIN 全量、OPERATOR 统计只读；其余 403（含经 monitor
+        // 代理的服务调用——票据在原身份角色上叠加 SERVICE，不改变本判定）。
+        if (!Roles.hasAny(actor, Roles.ADMIN, Roles.OPERATOR))
+            throw new PlatformException(403, "SYS-APP-4031", "当前账号没有此操作权限");
+        if (hours < 1 || hours > 48 || days < 1 || days > 30)
+            throw new PlatformException(400, "OPS_TREND_WINDOW_INVALID", "趋势窗口必须在1-48小时、1-30天之间");
+        Instant to = Instant.now().truncatedTo(ChronoUnit.HOURS);
+        Instant hourFrom = to.minus(Duration.ofHours(hours));
+        Instant dayTo = Instant.now().truncatedTo(ChronoUnit.DAYS).plus(Duration.ofDays(1));
+        Instant dayFrom = dayTo.minus(Duration.ofDays(days));
+        var tx =
+                new TransactionTemplate(
+                        new DataSourceTransactionManager(Objects.requireNonNull(db.getDataSource())));
+        tx.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        tx.setReadOnly(true);
+        tx.setTimeout(15);
+        return tx.execute(
+                status -> {
+                    var hourly =
+                            db.queryForList(
+                                    """
+                                    select extract(epoch from date_trunc('hour', started_at)) as "bucketEpoch",
+                                           count(*) as total,
+                                           count(*) filter (where status='SUCCEEDED') as succeeded,
+                                           count(*) filter (where status='FAILED') as failed,
+                                           count(*) filter (where status='CANCELLED') as cancelled
+                                      from engine.run
+                                     where tenant_id=? and started_at>=? and started_at<?
+                                     group by 1 order by 1
+                                    """,
+                                    actor.tenantId(),
+                                    Timestamp.from(hourFrom),
+                                    Timestamp.from(to));
+                    var daily =
+                            db.queryForList(
+                                    """
+                                    select extract(epoch from date_trunc('day', started_at)) as "bucketEpoch",
+                                           count(*) as total,
+                                           count(*) filter (where status='SUCCEEDED') as succeeded,
+                                           count(*) filter (where status='FAILED') as failed,
+                                           count(*) filter (where status='CANCELLED') as cancelled
+                                      from engine.run
+                                     where tenant_id=? and started_at>=? and started_at<?
+                                     group by 1 order by 1
+                                    """,
+                                    actor.tenantId(),
+                                    Timestamp.from(dayFrom),
+                                    Timestamp.from(dayTo));
+                    var result = new LinkedHashMap<String, Object>();
+                    result.put("hours", hours);
+                    result.put("days", days);
+                    result.put("hourFrom", hourFrom.toString());
+                    result.put("hourTo", to.toString());
+                    result.put("dayFrom", dayFrom.toString());
+                    result.put("dayTo", dayTo.toString());
+                    result.put("hourly", buckets(hourly));
+                    result.put("daily", buckets(daily));
+                    result.put(
+                            "sourceSnapshot",
+                            db.queryForObject("select transaction_timestamp()::text", String.class));
+                    return result;
+                });
+    }
+
+    /** 桶行 → 消费端形状（bucket=ISO-UTC、successRate=成功/已完成）；行数已由窗口上界约束。 */
+    private static List<Map<String, Object>> buckets(List<Map<String, Object>> rows) {
+        var result = new ArrayList<Map<String, Object>>();
+        for (var row : rows) {
+            long succeeded = number(row.get("succeeded"));
+            long failed = number(row.get("failed"));
+            long cancelled = number(row.get("cancelled"));
+            var point = new LinkedHashMap<String, Object>();
+            point.put(
+                    "bucket",
+                    Instant.ofEpochSecond(
+                                    row.get("bucketEpoch") instanceof Number n ? n.longValue() : 0L)
+                            .toString());
+            point.put("total", number(row.get("total")));
+            point.put("succeeded", succeeded);
+            point.put("failed", failed);
+            point.put("cancelled", cancelled);
+            point.put("successRate", rate(succeeded, succeeded + failed + cancelled));
+            result.add(point);
+        }
+        return result;
     }
 
     private static long number(Object value) {

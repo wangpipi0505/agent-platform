@@ -25,10 +25,14 @@ public final class ConsoleReadRoutes {
 
     private static final List<Route> ROUTES = List.of(
             tenant("monitor", "/admin/operations/overview", RUNTIME, "/operations"),
+            // U15：运行量/成功率趋势聚合（同一运行中心只读面，ADMIN/OPERATOR）。
+            tenant("monitor", "/admin/operations/trend", RUNTIME, "/operations"),
             tenant("monitor", "/admin/operations/alerts", RUNTIME, "/operations"),
             tenant("skill", "/admin/services", RUNTIME, "/services"),
             match("skill", "/admin/services/{}", "/admin/services/" + CODE, RUNTIME, false, "/services"),
             tenant("monitor", "/admin/statistics", PLATFORM, "/statistics"),
+            // U15：统计页画像聚合（同一平台统计只读面；OPERATOR 只读口径随 capability 判定）。
+            tenant("monitor", "/admin/statistics/portrait", PLATFORM, "/statistics"),
             tenant("monitor", "/admin/statistics/snapshots", PLATFORM, "/statistics"),
             match("monitor", "/admin/statistics/snapshots/{id}", "/admin/statistics/snapshots/" + ID,
                     PLATFORM, false, "/statistics"),
@@ -138,10 +142,17 @@ public final class ConsoleReadRoutes {
     private static String upstreamOrigin(String target, String method, String template) {
         if ("engine".equals(target) && "GET".equals(method)) {
             if ("/internal/operations/overview".equals(template)) return "/admin/operations/overview";
+            // U15：趋势聚合与运行中心同源（engine 权威投影，monitor 只读代理）。
+            if ("/internal/operations/trend".equals(template)) return "/admin/operations/trend";
             if ("/internal/statistics".equals(template)) return "/admin/statistics";
         }
         if ("model".equals(target) && "POST".equals(method) && "/internal/statistics/query".equals(template))
             return "/admin/statistics";
+        // U15：统计页画像的两个上游只读投影（技能 TopN/模型按条目用量），归属 /admin/statistics/portrait。
+        if ("skill".equals(target) && "GET".equals(method) && "/internal/statistics/top".equals(template))
+            return "/admin/statistics/portrait";
+        if ("model".equals(target) && "GET".equals(method) && "/internal/usage/by-entry".equals(template))
+            return "/admin/statistics/portrait";
         return null;
     }
 

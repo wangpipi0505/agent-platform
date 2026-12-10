@@ -86,4 +86,71 @@ public final class ModelStatistics {
                             "MODEL_SEND");
                 });
     }
+
+    /**
+     * U15（统计页模型用量卡）：按模型条目的计量台账只读聚合（同库 model.call_log，
+     * 与 {@link #query} 同一 SEND_FACT_FILTER——NO_SEND 持久预留不冒充用量）。仅服务票据面
+     * （SERVICE）且 ADMIN/OPERATOR 可读（U15 角色矩阵：聚合端点统计只读）；聚合不落主体
+     * 维度。窗口=最近 days 天（1-30）；行数 ≤100（条目多于 100 时按调用量截断并如实标注）。
+     * totalTokens 仍为保守口径：存在未知用量回执的条目只给 knownTokens。
+     */
+    public Map<String, Object> byEntry(int days, Actor actor) {
+        if (!actor.roles().contains("SERVICE") || !Roles.hasAny(actor, Roles.ADMIN, Roles.OPERATOR))
+            throw new PlatformException(403, "SYS-MODEL-4031", "当前账号没有此操作权限");
+        int window = clampDays(days);
+        var tx =
+                new TransactionTemplate(
+                        new DataSourceTransactionManager(
+                                Objects.requireNonNull(db.getDataSource())));
+        tx.setReadOnly(true);
+        tx.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        tx.setTimeout(15);
+        return tx.execute(
+                status -> {
+                    List<Map<String, Object>> rows =
+                            db.queryForList(
+                                    "select l.model_entry_id as \"modelEntryId\","
+                                        + "max(e.display_name) as \"displayName\","
+                                        + "max(p.name) as \"providerName\",count(*) calls,"
+                                        + "count(*) filter(where l.status='SUCCEEDED') succeeded,"
+                                        + "count(*) filter(where l.status='FAILED') failed,"
+                                        + "sum(l.total_tokens) as \"knownTokens\",case when"
+                                        + " count(*) filter(where l.total_tokens is null)=0 then"
+                                        + " sum(l.total_tokens) end as \"totalTokens\",count(*)"
+                                        + " filter(where l.total_tokens is null) as"
+                                        + " \"usageMissingCalls\",avg(l.duration_ms) as"
+                                        + " \"averageDurationMs\" from model.call_log l"
+                                        + " join model.entry e on e.id=l.model_entry_id"
+                                        + " join model.provider p on p.id=l.provider_id"
+                                        + " where l.tenant_id=? and " + SEND_FACT_FILTER
+                                        + " and l.created_at>=now() - make_interval(days => ?)"
+                                        + " group by l.model_entry_id order by count(*) desc,"
+                                        + " l.model_entry_id limit 100",
+                                    actor.tenantId(),
+                                    window);
+                    var result = new LinkedHashMap<String, Object>();
+                    result.put("days", window);
+                    result.put("byEntry", rows);
+                    result.put(
+                            "entryCountTotal",
+                            db.queryForObject(
+                                    "select count(distinct l.model_entry_id) from model.call_log l"
+                                        + " where l.tenant_id=? and " + SEND_FACT_FILTER
+                                        + " and l.created_at>=now() - make_interval(days => ?)",
+                                    Long.class,
+                                    actor.tenantId(),
+                                    window));
+                    result.put(
+                            "snapshotAt",
+                            db.queryForObject("select transaction_timestamp()::text", String.class));
+                    result.put("consistency", "REPEATABLE_READ");
+                    result.put("grain", "MODEL_SEND");
+                    return result;
+                });
+    }
+
+    /** 窗口夹取到 1-30 天（响应 ≤100 行点名 × 日窗口，点数预算不破 100）。 */
+    static int clampDays(int days) {
+        return Math.min(Math.max(days, 1), 30);
+    }
 }

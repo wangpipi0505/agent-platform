@@ -10,9 +10,13 @@ import java.util.*;
 @RestController
 public class StatisticsController {
     private final StatisticsService statistics;
+    private final cn.agentplatform.monitor.application.PortraitService portrait;
 
-    public StatisticsController(StatisticsService statistics) {
+    public StatisticsController(
+            StatisticsService statistics,
+            cn.agentplatform.monitor.application.PortraitService portrait) {
         this.statistics = statistics;
+        this.portrait = portrait;
     }
 
     @GetMapping("/admin/statistics")
@@ -25,6 +29,16 @@ public class StatisticsController {
         return ApiResponse.ok(
                 StatisticsService.page(
                         statistics.query(statistics.filters(query, false)), page, pageSize));
+    }
+
+    /**
+     * U15（统计页五组卡）：画像聚合——评测通过率（本库）+技能调用 TopN+模型按条目用量
+     * （服务票据面只读投影，来源级容错）。运行量趋势见 /admin/operations/trend（前端复用）。
+     * 权限在 PortraitService 判定（ADMIN/OPERATOR 统计只读）。
+     */
+    @GetMapping("/admin/statistics/portrait")
+    public Object portrait(@RequestParam(defaultValue = "7") int days) {
+        return ApiResponse.ok(portrait.portrait(days));
     }
 
     @PostMapping("/admin/statistics/rebuild")

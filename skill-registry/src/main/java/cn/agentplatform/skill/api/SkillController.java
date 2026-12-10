@@ -176,6 +176,18 @@ public class SkillController {
         return ApiResponse.ok(execution.statistics(code, from, to, groupBy, version));
     }
 
+    /**
+     * U15（统计页技能调用 TopN）：跨技能聚合只读投影（SERVICE 票据面 + ADMIN/OPERATOR，
+     * 细化判定在 {@link SkillStatistics#top}）；响应 ≤100 行。
+     */
+    @GetMapping("/internal/statistics/top")
+    public Object statisticsTop(
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) Integer limit) {
+        return ApiResponse.ok(execution.top(from, to, limit));
+    }
+
     @GetMapping("/internal/skills/{code}")
     public Object internal(
             @PathVariable String code, @RequestParam(required = false) Integer version,

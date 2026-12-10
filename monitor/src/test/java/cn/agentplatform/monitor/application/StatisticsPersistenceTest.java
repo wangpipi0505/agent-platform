@@ -56,7 +56,10 @@ class StatisticsPersistenceTest {
                 MockMvcBuilders.standaloneSetup(
                                 new StatisticsController(
                                         new StatisticsService(
-                                                db, manager, upstream.url(), upstream.url())))
+                                                db, manager, upstream.url(), upstream.url()),
+                        // U15 画像端点不在本测试面；给最小依赖实例满足构造器即可。
+                        new cn.agentplatform.monitor.application.PortraitService(
+                                db, upstream.url(), upstream.url())))
                         .setControllerAdvice(new PlatformErrors())
                         .build();
     }

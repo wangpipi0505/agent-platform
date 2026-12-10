@@ -126,6 +126,15 @@ public class ModelController {
         return ApiResponse.ok(store.statistics(query.get("runIds"), Actor.current()));
     }
 
+    /**
+     * U15（统计页模型用量卡）：按模型条目的计量台账只读聚合（SERVICE 票据面 + ADMIN/OPERATOR
+     * 与窗口上限在 {@link cn.agentplatform.model.infra.ModelStatistics#byEntry} 判定）。
+     */
+    @GetMapping("/internal/usage/by-entry")
+    public Object usageByEntry(@RequestParam(defaultValue = "30") int days) {
+        return ApiResponse.ok(store.usageByEntry(days, Actor.current()));
+    }
+
     @PostMapping("/internal/model/measure")
     public Object measure(@RequestBody JsonNode body) {
         return ApiResponse.ok(calls.measure(body, Actor.current()));

@@ -18,6 +18,14 @@ public class OperationsController {
         return ApiResponse.ok(operations.overview(windowMinutes));
     }
 
+    /** U15（F06 趋势卡/统计页①）：运行量+成功率小时/天双粒度聚合（engine 权威投影代理）。 */
+    @GetMapping("/admin/operations/trend")
+    public Object trend(
+            @RequestParam(defaultValue = "24") int hours,
+            @RequestParam(defaultValue = "1") int days) {
+        return ApiResponse.ok(operations.trend(hours, days));
+    }
+
     @GetMapping("/admin/operations/alerts")
     public Object alerts() {
         return ApiResponse.ok(operations.alerts());

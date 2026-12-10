@@ -183,6 +183,42 @@ public final class SkillStatistics {
                 });
     }
 
+    /**
+     * U15（统计页技能调用 TopN）：跨技能聚合的只读投影。与 {@link #query} 共用同一
+     * REPEATABLE READ 快照与 execution_fact 逻辑调用粒度（PK tenant_id+call_id），保证与
+     * 技能统计页数字同源可对账（判据 U15-03）。仅服务票据面（SERVICE）且 ADMIN/OPERATOR
+     * 可读（U15 角色矩阵：聚合端点统计只读）；聚合结果不落主体维度，不放大行级可见范围。
+     * 响应行数 ≤ limit（缺省 10，上限 100）。
+     */
+    public List<Map<String, Object>> top(String from, String to, Integer limit) {
+        Actor actor = Actor.current();
+        if (!actor.roles().contains("SERVICE") || !Roles.hasAny(actor, Roles.ADMIN, Roles.OPERATOR))
+            throw new PlatformException(403, "SYS-APP-4031", "当前账号没有此操作权限");
+        Instant end = parse(to, Instant.now()), start = parse(from, end.minus(Duration.ofDays(30)));
+        if (!start.isBefore(end)
+                || Duration.between(start, end).compareTo(Duration.ofDays(366)) > 0) throw invalid();
+        int capped = limit == null ? 10 : Math.min(Math.max(limit, 1), 100);
+        var args =
+                new ArrayList<>(List.of(actor.tenantId(), Timestamp.from(start), Timestamp.from(end), capped));
+        // 口径与 query() 一致：mock 调用单列不进成功率；成功率=真实调用中 SUCCEEDED 占比。
+        return snapshot.execute(
+                tx ->
+                        db.queryForList(
+                                "select v.skill_code as \"skillCode\",count(*) calls,"
+                                    + "count(*) filter(where not f.is_mock and f.status='SUCCEEDED')"
+                                    + " succeeded,count(*) filter(where not f.is_mock and"
+                                    + " f.status='FAILED') failed,count(*) filter(where f.is_mock)"
+                                    + " as \"mockCalls\",count(*) filter(where not f.is_mock and"
+                                    + " f.status='SUCCEEDED')::numeric/nullif(count(*) filter(where"
+                                    + " not f.is_mock),0) as \"successRate\",avg(f.duration_ms)"
+                                    + " filter(where not f.is_mock) as \"averageDurationMs\""
+                                    + " from skill.execution_fact f join skill.skill_version v on"
+                                    + " v.tenant_id=f.tenant_id and v.id=f.skill_version_id"
+                                    + " where f.tenant_id=? and f.created_at>=? and f.created_at<?"
+                                    + " group by 1 order by count(*) desc, v.skill_code limit ?",
+                                args.toArray()));
+    }
+
     private static Instant parse(String raw, Instant fallback) {
         try {
             return raw == null || raw.isBlank() ? fallback : Instant.parse(raw);

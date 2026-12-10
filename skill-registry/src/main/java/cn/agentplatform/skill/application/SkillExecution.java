@@ -1769,4 +1769,9 @@ public class SkillExecution {
         return new SkillStatistics(db, tx.getTransactionManager())
                 .query(code, from, to, groupBy, version);
     }
+
+    /** U15（统计页技能调用 TopN）：委托 {@link SkillStatistics#top}，同一快照边界与权限判定。 */
+    public List<Map<String, Object>> top(String from, String to, Integer limit) {
+        return new SkillStatistics(db, tx.getTransactionManager()).top(from, to, limit);
+    }
 }

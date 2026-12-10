@@ -550,6 +550,18 @@ public class RunController {
         return ApiResponse.ok(new RunOperations(store.db()).overview(windowMinutes));
     }
 
+    /**
+     * U15（运行中心/统计页趋势）：小时/天双粒度运行量+成功率只读聚合（≤100 点）。
+     * 权限在 {@link cn.agentplatform.engine.application.RunOperations#trend} 内判定
+     * （ADMIN/OPERATOR；服务票据面另须 SERVICE 角色）。
+     */
+    @GetMapping("/internal/operations/trend")
+    public Object operationsTrend(
+            @RequestParam(defaultValue = "24") int hours,
+            @RequestParam(defaultValue = "7") int days) {
+        return ApiResponse.ok(new RunOperations(store.db()).trend(hours, days));
+    }
+
     @GetMapping("/internal/audit")
     public Object audit() {
         String tenant = Actor.current().tenantId();

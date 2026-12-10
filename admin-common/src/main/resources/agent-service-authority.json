@@ -4341,5 +4341,65 @@
     "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/ConsoleRuntimeController.java:40",
     "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:153",
     "reason": ""
+  },
+  {
+    "method": "GET",
+    "template": "/admin/operations/trend",
+    "caller": "gateway",
+    "target": "monitor",
+    "action": "proxy.monitor.get.OperationsController.trend",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "monitor/src/main/java/cn/agentplatform/monitor/api/OperationsController.java:22",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
+    "reason": "U15：运行中心/统计页运行量与成功率趋势（engine 权威只读聚合的监控台入口）"
+  },
+  {
+    "method": "GET",
+    "template": "/admin/statistics/portrait",
+    "caller": "gateway",
+    "target": "monitor",
+    "action": "proxy.monitor.get.StatisticsController.portrait",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "monitor/src/main/java/cn/agentplatform/monitor/api/StatisticsController.java:39",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
+    "reason": "U15：统计页画像聚合（评测通过率/技能TopN/模型按条目用量）"
+  },
+  {
+    "method": "GET",
+    "template": "/internal/operations/trend",
+    "caller": "monitor",
+    "target": "engine",
+    "action": "operations.trend",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/RunController.java:558",
+    "callerSource": "monitor/src/main/java/cn/agentplatform/monitor/application/OperationsService.java:81",
+    "reason": "U15：运行量/成功率小时与天双粒度聚合（≤100点，ADMIN/OPERATOR）"
+  },
+  {
+    "method": "GET",
+    "template": "/internal/statistics/top",
+    "caller": "monitor",
+    "target": "skill",
+    "action": "statistics.top",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/SkillController.java:183",
+    "callerSource": "monitor/src/main/java/cn/agentplatform/monitor/application/PortraitService.java:117",
+    "reason": "U15：技能调用 TopN（execution_fact 同源聚合，与技能统计页对账）"
+  },
+  {
+    "method": "GET",
+    "template": "/internal/usage/by-entry",
+    "caller": "monitor",
+    "target": "model",
+    "action": "usage.byEntry",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "model-gateway/src/main/java/cn/agentplatform/model/api/ModelController.java:133",
+    "callerSource": "monitor/src/main/java/cn/agentplatform/monitor/application/PortraitService.java:141",
+    "reason": "U15：按模型条目的计量台账聚合（SEND_FACT_FILTER 口径）"
   }
 ]

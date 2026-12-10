@@ -664,6 +664,11 @@ public class ModelStore {
         return new ModelStatistics(db).query(runIds, actor);
     }
 
+    /** U15（统计页模型用量卡）：委托 {@link ModelStatistics#byEntry}，同一权限与快照边界。 */
+    public Map<String, Object> usageByEntry(int days, Actor actor) {
+        return new ModelStatistics(db).byEntry(days, actor);
+    }
+
     public Map<String, Object> configureQuota(long provider, JsonNode body, Actor actor) {
         actor.requireRole("ADMIN");
         provider(provider, actor);

@@ -73,6 +73,43 @@ public class OperationsService {
         return snapshot(OperationsRules.window(windowMinutes), actor);
     }
 
+    /**
+     * U15（运行中心/统计页趋势）：engine 权威运行聚合（小时/天双粒度，≤100 点）的只读代理，
+     * 与 {@link #overview} 同一服务票据链（ConsoleReadSources）。权限在 engine 侧判定
+     * （ADMIN/OPERATOR）；本层同样校验，避免越权请求出网。
+     */
+    public Map<String, Object> trend(int hours, int days) {
+        Actor actor = Actor.current();
+        if (!cn.agentplatform.common.Roles.hasAny(actor, cn.agentplatform.common.Roles.ADMIN,
+                cn.agentplatform.common.Roles.OPERATOR))
+            throw new PlatformException(403, "SYS-APP-4031", "当前账号没有此操作权限");
+        // 与 engine 侧同界校验（≤100 点预算）：代理层先拒绝，不放大上游压力面。
+        if (hours < 1 || hours > 48 || days < 1 || days > 30)
+            throw new PlatformException(400, "OPS_TREND_WINDOW_INVALID", "趋势窗口必须在1-48小时、1-30天之间");
+        String path = "/internal/operations/trend";
+        String token = consoleReadSources == null
+                ? ServiceTokens.issue(actor)
+                : consoleReadSources.token("engine", "GET", path);
+        Map<?, ?> body;
+        try {
+            body =
+                    http.get()
+                            .uri(engineUrl + path + "?hours=" + hours + "&days=" + days)
+                            .header("Authorization", "Bearer " + token)
+                            .header(TraceContextFilter.HEADER, TraceContextFilter.current())
+                            .retrieve()
+                            .body(Map.class);
+        } catch (RuntimeException e) {
+            // 上游旧构建/不可达：如实给 502 降级响应（消费端有对应提示），不冒充空序列。
+            throw new PlatformException(502, "OPS_TREND_SOURCE_UNAVAILABLE", "运行趋势来源暂不可用，请稍后重试");
+        }
+        if (body == null || !"OK".equals(body.get("code")) || !(body.get("data") instanceof Map<?, ?> data))
+            throw new PlatformException(502, "OPS_TREND_SOURCE_UNAVAILABLE", "运行趋势来源暂不可用，请稍后重试");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = (Map<String, Object>) data;
+        return result;
+    }
+
     public List<Map<String, Object>> alerts() {
         Actor actor = Actor.current();
         actor.requireRole("ADMIN");
