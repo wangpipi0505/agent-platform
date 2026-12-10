@@ -1,0 +1,51 @@
+G-9 路由目录比对：admin-common/src/main/resources/agent-service-authority.json
+服务                   handler  目录行  MISSING  PORTAL  排除  STALE
+app-management(app)         137     141        0       0    10     11
+engine-runtime(engine)       92      94        0       0     2      2
+skill-registry(skill)        68      71        0       0     0      1
+monitor(monitor)             22      24        0       0     0      1
+model-gateway(model)         28      29        0       0     0      1
+platform-gateway(gateway)        8       8        1       0     0      1
+
+MISSING（服务票据面上有 handler 无目录行，阻断：运行期会抛 ROUTE_COVERAGE_MISSING）：
+  gateway POST /auth/login  <= platform-gateway/src/main/java/cn/agentplatform/gateway/api/LocalAuthentication.java:41 login()
+
+EXCLUDED（scripts/route-catalog-exclusions.json 显式登记的非票据端点，不阻断）：
+  app POST /  reason=U03 收口：常量注解聚合——AppController.refreeze(/admin/apps/{code}/model-bindings/refreeze，评测候选链)、IntegrationController.verify(/internal/integration-credentials/{id}/verify，嵌入面)与 issueSource、PlatformAuthorizationController.buildWrite(/internal/platform-authorization/build-write，门户控制台面)、ReleaseGateController.decide(/admin/release-gate/decisions，该模板目录已有行)。均非服务票据路由。
+  app GET /  reason=U03 收口：常量注解聚合（提取器只识别字符串字面量，模板退化为类根）——IntegrationController.origins(/internal/integration-origins，嵌入面)、PlatformAuthorizationController.runtime(/internal/platform-authorization/session，门户控制台面)、PublishedMetadataController.integrationPublished(/internal/apps/{code}/integration-published-metadata，嵌入面)、ReleaseGateController.state(/admin/release-gate，该模板目录已有行)。均非服务票据路由。
+  app POST /  reason=U03 收口：常量注解聚合——AppController.refreeze(/admin/apps/{code}/model-bindings/refreeze，评测候选链)、IntegrationController.verify(/internal/integration-credentials/{id}/verify，嵌入面)与 issueSource、PlatformAuthorizationController.buildWrite(/internal/platform-authorization/build-write，门户控制台面)、ReleaseGateController.decide(/admin/release-gate/decisions，该模板目录已有行)。均非服务票据路由。
+  app POST /  reason=U03 收口：常量注解聚合——AppController.refreeze(/admin/apps/{code}/model-bindings/refreeze，评测候选链)、IntegrationController.verify(/internal/integration-credentials/{id}/verify，嵌入面)与 issueSource、PlatformAuthorizationController.buildWrite(/internal/platform-authorization/build-write，门户控制台面)、ReleaseGateController.decide(/admin/release-gate/decisions，该模板目录已有行)。均非服务票据路由。
+  app POST /  reason=U03 收口：常量注解聚合——AppController.refreeze(/admin/apps/{code}/model-bindings/refreeze，评测候选链)、IntegrationController.verify(/internal/integration-credentials/{id}/verify，嵌入面)与 issueSource、PlatformAuthorizationController.buildWrite(/internal/platform-authorization/build-write，门户控制台面)、ReleaseGateController.decide(/admin/release-gate/decisions，该模板目录已有行)。均非服务票据路由。
+  app POST /  reason=U03 收口：常量注解聚合——AppController.refreeze(/admin/apps/{code}/model-bindings/refreeze，评测候选链)、IntegrationController.verify(/internal/integration-credentials/{id}/verify，嵌入面)与 issueSource、PlatformAuthorizationController.buildWrite(/internal/platform-authorization/build-write，门户控制台面)、ReleaseGateController.decide(/admin/release-gate/decisions，该模板目录已有行)。均非服务票据路由。
+  app GET /  reason=U03 收口：常量注解聚合（提取器只识别字符串字面量，模板退化为类根）——IntegrationController.origins(/internal/integration-origins，嵌入面)、PlatformAuthorizationController.runtime(/internal/platform-authorization/session，门户控制台面)、PublishedMetadataController.integrationPublished(/internal/apps/{code}/integration-published-metadata，嵌入面)、ReleaseGateController.state(/admin/release-gate，该模板目录已有行)。均非服务票据路由。
+  app GET /  reason=U03 收口：常量注解聚合（提取器只识别字符串字面量，模板退化为类根）——IntegrationController.origins(/internal/integration-origins，嵌入面)、PlatformAuthorizationController.runtime(/internal/platform-authorization/session，门户控制台面)、PublishedMetadataController.integrationPublished(/internal/apps/{code}/integration-published-metadata，嵌入面)、ReleaseGateController.state(/admin/release-gate，该模板目录已有行)。均非服务票据路由。
+  app GET /  reason=U03 收口：常量注解聚合（提取器只识别字符串字面量，模板退化为类根）——IntegrationController.origins(/internal/integration-origins，嵌入面)、PlatformAuthorizationController.runtime(/internal/platform-authorization/session，门户控制台面)、PublishedMetadataController.integrationPublished(/internal/apps/{code}/integration-published-metadata，嵌入面)、ReleaseGateController.state(/admin/release-gate，该模板目录已有行)。均非服务票据路由。
+  app POST /  reason=U03 收口：常量注解聚合——AppController.refreeze(/admin/apps/{code}/model-bindings/refreeze，评测候选链)、IntegrationController.verify(/internal/integration-credentials/{id}/verify，嵌入面)与 issueSource、PlatformAuthorizationController.buildWrite(/internal/platform-authorization/build-write，门户控制台面)、ReleaseGateController.decide(/admin/release-gate/decisions，该模板目录已有行)。均非服务票据路由。
+  engine GET /v1/skills  reason=U03 收口：引擎内置 GUIDE 目录读端点（字面量路径）；当前无网关路由与外部服务调用方（助手目录发现走会话内投影），按无调用方规则豁免。实验证明目录行会干扰 admin-common 全模块上下文中的链路测试，故走豁免而非目录行。
+  engine GET /  reason=U03 收口：常量注解聚合——TaskController.downloadResult(IntegrationRuntimeRoutes.RESULT_FILE_TEMPLATE=/v1/runs/{runId}/artifacts/{artifactId}/download)。该真实模板的目录行已存在（gateway delegated→engine）。
+
+STALE（有目录行无 handler，仅警告：可能是代理/下线/外部入口）：
+  app POST /internal/platform-authorization/build-write  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java
+  app GET /admin/release-gate  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/ReleaseGateController.java
+  app POST /admin/release-gate/decisions  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/ReleaseGateController.java
+  app GET /internal/platform-authorization/runtime  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java::runtime
+  app POST /admin/apps/{}/model-bindings/refreeze  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/AppController.java
+  app GET /internal/integration-origins  mode=workload  source=app-management/src/main/java/cn/agentplatform/app/api/IntegrationController.java:42
+  app POST /internal/integration-credentials/{}/verify  mode=workload  source=app-management/src/main/java/cn/agentplatform/app/api/IntegrationController.java::verify
+  app POST /internal/integration-credentials/{}/tickets  mode=workload  source=app-management/src/main/java/cn/agentplatform/app/api/IntegrationController.java::issueSource
+  app GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  app GET /internal/apps/{}/integration-published-metadata  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/PublishedMetadataController.java
+  app POST /internal/platform-authorization/console-read  mode=delegated  source=app-management/src/main/java/cn/agentplatform/app/api/PlatformAuthorizationController.java:60
+  engine GET /v1/runs/{}/artifacts/{}/download  mode=delegated  source=engine-runtime/src/main/java/cn/agentplatform/engine/api/TaskController.java
+  engine GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  skill GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  monitor GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  model GET /v3/api-docs  mode=delegated  source=springdoc-openapi-starter-webmvc-api:2.8.9 (conditional framework handler)
+  gateway GET /admin/runs/{}/events  mode=delegated  source=admin-common/src/main/java/cn/agentplatform/common/authority/HttpCurrentAuthorityClient.java:621
+
+注意（排除表里没有匹配到缺失 handler 的条目，可能已失效）：
+  app POST /internal/iam/integration-policy/resolve
+
+合计：handler 355 / 目录行 367 / MISSING 1 / PORTAL_SURFACE 0 / EXCLUDED 12 / STALE 17
+
+失败：1 个服务票据面 handler 没有目录行。补 `admin-service-authority.json` 对应行：有真实调用方的按 delegated+caller 登记，无调用方的登记为 disabled+caller null+reason；不要为了过检查凭空给 caller。

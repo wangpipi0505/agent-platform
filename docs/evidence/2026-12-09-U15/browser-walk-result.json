@@ -1,0 +1,54 @@
+{
+  "audit": {
+    "totalText": "共 500 条",
+    "afterTimeRange": "共 500 条",
+    "afterType": "共 63 条",
+    "chips": [
+      "时间：最近 24 小时",
+      "事件：运行启动"
+    ],
+    "drawerTitle": "审计详情 · 运行启动",
+    "drawerHasCodeViewer": 1,
+    "csvFile": "audit-export.csv",
+    "csvBytes": 13515,
+    "csvBom": true,
+    "csvLines": 64,
+    "csvRowsMatchFiltered": true
+  },
+  "ops": {
+    "alertCard": "待处理告警\n0\n暂无待处理",
+    "trendHeading": 1,
+    "trendDegradeNote": 1,
+    "trendChart": 0,
+    "alertTableRows": 0,
+    "healthLinks": 5,
+    "healthLinkHref": "#/services?q=app"
+  },
+  "stats": {
+    "cardTitles": [
+      "运行量与成功率趋势",
+      "模型用量",
+      "技能调用 Top 10",
+      "评测通过率趋势",
+      "确认处理时效",
+      "统计范围",
+      "运行分组",
+      "技能分组",
+      "失败样本",
+      "已保存快照"
+    ],
+    "trendDegrade": 1,
+    "evalChartCanvas": 1,
+    "skillDegrade": 0,
+    "modelDegrade": 0,
+    "confirmRows": 4,
+    "evalCanvas": 1,
+    "drills": [
+      "查看运行列表 →",
+      "查看模型条目 →",
+      "查看评测报告 →",
+      "前往确认中心 →"
+    ],
+    "legacyPanel": 1
+  }
+}

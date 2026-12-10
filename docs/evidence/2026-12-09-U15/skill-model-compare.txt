@@ -1,0 +1,16 @@
+== U15 skill/model 基线对照 2026-12-10T03:16:27Z ==
+--- [1/4] with-changes skill ---
+[ERROR] Tests run: 873, Failures: 3, Errors: 26, Skipped: 298
+skill-registry: run=873 failures=3 errors=26 skipped=298
+--- [2/4] with-changes model ---
+[ERROR] Tests run: 180, Failures: 7, Errors: 83, Skipped: 73
+model-gateway: run=180 failures=7 errors=83 skipped=73
+--- [3/4] HEAD skill (stash=0) ---
+[ERROR] Tests run: 871, Failures: 4, Errors: 26, Skipped: 298
+skill-registry: run=873 failures=4 errors=26 skipped=298
+--- [4/4] HEAD model ---
+[ERROR] Tests run: 178, Failures: 7, Errors: 83, Skipped: 73
+model-gateway: run=180 failures=7 errors=83 skipped=73
+stash popped OK
+0
+== done ==

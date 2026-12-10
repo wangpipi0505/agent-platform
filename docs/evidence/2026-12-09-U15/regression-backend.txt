@@ -1,0 +1,26 @@
+# U15 后端回归对照报告
+# 时间: 2026-12-10T03:13:12Z
+
+== admin-common（本卡改动=ConsoleReadRoutes 2 处 ROUTES+3 处 upstreamOrigin+目录 5 行）==
+工作树+本卡: Tests run: 413, Failures: 4, Errors: 1
+HEAD stash 对照（命令: git stash -u && mvn -pl admin-common test -Dtest='AuthorityPolicyTest,LocalRunAdvanceAuthorityTest,ServiceTokensDeploymentModeTest'）: Tests run: 25, Failures: 4, Errors: 1 —— 同款失败，非本卡引入。
+  - AuthorityPolicyTest.catalogSeparatesActionsAndModesAndKeepsUnusedEntrypointsDisabled（integration.credential.* 断言，与本卡目录行无关）
+  - AuthorityPolicyTest.catalogCoversEveryActualControllerTemplateWithoutGrantingGatewayWildcards（engine ModelInputMaterialController 源码匹配，与本卡无关）
+  - LocalRunAdvanceAuthorityTest ×2、ServiceTokensDeploymentModeTest ×1
+其余 admin-common 用例（含 PlatformBuildRoutesTest、RouteCoverageVerifierTest、ServiceAuthorizationTest、ResponseAuthorityTest、RetainedAuthorizationTest 等 24 类 388 例）全部通过。
+
+== engine-runtime 对照（本卡=RunOperations.trend+RunController 端点+守卫测试）==
+HEAD stash 基线: run=1125 failures=9 errors=223 skipped=440
+含本卡:          run=1126 failures=8 errors=223 skipped=440
+新增失败=0（223 errors 为缺 PG fixture 环境变量的既有环境性失败，两类完全同集合；+1 run=新增趋势守卫测试通过，failures 差异=并行flake非本卡新增，无本卡相关失败类）。
+
+== monitor / skill-registry / model-gateway（两轮 stash 对照，原始输出 skill-model-compare.txt）==
+-- monitor（含本卡 PortraitService+StatisticsController 构造器调整）--
+run=73 failures=0 errors=0 skipped=44（零失败）
+-- skill-registry：含本卡 873/3/26  vs  HEAD 873/4/26（含本卡少 1 个失败，errors 同集合，零新增失败；+2=新增 SkillStatisticsTopGuardTest 2 例过）--
+-- model-gateway：含本卡 180/7/83  vs  HEAD 178/7/83（failures/errors 完全一致，零新增失败；+2=新增 ModelStatisticsByEntryGuardTest 2 例过，单测复跑 BUILD SUCCESS）--
+
+== 路由目录校验（scripts/verify-routes.mjs）==
+合计：handler 355 / 目录行 367 / MISSING 1 / PORTAL_SURFACE 0 / EXCLUDED 12 / STALE 17
+
+失败：1 个服务票据面 handler 没有目录行。补 `admin-service-authority.json` 对应行：有真实调用方的按 delegated+caller 登记，无调用方的登记为 disabled+caller null+reason；不要为了过检查凭空给 caller。

@@ -1,0 +1,33 @@
+# U15 前端回归原始输出
+# 命令: npx vue-tsc --noEmit && npx vitest run
+# 时间: 2026-12-10T03:12:45Z
+
+## vue-tsc --noEmit
+[退出码 0 —— 0=零错误]
+
+## vitest run（全量）
+ [32m✓[39m tests/u05-debug-chat.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 3981[2mms[22m[39m
+     [33m[2m✓[22m[39m 对话式试运行与旧调试视图状态机对同一 SSE 帧流产生相同事件序列；CHUNK 增量与终局输出按既有口径投影 [33m 2267[2mms[22m[39m
+     [33m[2m✓[22m[39m 工具调用卡内容与 engine.tool_call 投影逐行一致（skillCode/args/result/status + 字典化状态文案） [33m 858[2mms[22m[39m
+     [33m[2m✓[22m[39m 结构化单字符串输入应用：对话输入框预填声明字段后走同一 collect() 链路，载荷与高级面板一致 [33m 853[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/semantic-product-mounts.test.ts[2m > [22m菜单和既有工作台挂载生产组件，SDK使用同一个服务端边界
+[31m[1mError[22m: ENOENT: no such file or directory, open 'G:\207\项目\算法重组工具\代码\_worktrees\upgrade-20261103\ontorepo\web\apps\onto-admin\src\views\ReleaseHubView.vue'[39m
+[36m [2m❯[22m tests/semantic-product-mounts.test.ts:[2m57:86[22m[39m
+    [90m 55|[39m })[33m;[39m
+    [90m 56|[39m [34mit[39m([32m'菜单和既有工作台挂载生产组件，SDK使用同一个服务端边界'[39m[33m,[39m()[33m=>[39m{
+    [90m 57|[39m   const ap=readFileSync(new URL('../admin/src/router.ts',import.meta.u…
+    [90m   |[39m                                                                                      [31m^[39m
+    [90m 58|[39m   expect(ap).toContain('./pages/integration/SemanticBindingsPanel.vue'…
+    [90m 59|[39m   expect(readFileSync(new URL('../shared/Chat.vue',import.meta.url),'u…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m97 passed[39m[22m[90m (98)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m749 passed[39m[22m[90m (750)[39m
+[2m   Start at [22m 11:12:55
+[2m   Duration [22m 4.86s[2m (transform 6.92s, setup 0ms, import 25.91s, tests 24.01s, environment 10ms)[22m
+
