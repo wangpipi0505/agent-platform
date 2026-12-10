@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import PageHeader from "../PageHeader.vue";
 import DataPage from "../../../shared/components/DataPage.vue";
 import EmptyState from "../../../shared/components/EmptyState.vue";
@@ -58,6 +59,15 @@ const filteredRows = computed(() =>
 // U08（列表页规范 V2）：分页统一 20/50/100 + 共 N 条 + 跳页（DataPage 钉底）。
 const page = ref(1);
 const pageSize = ref(20);
+const route = useRoute();
+watch(
+  () => route.query.q,
+  (q) => {
+    keyword.value = typeof q === "string" ? q.trim() : "";
+    resetPage();
+  },
+  { immediate: true },
+);
 const paginatedRows = computed(() =>
   filteredRows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
 );
