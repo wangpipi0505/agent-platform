@@ -1,0 +1,74 @@
+{
+  "basis": "4d808f94 archive; current module XML includes later focused reruns",
+  "currentFailedMethods": 52,
+  "baselineFailedMethods": 186,
+  "currentOnly": [],
+  "sameExceptionType": [
+    "cn.agentplatform.common.authority.GatewayPublishedChainPostgresTest.",
+    "cn.agentplatform.common.authority.GatewayRunStatusChainPostgresTest.",
+    "cn.agentplatform.common.authority.PortalSessionHttpTest.actualHttpIngressRejectsQueryEmptyQueryBodyCookiesDuplicateAndInjectedCredentials",
+    "cn.agentplatform.common.authority.PortalSessionHttpTest.actualHttpInvalidSourceCurrentDenialAndAuthorityFailureAre401403503",
+    "cn.agentplatform.common.authority.PortalSessionHttpTest.finiteInstalledSessionClosesItsActualGatewayIssuerResolverAndOwner",
+    "cn.agentplatform.common.authority.PortalSessionHttpTest.installationRejectsReplacedAndSecondarySessionHandlerAndWrongOrDuplicateRegistration",
+    "cn.agentplatform.common.authority.PortalSessionHttpTest.installedExactHandlerReturnsOnlyCurrentSessionWithNoBusinessCalls",
+    "cn.agentplatform.common.authority.PortalSessionHttpTest.normalLegacyStartsWithoutIamClientAndRunOnlyFiniteAssemblyKeepsOriginalBoundary",
+    "cn.agentplatform.common.authority.PortalSessionHttpTest.remainingIdentityAndCredentialAliasesCannotEnterSessionHandler",
+    "cn.agentplatform.common.authority.PortalSessionHttpTest.trueJsonFirstWriteRejectsSourceCurrentAndOwnerExpiryWithoutSuccessBytes",
+    "cn.agentplatform.gateway.ArtifactUploadGatewayTest.",
+    "cn.agentplatform.gateway.ErrorEnvelopeBoundaryTest.securityDirectQuotaAndControllerErrorsKeepOneTraceAndExplicitSafeSemantics",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.clientSuppliedTenantOrPrincipalIsRejectedInsteadOfSilentlyOverridden",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.directApiKeyRequestCannotSelfDeclareTenant",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.environmentIsRequiredOnceTheCredentialDeclaresACeiling",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.environmentOutsideTheCeilingIsRejected",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.expiredTicketIsRejectedBeforeAnyBusinessExecution",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.pageContextCannotCarryIdentityIntoTheActor",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.revocationInvalidatesALiveTicketWithTheExpiredCode",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.ticketBindsTenantPrincipalAppAndEnvironment",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.ticketStaysInsideItsBoundApplication",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.tighteningTheEnvironmentCeilingInvalidatesALiveTicket",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.twoUsersOfOneBusinessSystemKeepSeparatePrincipals",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.unknownOriginUsesTheRegisteredSourceCode",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.unreachableCredentialSourceIsAnExplainableBlockNotAnInvalidCredential",
+    "cn.agentplatform.gateway.IntegrationHostTicketTest.validTicketReachesOnlyItsOwnRunPath",
+    "cn.agentplatform.gateway.IntegrationRateLimitTest.admitsWithinQuotaAndProxiesToBackend",
+    "cn.agentplatform.gateway.IntegrationRateLimitTest.directApiKeyRequestCountsOncePerHttpRequest",
+    "cn.agentplatform.gateway.IntegrationRateLimitTest.disabledSwitchBypassesLimit",
+    "cn.agentplatform.gateway.IntegrationRateLimitTest.distinctCredentialsHaveIndependentWindows",
+    "cn.agentplatform.gateway.IntegrationRateLimitTest.rejectsOverLimitWithReadable429AndMaskedKey",
+    "cn.agentplatform.gateway.IntegrationRateLimitTest.windowSlideRestoresAccess",
+    "cn.agentplatform.gateway.IntegrationSecurityTest.boundedEngineRetryAfterSurvivesGatewayWithoutOpeningOtherHeaders",
+    "cn.agentplatform.gateway.IntegrationSecurityTest.corsAllowsRegisteredOriginAndRejectsUnknownOrigin",
+    "cn.agentplatform.gateway.IntegrationSecurityTest.directServiceApiAuthenticatesApiKeyThenPassesOnlyScopedInternalTicket",
+    "cn.agentplatform.gateway.IntegrationSecurityTest.refusesInvalidSecretBeforeIssuingTicket",
+    "cn.agentplatform.gateway.IntegrationSecurityTest.revocationAndPolicyChangeImmediatelyRejectExistingTicket",
+    "cn.agentplatform.gateway.IntegrationSecurityTest.serviceTicketTaskSurfaceIsLimitedToWhitelistedEndpointsAndBoundApp",
+    "cn.agentplatform.gateway.IntegrationSecurityTest.validTicketCannotAccessAdminOrOtherAppOrOtherAppRun",
+    "cn.agentplatform.gateway.application.GatewayPublishedRunProxyTest.",
+    "cn.agentplatform.gateway.infra.PortalEventsPacketDecoderTest.acceptedTwelveEncoderVectorsRemainUntrustedWithSmallReads",
+    "cn.agentplatform.gateway.infra.PortalRunEventsJoinedChainTest.exactPayloadAndRealRenewal",
+    "cn.agentplatform.gateway.infra.PortalRunEventsJoinedChainTest.independentJoinedChainDeniesBeforeMaterialAndRelaysRealEngineOutput",
+    "cn.agentplatform.gateway.infra.PortalRunEventsJoinedChainTest.retainedStreamControlledExpiry",
+    "cn.agentplatform.gateway.infra.PortalRunEventsJoinedChainTest.retainedTerminalHistoryScopeInventory",
+    "cn.agentplatform.gateway.infra.PortalRunEventsJoinedChainTest.slowReaderCurrentAuthorityAndExpiry",
+    "cn.agentplatform.gateway.infra.PortalRunEventsSseAutomaticCleanupTest.actualCompletionAutomaticallyRefundsAfterTransportHelperReturns",
+    "cn.agentplatform.gateway.infra.PortalRunEventsSseResetCleanupTest.terminalResetAutomaticallyRefundsWhenReaderAbortOverlapsCompletion"
+  ],
+  "differentExceptionType": {
+    "cn.agentplatform.gateway.application.PublishedMetadataSmokeLauncherTest.launchTwoIsolatedJvmFixturesWithFiniteDeadline": {
+      "current": "org.opentest4j.AssertionFailedError",
+      "baseline": "java.lang.AssertionError"
+    },
+    "cn.agentplatform.gateway.infra.GatewayPortalEventsServletTest.actualBootFinalControlledProfileRejectsOverrides": {
+      "current": "org.opentest4j.AssertionFailedError",
+      "baseline": "java.lang.IllegalStateException"
+    },
+    "cn.agentplatform.gateway.infra.GatewayPortalEventsServletTest.actualControllerSecurityChainHasExactEventsIngress": {
+      "current": "org.opentest4j.AssertionFailedError",
+      "baseline": "java.lang.IllegalStateException"
+    },
+    "cn.agentplatform.gateway.infra.PortalEventsTlsTest.plainObserverDetectsApplicationAndAdditionalConnectionNegativeControl": {
+      "current": "org.opentest4j.AssertionFailedError",
+      "baseline": "java.lang.IllegalStateException"
+    }
+  }
+}

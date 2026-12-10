@@ -1,0 +1,890 @@
+{
+  "app": "v02-check-d8cfc5a7",
+  "records": [
+    {
+      "label": "check local fixture",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "4acce689-5c51-459f-b784-2179936a7251"
+    },
+    {
+      "label": "read fixture binding",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "94dba742-62f8-43e0-b266-b499839c1f46"
+    },
+    {
+      "label": "create disposable draft",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "66092769-a9ad-461a-8e49-169f88e1f95c",
+      "status": "DRAFT"
+    },
+    {
+      "label": "save INVALID",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 400,
+      "code": "INVALID_GUARD",
+      "traceId": "8205e683-1683-45b0-9c4b-923d573c9b58"
+    },
+    {
+      "label": "save omitted",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "72a0c70a-dba5-45e2-9a21-12d5a4e68b03",
+      "status": "DRAFT"
+    },
+    {
+      "label": "read omitted",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "3e2d16ed-55fc-4435-8148-0cdc5f325077",
+      "status": "DRAFT"
+    },
+    {
+      "label": "omitted",
+      "roles": [
+        "EDITOR"
+      ],
+      "http": 403,
+      "code": "SYS-APP-4031",
+      "traceId": "ee69ff87-f10a-4ea2-b4d3-82805702b645"
+    },
+    {
+      "label": "omitted",
+      "roles": [
+        "EDITOR",
+        "OPERATOR"
+      ],
+      "http": 403,
+      "code": "SYS-APP-4031",
+      "traceId": "616459e9-3105-431d-9c59-61838a80a87b"
+    },
+    {
+      "label": "omitted",
+      "roles": [
+        "EDITOR",
+        "BUILDER"
+      ],
+      "http": 403,
+      "code": "SYS-APP-4031",
+      "traceId": "831c61d3-d0f2-448c-942b-d1dc438b28bb"
+    },
+    {
+      "label": "omitted",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "fcd5b8dc-77bb-4c35-9dc9-e8c2d2aac97f",
+      "runId": "r_29cd6353651541059d499a3f4a3ab346",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "0f8a02f9-1a52-46b1-b9f7-2fd89feec678",
+      "runId": "r_29cd6353651541059d499a3f4a3ab346",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "d1a58e42-4a6c-48ea-b762-f3bf5572953d",
+      "runId": "r_29cd6353651541059d499a3f4a3ab346",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "584e8ccb-c1b9-4c49-90ad-24920be02295",
+      "runId": "r_29cd6353651541059d499a3f4a3ab346",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "99ccc5ca-c96b-4529-9ca0-6e93d14c64df",
+      "runId": "r_29cd6353651541059d499a3f4a3ab346",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "984029a5-99cf-41cd-8276-9fd4895e59ab",
+      "runId": "r_29cd6353651541059d499a3f4a3ab346",
+      "status": "SUCCEEDED"
+    },
+    {
+      "label": "omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "353fe924-7fd4-4205-acb0-d7a5c8ae6b15",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "392d9025-4e8f-4a78-b752-1faf476c85cf",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "6e62af0b-19ff-4669-b1cf-44166e615570",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "3715a152-4675-40e5-88dd-4b5eaa60d096",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "25737335-b450-4b6a-a69a-09933cc5c99e",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "e989167a-9d3e-42b1-afcd-2fab204f0d7f",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "1227b5fa-4f7c-4aef-9997-e217b394a705",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "780494e0-407c-4584-9f39-c45afc3d2085",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "abc2047f-3b54-43f2-9fb7-838f65a2b3f1",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "b7b560d8-81ef-4477-8bd5-8ef2bbe8d484",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "0a3e7aa0-91d0-4536-943f-9de18c5e5177",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll omitted",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "8cee8627-16fa-4052-9561-54bf20cea9c6",
+      "runId": "r_ed2542c5bc354c7cb5e6dfe8f7c9a773",
+      "status": "SUCCEEDED"
+    },
+    {
+      "label": "save all",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "0872ffc9-a79e-4f22-a16a-150dbf17c804",
+      "status": "DRAFT"
+    },
+    {
+      "label": "read all",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "c17f9d0c-0dac-467d-b181-2e551ea37e5d",
+      "status": "DRAFT"
+    },
+    {
+      "label": "all",
+      "roles": [
+        "EDITOR"
+      ],
+      "http": 403,
+      "code": "SYS-APP-4031",
+      "traceId": "b3903926-c77e-49dc-a74f-c30544d74d75"
+    },
+    {
+      "label": "all",
+      "roles": [
+        "EDITOR",
+        "OPERATOR"
+      ],
+      "http": 403,
+      "code": "SYS-APP-4031",
+      "traceId": "0c453f3d-c85c-4886-84c4-f80d857da6ec"
+    },
+    {
+      "label": "all",
+      "roles": [
+        "EDITOR",
+        "BUILDER"
+      ],
+      "http": 403,
+      "code": "SYS-APP-4031",
+      "traceId": "9264e31f-ad3f-4f11-88ff-b35f57a90afd"
+    },
+    {
+      "label": "all",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "2f137988-c4ac-4d36-b235-9a2b6039fdb4",
+      "runId": "r_ff8d90ec4dd24f06863bbf356e32e743",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "9ebb994d-5b0f-445f-984d-232f475aed47",
+      "runId": "r_ff8d90ec4dd24f06863bbf356e32e743",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "2ab09fab-343b-4c27-a907-755be95649b5",
+      "runId": "r_ff8d90ec4dd24f06863bbf356e32e743",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "eaecf079-1514-4492-ae05-6ee352449c84",
+      "runId": "r_ff8d90ec4dd24f06863bbf356e32e743",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "67bd8cae-7ded-4c09-b285-668734c7f7fd",
+      "runId": "r_ff8d90ec4dd24f06863bbf356e32e743",
+      "status": "SUCCEEDED"
+    },
+    {
+      "label": "all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "ec18e470-59d1-43aa-a047-426606737eaa",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "0cc3695f-6d96-40d4-bab2-dc147d34eb33",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "08b11b79-7b14-40b1-bc02-b5e9852e3273",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "1f6fd840-2316-4a5d-80ef-380ca6e852a2",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "24f4eea8-0dda-4074-86cb-cb309617fc77",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "5ac8342e-a6cb-4504-81ba-039cb65089b3",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "e8b1737b-c943-4be3-89d6-53167d8822bb",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "82be6ff8-b7a3-4b44-83b6-529501028ec7",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "e71843b6-56ba-4f68-be61-53323fd1e8a0",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "07a3413e-3a02-4236-a719-b8dc88c1ccff",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll all",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "814baf8b-ddc7-41ec-b6a3-95a4d3c3eef0",
+      "runId": "r_a579104f25554ea5a6751871cbdb5c4d",
+      "status": "SUCCEEDED"
+    },
+    {
+      "label": "save any",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "b593651b-fc2c-42a0-9253-016d40ec0110",
+      "status": "DRAFT"
+    },
+    {
+      "label": "read any",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "2006ae38-4be2-4b58-a356-621348dcd5a2",
+      "status": "DRAFT"
+    },
+    {
+      "label": "any",
+      "roles": [
+        "EDITOR"
+      ],
+      "http": 403,
+      "code": "SYS-APP-4031",
+      "traceId": "989baf4c-88b4-4d0b-9c47-716228e1fde5"
+    },
+    {
+      "label": "any",
+      "roles": [
+        "EDITOR",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "9fc6822d-8284-42a3-a81e-77c8e0b7eefe",
+      "runId": "r_f6faeb1d4ea94035b56e3ad8beccd7c7",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "8b394450-4b79-468e-9ac9-db4fc14fa351",
+      "runId": "r_f6faeb1d4ea94035b56e3ad8beccd7c7",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "c1275bd9-d1ad-4240-a65e-4ee912342342",
+      "runId": "r_f6faeb1d4ea94035b56e3ad8beccd7c7",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "8be279cd-f4ae-4533-9868-7edaed286f15",
+      "runId": "r_f6faeb1d4ea94035b56e3ad8beccd7c7",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "5a02f5ba-4c44-4b40-a35d-5a1b16356169",
+      "runId": "r_f6faeb1d4ea94035b56e3ad8beccd7c7",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "ebe57e30-f49c-462a-91a7-35b394b89f8f",
+      "runId": "r_f6faeb1d4ea94035b56e3ad8beccd7c7",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "bd7d0194-5c90-42e3-8a46-f3710acd3c9b",
+      "runId": "r_f6faeb1d4ea94035b56e3ad8beccd7c7",
+      "status": "SUCCEEDED"
+    },
+    {
+      "label": "any",
+      "roles": [
+        "EDITOR",
+        "BUILDER"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "45146bbb-8e51-42ea-a596-998bdca584de",
+      "runId": "r_1653120015bb41bda8ba26624f790b9c",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "BUILDER"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "88ca8bb2-e72c-4ecd-98b5-9d5c03a17b23",
+      "runId": "r_1653120015bb41bda8ba26624f790b9c",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "BUILDER"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "cd640ff9-fff4-46c8-9748-904cef61fd76",
+      "runId": "r_1653120015bb41bda8ba26624f790b9c",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "BUILDER"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "5975f229-78a2-45ce-84ce-be29b8f1f209",
+      "runId": "r_1653120015bb41bda8ba26624f790b9c",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "BUILDER"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "0dfd7828-3fa7-44b1-965f-3f37e8064e25",
+      "runId": "r_1653120015bb41bda8ba26624f790b9c",
+      "status": "SUCCEEDED"
+    },
+    {
+      "label": "any",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "4d231d39-d8ba-4904-b7f5-9239940011a2",
+      "runId": "r_75a714a6b9c54a44bbbee809e28e9267",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "574aa259-3ae0-4986-8222-87507879cbe2",
+      "runId": "r_75a714a6b9c54a44bbbee809e28e9267",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "8788f8f4-1931-4ebf-a07a-9bda1f377f7b",
+      "runId": "r_75a714a6b9c54a44bbbee809e28e9267",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "1ca4e2ff-70b0-4add-a956-b1bc361adffb",
+      "runId": "r_75a714a6b9c54a44bbbee809e28e9267",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "BUILDER",
+        "OPERATOR"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "1eb53af7-9190-4303-8a99-6065bf8ab2a3",
+      "runId": "r_75a714a6b9c54a44bbbee809e28e9267",
+      "status": "SUCCEEDED"
+    },
+    {
+      "label": "any",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "f60cfeb5-fd64-4fe7-928b-e45ec0bcf4bd",
+      "runId": "r_2720213c9aa14b5a855af2d37c683745",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "90d209f7-5496-40af-ac96-a8e7737092d0",
+      "runId": "r_2720213c9aa14b5a855af2d37c683745",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "3409191e-c600-4342-a48a-966467f7e235",
+      "runId": "r_2720213c9aa14b5a855af2d37c683745",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "f30f6baf-07fd-4b4f-873e-b13caa3f28ca",
+      "runId": "r_2720213c9aa14b5a855af2d37c683745",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "6f1ca996-55cc-4661-acd4-6c024d52f6f6",
+      "runId": "r_2720213c9aa14b5a855af2d37c683745",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "4201fe43-e67b-491e-8d46-92d5ed7cdb83",
+      "runId": "r_2720213c9aa14b5a855af2d37c683745",
+      "status": "RUNNING"
+    },
+    {
+      "label": "poll any",
+      "roles": [
+        "EDITOR",
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "a9e2fbf9-72fc-492a-8b0a-2d0640ceeb60",
+      "runId": "r_2720213c9aa14b5a855af2d37c683745",
+      "status": "SUCCEEDED"
+    },
+    {
+      "label": "delete own unpublished draft",
+      "roles": [
+        "ADMIN"
+      ],
+      "http": 200,
+      "code": "OK",
+      "traceId": "fbf5ed85-8ee8-4b9e-95de-a2c6984cd68d"
+    }
+  ]
+}

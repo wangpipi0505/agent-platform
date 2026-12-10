@@ -1,0 +1,16 @@
+ tenant_id |               code                | current_version_no
+-----------+-----------------------------------+--------------------
+ demo      | satellite-planning-assistant      |                  1
+ local-v12 | satellite-planning-assistant-lv12 |                  1
+(2 rows)
+
+  status  | count
+----------+-------
+ DISABLED |     4
+(1 row)
+
+         public_id         |   state   |                            receipt                             | context_window
+---------------------------+-----------+----------------------------------------------------------------+----------------
+ task-4ce3c320422e42df9271 | SUCCEEDED | {}                                                             |           8192
+ task-606f6c3d00fc42468114 | SUCCEEDED | {"totalTokens": 14, "promptTokens": 10, "completionTokens": 4} |           8192
+(2 rows)

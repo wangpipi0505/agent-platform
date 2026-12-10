@@ -1,0 +1,28 @@
+{
+  "4d808f94": {
+    "totals": [
+      "Tests run: 25, Failures: 4, Errors: 1, Skipped: 0",
+      "Tests run: 343, Failures: 0, Errors: 0, Skipped: 224"
+    ],
+    "failures": [
+      "AuthorityPolicyTest.catalogCoversEveryActualControllerTemplateWithoutGrantingGatewayWildcards",
+      "AuthorityPolicyTest.catalogSeparatesActionsAndModesAndKeepsUnusedEntrypointsDisabled",
+      "LocalRunAdvanceAuthorityTest.localWrongSourceOrOriginIsRejectedBySignedTicketValidation",
+      "LocalRunAdvanceAuthorityTest.sameRootAppReadAndDebugGrantsCannotBecomeLocalMain",
+      "ServiceTokensDeploymentModeTest.actualIamOverridesJvmTestAndClosesAllLegacySignersBeforeListener"
+    ]
+  },
+  "working": {
+    "totals": [
+      "Tests run: 26, Failures: 4, Errors: 1, Skipped: 0",
+      "Tests run: 344, Failures: 0, Errors: 0, Skipped: 224"
+    ],
+    "failures": [
+      "AuthorityPolicyTest.catalogCoversEveryActualControllerTemplateWithoutGrantingGatewayWildcards",
+      "AuthorityPolicyTest.catalogSeparatesActionsAndModesAndKeepsUnusedEntrypointsDisabled",
+      "LocalRunAdvanceAuthorityTest.localWrongSourceOrOriginIsRejectedBySignedTicketValidation",
+      "LocalRunAdvanceAuthorityTest.sameRootAppReadAndDebugGrantsCannotBecomeLocalMain",
+      "ServiceTokensDeploymentModeTest.actualIamOverridesJvmTestAndClosesAllLegacySignersBeforeListener"
+    ]
+  }
+}

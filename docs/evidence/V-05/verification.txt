@@ -1,0 +1,29 @@
+4d808f94 + first HTTP regression test
+[ERROR]   LocalLoginLimitTest.fifthFailureLocksEvenUnknownAccountsAndAuditsWithoutPassword:31 Response status expected:<429> but was:<401>
+Final focused tests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.212 s -- in cn.agentplatform.gateway.api.LocalAuthenticationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.203 s -- in cn.agentplatform.gateway.api.LocalLoginLimitTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+Current admin-common
+[ERROR] Tests run: 14, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 0.055 s <<< FAILURE! -- in cn.agentplatform.common.authority.AuthorityPolicyTest
+[ERROR] Tests run: 5, Failures: 1, Errors: 1, Skipped: 0, Time elapsed: 2.222 s <<< FAILURE! -- in cn.agentplatform.common.authority.LocalRunAdvanceAuthorityTest
+[ERROR] Tests run: 6, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 9.002 s <<< FAILURE! -- in cn.agentplatform.common.authority.ServiceTokensDeploymentModeTest
+[ERROR] Tests run: 413, Failures: 4, Errors: 1, Skipped: 0
+4d808f94 clean archive, same three failing classes
+[ERROR] Tests run: 14, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 0.659 s <<< FAILURE! -- in cn.agentplatform.common.authority.AuthorityPolicyTest
+[ERROR] Tests run: 5, Failures: 1, Errors: 1, Skipped: 0, Time elapsed: 3.226 s <<< FAILURE! -- in cn.agentplatform.common.authority.LocalRunAdvanceAuthorityTest
+[ERROR] Tests run: 6, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 8.398 s <<< FAILURE! -- in cn.agentplatform.common.authority.ServiceTokensDeploymentModeTest
+[ERROR] Tests run: 25, Failures: 4, Errors: 1, Skipped: 0
+Combined gateway regression
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.200 s -- in cn.agentplatform.gateway.api.LocalAuthenticationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.099 s -- in cn.agentplatform.gateway.api.LocalLoginLimitTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in cn.agentplatform.gateway.api.PortalSessionDegradeTest
+[INFO] Tests run: 34, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.104 s -- in cn.agentplatform.gateway.infra.GatewayIamPortalHttpTest
+[INFO] Tests run: 45, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+Gateway full class comparison (the archive lacks historical .local inputs, so compare classes only)
+current failing classes: 17, baseline failing classes: 23
+Only in current first run:
+cn.agentplatform.gateway.api.LocalLoginLimitTest
+The class above passed in both focused reruns after switching to a Logback appender.
