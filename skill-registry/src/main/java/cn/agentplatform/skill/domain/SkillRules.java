@@ -1,6 +1,7 @@
 package cn.agentplatform.skill.domain;
 
 import cn.agentplatform.common.Actor;
+import cn.agentplatform.common.RoleGuard;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.SubjectSnapshot;
@@ -776,9 +777,8 @@ public final class SkillRules {
         var attributes = (Map<String, Object>) guard.getOrDefault("attributes", Map.of());
         if (roles.isEmpty() && attributes.isEmpty())
             throw new IllegalArgumentException("技能未声明守卫，默认拒绝");
-        for (String role : roles)
-            if (!actor.roles().contains(role) && !actor.roles().contains("ADMIN"))
-                throw new IllegalArgumentException("缺少技能所需角色");
+        if (!RoleGuard.parse(Json.tree(guard)).matches(actor))
+            throw new IllegalArgumentException("缺少技能所需角色");
         var secured = new LinkedHashMap<String, Object>(arguments);
         for (var entry : attributes.entrySet()) {
             if (!(entry.getValue() instanceof Collection<?> declared))

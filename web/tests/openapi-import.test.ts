@@ -52,3 +52,8 @@ it("preserves explicit write confirmation roles and structured error rows", () =
   expect(body.overrides.readResult.errorSemantics).toEqual(form.errors);
   expect(() => buildOpenApiImport("doc", "https://example.test/base", [operation], [{...form, confirmRoles: ""}], true)).toThrow(/确认角色/);
 });
+it("keeps any role matching in an imported contract", () => {
+  const form = {...complete(), roles: "BUILDER, OPERATOR", rolesMode: "any" as const};
+  const body = buildOpenApiImport("doc", "https://example.test", [operation], [form], true);
+  expect(body.overrides.readResult.guard).toEqual({roles: ["BUILDER", "OPERATOR"], rolesMode: "any", attributes: {region: []}});
+});

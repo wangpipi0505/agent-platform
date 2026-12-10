@@ -866,9 +866,11 @@ public class SkillCatalog {
         guard.remove("guardAttrs");
         guard.put("attributes", attributes);
         guard.putIfAbsent("roles", List.of());
-        if (!(guard.get("roles") instanceof Collection<?> roles)
-                || roles.stream().anyMatch(role -> !(role instanceof String r) || r.isBlank()))
-            throw error(400, "INVALID_GUARD", "守卫角色必须为明确字符串数组");
+        try {
+            RoleGuard.parse(Json.tree(guard));
+        } catch (IllegalArgumentException invalid) {
+            throw error(400, "INVALID_GUARD", invalid.getMessage());
+        }
         for (var entry : attributes.entrySet())
             if (!(entry.getValue() instanceof Collection<?> values)
                     || values.stream().anyMatch(value -> !(value instanceof String)))

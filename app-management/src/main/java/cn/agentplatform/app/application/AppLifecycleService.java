@@ -3,6 +3,7 @@ package cn.agentplatform.app.application;
 import cn.agentplatform.app.domain.AppRules;
 import cn.agentplatform.app.domain.CapabilityValues;
 import cn.agentplatform.common.Actor;
+import cn.agentplatform.common.RoleGuard;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 
@@ -183,6 +184,11 @@ public class AppLifecycleService {
                     if (!flow) value = port.templateConfig(value);
                     var checked = new LinkedHashMap<String, Object>(old);
                     checked.put(field, value);
+                    try {
+                        RoleGuard.parse(Json.tree(object(checked.get("config"))).path("guard"));
+                    } catch (IllegalArgumentException invalid) {
+                        throw err(400, "INVALID_GUARD", invalid.getMessage());
+                    }
                     if (object(old.get("config")).containsKey("capabilityPackages")
                             && !object(checked.get("config")).containsKey("capabilityPackages"))
                         throw err(409, "CAPABILITY_SOURCE_CONFLICT", "不能移除应用的能力包来源");

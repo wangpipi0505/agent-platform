@@ -23,3 +23,8 @@
 
 **挂起线标注（C0-1 裁剪，主方案 §2.1）**：v1.2 冻结契约中的本体协同线文件——`semantic-consumption.json`、`semantic-object-query.json`、`semantic-runtime.md`、`semantic-runtime-v1.schema.json`、`semantic-runtime-goal-v1.schema.json`——自 1109 基准起**挂起**：文件保留不删除（历史追溯），验收主线不含，1109 契约（上表四文件）与其冲突时以 1109 契约为准。
 
+## 角色守卫（V-02）
+
+应用配置和技能契约的 `guard.rolesMode` 可选，值为 `all` 或 `any`，区分大小写。省略时按 `all` 执行，保留原始契约形状。例如 `{"roles":["BUILDER","OPERATOR"],"rolesMode":"any","attributes":{}}` 允许任一角色。ADMIN 仍可通过角色检查，所有主体仍须通过属性范围检查。空角色列表只依赖属性，技能未声明角色和属性时默认拒绝。确认人角色 `execution.confirmRoles` 独立处理。
+
+发布预检要求应用声明覆盖所绑定技能。应用要求全部角色时，声明须包含技能的全部必需角色，或至少包含技能任一模式中的一个角色。应用允许任一角色时，每个可选角色都须单独满足技能声明。独立 PLAN 引用继续精确比对冻结守卫。

@@ -118,3 +118,23 @@ describe('explicit MCP tools discovery', () => {
     const pending = v.state.check(); expect(v.api).toHaveBeenCalledTimes(1); v.props.version = 3; await flush(); gate.reject(Error('stale error')); await pending; expect(v.state.error).toBe(''); await v.state.check(); expect(v.state.discovery).toBeUndefined(); expect(v.state.error).not.toBe(''); v.unmount();
   });
 });
+
+describe('skill guard role matching', () => {
+  it('previews and saves any, restores drafts, and defaults old drafts to all', async () => {
+    const saved: any[] = [];
+    const v = mount('SkillWizard', { initial: definition(), onSave: (value: any) => saved.push(value) });
+    await flush();
+    const summary = () => v.state.reviewGroups.find((group: any) => group.title === '权限守卫').data;
+    expect(summary().rolesMode).toBe('all');
+    const draft = definition({ guard: { ...initial().guard, rolesMode: 'any' } });
+    v.state.applyDraft({ value: draft, step: 4 });
+    expect(summary().rolesMode).toBe('any');
+    v.state.roles = 'BUILDER, OPERATOR';
+    await flush();
+    const expected = { ...initial().guard, roles: ['BUILDER', 'OPERATOR'], rolesMode: 'any' };
+    expect(v.state.value.guard).toEqual(expected);
+    await v.state.submit();
+    expect(saved[0].guard).toEqual(expected);
+    v.unmount();
+  });
+});

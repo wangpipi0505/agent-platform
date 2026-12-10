@@ -96,3 +96,7 @@
 | engine.event | MODEL_DISPATCHED | 模型已派发 |
 | engine.event | MODEL_DISPATCH_FAILED | 模型派发失败 |
 | engine.event | CANCEL_IN_FLIGHT | 取消进行中 |
+
+### V-02 守卫角色匹配方式
+
+`guard.rolesMode.all` 为“同时具备全部角色”，`guard.rolesMode.any` 为“具备任一角色”。未指定时沿用全部匹配。

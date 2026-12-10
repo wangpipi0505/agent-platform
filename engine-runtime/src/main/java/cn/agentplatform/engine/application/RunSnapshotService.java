@@ -222,7 +222,7 @@ public class RunSnapshotService {
                                 snapshot.path("config").deepCopy()
                         : com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
         JsonNode guard = config.path("guard");
-        for (JsonNode role : guard.path("roles")) actor.requireRole(role.asText());
+        RoleGuard.parse(guard).require(actor);
         guard.path("attributes")
                 .fields()
                 .forEachRemaining(
@@ -286,10 +286,7 @@ public class RunSnapshotService {
                 throw new PlatformException(409, "SKILL_NOT_PUBLISHED", "技能尚未发布");
             if (capability != null) validateCapabilitySkill(capability.versions().get(key), skill);
             pinned.put(key, skill);
-            boolean visible = true;
-            for (JsonNode role : skill.path("guard").path("roles"))
-                if (!actor.roles().contains(role.asText()) && !actor.roles().contains("ADMIN"))
-                    visible = false;
+            boolean visible = RoleGuard.parse(skill.path("guard")).matches(actor);
             var attributeRules = skill.path("guard").path("attributes").fields();
             while (attributeRules.hasNext()) {
                 var rule = attributeRules.next();

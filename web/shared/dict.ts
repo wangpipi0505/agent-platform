@@ -31,6 +31,8 @@ export interface DictEntry {
  *  recovery.source 恢复来源 / errcode 错误码处置文案 / trigger 用途（运行触发类型）
  */
 const DICT: Record<string, DictEntry | string> = {
+  "guard.rolesMode.all": "同时具备全部角色",
+  "guard.rolesMode.any": "具备任一角色",
   // 集成环境与等级、能力包绑定与评测、调试事件（保留原始大小写）。
   "integration.environment.production": "生产",
   "integration.environment.staging": "预发",

@@ -3,6 +3,7 @@ package cn.agentplatform.app.application;
 import cn.agentplatform.app.domain.CapabilityBinding;
 import cn.agentplatform.common.Digest;
 import cn.agentplatform.common.Json;
+import cn.agentplatform.common.RoleGuard;
 import cn.agentplatform.common.PlatformException;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -193,7 +194,14 @@ public final class OnboardingImportRules {
         if (!execution.keySet().equals(Set.of("readonly", "sideEffect", "idempotent", "cancellable"))
                 || execution.values().stream().anyMatch(flag -> !(flag instanceof Boolean))) throw invalid("execution", "必须显式提供四个布尔执行属性");
         var guard = object(value.get("guard"), "guard");
-        if (!guard.keySet().equals(Set.of("roles", "attributes"))) throw missing("guard.roles/attributes");
+        if (!guard.keySet().containsAll(Set.of("roles", "attributes"))
+                || !Set.of("roles", "attributes", "rolesMode").containsAll(guard.keySet()))
+            throw missing("guard.roles/attributes");
+        try {
+            RoleGuard.parse(Json.tree(guard));
+        } catch (IllegalArgumentException malformed) {
+            throw invalid("guard", malformed.getMessage());
+        }
         strings(guard.get("roles"), "guard.roles", 32);
         for (var entry : object(guard.get("attributes"), "guard.attributes").entrySet()) strings(entry.getValue(), "guard.attributes." + entry.getKey(), 128);
         var errors = list(value.get("errorSemantics"), "errorSemantics", 64);

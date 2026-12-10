@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RoleModeField from "./RoleModeField.vue";
 import { ref, computed, onMounted, watch } from "vue";
 import { readDraft, writeDraft } from "../../shared/drafts";
 import { createApi, useApi, useAuth } from "../../shared/api";
@@ -452,7 +453,7 @@ function skillContractHref(code: unknown) {
               :key="r"
               :value="r"
               :label="dictValue('role', r)" /></el-select></el-form-item
-        ><el-form-item label="数据分类要求"
+        ><RoleModeField v-model="value.guard.rolesMode" /><el-form-item label="数据分类要求"
           ><el-select
             v-model="value.requiredLabels"
             multiple

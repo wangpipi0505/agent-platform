@@ -20,7 +20,7 @@ public final class ReplayScope {
         if (requireDeclaration
                 && guard.path("roles").isEmpty()
                 && guard.path("attributes").isEmpty()) deny("技能未声明守卫，默认拒绝");
-        for (JsonNode role : guard.path("roles")) actor.requireRole(role.asText());
+        RoleGuard.parse(guard).require(actor);
         guard.path("attributes")
                 .fields()
                 .forEachRemaining(rule -> allowed(rule.getKey(), rule.getValue(), actor));

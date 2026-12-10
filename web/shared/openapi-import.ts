@@ -4,7 +4,7 @@ export interface OpenApiOperation {
 }
 export interface OperationForm {
   operationId: string; code: string; name: string; capability: string; applicable: string; excluded: string; example: string;
-  execution: Record<string, boolean | null>; roles: string; confirmRoles: string;
+  execution: Record<string, boolean | null>; roles: string; rolesMode?: "all" | "any"; confirmRoles: string;
   attributes: {name: string; values: string}[];
   authRef: string; timeoutMs: number; summaryTemplate: string; structuredPath: string; fileRefPaths: string;
   errors: {code: string; message: string; retryable: boolean}[]; errorsConfirmed: boolean;
@@ -59,7 +59,7 @@ export function buildOpenApiImport(document: string, baseUrl: string, operations
       code: form.code, name: form.name.trim(),
       description: `能力职责：${form.capability.trim()}\n适用：${form.applicable.trim()}\n不适用：${form.excluded.trim()}\n参数示例：${form.example.trim()}`,
       execution: {...form.execution, ...(!form.execution.readonly ? {confirmRoles} : {})},
-      guard: {roles, attributes}, timeoutMs: form.timeoutMs,
+      guard: {roles, ...(form.rolesMode !== undefined ? {rolesMode: form.rolesMode} : {}), attributes}, timeoutMs: form.timeoutMs,
       returnSpec: {modelSummary: {mode: "TEMPLATE", tpl: form.summaryTemplate.trim()}, structuredPath: form.structuredPath.trim(), fileRefPaths: list(form.fileRefPaths)},
       errorSemantics: form.errors.map(error => ({...error, code: error.code.trim(), message: error.message.trim()})),
       ...(admin && form.authRef.trim() ? {authRef: form.authRef.trim()} : {}),

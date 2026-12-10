@@ -45,6 +45,7 @@ export const CHAT_CONFIG_SCHEMA: Record<string, unknown> = {
       title: "权限守卫",
       properties: {
         roles: { type: "array", title: "允许角色", items: { type: "string" } },
+        rolesMode: { type: "string", title: "角色匹配方式", enum: ["all", "any"] },
         attributes: { type: "object", title: "属性限制" },
       },
     },

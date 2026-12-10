@@ -793,11 +793,7 @@ public class AppPublicationService {
                 var declared = AppService.object(separate ? ref.get("guard") : config.getOrDefault("guard", Map.of()));
                 if (separate && !Json.canonical(declared).equals(Json.canonical(guard)))
                     throw new IllegalArgumentException("独立技能守卫声明与注册版本不符: " + skillCode);
-                var needRoles =
-                        new HashSet<>((Collection<?>) guard.getOrDefault("roles", List.of()));
-                var haveRoles =
-                        new HashSet<>((Collection<?>) declared.getOrDefault("roles", List.of()));
-                if (!haveRoles.containsAll(needRoles))
+                if (!RoleGuard.parse(Json.tree(declared)).covers(RoleGuard.parse(Json.tree(guard))))
                     throw new IllegalArgumentException("应用未声明技能所需角色: " + skillCode);
                 var attributes = AppService.object(guard.getOrDefault("attributes", Map.of()));
                 var have = AppService.object(declared.getOrDefault("attributes", Map.of()));

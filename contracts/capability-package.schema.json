@@ -222,6 +222,7 @@
           "additionalProperties": false,
           "properties": {
             "roles": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+            "rolesMode": {"enum": ["all", "any"], "default": "all"},
             "attributes": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}
           }
         },
@@ -294,6 +295,7 @@
             "additionalProperties": false,
             "properties": {
               "roles": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+              "rolesMode": {"enum": ["all", "any"], "default": "all"},
               "attributes": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}
             }
           },

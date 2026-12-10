@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RoleModeField from "./RoleModeField.vue";
 import { computed, ref, watch } from "vue";
 import Wizard, { type WizardStepDef } from "../../shared/components/Wizard.vue";
 import SchemaForm from "../../shared/components/SchemaForm.vue";
@@ -42,6 +43,15 @@ watch(
 );
 
 const roles = ref<string>((value.value.guard?.roles || []).join(", "));
+
+function selectedRoles() {
+  return roles.value.split(",").map((role) => role.trim()).filter(Boolean);
+}
+
+// 角色文本也同步至向导保存的模型，避免恢复草稿时只保留匹配方式、丢失角色。
+watch(roles, () => {
+  value.value.guard.roles = selectedRoles();
+});
 
 const wizardSteps: WizardStepDef[] = [
   { key: "basic", title: "基本信息" },
@@ -138,10 +148,8 @@ async function submit() {
   }
   // guard 载荷与既有 API 逐字段一致：roles 逗号分隔输入解析为数组。
   value.value.guard = {
-    roles: roles.value
-      .split(",")
-      .map((x) => x.trim())
-      .filter(Boolean),
+    ...(value.value.guard.rolesMode !== undefined ? { rolesMode: value.value.guard.rolesMode } : {}),
+    roles: selectedRoles(),
     attributes: value.value.guard?.attributes ?? {},
   };
   wizardRef.value?.clearDraft();
@@ -174,7 +182,7 @@ const reviewGroups = computed(() => {
     { title: "输入 JSON Schema", data: value.value.inputSchema },
     { title: "输出 JSON Schema", data: value.value.outputSchema },
     { title: "执行属性", data: value.value.execution },
-    { title: "权限守卫", data: { roles: roles.value, attributes: value.value.guard?.attributes ?? {} } },
+    { title: "权限守卫", data: { roles: roles.value, rolesMode: value.value.guard?.rolesMode ?? "all", attributes: value.value.guard?.attributes ?? {} } },
   ];
   if (value.value.type === "PROCESS") {
     groups.splice(1, 0, { title: "process 子契约", data: value.value.process ?? {} });
@@ -291,6 +299,7 @@ const reviewGroups = computed(() => {
       <el-form-item label="允许角色（逗号分隔）">
         <el-input v-model="roles" />
       </el-form-item>
+      <RoleModeField v-model="value.guard.rolesMode" />
       <SchemaForm ref="guardForm" v-model="value.guard.attributes" :schema="{ type: 'object' }" label="属性限制" />
     </template>
     <!-- 检查注册：分组只读摘要 -->

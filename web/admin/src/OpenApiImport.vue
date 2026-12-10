@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RoleModeField from "./RoleModeField.vue";
 import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, ref, watch } from "vue";
 import { useApi, useAuth } from "../../shared/api";
@@ -129,7 +130,8 @@ async function createDrafts() {
                 <el-form-item v-if="form.execution.readonly === false" label="写操作确认角色（逗号分隔）" required><el-input v-model="form.confirmRoles" aria-label="写操作确认角色" /></el-form-item>
                 <el-form-item label="超时（毫秒）"><el-input-number v-model="form.timeoutMs" :min="100" :max="600000" :step="100" aria-label="超时毫秒" /></el-form-item>
                 <h3>权限守卫</h3>
-                <el-form-item label="所需角色（逗号分隔）"><el-input v-model="form.roles" aria-label="所需角色" placeholder="填写平台已登记角色；多个角色需同时满足" /></el-form-item>
+                <el-form-item label="所需角色（逗号分隔）"><el-input v-model="form.roles" aria-label="所需角色" placeholder="填写平台已登记角色" /></el-form-item>
+                <RoleModeField v-model="form.rolesMode" />
                 <p class="muted">查询技能需声明输入参数对应的守卫属性。范围来自已验证身份，静态值仅进一步收窄；留空表示使用该身份的全部已授权值。</p>
                 <div v-for="(attribute, index) in form.attributes" :key="index" class="guard-row">
                   <el-form-item label="守卫属性参数" required><el-select v-model="attribute.name" aria-label="守卫属性参数" placeholder="选择输入参数"><el-option v-for="key in Object.keys(operation(form.operationId).inputSchema?.properties || {})" :key="key" :label="key" :value="key" /></el-select></el-form-item>
