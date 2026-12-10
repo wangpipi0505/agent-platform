@@ -1,0 +1,31 @@
+{
+  "created": {
+    "path": "/v1/apps/um-assistant/sessions",
+    "http": 200,
+    "code": "OK",
+    "trace": "c3ac1250-e96e-4ad0-acc0-83ab2f75bc47"
+  },
+  "denied": {
+    "path": "/v1/apps/um-assistant/sessions/s_3041aa7d8c684a14a15363a1809b41bf/turns",
+    "http": 403,
+    "code": "SYS-APP-4031",
+    "trace": "9be114eb-75f5-4ea5-b5f6-72228c6593ca"
+  },
+  "state": {
+    "session": "s_3041aa7d8c684a14a15363a1809b41bf",
+    "roles": "USER",
+    "mapping": "DISABLED",
+    "guard": {
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "attributes": {
+        "region": []
+      }
+    },
+    "nextTurn": 1,
+    "turns": 0,
+    "events": 0,
+    "runs": 0
+  }
+}

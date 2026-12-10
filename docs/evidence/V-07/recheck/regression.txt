@@ -1,0 +1,23 @@
+[ERROR]   ChatSessionsTest.deniedTurnsLeaveNoReservationOrMessageWhenSessionOwnerLosesAccess:66 expected: <[]> but was: <[{turn_no=1, request_id=denied, run_public_id=null, created_at=2026-12-11 00:22:19.689456}]>
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.502 s -- in cn.agentplatform.engine.application.ChatSessionConfigPinTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in cn.agentplatform.engine.application.ReplayRoleModeTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.76 s -- in cn.agentplatform.engine.infra.ChatSessionsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.72 s -- in cn.agentplatform.engine.infra.ChatTurnEventLinkageTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.121 s -- in cn.agentplatform.engine.infra.EvaluationConversationSessionTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[ERROR]   OpenApiImportsTest.fixedApiKeyHeaderRequiresAnAdminReferenceAndSurvivesDraftCreation:45 expected: <true> but was: <false>
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.260 s -- in cn.agentplatform.common.auth.AuthSchemeTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.435 s -- in cn.agentplatform.skill.api.OpenApiImportControllerTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.293 s -- in cn.agentplatform.skill.application.OpenApiImportsTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.309 s -- in cn.agentplatform.skill.infra.OpenApiHttpMappingTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+ Test Files  3 passed (3)
+      Tests  24 passed (24)
+vue-tsc --noEmit exit 0
+UM AssistantSecurityCheck exit 0
+UM AssistantTicketCheck exit 0
+PASS: session, role, origin, API key isolation, claims, no-store, redaction

@@ -1,0 +1,346 @@
+{
+  "code": "OK",
+  "traceId": "cb4b88d0-b158-4d59-86e7-81e6b96354aa",
+  "forms": [
+    {
+      "operationId": "users",
+      "readOnly": true,
+      "sideEffect": false
+    },
+    {
+      "operationId": "approvals",
+      "readOnly": true,
+      "sideEffect": false
+    },
+    {
+      "operationId": "keys",
+      "readOnly": true,
+      "sideEffect": false
+    },
+    {
+      "operationId": "approve",
+      "readOnly": false,
+      "sideEffect": true
+    },
+    {
+      "operationId": "reject",
+      "readOnly": false,
+      "sideEffect": true
+    }
+  ],
+  "documentSha256": "67ce74b015a9921d36137dd701e3c98de906f8444bcd34edbcfea3830cda26b3",
+  "warnings": [
+    "请人工填写服务地址、职责说明、执行属性、访问守卫、返回规范和失败语义；文档扩展字段不会作为授权或凭据"
+  ],
+  "operations": [
+    {
+      "operationId": "users",
+      "method": "GET",
+      "path": "/system/assistant/users",
+      "diagnostics": [],
+      "requiresAuth": true,
+      "authScheme": "API_KEY",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "code",
+          "total",
+          "rows"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "httpMapping": {
+        "query": [],
+        "path": [],
+        "body": ""
+      },
+      "supported": true
+    },
+    {
+      "operationId": "approvals",
+      "method": "GET",
+      "path": "/system/assistant/approvals",
+      "diagnostics": [],
+      "requiresAuth": true,
+      "authScheme": "API_KEY",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "code",
+          "total",
+          "rows"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "httpMapping": {
+        "query": [],
+        "path": [],
+        "body": ""
+      },
+      "supported": true
+    },
+    {
+      "operationId": "keys",
+      "method": "GET",
+      "path": "/system/assistant/keys",
+      "diagnostics": [],
+      "requiresAuth": true,
+      "authScheme": "API_KEY",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "code",
+          "total",
+          "rows"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "httpMapping": {
+        "query": [],
+        "path": [],
+        "body": ""
+      },
+      "supported": true
+    },
+    {
+      "operationId": "approve",
+      "method": "PUT",
+      "path": "/system/approval/approve/{approvalId}",
+      "diagnostics": [],
+      "requiresAuth": true,
+      "authScheme": "API_KEY",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "approvalId": {
+            "type": "integer"
+          },
+          "intent": {
+            "type": "string"
+          },
+          "body": {
+            "type": "object",
+            "required": [
+              "approveOpinion"
+            ],
+            "properties": {
+              "approveOpinion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "approvalId",
+          "intent",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          }
+        }
+      },
+      "httpMapping": {
+        "query": [
+          "intent"
+        ],
+        "path": [
+          "approvalId"
+        ],
+        "body": "body"
+      },
+      "supported": true
+    },
+    {
+      "operationId": "reject",
+      "method": "PUT",
+      "path": "/system/approval/reject/{approvalId}",
+      "diagnostics": [],
+      "requiresAuth": true,
+      "authScheme": "API_KEY",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "approvalId": {
+            "type": "integer"
+          },
+          "intent": {
+            "type": "string"
+          },
+          "body": {
+            "type": "object",
+            "required": [
+              "approveOpinion"
+            ],
+            "properties": {
+              "approveOpinion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "approvalId",
+          "intent",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          }
+        }
+      },
+      "httpMapping": {
+        "query": [
+          "intent"
+        ],
+        "path": [
+          "approvalId"
+        ],
+        "body": "body"
+      },
+      "supported": true
+    }
+  ]
+}

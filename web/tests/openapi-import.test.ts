@@ -57,3 +57,9 @@ it("keeps any role matching in an imported contract", () => {
   const body = buildOpenApiImport("doc", "https://example.test", [operation], [form], true);
   expect(body.overrides.readResult.guard).toEqual({roles: ["BUILDER", "OPERATOR"], rolesMode: "any", attributes: {region: []}});
 });
+it("identifies the fixed API key header without trusting client overrides", () => {
+  const keyed = {...operation, requiresAuth: true, authScheme: "API_KEY" as const};
+  const run = (authRef: string) => buildOpenApiImport("doc", "http://localhost", [keyed], [{...complete(), authRef}], true);
+  expect(() => run("")).toThrow(/X-API-Key/);
+  expect(run("vault:existing").overrides.readResult).not.toHaveProperty("authScheme");
+});

@@ -35,6 +35,41 @@ class ChatSessionsTest {
     }
 
     @Test
+    void deniedTurnsLeaveNoReservationOrMessageWhenSessionOwnerLosesAccess() {
+        var snapshot = Json.read("""
+                {"type":"CHAT","versionNo":1,"config":{"guard":{
+                  "roles":["UM_ADMIN"],"attributes":{"region":["LOCAL"]}}}}
+                """);
+        var clients = new RuntimeClients() {
+            @Override
+            public JsonNode publishedForRuntime(String code, Actor actor) {
+                return snapshot;
+            }
+        };
+        var agent = new AgentDriver(TracePostgresTest.store, clients, new ContextAssembler());
+        var runs = SchedulerTestResources.runs(TracePostgresTest.store, clients,
+                new FlowDriver(TracePostgresTest.store, agent), agent);
+        var sessions = new ChatSessions(TracePostgresTest.store, clients, runs);
+        var region = Map.of("region", Set.of("LOCAL"));
+        var owner = new Actor("engine-test", "alice", Set.of("UM_ADMIN"), region);
+        String id = sessions.create("chat", owner).get("sessionId").toString();
+        var request = Json.read("""
+                {"requestId":"denied","inputs":{"message":"approve test order"}}
+                """);
+        var user = new Actor("engine-test", "alice", Set.of("USER"), region);
+        var outside = new Actor("engine-test", "alice", owner.roles(), Map.of());
+        for (var actor : List.of(user, outside)) {
+            var error = assertThrows(PlatformException.class, () -> sessions.turn("chat", id, request, actor));
+            assertEquals(403, error.status());
+            assertEquals(actor == user ? "SYS-APP-4031" : "APP_GUARD_DENIED", error.code());
+            var view = sessions.get("chat", id, owner);
+            assertEquals(List.of(), view.get("turns"));
+            assertEquals(List.of(), view.get("messages"));
+            assertEquals(1, ((Number) view.get("nextTurn")).intValue());
+        }
+    }
+
+    @Test
     void deniedSessionAuditSurvivesRollbackOfTheRequest() {
         var actor = new Actor("audit-test", "reader", Set.of("USER"), Map.of());
         String id = "s_" + UUID.randomUUID().toString().replace("-", "");

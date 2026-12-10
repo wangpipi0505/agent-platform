@@ -34,6 +34,46 @@ class OpenApiImportsTest {
     }
 
     @Test
+    void fixedApiKeyHeaderRequiresAnAdminReferenceAndSurvivesDraftCreation() {
+        var doc = document() + """
+                security: [{keyAuth: []}]
+                components:
+                  securitySchemes:
+                    keyAuth: {type: apiKey, in: header, name: x-api-key}
+                """;
+        var op = Json.tree(imports.preview(Map.of("document", doc))).path("operations").get(0);
+        assertTrue(op.path("supported").asBoolean());
+        assertTrue(op.path("requiresAuth").asBoolean());
+        assertEquals("API_KEY", op.path("authScheme").asText());
+        var body = request(doc);
+        assertEquals("OPENAPI_AUTH_REQUIRED",
+                assertThrows(PlatformException.class, () -> imports.create(body)).code());
+        var manual = ((Map<String, Map<String, Object>>) body.get("overrides")).get("readItem");
+        manual.put("authRef", "vault:test");
+        manual.put("authScheme", "BEARER");
+        assertEquals(403, assertThrows(PlatformException.class, () -> imports.create(body)).status());
+        verifyNoInteractions(catalog);
+        var admin = Jwt.withTokenValue("verified-test").header("alg", "HS256").subject("admin")
+                .claim("tenant_id", "openapi-tests").claim("roles", List.of("ADMIN")).build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(admin));
+        try (var vault = mockStatic(SecretVault.class)) {
+            when(catalog.create(anyMap())).thenAnswer(call -> call.getArgument(0));
+            var draft = Json.tree(imports.create(body)).path("drafts").get(0);
+            vault.verify(() -> SecretVault.resolve("vault:test"));
+            assertEquals("API_KEY", draft.path("authScheme").asText());
+            assertEquals("vault:test", draft.path("authRef").asText());
+        }
+        for (String bad : List.of(doc.replace("in: header", "in: query"),
+                doc.replace("x-api-key", "Authorization"), doc.replace("keyAuth: []", "keyAuth: [read]"))) {
+            var invalid = Json.tree(imports.preview(Map.of("document", bad))).path("operations").get(0);
+            assertFalse(invalid.path("supported").asBoolean());
+        }
+        var bearer = doc.replace("type: apiKey, in: header, name: x-api-key", "type: http, scheme: bearer");
+        assertEquals("BEARER", Json.tree(imports.preview(Map.of("document", bearer)))
+                .path("operations").get(0).path("authScheme").asText());
+    }
+
+    @Test
     void rejectsExternalReferenceBeforeAnyResolverCanReadNetworkOrFile() {
         var failure =
                 assertThrows(

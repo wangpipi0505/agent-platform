@@ -1,6 +1,7 @@
 package cn.agentplatform.skill.application;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.auth.AuthScheme;
 import cn.agentplatform.skill.domain.SkillRules;
 import cn.agentplatform.skill.infra.MultipartFormMapping;
 import cn.agentplatform.skill.infra.OpenApiHttpMapping;
@@ -147,7 +148,10 @@ public class OpenApiImports {
                 }
             }
             if (Boolean.TRUE.equals(op.get("requiresAuth")) && auth.isBlank())
-                throw error("OPENAPI_AUTH_REQUIRED", "operation要求Bearer认证，请管理员显式选择认证引用");
+                throw error("OPENAPI_AUTH_REQUIRED", "操作要求认证，请管理员显式选择认证引用");
+            // Derive the outbound header from the validated operation, never a client override.
+            if (op.containsKey(AuthScheme.FIELD))
+                contract.put(AuthScheme.FIELD, op.get(AuthScheme.FIELD));
             contract.put("authRef", auth);
             contract.put("timeoutMs", manual.getOrDefault("timeoutMs", 30_000));
             if (manual.containsKey("constraints"))
@@ -301,7 +305,9 @@ public class OpenApiImports {
             throw error("OPENAPI_UNSUPPORTED", "不支持path引用、回调或operation/path级服务器覆盖");
         if (Set.of("HEAD", "OPTIONS", "TRACE").contains(method))
             throw error("OPENAPI_METHOD", "当前JSON结果适配器不支持HEAD/OPTIONS/TRACE");
-        out.put("requiresAuth", security(root, op));
+        AuthScheme auth = security(root, op);
+        out.put("requiresAuth", auth != AuthScheme.NONE);
+        if (auth != AuthScheme.NONE) out.put(AuthScheme.FIELD, auth.name());
         var properties = new LinkedHashMap<String, Object>();
         var required = new LinkedHashSet<String>();
         var pathNames = new ArrayList<String>();
@@ -476,25 +482,30 @@ public class OpenApiImports {
                                         Map.of("fields", multipartFields, "files", multipartFiles)));
     }
 
-    private static boolean security(JsonNode root, JsonNode op) {
+    private static AuthScheme security(JsonNode root, JsonNode op) {
         var security = op.has("security") ? op.get("security") : root.path("security");
-        if (security.isMissingNode()) return false;
+        if (security.isMissingNode()) return AuthScheme.NONE;
         if (!security.isArray()) throw error("OPENAPI_SECURITY", "security必须为数组");
-        if (security.isEmpty()) return false;
+        if (security.isEmpty()) return AuthScheme.NONE;
         if (security.size() != 1 || !security.get(0).isObject() || security.get(0).size() != 1)
-            throw error("OPENAPI_SECURITY", "仅支持单一HTTP Bearer认证，不支持组合或备选安全方案");
+            throw error("OPENAPI_SECURITY", "仅支持单一认证方式，不支持组合或备选安全方案");
         String name = security.get(0).fieldNames().next();
         var scheme =
                 ref(
                         root,
                         root.path("components").path("securitySchemes").path(name),
                         new HashSet<>());
-        if (!scheme.path("type").asText().equals("http")
-                || !scheme.path("scheme").asText().equalsIgnoreCase("bearer")
-                || !security.get(0).path(name).isArray()
-                || !security.get(0).path(name).isEmpty())
-            throw error("OPENAPI_SECURITY", "适配器当前只发送HTTP Bearer认证");
-        return true;
+        var scopes = security.get(0).path(name);
+        if (!scopes.isArray() || !scopes.isEmpty())
+            throw error("OPENAPI_SECURITY", "Bearer 和 API Key 的权限范围必须为空数组");
+        if ("http".equals(scheme.path("type").asText())
+                && "bearer".equalsIgnoreCase(scheme.path("scheme").asText()))
+            return AuthScheme.BEARER;
+        if ("apiKey".equals(scheme.path("type").asText())
+                && "header".equals(scheme.path("in").asText())
+                && AuthScheme.API_KEY.headerName().equalsIgnoreCase(scheme.path("name").asText()))
+            return AuthScheme.API_KEY;
+        throw error("OPENAPI_SECURITY", "仅支持 HTTP Bearer 或 X-API-Key 请求头认证");
     }
 
     private static Map<String, Object> schema(

@@ -8,7 +8,7 @@ import EmptyState from "../../../../shared/components/EmptyState.vue";
 import Wizard, { type WizardStepDef } from "../../../../shared/components/Wizard.vue";
 import SchemaForm from "../../../../shared/components/SchemaForm.vue";
 import { confirmDanger } from "../../../../shared/components/DangerConfirm";
-import { buildOpenApiImport, documentProblem, type OpenApiOperation } from "../../../../shared/openapi-import";
+import { buildOpenApiImport, documentProblem, importAuthLabel, type OpenApiOperation } from "../../../../shared/openapi-import";
 import {
   ADMIN_HANDOVER_NOTE,
   WIZARD_STEPS,
@@ -1077,7 +1077,7 @@ function applyDraft(payload: { value: unknown; step: number }) {
           </el-checkbox-group>
           <div class="op-badges">
             <el-tag :type="op.supported ? 'success' : 'info'" size="small">{{ op.supported ? "支持导入" : "不支持导入" }}</el-tag>
-            <el-tag v-if="op.requiresAuth" type="warning" size="small">需要 Bearer 认证</el-tag>
+            <el-tag v-if="op.requiresAuth" type="warning" size="small">需要 {{ importAuthLabel(op) }} 认证</el-tag>
             <el-tag :type="op.method.toUpperCase() === 'GET' ? 'info' : 'warning'" size="small">
               {{ op.method.toUpperCase() === "GET" ? "将预填为只读" : "将预填为副作用（走审批确认链）" }}
             </el-tag>
@@ -1085,7 +1085,7 @@ function applyDraft(payload: { value: unknown; step: number }) {
           <p v-for="(item, index) in op.diagnostics" :key="index" class="diagnostic">{{ diagnostic(item) }}</p>
           <el-alert
             v-if="needsAdmin(op) && value.selectedOps.includes(op.operationId)"
-            :title="`此步需管理员：${op.operationId} 要求 Bearer 认证引用。`"
+            :title="`此步需管理员：${op.operationId} 要求 ${importAuthLabel(op)} 认证引用。`"
             :description="ADMIN_HANDOVER_NOTE"
             type="warning"
             :closable="false"
@@ -1137,7 +1137,7 @@ function applyDraft(payload: { value: unknown; step: number }) {
             />
             <el-alert
               v-if="opByForm(form.operationId) && opByForm(form.operationId)?.requiresAuth && !isAdmin"
-              :title="`此步需管理员：${form.operationId} 要求 Bearer 认证引用（认证引用仅管理员可配置）。`"
+              :title="`此步需管理员：${form.operationId} 要求 ${importAuthLabel(opByForm(form.operationId))} 认证引用（认证引用仅管理员可配置）。`"
               :description="ADMIN_HANDOVER_NOTE"
               type="warning"
               :closable="false"

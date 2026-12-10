@@ -195,6 +195,28 @@ public class RunSnapshotService {
                 .set("dependencyVersions", dependencies);
         for (long id : ids) FrozenModels.reference(snapshot, id);
     }
+    static void requireAppAccess(JsonNode config, Actor actor) {
+        JsonNode guard = config.path("guard");
+        RoleGuard.parse(guard).require(actor);
+        guard.path("attributes")
+                .fields()
+                .forEachRemaining(
+                        e -> {
+                            boolean match =
+                                    e.getValue().isArray()
+                                            && e.getValue().isEmpty()
+                                            && !actor.attributes()
+                                                    .getOrDefault(e.getKey(), Set.of())
+                                                    .isEmpty();
+                            for (JsonNode allowed : e.getValue())
+                                if (actor.attributes()
+                                        .getOrDefault(e.getKey(), Set.of())
+                                        .contains(allowed.asText())) match = true;
+                            if (!match)
+                                throw new PlatformException(403, "APP_GUARD_DENIED", "应用属性授权不足");
+                        });
+    }
+
     JsonNode prepareSnapshot(JsonNode original, Actor actor) {
         return prepareSnapshot(original, actor, null);
     }
@@ -221,25 +243,7 @@ public class RunSnapshotService {
                         ? (com.fasterxml.jackson.databind.node.ObjectNode)
                                 snapshot.path("config").deepCopy()
                         : com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
-        JsonNode guard = config.path("guard");
-        RoleGuard.parse(guard).require(actor);
-        guard.path("attributes")
-                .fields()
-                .forEachRemaining(
-                        e -> {
-                            boolean match =
-                                    e.getValue().isArray()
-                                            && e.getValue().isEmpty()
-                                            && !actor.attributes()
-                                                    .getOrDefault(e.getKey(), Set.of())
-                                                    .isEmpty();
-                            for (JsonNode allowed : e.getValue())
-                                if (actor.attributes()
-                                        .getOrDefault(e.getKey(), Set.of())
-                                        .contains(allowed.asText())) match = true;
-                            if (!match)
-                                throw new PlatformException(403, "APP_GUARD_DENIED", "应用属性授权不足");
-                        });
+        requireAppAccess(config, actor);
         var tools = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
         // PLAT-14 T14.1：工具档案选择。profile 与归属都是声明式数据（config.toolProfile 与
         // 工具引用上的 profiles/enabled），本段没有任何路线/软件名分支；停用工具按 22A schema

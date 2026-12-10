@@ -1,6 +1,9 @@
 export interface OpenApiOperation {
   operationId: string; method: string; path: string; supported: boolean;
-  diagnostics: unknown[]; requiresAuth?: boolean; inputSchema?: any; outputSchema?: any;
+  diagnostics: unknown[]; requiresAuth?: boolean; authScheme?: "BEARER" | "API_KEY"; inputSchema?: any; outputSchema?: any;
+}
+export function importAuthLabel(operation?: OpenApiOperation): string {
+  return operation?.authScheme === "API_KEY" ? "X-API-Key" : "Bearer";
 }
 export interface OperationForm {
   operationId: string; code: string; name: string; capability: string; applicable: string; excluded: string; example: string;
@@ -54,7 +57,7 @@ export function buildOpenApiImport(document: string, baseUrl: string, operations
     if (form.errors.some(error => !error.code.trim() || !error.message.trim())) fail("每项失败语义需填写错误码和处理说明");
     if (!Number.isInteger(form.timeoutMs) || form.timeoutMs < 100 || form.timeoutMs > 600000) fail("超时需为 100–600000 毫秒的整数");
     if (form.authRef.trim() && !admin) fail("认证引用仅管理员可配置");
-    if (operation?.requiresAuth && !form.authRef.trim()) fail("该操作要求 Bearer 认证引用，请管理员配置已登记的 secret_ref 后导入");
+    if (operation?.requiresAuth && !form.authRef.trim()) fail(`该操作要求 ${importAuthLabel(operation)} 认证引用，请管理员配置已登记的 secret_ref 后导入`);
     overrides[form.operationId] = {
       code: form.code, name: form.name.trim(),
       description: `能力职责：${form.capability.trim()}\n适用：${form.applicable.trim()}\n不适用：${form.excluded.trim()}\n参数示例：${form.example.trim()}`,

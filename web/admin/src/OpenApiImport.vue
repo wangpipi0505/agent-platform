@@ -4,7 +4,7 @@ import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { computed, ref, watch } from "vue";
 import { useApi, useAuth } from "../../shared/api";
 import { dictValue } from "../../shared/dict";
-import { buildOpenApiImport, documentProblem, newOperationForm, type OpenApiOperation, type OperationForm } from "../../shared/openapi-import";
+import { buildOpenApiImport, documentProblem, importAuthLabel, newOperationForm, type OpenApiOperation, type OperationForm } from "../../shared/openapi-import";
 
 const emit = defineEmits<{ "open-imported": [code: string] }>();
 const auth = useAuth();
@@ -94,7 +94,7 @@ async function createDrafts() {
               <el-checkbox :value="op.operationId" :disabled="!op.supported">
                 <strong>{{ op.method }} {{ op.path }}</strong> · {{ op.operationId }}
               </el-checkbox>
-              <p class="muted">{{ op.supported ? '支持导入' : '不支持导入' }}{{ op.requiresAuth ? ' · 需要 Bearer 认证' : '' }}</p>
+              <p class="muted">{{ op.supported ? '支持导入' : '不支持导入' }}{{ op.requiresAuth ? ` · 需要 ${importAuthLabel(op)} 认证` : '' }}</p>
               <p v-for="(item, index) in op.diagnostics" :key="index" class="diagnostic">{{ diagnostic(item) }}</p>
               <details v-if="op.supported"><summary>查看输入 / 输出 Schema（只读）</summary><pre>{{ JSON.stringify({inputSchema: op.inputSchema, outputSchema: op.outputSchema}, null, 2) }}</pre></details>
             </article>
@@ -152,7 +152,7 @@ async function createDrafts() {
                 <el-button @click="form.errors.push({code: '', message: '', retryable: false})">添加业务错误</el-button>
                 <div class="confirm-errors"><el-checkbox v-model="form.errorsConfirmed">已确认失败语义（无额外业务错误时可直接确认）</el-checkbox></div>
                 <h3>认证配置</h3>
-                <p v-if="operation(form.operationId).requiresAuth" class="diagnostic">此操作要求 Bearer 认证。管理员配置已登记引用后才能创建草稿。</p>
+                <p v-if="operation(form.operationId).requiresAuth" class="diagnostic">此操作要求 {{ importAuthLabel(operation(form.operationId)) }} 认证。管理员配置已登记引用后才能创建草稿。</p>
                 <el-form-item v-if="isAdmin" label="已登记的认证引用（secret_ref）" :required="operation(form.operationId).requiresAuth"><el-input v-model="form.authRef" aria-label="已登记的认证引用" autocomplete="off" placeholder="仅填写管理员已配置的引用，不填写密钥明文" /></el-form-item>
                 <p v-else class="muted">认证引用仅管理员可配置；需要认证时请管理员配置后再导入。</p>
               </fieldset>

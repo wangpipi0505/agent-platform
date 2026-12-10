@@ -165,6 +165,9 @@ public class ChatSessions {
         // disablement.
         // Existing reservations are accepted work and must remain idempotently recoverable.
         if (!known) {
+            // Denials must precede the durable turn reservation and its append-only user message.
+            RunSnapshotService.requireAppAccess(
+                    TraceStore.json(pinnedSession.get("snapshot")).path("config"), actor);
             requireTurnLimit(pinnedSession);
             ChatHistory.checkScope(store, id, code, actor);
             clients.publishedForRuntime(code, actor);
