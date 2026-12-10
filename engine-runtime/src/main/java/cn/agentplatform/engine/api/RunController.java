@@ -93,9 +93,11 @@ public class RunController {
             @PathVariable String id,
             jakarta.servlet.http.HttpServletRequest request,
             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
-        if (!service.iamEnabled()) return ApiResponse.ok(service.status(id, Actor.current()));
-        if ("/v1/runs/{id}".equals(request.getAttribute(
-                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE))) {
+        boolean client = "/v1/runs/{id}".equals(request.getAttribute(
+                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE));
+        if (!service.iamEnabled()) return ApiResponse.ok(client
+                ? service.clientStatus(id, Actor.current()) : service.status(id, Actor.current()));
+        if (client) {
             if (portalReads == null) throw new PlatformException(403, "SYS-AUTH-403", "当前授权不允许访问此运行");
             return ApiResponse.ok(portalReads.status(id, request.getParameter("appCode"), Actor.current()));
         }

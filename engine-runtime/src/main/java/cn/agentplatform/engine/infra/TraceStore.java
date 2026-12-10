@@ -1658,15 +1658,43 @@ public class TraceStore {
         if (!PortalRuntimeRoutes.SESSION_KIND.equals(view.binding().root().kind())) return;
         var snapshot = view.values().get(key("run-snapshot", view.binding().publicId()));
         var pointer = snapshot.path("chatSession");
+        appendTurnResult(pointer, view.binding().publicId(), output, status);
+    }
+
+    /**
+     * 普通 CHAT 聚合已持有运行行锁。仅向同租户、同主体、同应用的预留轮次写回。
+     * 调度可能先于受理端回填 run_public_id，此时仍须精确匹配预留请求号。
+     * 回复与运行终态同事务提交，重放已终态的运行不会重复追加。
+     */
+    public void appendChatTurnResult(Map<String, Object> run, Object output, String status) {
+        if (!"CHAT".equals(run.get("trigger_type"))) return;
+        var pointer = json(run.get("snapshot")).path("chatSession");
+        if (!pointer.isObject()) return;
+        String session = pointer.path("sessionId").asText();
+        int turn = pointer.path("turnNo").asInt();
+        String publicId = run.get("public_id").toString();
+        if (!Boolean.TRUE.equals(db.queryForObject("""
+                select exists(select 1 from engine.chat_session s
+                  join engine.chat_turn t on t.session_id=s.public_id
+                  where s.public_id=? and t.turn_no=? and s.tenant_id=? and s.principal_id=? and s.app_code=?
+                    and (t.run_public_id=? or (t.run_public_id is null
+                         and 'session:' || s.public_id || ':' || t.request_id=?)))
+                """, Boolean.class, session, turn, run.get("tenant_id"), run.get("principal_id"),
+                run.get("app_code"), publicId, run.get("request_id"))))
+            throw new IllegalStateException("会话轮次与运行归属不一致");
+        appendTurnResult(pointer, publicId, json(output), status);
+    }
+
+    private void appendTurnResult(JsonNode pointer, String publicId, JsonNode output, String status) {
         String session = pointer.path("sessionId").asText();
         int turn = pointer.path("turnNo").asInt();
         var log = new SessionStore(this);
         if ("SUCCEEDED".equals(status)) {
             log.append(session, null, SessionEvents.ASSISTANT_MESSAGE,
-                    Json.tree(Map.of("content", output.path("text").asText(), "runId", view.binding().publicId())), null);
+                    Json.tree(Map.of("content", output.path("text").asText(), "runId", publicId)), null);
         }
         log.append(session, null, SessionEvents.TURN_END,
-                Json.tree(Map.of("turn", turn, "status", status, "runId", view.binding().publicId(),
+                Json.tree(Map.of("turn", turn, "status", status, "runId", publicId,
                         "reason", "SUCCEEDED".equals(status) ? "completed" : "error")), null);
     }
 

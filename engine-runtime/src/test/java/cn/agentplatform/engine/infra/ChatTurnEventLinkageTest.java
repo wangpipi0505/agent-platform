@@ -115,7 +115,7 @@ class ChatTurnEventLinkageTest {
                     return Json.read(
                             "{\"text\":\"ok-h2\",\"toolCalls\":[],"
                                 + "\"usage\":{\"promptTokens\":10,\"completionTokens\":3,\"totalTokens\":13},"
-                                + "\"actualModel\":\"fixture\"}");
+                                + "\"actualModel\":{\"modelEntryId\":1}}");
                 }
                 throw new AssertionError("意外出站: " + service + path);
             }
@@ -123,7 +123,7 @@ class ChatTurnEventLinkageTest {
     }
 
     private JsonNode publishedSnapshot() {
-        var modelEntry = Json.read("{\"modelEntryId\":1}");
+        var modelEntry = Json.read("{\"modelEntryId\":1,\"contextWindow\":10000}");
         return Json.tree(
                 Map.of(
                         "appCode", "h2-app",
@@ -174,7 +174,7 @@ class ChatTurnEventLinkageTest {
         return n == null ? 0 : n;
     }
 
-    /** 全链：受理→模型→提交；重启重放归原轮次原运行，事件恰两件且不重复。 */
+    /** 全链：受理→模型→提交；重启重放归原轮次原运行，终态事件不重复。 */
     @Test
     void turnLifecycleBindsRunEarlyAndReplaysToSameTurn() throws Exception {
         String sid = session();
@@ -187,7 +187,20 @@ class ChatTurnEventLinkageTest {
         String runId = first.get("runId").toString();
         awaitTerminal(runId, clients);
 
-        // run 受理后（P2）与提交后（P4）：run 早关联 + 事件恰两件（turn/start + user/message）
+        var service = runs(clients);
+        var detail = Json.tree(service.clientStatus(runId, actor));
+        assertEquals(10, detail.at("/usage/inputTokens").asInt());
+        assertEquals(3, detail.at("/usage/outputTokens").asInt());
+        assertEquals(1, detail.at("/usage/invocations").asInt());
+        assertEquals(10000, detail.at("/usage/contextWindow").asInt());
+        assertFalse(java.time.Instant.parse(detail.path("updatedAt").asText()).isBefore(
+                java.time.Instant.parse(detail.path("createdAt").asText())));
+        assertThrows(PlatformException.class, () -> service.clientStatus(runId,
+                new Actor("engine-test", "bob", Set.of("EDITOR"), Map.of())));
+        assertThrows(PlatformException.class, () -> service.clientStatus(runId,
+                new Actor("other", "alice", Set.of("EDITOR"), Map.of())));
+
+        // run 受理后（P2）与提交后（P4）：run 早关联 + 终态回复与轮次结束均持久化
         var turn =
                 db.queryForMap(
                         "select turn_no,run_public_id from engine.chat_turn where session_id=? and request_id=?",
@@ -195,7 +208,13 @@ class ChatTurnEventLinkageTest {
                         "h2-r1");
         assertEquals(1, ((Number) turn.get("turn_no")).intValue());
         assertEquals(runId, turn.get("run_public_id"));
-        assertEquals(4, watermark(sid)); // H1-5：turn对2件+request对2件
+        assertEquals(6, watermark(sid));
+        assertEquals("ok-h2", db.queryForObject(
+                "select data->>'content' from engine.session_event where session_id=? and type='assistant/message'",
+                String.class, sid));
+        assertEquals("completed", db.queryForObject(
+                "select data->>'reason' from engine.session_event where session_id=? and type='turn/end'",
+                String.class, sid));
         assertEquals(
                 "turn/start",
                 db.queryForObject(
@@ -214,10 +233,10 @@ class ChatTurnEventLinkageTest {
         var replay = restarted.turn("h2-app", sid, req, actor);
         assertEquals(runId, replay.get("runId").toString());
         assertEquals(1, chatTurns(sid, "h2-r1"));
-        assertEquals(4, watermark(sid), "重放不得重复写轮次事件");
+        assertEquals(6, watermark(sid), "重放不得重复写轮次事件");
     }
 
-    /** 第二轮次：事件续写 seq 3,4（turn=2），轮次序严格递增；重启后各轮重放各归各运行。 */
+    /** 第二轮次：事件续写（turn=2），轮次序严格递增；重启后各轮重放各归各运行。 */
     @Test
     void secondTurnAppendsDistinctEventsAndReplaysLandOnOwnRuns() throws Exception {
         String sid = session();
@@ -229,11 +248,11 @@ class ChatTurnEventLinkageTest {
         var r2 = chats.turn("h2-app", sid, Json.tree(Map.of("requestId", "h2-r2", "inputs", Map.of("q", "b"))), actor);
         awaitTerminal(r2.get("runId").toString(), clients);
         assertNotEquals(r1.get("runId"), r2.get("runId"));
-        assertEquals(8, watermark(sid)); // 两轮各4件
+        assertEquals(12, watermark(sid)); // 两轮各6件
         assertEquals(
                 "2",
                 db.queryForObject(
-                        "select data->>'turn' from engine.session_event where session_id=? and seq=5",
+                        "select data->>'turn' from engine.session_event where session_id=? and seq=7",
                         String.class,
                         sid));
 
@@ -248,7 +267,7 @@ class ChatTurnEventLinkageTest {
                 restarted
                         .turn("h2-app", sid, Json.tree(Map.of("requestId", "h2-r2", "inputs", Map.of("q", "b"))), actor)
                         .get("runId"));
-        assertEquals(8, watermark(sid), "重放零重复事件");
+        assertEquals(12, watermark(sid), "重放零重复事件");
     }
 
     /** 运行失败（P2 后）：重放归原失败运行，不重试、不产生第二轮次/重复事件（运行层受理恒 1 由 H1-0 证）。 */
@@ -272,7 +291,13 @@ class ChatTurnEventLinkageTest {
         var replay = restarted.turn("h2-app", sid, req, actor);
         assertEquals(first.get("runId"), replay.get("runId"));
         assertEquals(1, chatTurns(sid, "h2-f1"));
-        assertEquals(4, watermark(sid), "失败重放零重复事件（request材料已落，运行层失败不影响D2）");
+        assertEquals("error", db.queryForObject(
+                "select data->>'reason' from engine.session_event where session_id=? and type='turn/end'",
+                String.class, sid));
+        assertEquals(0, db.queryForObject(
+                "select count(*) from engine.session_event where session_id=? and type='assistant/message'",
+                Integer.class, sid));
+        assertEquals(5, watermark(sid), "失败重放零重复事件（request材料已落，运行层失败不影响D2）");
     }
 
     private void awaitTerminal(String runId, RuntimeClients clients) throws Exception {

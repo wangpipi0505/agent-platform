@@ -28,27 +28,21 @@ const demo = demoFlowEnabled();
 const mode = ref<"PLAN" | "AGENT">("AGENT");
 
 // U17（台账 v1.204 批次）：会话用量小计——TaskCard 上报的模型用量按任务累计。
-const sessionUsage = ref<{ inputTokens: number; outputTokens: number; tasks: number }>({
-  inputTokens: 0,
-  outputTokens: 0,
-  tasks: 0,
-});
 const taskUsage = ref(new Map<string, { inputTokens: number; outputTokens: number }>());
 function onTaskUsage(taskId: string, usage: { inputTokens: number; outputTokens: number } | null) {
+  // 切换会话时，旧任务的最后一次轮询可能仍在返回。
+  if (!messages.value.some(m => m.kind === "task" && m.taskId === taskId)) return;
   if (usage) taskUsage.value.set(taskId, usage);
   else taskUsage.value.delete(taskId);
+}
+const sessionUsageLabel = computed(() => {
   let input = 0;
   let output = 0;
   for (const u of taskUsage.value.values()) {
     input += u.inputTokens;
     output += u.outputTokens;
   }
-  sessionUsage.value = { inputTokens: input, outputTokens: output, tasks: taskUsage.value.size };
-}
-const sessionUsageText = ref("");
-const sessionUsageLabel = computed(() => {
-  const u = sessionUsage.value;
-  return u.tasks > 0 && u.outputTokens > 0 ? `本次会话 ↑${u.inputTokens} tk · ↓${u.outputTokens} tk · ${u.tasks} 轮` : "";
+  return output > 0 ? `本次会话 ↑${input} tk · ↓${output} tk · ${taskUsage.value.size} 轮` : "";
 });
 const draft = ref("");
 const busy = ref(false);
@@ -59,12 +53,16 @@ const cursor = ref(0);
 
 const loadSession = async (next: SessionView | null, prevId: string) => {
   const nextId = next?.sessionId ?? "";
-  if (nextId === prevId) return;
+  // 两次“新建会话”都会得到空 ID，但属于不同草稿。
+  if (nextId && nextId === prevId) return;
   if (!prevId && nextId) {
     // 草稿会话首次发送后定型：保留当前消息流，仅推进游标。
     cursor.value = messages.value.length;
     return;
   }
+  taskUsage.value.clear();
+  draft.value = "";
+  error.value = "";
   messages.value = demo ? demoFlowFor(nextId) : [];
   cursor.value = 0;
   // 真实数据面：恢复会话消息流中的任务卡——读任务详情决定是否出计划卡/继续观察推进。
@@ -118,6 +116,7 @@ function startTaskWatch(taskId: string) {
 async function send() {
   const goal = draft.value.trim();
   if (!goal || busy.value) return;
+  const submittedFlow = messages.value;
   busy.value = true;
   error.value = "";
   try {
@@ -133,6 +132,7 @@ async function send() {
         inputs: { message: goal },
       }),
     );
+    if (messages.value !== submittedFlow) return;
     if ("error" in res) {
       error.value = `${res.userMessage}（${res.error}）`;
       return;
@@ -142,7 +142,7 @@ async function send() {
     draft.value = "";
     startTaskWatch(res.taskId);
   } catch (e: any) {
-    error.value = e?.message ?? "提交失败，请稍后重试";
+    if (messages.value === submittedFlow) error.value = e?.message ?? "提交失败，请稍后重试";
   } finally {
     busy.value = false;
   }
@@ -187,10 +187,8 @@ function onReissue(task: TaskDetail) {
         <ToolCallCard v-else-if="m.kind === 'tool'" :view="m.view" />
         <PlanCard v-else-if="m.kind === 'plan'" :task-id="m.taskId" @executed="onExecuted" />
         <TaskCard v-else :task-id="m.taskId" @reissue="onReissue" @usage="onTaskUsage(m.taskId, $event)" />
-
-    <!-- U17：会话用量小计（TaskCard 上报聚合；有任务用量才显示）。 -->
-    <p v-if="sessionUsageLabel" class="session-usage muted" role="status">{{ sessionUsageLabel }}</p>
       </template>
+      <p v-if="sessionUsageLabel" class="session-usage muted" role="status">{{ sessionUsageLabel }}</p>
     </div>
     <div class="composer">
       <el-alert

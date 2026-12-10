@@ -1744,6 +1744,7 @@ public class RunService {
                                     rid);
                     if (terminal) {
                         store.event(rid, "RUN_FINISHED", Map.of("status", state));
+                        store.appendChatTurnResult(run, output, state);
                         finished.set(state);
                     }
                     return null;
@@ -1768,6 +1769,38 @@ public class RunService {
     public Map<String, Object> status(String id, Actor actor) {
         var published = store.protectedRun(id, actor) ? store.statusPublished(id, actor) : null;
         return composeStatus(id, actor, published);
+    }
+
+    /** 嵌入端只在本人普通运行详情读用量。受保护运行继续使用原有授权投影。 */
+    public Map<String, Object> clientStatus(String id, Actor actor) {
+        if (store.protectedRun(id, actor)) return status(id, actor);
+        var run = store.run(id, actor);
+        long rid = TraceStore.number(run, "id");
+        var result = composeStatusBody(id, run, store.nodes(rid), store.events(rid, 0), false);
+        // 仅汇总已授权运行的回执。按实际调用匹配冻结窗口，避免模型配置变动改写历史。
+        var usage = store.db().queryForMap("""
+                select coalesce(sum(case when jsonb_typeof(response #> '{usage,promptTokens}')='number'
+                                  then (response #>> '{usage,promptTokens}')::numeric end),0) as "inputTokens",
+                       coalesce(sum(case when jsonb_typeof(response #> '{usage,completionTokens}')='number'
+                                  then (response #>> '{usage,completionTokens}')::numeric end),0) as "outputTokens",
+                       count(*) as "invocations",
+                       case when count(distinct response #>> '{actualModel,modelEntryId}')=1
+                            then min(response #>> '{actualModel,modelEntryId}') end as "modelId"
+                  from engine.model_invocation where run_id=?
+                """, rid);
+        Object modelId = usage.remove("modelId");
+        usage.put("contextWindow", null);
+        for (var ref : TraceStore.json(run.get("snapshot")).at("/dependencyVersions/modelRefs")) {
+            var window = ref.at("/entry/contextWindow");
+            if (ref.path("modelEntryId").asText().equals(modelId) && window.asLong() > 0)
+                usage.put("contextWindow", window.asLong());
+        }
+        result.put("usage", usage);
+        if (run.get("started_at") instanceof java.sql.Timestamp start)
+            result.put("createdAt", start.toInstant().toString());
+        if (run.get("ended_at") instanceof java.sql.Timestamp end)
+            result.put("updatedAt", end.toInstant().toString());
+        return result;
     }
 
     public static final class ObservedStatus {
