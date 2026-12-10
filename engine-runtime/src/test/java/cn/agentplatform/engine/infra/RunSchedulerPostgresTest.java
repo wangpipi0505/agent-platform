@@ -91,6 +91,17 @@ class RunSchedulerPostgresTest {
     }
 
     @Test
+    void rejectedLastNodeStillDispatchesForTerminalAggregation() {
+        long id = ready();
+        store.db().update("update engine.node_instance set status='FAILED',"
+                + " error=jsonb_build_object('semantic','APPROVAL_REJECTED') where run_id=?", id);
+        var repo = new RunScheduleRepository(store);
+        assertNotNull(repo.claimSpecific(id, Queue.INTERACTIVE, "aggregate", Duration.ofSeconds(2)));
+        new RunService(store, null, null, null).aggregate(id);
+        assertEquals("FAILED", store.db().queryForObject("select status from engine.run where id=?", String.class, id));
+    }
+
+    @Test
     void recoveryEventuallySeesReadyRunBeyondFirstHundred() throws Exception {
         Set<Long> seen = ConcurrentHashMap.newKeySet();
         long tail = 0;

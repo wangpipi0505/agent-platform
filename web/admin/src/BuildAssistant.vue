@@ -85,7 +85,7 @@ async function send() {
   const text = input.value.trim();
   if (!text || busy.value) return;
   error.value = "";
-  let request: { requestId: string; inputs: { message: string } };
+  let request: ReturnType<typeof turnRequest>;
   try {
     request = turnRequest(text);
   } catch (e: any) {

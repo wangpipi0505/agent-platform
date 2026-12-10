@@ -83,7 +83,10 @@ public class RunScheduleRepository {
                                                     + " or (n.status='RUNNING' and (n.lease_until"
                                                     + " is null or"
                                                     + " n.lease_until<=clock_timestamp())))) or"
-                                                    + " (a.run_id is not null and"
+                                                    // 拒绝最后一个审批时没有 READY 节点，普通运行仍需一次调度聚合终态。
+                                                    + " ((a.run_id is not null or exists(select 1 from engine.node_instance rejected"
+                                                    + " where rejected.run_id=r.id and rejected.status='FAILED'"
+                                                    + " and rejected.error->>'semantic'='APPROVAL_REJECTED')) and"
                                                     + " r.status='RUNNING' and exists(select 1 from"
                                                     + " engine.node_instance n where n.run_id=r.id)"
                                                     + " and not exists(select 1 from"

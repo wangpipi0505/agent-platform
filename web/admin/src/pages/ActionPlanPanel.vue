@@ -22,17 +22,18 @@ defineExpose({ view });
       :title="view.requiresReprepare ? '旧高危计划需要重新发起调用与 PREPARE' : '高危写操作需要两名不同确认人分别批准'"
     />
     <el-descriptions :column="1" border size="small" class="action-plan-fields">
+      <el-descriptions-item label="确认方式">{{ view.modeLabel }}</el-descriptions-item>
+      <el-descriptions-item v-if="view.intent" label="业务意图标识">{{ view.intent }}</el-descriptions-item>
       <el-descriptions-item label="操作摘要">{{ view.summary }}</el-descriptions-item>
-      <el-descriptions-item label="目标对象">{{
+      <el-descriptions-item :label="view.singleStep ? '调用技能' : '目标对象'">{{
         view.target ?? "—"
       }}</el-descriptions-item>
-      <el-descriptions-item label="变更内容">
+      <el-descriptions-item :label="view.singleStep ? '调用参数' : '变更内容'">
         <pre class="action-plan-diff">{{ view.diffText }}</pre>
       </el-descriptions-item>
       <el-descriptions-item label="风险级别">
-        <el-tag :type="view.highRisk ? 'danger' : 'info'" size="small">{{
-          view.risk
-        }}</el-tag>
+        <strong v-if="view.highRisk">高风险</strong>
+        <span v-else>标准风险</span>
       </el-descriptions-item>
       <el-descriptions-item v-if="view.highRisk" label="确认政策">{{ view.policy }}</el-descriptions-item>
       <el-descriptions-item v-if="view.twoPrincipalsRequired" label="已确认人数">{{ view.confirmedCount === null ? '未记录' : `${view.confirmedCount} / 2` }}</el-descriptions-item>

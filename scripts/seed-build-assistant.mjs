@@ -7,7 +7,7 @@
  *  - GUIDE ×4（guide-skill-wizard / guide-app-orchestration / guide-publish-gate / guide-troubleshooting）
  *  - 只读 TOOL ×4（ap-list-apps / ap-get-skill-precheck / ap-get-evaluation-report / ap-get-confirmation-counts）
  *  - 功能 TOOL ×4（ap-create-skill-draft / ap-create-app-draft / ap-run-precheck / ap-run-connection-test）
- *  - 演示草稿 ap-demo-skill（保持 DRAFT：作为「预检未过」示例与连接测试探针目标）
+ *  - 只读健康探针 ap-build-health-probe（保持 DRAFT，用于无凭据连接测试）
  *
  * 身份模型（卡面 §2.2 最小权限与不可自批）：
  *  - u12-seed-admin（ADMIN/EDITOR/APPROVER）：登记与发布操作者；
@@ -158,14 +158,11 @@ const GUARD_ROLES = ["BUILDER"];
 // 不要求上游参数重复携带（SkillRules.guard 语义：静态值清单才要求参数携带并求交集）。
 const GUARD_ATTRS = { region: [] };
 const RO_EXEC = { readonly: true, sideEffect: false, idempotent: true, cancellable: false };
-// 功能技能执行语义：readonly=false + 风险定级 CONFIRM_REQUIRED（需确认）+ confirmRoles=[ADMIN]
-// —— 走平台既有 WAITING_APPROVAL 审批链（发起人≠确认人，BUILDER 自批被角色门拒绝）。
-// 不声明 execution.approval.businessIntentInput：平台现存跨服务矛盾（注册期 V321 放宽接受
-// SINGLE_STEP+意图声明，引擎审批面 ToolCalls.requestApproval 却要求 PREPARE_EXECUTE 才接受），
-// 零执行链改动约束下选择 CONFIRM_REQUIRED 口径绕开（遗留 R2 已登记）。
+// 冻结轮次输入提供稳定意图标识，工具参数中的 intent 是可读说明。
 const WR_EXEC = {
   readonly: false,
-  sideEffect: false,
+  sideEffect: true,
+  approval: { mode: "SINGLE_STEP", businessIntentInput: "intent" },
   idempotent: true,
   cancellable: false,
   confirmRoles: ["ADMIN"],
@@ -232,7 +229,7 @@ const buildWriteTools = (authRef) => [
     intent: "intent",
     schema: objSchema(
       {
-        intent: str("业务意图", "本次创建技能草稿的业务意图（冻结为 run.inputs 顶层意图字段）"),
+        intent: str("业务意图", "本次创建技能草稿的业务意图说明"),
         code: str("技能编码", "kebab-case；ap- 前缀为平台内置保留"),
         name: str("技能名称", "技能显示名"),
         description: str("技能描述", "用途与边界说明"),
@@ -333,8 +330,7 @@ const buildWriteTools = (authRef) => [
       "平台内置功能技能：对技能草稿发起真实连接测试（POST /admin/skills/{code}/drafts/{version}/connection-test）。首查返回 WAIT_AND_RECHECK/APPROVE_AND_RECHECK 与 runId；发起动作本身经平台既有审批链（confirmRoles=[ADMIN]）。",
     probe: {
       intent: "U12 种子发布门禁受控调试（连接测试探针）",
-      // 探针目标=只读已发布技能（走查 10 号 S2 要求清理 ap-demo-skill 后重指；走查库 ap-list-apps 为 v1）
-      code: "ap-list-apps",
+      code: HEALTH_PROBE.code,
       version: 1,
       body: { requestId: "u12-seed-conn-probe", inputs: {} },
     },
@@ -471,12 +467,14 @@ const GUIDES = [
   },
 ];
 
-/** 演示草稿：预检未过示例 + 连接测试探针目标（不发布，保持 DRAFT）。 */
-const DEMO_SKILL = {
-  code: "ap-demo-skill",
-  name: "AP 演示草稿（预检未过示例）",
-  description: "平台内置演示资产：保持 DRAFT 无证据，用于演示「预检为什么没过」与连接测试发起",
-  endpointPath: "/admin/apps",
+// 带凭据技能的连接测试要求 ADMIN。机器人仅有构建权限，使用独立、无凭据的只读探针。
+const HEALTH_PROBE = {
+  code: "ap-build-health-probe",
+  name: "构建助手连接测试探针",
+  description: "检查本地网关健康状态，仅用于受控连接测试，保持草稿。",
+  type: "HTTP", endpoint: GW + "/actuator/health", httpMethod: "GET",
+  execution: RO_EXEC, guard: { roles: GUARD_ROLES, attributes: GUARD_ATTRS },
+  inputSchema: objSchema({}, []), outputSchema: { type: "object" },
 };
 
 const APP = {
@@ -645,7 +643,7 @@ async function ensureTool(def) {
 async function publishTool(def, modelEntryId, force = false) {
   const state = await skillState(def.code);
   const version = state.draftVersionNo ?? state.currentVersionNo;
-  if (state.status === "PUBLISHED" && !force) {
+  if (state.status === "PUBLISHED" && !force && state.versions[0]?.status !== "DRAFT") {
     log(`${def.code}@v${version} 已发布，跳过门禁重跑（幂等）`);
     return { code: def.code, version, status: "PUBLISHED", skipped: true };
   }
@@ -686,10 +684,13 @@ async function runConnectionGate(def, version) {
   const inputs = probe.body
     ? { ...probe, body: { ...probe.body, requestId: `${probe.body.requestId}-${Date.now()}` } }
     : { ...probe };
+  const requestId = `u12-seed-ct-${def.code}-${Date.now()}`;
+  // 受控调试直接冻结测试参数为 run.inputs，意图字段必须是合法且本次独立的标识。
+  if (def.intent) inputs.intent = requestId;
   const first = await api(
     "POST",
     `/admin/skills/${def.code}/drafts/${version}/connection-test`,
-    { requestId: `u12-seed-ct-${def.code}-${Date.now()}`, inputs },
+    { requestId, inputs },
     seedAdmin(),
   );
   if (first.status !== 200 || first.code !== "OK") throw new Error(`${def.code} 连接测试发起失败: ${JSON.stringify(first).slice(0, 300)}`);
@@ -813,12 +814,13 @@ async function ensureApp(modelEntryId, secondPass) {
     attributes: app.config?.guard?.attributes ?? {},
   });
   const publishedTools = app.currentVersionNo != null ? await publishedSkillRefs() : null;
-  const needConfigSave = draftRefs !== desiredRefs || draftGuard !== desiredGuard;
+  const missingIntent = !app.config?.inputs?.some((field) => field.name === "intent");
+  const needConfigSave = missingIntent || draftRefs !== desiredRefs || draftGuard !== desiredGuard;
   // 发布判定必须含应用级状态：currentVersionNo 存在但 status=DRAFT = 只有未提交的候选版本
   // （走查 10 号 S2 实测教训——仅按工具清单比对会把候选误判为已发布而跳过发布）
   const appPublished = app.status === "PUBLISHED";
   const needPublish =
-    !appPublished ||
+    missingIntent || !appPublished ||
     !(publishedTools && expected.every((c) => publishedTools.some((r) => `${r.code}:${r.version}` === `${c}:${versions[c]}`)));
   if (!needConfigSave && !needPublish) {
     log(`应用 ${APP.code} 已发布 v${app.currentVersionNo} 且工具齐装（${publishedTools.length}），全部跳过（幂等）`);
@@ -839,7 +841,10 @@ async function ensureApp(modelEntryId, secondPass) {
     }
     const config = {
       guard: { roles: GUARD_ROLES, attributes: { ...GUARD_ATTRS } },
-      inputs: [{ name: "message", type: "STRING", required: true, minLength: 2 }],
+      inputs: [
+        { name: "message", type: "STRING", required: true, minLength: 2 },
+        { name: "intent", type: "STRING", required: false },
+      ],
       output: { maxTokens: 1024 },
       modelBinding: { modelEntryId },
       systemPrompt: SYSTEM_PROMPT,
@@ -1002,9 +1007,12 @@ async function main() {
     });
   }
 
-  // 3. 演示草稿 ap-demo-skill 已移除（走查 10 号 S2：测试残留清理；探针目标重指 ap-list-apps）。
-  //    历史库里已存在的同名残留由一次性清理删除/停用，种子不再创建；DEMO_SKILL 常量保留仅为
-  //    证据文档对照。
+  if (!(await skillState(HEALTH_PROBE.code)) && !DRY_RUN) {
+    const created = await api("POST", "/admin/skills", HEALTH_PROBE, admin);
+    if (created.status !== 200) throw new Error("登记只读健康探针失败 " + created.code);
+  }
+  if (!DRY_RUN && await contractDrift(HEALTH_PROBE.code, HEALTH_PROBE))
+    throw new Error("健康探针契约已变化，请核对后再运行受控连接测试");
 
   // 4. 只读 TOOL ×4：登记 + 双门禁发布
   const force = new Map();
@@ -1035,7 +1043,10 @@ async function main() {
   }
 
   // 6. 应用 v1（7 工具；ap-run-precheck 未发布不纳入）
-  await ensureApp(entry.id, false);
+  // 预检探针必须指向绑定当前有效版本的应用。升级中先发布七工具，幂等重跑跳过中间版本。
+  const precheck = await skillState("ap-run-precheck");
+  if (!precheck || precheck.versions[0]?.status !== "PUBLISHED") await ensureApp(entry.id, false);
+  else if (DRY_RUN) await ensureApp(entry.id, true);
 
   // 7. ap-run-precheck 发布（探针目标=已发布的 ap-build-assistant 预检）+ 应用 v2 齐装发布
   if (!DRY_RUN) {

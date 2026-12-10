@@ -196,7 +196,7 @@ public class ToolCalls {
             throw new PlatformException(
                     409,
                     "EXECUTE_KEY_REQUIRED",
-                    "两段执行的 EXECUTE 必须携带审批计划盖章的 executeKey（来自批准后的调用授权）");
+                    "计划执行必须携带审批计划盖章的 executeKey（来自批准后的调用授权）");
         if (!executeKey.equals(Objects.toString(plan.get("execute_key"), ""))
                 || !context.path("actionPlanDigest").asText().equals(plan.get("digest")))
             throw new PlatformException(
@@ -716,6 +716,7 @@ public class ToolCalls {
                     Set<String> declaredRoles = new HashSet<>(), returnedRoles = new HashSet<>();
                     String declaredRisk = "STANDARD";
                     String businessIntentInput = null;
+                    boolean singleStepIntent = false;
                     for (JsonNode skill : frozen.path("config").path("tools"))
                         if (skill.path("skillVersionId").asLong()
                                 == TraceStore.number(call, "skill_version_id"))
@@ -723,11 +724,14 @@ public class ToolCalls {
                             var approvalDeclaration = skill.path("execution").path("approval");
                             declaredRisk = approvalDeclaration.path("risk").asText("STANDARD");
                             if (approvalDeclaration.has("businessIntentInput")) {
-                                if (!"PREPARE_EXECUTE".equals(approvalDeclaration.path("mode").asText())
+                                String mode = approvalDeclaration.path("mode").asText("SINGLE_STEP");
+                                if (!Set.of("PREPARE_EXECUTE", "SINGLE_STEP").contains(mode)
+                                        || !skill.path("execution").path("sideEffect").asBoolean(false)
                                         || !approvalDeclaration.path("businessIntentInput").isTextual()
                                         || !approvalDeclaration.path("businessIntentInput").asText().matches("[A-Za-z_][A-Za-z0-9_]{0,63}"))
                                     throw new PlatformException(400, "BUSINESS_INTENT_INPUT_INVALID", "业务意图必须来自冻结 run.inputs 的显式顶层字段");
                                 businessIntentInput = approvalDeclaration.path("businessIntentInput").asText();
+                                singleStepIntent = "SINGLE_STEP".equals(mode);
                             }
                             skill.path("execution")
                                     .path("confirmRoles")
@@ -752,8 +756,20 @@ public class ToolCalls {
                     java.time.Instant expiry = java.time.Instant.now().plusSeconds(3600);
                     context.put("expiresAt", expiry.toString());
                     context.put("status", "PENDING");
+                    JsonNode plan = confirmation.path("actionPlan");
+                    if (singleStepIntent) {
+                        // 单步没有远端预演。只展示本次已登记参数，意图、摘要及授权键仍由引擎冻结。
+                        var single = Json.object();
+                        single.put("approvalMode", "SINGLE_STEP");
+                        single.put("summary", "确认后按以下参数执行写操作");
+                        single.put("target", call.get("skill_code").toString());
+                        single.set("diff", context.path("args"));
+                        plan = single;
+                    } else if (businessIntentInput != null && (!plan.isObject() || plan.isEmpty())) {
+                        throw new PlatformException(409, "ACTION_PLAN_REQUIRED", "两段意图审批缺少预演计划");
+                    }
                     stampActionPlan(id, rid, TraceStore.number(call, "node_instance_id"),
-                            confirmation.path("actionPlan"), expiry, context, declaredRisk, businessIntentInput);
+                            plan, expiry, context, declaredRisk, businessIntentInput);
                     store.db()
                             .update(
                                     "update engine.tool_call set approval_context=?::jsonb where"

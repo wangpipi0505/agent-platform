@@ -21,8 +21,7 @@ import type { ApiFailure } from "../../../shared/api-task";
 // F3-3（前端稿 §5.9 确认中心：四类待办矩阵）——按确认类型分组 Tab：
 // ① 发布评审：各应用 /admin/config-releases 聚合取 DRAFT（待批准）；批准=POST approve。
 //    （诚实边界：发布"拒绝"无独立端点，REJECT 如实返回错误提示。）
-// ② 高危操作：InlineApproval 待审按 runId 查询（GET /v1/runs/{id}/approvals）——
-//    无全局待审列表端点，本 Tab 如实留空（M5-2 诚实登记）。
+// ② 操作确认通过 /admin/approvals 读取可处理的单步、两段和流程确认。
 // ③ 计划确认：GET /v1/tasks?confirmableBy=me 以修订为单位（仅无有效凭据的修订回流）；
 //    处理=跳计划详情（确认/执行本体在助手端计划卡，管理台指路）。
 // ④ DRAFT 记忆：GET /v1/apps/{code}/memories?status=DRAFT；ADMIN（共享层）/来源用户（私有层）
@@ -36,7 +35,7 @@ type TabKey = "publish" | "highRisk" | "plan" | "draftMemory";
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "publish", label: "发布评审" },
-  { key: "highRisk", label: "高危操作" },
+  { key: "highRisk", label: "操作确认" },
   { key: "plan", label: "计划确认" },
   { key: "draftMemory", label: "DRAFT 记忆" },
 ];
@@ -99,17 +98,17 @@ async function decidePublish(row: DemoPublishRequest, decision: "APPROVE" | "REJ
   await refreshAll();
 }
 
-// —— ② 高危操作：InlineApproval 双主体链（无全局待审端点，本 Tab 如实留空）——
+// —— ② 操作确认 ——
 async function decideHighRisk(row: DemoHighRiskApproval, decision: "APPROVE" | "REJECT") {
   if (!(await confirmDanger({
     title: decision === "APPROVE" ? "批准执行" : "拒绝执行",
     message: decision === "APPROVE"
-      ? `确认按上述行动计划执行？当前服务端快照 digest：${row.snapshotDigest}（双主体链：每人只计一次批准）。`
-      : `确认拒绝 ${row.runId} / ${row.nodeId} 的高危操作？`,
+      ? `确认执行 ${row.parameterSnapshot?.actionPlan?.target || row.nodeDefId || row.nodeId}？请核对展开的参数。快照摘要 ${row.snapshotDigest}`
+      : `确认拒绝 ${row.runId} / ${row.nodeId} 的操作？`,
     confirmText: decision === "APPROVE" ? "允许执行" : "拒绝",
   })))
     return;
-  const done = await decideHighRiskApproval(row.runId, row.nodeId, decision);
+  const done = await decideHighRiskApproval(row.runId, row.nodeId, decision, row);
   if ("error" in done) {
     ElMessage.error((done as ApiFailure).userMessage ?? "处置失败");
     return;
@@ -158,7 +157,7 @@ async function decideDraft(row: MockMemoryDetail, action: "ACTIVE" | "REVOKED") 
     <template #header>
       <PageHeader
         title="确认中心"
-        subtitle="四类待办矩阵：发布评审 / 高危操作 / 计划确认 / DRAFT 记忆；角标与列表同源，处置后同刷（真实端点 confirmation-center）。"
+        subtitle="按类型查看和处理待办，确认执行前请核对操作参数。"
         :busy="busy"
         @refresh="refreshAll"
       />
@@ -224,12 +223,13 @@ async function decideDraft(row: MockMemoryDetail, action: "ACTIVE" | "REVOKED") 
         </el-table>
       </template>
 
-      <!-- ② 高危操作（InlineApproval：行内展开行动计划凭据摘要） -->
+      <!-- ② 操作确认 -->
       <template v-else-if="activeTab === 'highRisk'">
-        <el-table :data="highRiskRows" stripe height="100%">
+        <el-table :data="highRiskRows" default-expand-all stripe height="100%">
           <el-table-column type="expand">
             <template #default="{ row }">
-              <ActionPlanPanel :row="row" />
+              <ActionPlanPanel v-if="row.parameterSnapshot?.actionPlan" :row="row" />
+              <pre v-else>{{ JSON.stringify(row.parameterSnapshot, null, 2) }}</pre>
             </template>
           </el-table-column>
           <el-table-column prop="runId" label="运行编码" min-width="200">
@@ -241,7 +241,7 @@ async function decideDraft(row: MockMemoryDetail, action: "ACTIVE" | "REVOKED") 
           </el-table-column>
           <el-table-column label="确认链" width="130">
             <template #default="{ row }">
-              <el-tag size="small" effect="plain">{{ row.confirmRoles.join("/") }}（双主体）</el-tag>
+              <el-tag size="small" effect="plain">{{ row.confirmRoles?.join("/") || "按节点授权" }}{{ row.approvalProgress ? "（双主体）" : "" }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="操作" fixed="right" width="150">
@@ -251,7 +251,7 @@ async function decideDraft(row: MockMemoryDetail, action: "ACTIVE" | "REVOKED") 
             </template>
           </el-table-column>
           <template #empty>
-            <EmptyState variant="filtered" description="暂无待确认的高危操作。" />
+            <EmptyState variant="filtered" description="暂无待确认的操作。" />
           </template>
         </el-table>
       </template>

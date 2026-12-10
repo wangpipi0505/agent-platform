@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import ErrorMessage from "./components/ErrorMessage.vue";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useApi } from "./api";
-import { approvePayload } from "./approval";
+import { actionPlanView, approvePayload } from "./approval";
 import { confirmDanger } from "./components/DangerConfirm";
 const props = defineProps<{ runId: string; endpoint?: string }>();
 const rows = ref<any[]>([]);
+const cards = computed(() => rows.value.map(row => ({ row, plan: actionPlanView(row) })));
 const error = ref("");
 const busy = ref(false);
 async function refresh() {
@@ -69,7 +70,7 @@ defineExpose({ refresh });
     <ErrorMessage v-if="error" :error="error" />
     <p v-else-if="!rows.length" class="muted">没有当前身份可处理的确认。</p>
     <article
-      v-for="row in rows"
+      v-for="{ row, plan } in cards"
       :key="row.nodeInstanceId || row.nodeId"
       tabindex="-1"
       @keydown.enter.exact.prevent="decide(row, true)"
@@ -78,7 +79,10 @@ defineExpose({ refresh });
       <strong>{{ row.nodeDefId || row.nodeId }}</strong>
       <p class="muted">截止时间：{{ row.expiresAt || "由服务端控制" }}</p>
       <p v-if="row.approvalProgress" class="muted">{{ row.approvalProgress.requiresReprepare ? '旧高危计划需重新发起调用与 PREPARE' : `需两名不同确认人；已记录 ${row.approvalProgress.confirmedCount} / 2 人批准` }}</p>
-      <details>
+      <p v-if="plan">{{ plan.modeLabel }} · {{ plan.target }}
+        <span v-if="plan.intent"> · 业务意图标识 {{ plan.intent }}</span>
+      </p>
+      <details :open="!!plan">
         <summary>待确认参数（摘要 {{ (row.snapshotDigest || "").slice(0, 12) }}…）</summary>
         <pre>{{ JSON.stringify(row.parameterSnapshot, null, 2) }}</pre>
       </details>

@@ -299,6 +299,8 @@ public class SkillExecution {
         // 存量契约不落键零回归。两段时未批准的执行先走 PREPARE 生成 actionPlan（无业务副作用）。
         boolean prepareMode =
                 SkillRules.APPROVAL_MODE_TWO_PHASE.equals(SkillRules.approvalMode(contract));
+        boolean intentMode = executionPolicy.get("approval") instanceof Map<?, ?> declaration
+                && declaration.containsKey("businessIntentInput");
         // 旧协议两键同源；显式业务意图协议分别使用计划 claimKey 与稳定业务出站键。
         String stampedKey = "";
         String claimExecuteKey = "";
@@ -307,12 +309,6 @@ public class SkillExecution {
             if (!(roles instanceof Collection<?> declared) || declared.isEmpty())
                 throw error(409, "CONFIRM_ROLES_REQUIRED", "写技能必须声明明确确认角色");
             var approval = clients.get(engineUrl + "/internal/tool-calls/" + callId + "/approval");
-            // SINGLE_STEP（含存量）忽略 approval.actionPlan：两段键只对显式 PREPARE_EXECUTE 生效。
-            stampedKey =
-                    prepareMode
-                            ? approval.path("actionPlan").path("idempotencyKey").asText("")
-                            : "";
-            claimExecuteKey = prepareMode ? approval.path("actionPlan").path("executeKey").asText(stampedKey) : "";
             if (!approval.path("approved").asBoolean()) {
                 var confirmation = new LinkedHashMap<String, Object>();
                 confirmation.put("roles", roles);
@@ -326,6 +322,14 @@ public class SkillExecution {
                             actionPlan(runtimeContract, secured, request, registration, callId));
                 return Map.of("status", "WAITING_APPROVAL", "confirmation", confirmation);
             }
+            // 仅消费冻结契约启用的计划。意图协议缺任一键必须拒绝，不能降级到调用级幂等。
+            if (prepareMode || intentMode) {
+                var plan = approval.path("actionPlan");
+                stampedKey = plan.path("idempotencyKey").asText("");
+                claimExecuteKey = plan.path("executeKey").asText(intentMode ? "" : stampedKey);
+                if (intentMode && (stampedKey.isBlank() || claimExecuteKey.isBlank()))
+                    throw error(409, "APPROVAL_MISMATCH", "业务意图审批缺少执行授权键或幂等键，请重新确认");
+            }
             if (approval.path("skillVersionId").asLong() != versionId
                     || !approval.path("parametersDigest").asText().equals(digest))
                 throw error(409, "APPROVAL_MISMATCH", "批准快照与当前技能或参数不一致，请重新确认");
@@ -337,7 +341,7 @@ public class SkillExecution {
         }
         // 先完成参数/守卫判断，再认领失败事实或实际执行的交付权；校验失败绝不会发送SUBMITTED或触发外部调用。
         // 两键均由 engine.action_plan 下发；新业务协议仅稳定业务出站键，claim 仍绑定当前计划。
-        // 未声明协议与 SINGLE_STEP 的旧键保持原值。
+        // 未声明意图的旧单步协议沿用调用键。
         String businessKey = stampedKey.isEmpty() ? text(request, "idempotencyKey") : stampedKey;
         var claimBody = new LinkedHashMap<String, Object>();
         claimBody.put("owner", owner);

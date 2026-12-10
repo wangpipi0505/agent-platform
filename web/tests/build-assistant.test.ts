@@ -86,6 +86,7 @@ describe("U12 会话事件折叠", () => {
 describe("U12 轮次请求契约", () => {
   it("requestId 唯一且 inputs.message 修剪；过短输入拒绝", () => {
     const a = turnRequest("  平台有哪些应用  ");
+    expect(a.inputs.intent).toBe(a.requestId);
     expect(a.inputs.message).toBe("平台有哪些应用");
     expect(a.requestId).toMatch(/^u12-\d+-[0-9a-z]+$/);
     const b = turnRequest("平台有哪些应用");

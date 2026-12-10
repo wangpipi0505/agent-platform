@@ -24,6 +24,33 @@ public class ApprovalService {
         this.store = store;
     }
 
+    private static final java.util.regex.Pattern CREDENTIAL = java.util.regex.Pattern.compile(
+            "(?i)(?:password|passwd|passphrase|secret|token|api[-_]?key|authorization|cookie|private[-_]?key|auth[-_]?ref|credential)s?$");
+    private static final java.util.regex.Pattern INLINE_CREDENTIAL = java.util.regex.Pattern.compile(
+            "(?i)\\b(?:bearer|basic)\\s+\\S+|://[^/\\s]+@|[?&](?:[^&=]*(?:password|secret|token|api[-_]?key|signature|credential))=|-----BEGIN [^-]*PRIVATE KEY-----");
+
+    private static JsonNode reviewSnapshot(JsonNode value) {
+        if (value.isObject()) {
+            var visible = Json.object();
+            boolean namedCredential = CREDENTIAL.matcher(value.path("name").asText()).find();
+            value.fields().forEachRemaining(field -> {
+                String key = field.getKey();
+                if (CREDENTIAL.matcher(key).find() || namedCredential && "value".equalsIgnoreCase(key))
+                    visible.put(key, "〔已隐藏〕");
+                else visible.set(key, reviewSnapshot(field.getValue()));
+            });
+            return visible;
+        }
+        if (value.isArray()) {
+            var visible = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
+            value.forEach(item -> visible.add(reviewSnapshot(item)));
+            return visible;
+        }
+        if (value.isTextual() && INLINE_CREDENTIAL.matcher(value.asText()).find())
+            return com.fasterxml.jackson.databind.node.TextNode.valueOf("〔已隐藏〕");
+        return value;
+    }
+
     public List<Map<String, Object>> list(Actor actor) {
         return list(actor, appCode -> actor.roles());
     }
@@ -53,7 +80,8 @@ public class ApprovalService {
                     context.has("callId") ? context : TraceStore.json(row.get("snapshot"));
             row.remove("snapshot");
             row.put("confirmRoles", roles);
-            row.put("parameterSnapshot", snapshot);
+            // 只对读投影脱敏。审批提交仍核对完整冻结快照摘要，不能让两个不同密值共享授权。
+            row.put("parameterSnapshot", reviewSnapshot(snapshot));
             row.put("snapshotDigest", Digest.sha256(Json.canonical(snapshot)));
             if (context.has("callId")) row.put("callId", context.path("callId").asLong());
             if (context.has("actionPlanId")) {

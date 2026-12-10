@@ -11,7 +11,7 @@ export function decisionPayload(
 }
 
 /**
- * PLAT-15（契约 §14）：两段审批的 actionPlan 展示视图。确认人看到"将要做什么"
+ * PLAT-15（契约 §14）：单步意图和两段审批的 actionPlan 展示视图。确认人看到"将要做什么"
  * （summary/target/diff/risk），不是只回答"是否允许"；计划不存在（旧一段审批）返回 null。
  */
 export function actionPlanView(row: any) {
@@ -28,6 +28,9 @@ export function actionPlanView(row: any) {
         ? plan.diff
         : JSON.stringify(plan.diff, null, 2);
   return {
+    modeLabel: plan.approvalMode === "SINGLE_STEP" ? "单步意图确认" : "预演后确认",
+    singleStep: plan.approvalMode === "SINGLE_STEP",
+    intent: typeof plan.businessIdempotency?.intent === "string" ? plan.businessIdempotency.intent : null,
     summary: String(plan.summary ?? "对目标对象的写操作"),
     target: plan.target ?? null,
     diff: plan.diff ?? null,

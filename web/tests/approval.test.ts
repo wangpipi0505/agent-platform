@@ -51,6 +51,16 @@ it('actionPlanView extracts plan fields and derives the two-principal policy gat
   expect(approvalModule.actionPlanView({})).toBeNull();
 });
 
+it('shows the frozen business intent and distinguishes single step from preview', () => {
+  const plan = { businessIdempotency: { intentInput: 'intent', intent: 'order-1' } };
+  const view = (approvalMode?: string) => approvalModule.actionPlanView({
+    parameterSnapshot: { actionPlan: { ...plan, approvalMode } },
+  })!;
+  expect(view('SINGLE_STEP').modeLabel).toBe('单步意图确认');
+  expect(view('SINGLE_STEP').intent).toBe('order-1');
+  expect(view().modeLabel).toBe('预演后确认');
+});
+
 it('approvePayload rejects legacy high-risk plans and submits the own decision under two-principal policy', () => {
   expect(() => approvalModule.approvePayload(HIGH_PLAN, true, 'r', false)).toThrow(/双主体政策/);
   // 客户端勾选不能替代服务端双主体事实：带勾选依旧拒绝。

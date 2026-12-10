@@ -63,12 +63,17 @@ class BusinessIdempotencyAcrossCallsTest {
     }
 
     Prepared prepare(String scopedTenant, String intent, long version, Map<String, Object> args, boolean enabled) {
+        return prepare(scopedTenant, intent, version, args, enabled, "PREPARE_EXECUTE");
+    }
+
+    Prepared prepare(String scopedTenant, String intent, long version, Map<String, Object> args, boolean enabled, String mode) {
         var owner = new Actor(scopedTenant, "alice", Set.of("EDITOR"), Map.of());
         String publicId = "r_" + UUID.randomUUID().toString().replace("-", "");
         long run = db.queryForObject("insert into engine.run(public_id,app_code,debug_snapshot,trigger_type,status,principal_id,tenant_id,input_ref,version_refs,guard_ctx,budget,snapshot,inputs,mode)"
                         + " values(?,'ex25','{}','DEBUG','RUNNING','alice',?,'ex25','{}','{}','{}','{}',?::jsonb,'STEP') returning id",
                 Long.class, publicId, scopedTenant, Json.write(Map.of("businessIntentId", intent)));
         var approval = new LinkedHashMap<String, Object>(Map.of("mode", "PREPARE_EXECUTE", "risk", "STANDARD"));
+        if (mode == null) approval.remove("mode"); else approval.put("mode", mode);
         if (enabled) approval.put("businessIntentInput", "businessIntentId");
         db.update("update engine.run set snapshot=?::jsonb where id=?", Json.write(Map.of("config", Map.of("tools", List.of(
                 Map.of("code", "write", "skillVersionId", version, "contractDigest", CONTRACT,
@@ -79,9 +84,11 @@ class BusinessIdempotencyAcrossCallsTest {
         var calls = new ToolCalls(store);
         long call = TraceStore.number(calls.register(register(publicId, run, node, version, args, lease), owner), "callId");
         // 远端即使伪造 businessIdempotency，键仍必须取服务端冻结 run.inputs。
-        calls.requestApproval(call, Json.tree(Map.of("roles", List.of("APPROVER"),
+        var confirmation = (com.fasterxml.jackson.databind.node.ObjectNode) Json.tree(Map.of("roles", List.of("APPROVER"),
                 "parametersDigest", Digest.sha256(Json.canonical(args)), "actionPlan", Map.of("summary", "明确业务写入", "target", "object-1",
-                        "diff", Map.of("enabled", true), "risk", "STANDARD", "businessIdempotency", Map.of("intent", "remote-forged")))), owner);
+                        "diff", Map.of("enabled", true), "risk", "STANDARD", "businessIdempotency", Map.of("intent", "remote-forged"))));
+        if (mode == null) confirmation.remove("actionPlan");
+        calls.requestApproval(call, confirmation, owner);
         return new Prepared(run, node, call, publicId, owner, args, version);
     }
 
@@ -124,6 +131,37 @@ class BusinessIdempotencyAcrossCallsTest {
         assertThatThrownBy(operation::run).isInstanceOfSatisfying(PlatformException.class, e -> {
             assertThat(e.status()).isEqualTo(409); assertThat(e.code()).isEqualTo(expected);
         });
+    }
+
+    @Test void singleStepUsesFrozenIntentAndArgumentsEvenWithoutRemotePlan() throws Exception {
+        var args = Map.<String, Object>of("value", 1);
+        var first = prepare(tenant, "intent-one", 42, args, true, null);
+        var plan = TraceStore.json(plan(first).get("plan"));
+        assertThat(plan.path("approvalMode").asText()).isEqualTo("SINGLE_STEP");
+        assertThat(plan.path("businessIdempotency").path("intent").asText()).isEqualTo("intent-one");
+        assertThat(plan.path("diff")).isEqualTo(Json.tree(args));
+        var ready = approve(first);
+        assertThat(claim(ready).get("claimed")).isEqualTo(true);
+        effect(ready, "SUCCEEDED");
+        var retry = prepare(tenant, "intent-one", 42, args, true, "SINGLE_STEP");
+        assertThat(TraceStore.json(plan(retry).get("plan")).path("diff")).isEqualTo(Json.tree(args));
+        code(() -> claim(approve(retry)), "BUSINESS_INTENT_ALREADY_EXECUTED");
+        code(() -> prepare(tenant, "", 42, args, true, "SINGLE_STEP"), "BUSINESS_INTENT_REQUIRED");
+        assertThat(sends).hasValue(1);
+    }
+
+    @Test void reviewerGetsMaskedCopyButApprovesTheOriginalDigest() {
+        var args = Map.<String, Object>of("name", "visible", "headers", List.of(Map.of(
+                "Authorization", "Bearer secret-one", "X-API-Key", "secret-two"),
+                Map.of("name", "Cookie", "value", "secret-five")),
+                "password", "secret-three", "endpoint", "https://example.test/?access_token=secret-four");
+        var p = prepare(tenant, "intent-mask", 42, args, true, "SINGLE_STEP");
+        var approver = new Actor(tenant, "bob", Set.of("APPROVER"), Map.of());
+        var row = new ApprovalService(store).list(approver).getFirst();
+        assertThat(Json.write(row.get("parameterSnapshot"))).contains("visible", "intent-mask")
+                .doesNotContain("secret-one", "secret-two", "secret-three", "secret-four", "secret-five");
+        assertThat(TraceStore.json(plan(p).get("plan")).path("diff")).isEqualTo(Json.tree(args));
+        assertThat(claim(approve(p)).get("claimed")).isEqualTo(true);
     }
 
     @Test void expiredReprepareAcrossCallsKeepsOneBusinessEffectAndFrozenOldPlan() throws Exception {

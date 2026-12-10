@@ -62,6 +62,22 @@ class ServiceLifecycleReadGateTest {
     }
 
     @Test
+    void operatorCannotUseAnyAdminOnlyServiceEndpoint() {
+        identity("OPERATOR");
+        var service = new ServiceLifecycle(null, ".local/u14-service-logs");
+        List<Runnable> operations = List.of(
+                () -> service.create(Map.of()), () -> service.update("test", Map.of()),
+                () -> service.delete("test", true), () -> service.start("test"),
+                () -> service.stop("test", true), () -> service.restart("test", true),
+                () -> service.health("test"), () -> service.logs("test", 10));
+        for (var operation : operations) {
+            var denied = assertThrows(PlatformException.class, operation::run);
+            assertEquals(403, denied.status());
+            assertEquals("SYS-APP-4031", denied.code());
+        }
+    }
+
+    @Test
     void operatorIdentityPassesAndUserIdentityIsDeniedWithLegacyShape() {
         // 真实拒绝路径：USER 身份走 adminOrOperator 抛 403 SYS-APP-4031（与既有 requireRole 形状一致）
         identity("OPERATOR");

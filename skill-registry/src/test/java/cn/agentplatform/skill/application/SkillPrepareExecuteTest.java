@@ -48,7 +48,7 @@ class SkillPrepareExecuteTest {
     static void migrate() {
         var ds =
                 new DriverManagerDataSource(
-                        "jdbc:postgresql://127.0.0.1:25432/agent_platform_v12",
+                        System.getenv().getOrDefault("SKILL_PG_URL", "jdbc:postgresql://127.0.0.1:25432/agent_platform_v12"),
                         "agent_v12",
                         System.getenv("AGENT_DB_PASSWORD"));
         Flyway.configure()
@@ -378,6 +378,35 @@ class SkillPrepareExecuteTest {
         ArgumentCaptor<Object> captured = ArgumentCaptor.forClass(Object.class);
         verify(clients, times(1)).post(endsWith("/claim"), captured.capture());
         assertTrue(Json.tree(captured.getValue()).path("executeKey").isMissingNode());
+    }
+
+    @Test
+    void singleStepUsesDistinctClaimAndBusinessKeysWithoutPrepare() {
+        code = "intent_" + UUID.randomUUID().toString().replace("-", "");
+        var body = contract();
+        body.put("execution", Map.of("readonly", false, "sideEffect", true, "idempotent", true,
+                "cancellable", false, "confirmRoles", List.of("APPROVER"),
+                "approval", Map.of("mode", "SINGLE_STEP", "businessIntentInput", "intent")));
+        stubVersion = ((Number) catalog.create(body).get("skillVersionId")).longValue();
+        db.update("update skill.skill_version set status='PUBLISHED' where tenant_id=? and id=?", "skill-tests", stubVersion);
+        db.update("update skill.skill set status='PUBLISHED',current_version_id=? where tenant_id=? and code=?", stubVersion, "skill-tests", code);
+        request.put("skillVersionId", stubVersion);
+        when(clients.get(contains("/approval"))).thenReturn(Json.tree(Map.of("approved", false)));
+        assertEquals("WAITING_APPROVAL", executor.execute(code, request).get("status"));
+        assertEquals(0, endpoint.calls.get());
+        approvedWithPlan(stubVersion, "missing-claim-key");
+        assertEquals("APPROVAL_MISMATCH", assertThrows(PlatformException.class,
+                () -> executor.execute(code, request)).code());
+        verify(clients, never()).post(endsWith("/claim"), any());
+        when(clients.get(contains("/approval"))).thenReturn(Json.tree(Map.of("approved", true,
+                "skillVersionId", stubVersion, "parametersDigest", Digest.sha256(Json.canonical(request.get("arguments"))),
+                "actionPlan", Map.of("executeKey", "claim-key", "idempotencyKey", "business-key"))));
+        assertEquals("SUCCEEDED", executor.execute(code, request).get("status"));
+        ArgumentCaptor<Object> captured = ArgumentCaptor.forClass(Object.class);
+        verify(clients).post(endsWith("/claim"), captured.capture());
+        assertEquals("claim-key", Json.tree(captured.getValue()).path("executeKey").asText());
+        assertEquals("business-key", endpoint.lastIdempotencyKey);
+        assertEquals(0, prepareEndpoint.calls.get());
     }
 
     @Test

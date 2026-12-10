@@ -83,10 +83,12 @@ export function foldAssistantEvents(events: AssistantEvent[]): AssistantTurnView
 }
 
 /** 发起轮次的请求体（inputs 契约：message 必填 ≥2 字）。 */
-export function turnRequest(message: string): { requestId: string; inputs: { message: string } } {
+export function turnRequest(message: string): { requestId: string; inputs: { message: string; intent: string } } {
   const text = message.trim();
   if (text.length < 2) throw new Error("请输入至少 2 个字的问题");
-  return { requestId: `u12-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, inputs: { message: text } };
+  // 同一请求重试复用轮次标识，审批只信任冻结输入，模型生成的意图描述不能替换它。
+  const requestId = `u12-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return { requestId, inputs: { message: text, intent: requestId } };
 }
 
 /** 会话事件是否已达终态（最近一次 turn/start 之后有同轮次的 turn/end）。 */

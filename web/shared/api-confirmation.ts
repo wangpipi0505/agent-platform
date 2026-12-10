@@ -7,10 +7,10 @@
  *   GET  /v1/apps/{code}/memories?status=DRAFT    DRAFT 记忆待办（engine MemoryController）
  *   GET/POST /admin/config-releases[.../approve]  发布评审（app-management ConfigReleaseController）
  *
- * 诚实边界（无对应真实端点，如实留空/拒绝）：
- *   高危操作待办无全局列表端点（InlineApproval 按 runId 查询 GET /v1/runs/{id}/approvals），
- *   待办列表如实为空；发布"拒绝"无独立端点（现有语义=批准/停用），REJECT 如实返回错误对象。
+ *   GET /admin/approvals、POST /admin/approvals/{runId}/{nodeId}  操作确认
+ * 发布拒绝仍无独立端点。
  */
+import { approvePayload } from "./approval";
 import { useApi } from "./api";
 import { guard, type ApiFailure } from "./api-task";
 import { demoListDraftMemories, type MockMemoryDetail } from "./api-memories";
@@ -68,6 +68,12 @@ export interface DemoHighRiskApproval {
   runId: string;
   nodeId: string;
   nodeName?: string;
+  nodeDefId?: string;
+  statusLabel?: string;
+  confirmRoles?: string[];
+  expiresAt?: string;
+  approvalProgress?: { confirmedCount?: number; requiresReprepare?: boolean };
+  parameterSnapshot?: { actionPlan?: { approvalMode?: string; summary?: string; target?: string } };
   snapshotDigest?: string;
   summary?: string;
   reason?: string;
@@ -126,9 +132,11 @@ export async function listPendingPublishRequests(): Promise<DemoPublishRequest[]
   return aggregated.flat();
 }
 
-/** ② 高危操作待办（诚实降级）：无全局待审端点（InlineApproval 按 run 查询），列表如实为空。 */
+/** 确认列表已由引擎按当前主体和应用授权过滤。 */
 export async function listPendingHighRiskApprovals(): Promise<DemoHighRiskApproval[]> {
-  return [];
+  const rows = await useApi()<(DemoHighRiskApproval & { nodeInstanceId?: number; status?: string })[]>("/admin/approvals");
+  return rows.filter(row => ["PENDING", "WAITING_APPROVAL"].includes(row.status ?? "WAITING_APPROVAL"))
+    .map(row => ({ ...row, nodeId: String(row.nodeInstanceId ?? row.nodeId), statusLabel: "等待确认" }));
 }
 
 /** ③ 计划确认待办（真实端点）：confirmableBy=me 投影（已确认且凭据有效不回流）。 */
@@ -175,17 +183,18 @@ export async function decidePublishRequest(
   );
 }
 
-/** 高危操作处置（诚实降级）：无全局待审端点（决策入口按 run 存在于运行详情），如实返回错误。 */
+/** 始终提交用户看到的快照摘要，刷新后才允许针对新快照再次确认。 */
 export async function decideHighRiskApproval(
   runId: string,
   nodeId: string,
-  _decision: "APPROVE" | "REJECT",
+  decision: "APPROVE" | "REJECT",
+  row: DemoHighRiskApproval,
 ): Promise<Record<string, unknown> | ApiFailure> {
-  return {
-    error: "HIGH_RISK_LIST_UNSUPPORTED",
-    httpStatus: 501,
-    userMessage: `高危操作待办无全局列表端点（run ${runId} node ${nodeId} 请经运行详情处理）`,
-  };
+  const api = useApi();
+  return guard(() => api<Record<string, unknown>>(
+    `/admin/approvals/${encodeURIComponent(runId)}/${encodeURIComponent(nodeId)}`,
+    "POST", approvePayload(row, decision === "APPROVE", crypto.randomUUID()),
+  ));
 }
 
 /** DRAFT 记忆审批（真实端点 PATCH status 字段语义）：确认→ACTIVE、拒绝→REVOKED，CAS 同码。 */

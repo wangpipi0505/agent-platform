@@ -107,8 +107,8 @@ const ROUTES = [
     tool: "ap-run-connection-test",
     args: () => ({
       intent: `U12 对话发起连接测试 ${stamp()}`,
-      // 探针目标重指只读已发布技能（走查 10 号 S2：ap-demo-skill 残留清理）
-      code: "ap-list-apps",
+      // 带凭据技能的连接测试要求 ADMIN，使用无凭据健康探针。
+      code: "ap-build-health-probe",
       version: 1,
       body: { requestId: `u12-live-conn-${stamp()}`, inputs: {} },
     }) },
