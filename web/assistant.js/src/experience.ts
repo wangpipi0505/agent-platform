@@ -72,15 +72,13 @@ export function declaredSchema(declaration: any) {
 }
 
 /**
- * Render the published input declaration next to the message box. The first
- * send only renders the form; the caller refuses to send until fields exist.
+ * Render each declared field once. Required values are checked by collectInputs.
  */
 export function renderDeclaredInputs(
   input: HTMLTextAreaElement,
   declared: any,
   extraInputs: Map<string, ExtraInput>,
 ) {
-  let added = false;
   for (const field of inputFields(declared).filter(
     (f) => !["message", "context"].includes(f.name),
   )) {
@@ -122,9 +120,7 @@ export function renderDeclaredInputs(
     label.append(control);
     input.before(label);
     extraInputs.set(field.name, { field, control });
-    added = true;
   }
-  return added;
 }
 
 /** Build the declared payload, or the raw message payload for undeclared apps. */
@@ -137,7 +133,7 @@ export function collectInputs(
   const raw: any = { message, context };
   for (const [name, { field, control }] of extraInputs) {
     if (control instanceof HTMLInputElement && control.type === "file") {
-      if (control.files?.length)
+      if (control.files?.length || field.required)
         throw Error(
           "文件输入「" +
             (field.description || name) +
@@ -145,7 +141,11 @@ export function collectInputs(
         );
       continue;
     }
-    if (control.value === "") continue;
+    if (control.value === "") {
+      if (field.required && field.default === undefined)
+        throw Error("请填写" + (field.description || name));
+      continue;
+    }
     raw[name] =
       control instanceof HTMLSelectElement
         ? JSON.parse(control.value)

@@ -127,6 +127,26 @@ function routeTurn(messages, toolDefs) {
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
   const text = String(lastUser?.content ?? "");
   if (!GUIDANCE_ON) return null;
+  // V07 仅在本轮明确提供 UM 工具时路由。缺编号、缺拒绝理由或未授权时不回退到写工具。
+  const available = new Set(toolDefs.map(t => t?.function?.name));
+  if ([...available].some(name => name?.startsWith("um-"))) {
+    const decision = text.match(/(批准|拒绝|驳回)审批单\s*#?\s*(\d+)(?:[，,]\s*(?:理由[：:]\s*)?([^"\n}]+))?/);
+    let name, args = {};
+    if (decision) {
+      const approve = decision[1] === "批准";
+      const opinion = decision[3]?.trim() || (approve ? "同意" : "");
+      const approvalId = Number(decision[2]);
+      if (!Number.isSafeInteger(approvalId) || approvalId < 1 || !opinion)
+        return { reply: "请提供审批单编号及审批意见。" };
+      name = approve ? "um-approve" : "um-reject";
+      args = { approvalId, body: { approveOpinion: opinion } };
+    } else if (/待审批|待我审批|审批列表|审批待办/.test(text)) name = "um-list-approvals";
+    else if (/接入密钥|密钥列表|密钥目录/.test(text)) name = "um-list-keys";
+    else if (/用户列表|用户目录|多少用户/.test(text)) name = "um-list-users";
+    if (!available.has(name)) return { reply: "请明确要查询的目录或有权限处理的审批单。" };
+    return { call: { id: "call_um_" + Date.now(), type: "function",
+      function: { name, arguments: JSON.stringify(args) } } };
+  }
   for (const route of ROUTES) {
     if (!route.pattern.test(text)) continue;
     if (route.reply) return { reply: route.reply, note: route.note };
@@ -278,6 +298,25 @@ const server = http.createServer(async (req, res) => {
     if (lastToolMsg) {
       const snippet = String(lastToolMsg.content ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
       reply = `已收到工具执行结果并完成汇总（fixture 第二轮总结）：${snippet}`;
+      // UM 回答只取已验证的业务字段，不能把执行信封的前 200 字当成业务结果。
+      let result;
+      try { result = JSON.parse(lastToolMsg.content); } catch { /* 其他工具沿用文本摘要 */ }
+      const skill = result?.owner?.skillCode;
+      if (skill?.startsWith("um-")) {
+        const data = result.structured;
+        reply = "用户管理系统调用未成功，请核对权限和审批状态。";
+        if (result.status === "SUCCEEDED" && data?.code === 200) {
+          const labels = {
+            "um-list-approvals": "审批账号可见的待审批",
+            "um-list-users": "用户管理账号可见的用户",
+            "um-list-keys": "管理员可见的接入密钥",
+          };
+          if (labels[skill] && Number.isSafeInteger(data.total) && data.total >= 0)
+            reply = labels[skill] + " " + data.total + " 条。";
+          if (skill === "um-approve") reply = "用户管理系统已批准该审批单。";
+          if (skill === "um-reject") reply = "用户管理系统已驳回该审批单。";
+        }
+      }
     }
     if (stream) {
       res.writeHead(200, {

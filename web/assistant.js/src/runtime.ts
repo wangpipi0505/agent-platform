@@ -1,3 +1,5 @@
+import { recordUsage } from "./usage";
+import type { UsageProjection } from "../../shared/usage-format";
 import {renderAuthority} from './authority';
 import {readRunAuthority,emptyAuthority} from '../../shared/server-authority';
 import {
@@ -9,7 +11,7 @@ import {
 import { streamEvents, terminal } from "../../debug-panel/events";
 import { decodeRunStatus, record, eventText } from "../../shared/run-protocol";
 import { observeRun } from "../../shared/run-observer";
-import { decisionPayload } from "../../shared/approval";
+import { actionPlanView, decisionPayload } from "../../shared/approval";
 import { downloadArtifact } from "../../shared/artifact";
 import { restoreSession, sessionConfigReleaseId } from "../../shared/session";
 import {
@@ -118,6 +120,26 @@ export function createRuntime(
   let destroyed = false;
   let sessionId = initialSessionId;
   let declaration: any;
+  let loadingDeclaration: Promise<void> | undefined;
+  const totals = new Map<string, UsageProjection>();
+  const summary = document.createElement("small");
+  summary.hidden = true;
+  summary.setAttribute("role", "status");
+  widget.log.after(summary);
+
+  function showUsage(element: HTMLElement, id: string, snapshot: any) {
+    const usage = recordUsage(totals, id, snapshot);
+    if (!usage || destroyed) return;
+    const nearEnd = widget.log.scrollHeight - widget.log.scrollTop - widget.log.clientHeight < 80;
+    const line = document.createElement("small");
+    line.textContent = usage.turn;
+    element.append(line);
+    if (sessionId) {
+      summary.textContent = usage.session;
+      summary.hidden = false;
+    }
+    if (nearEnd) widget.log.scrollTop = widget.log.scrollHeight;
+  }
   let hydrated = false;
   let experienceLoaded = false;
   let experienceLoading: Promise<void> | undefined;
@@ -254,6 +276,7 @@ export function createRuntime(
     try{const semantic=await request('/v1/runs/'+encodeURIComponent(runPublicId)+'/semantic-results');
       if(!destroyed)renderAuthority(element,readRunAuthority(runPublicId,old,semantic));
     }catch(failure){const view=emptyAuthority();view.error=failure instanceof Error?failure.message:'语义回执读取失败';if(!destroyed)renderAuthority(element,view);}
+    showUsage(element, runPublicId, old);
     const warning = outputWarning(old.output);
     if (warning) prependWarning(element, warning);
     if (before) widget.log.insertBefore(element, before);
@@ -298,6 +321,19 @@ export function createRuntime(
     }
   }
 
+  // 打开时展示附加字段，快速发送与打开共用同一请求。恢复会话只采用服务端冻结的声明。
+  async function prepareInputs() {
+    if (!declaration && !sessionId) {
+      loadingDeclaration ??= call("/v1/apps/" + encodeURIComponent(options.appCode) + "/input-schema")
+        .then(value => { declaration = value; })
+        .finally(() => { loadingDeclaration = undefined; });
+      await loadingDeclaration;
+    }
+    if (destroyed || !declaration) return;
+    requireApplicationType(declaration);
+    renderDeclaredInputs(widget.input, declaredSchema(declaration), extraInputs);
+  }
+
   async function send() {
     const input = widget.input;
     if (!input.value.trim() || running || destroyed) return;
@@ -327,28 +363,16 @@ export function createRuntime(
     };
     try {
       if (!sessionId) await loadExperience();
-      if (!declaration) {
-        if (sessionId) {
-          const restored = await restoreSession(
-            call,
-            options.appCode,
-            sessionId,
-          );
-          declaration = restored.declaration;
-          for (const turn of restored.session.turns || [])
-            await appendHistory(call, turn.run_public_id, user);
-          adoptServerConfig(restored.session, true);
-        } else
-          declaration = await call(
-            "/v1/apps/" +
-              encodeURIComponent(options.appCode) +
-              "/input-schema",
-          );
+      if (!declaration && sessionId) {
+        const restored = await restoreSession(call, options.appCode, sessionId);
+        declaration = restored.declaration;
+        for (const turn of restored.session.turns || [])
+          await appendHistory(call, turn.run_public_id, user);
+        adoptServerConfig(restored.session, true);
       }
-      requireApplicationType(declaration);
+      await prepareInputs();
+      if (destroyed) return;
       const declared = declaredSchema(declaration);
-      if (renderDeclaredInputs(input, declared, extraInputs))
-        throw Error("请填写发布版本声明的其他输入字段后发送");
       const inputs = collectInputs(
         declared,
         message,
@@ -367,11 +391,19 @@ export function createRuntime(
         publishSession(sessionId);
         emit("session", { sessionId, appCode: options.appCode });
       }
+      let approvalPending = true;
       async function showApprovals(id: string) {
         try {
           const rows = await call(
             "/v1/runs/" + encodeURIComponent(id) + "/approvals",
           );
+          if (destroyed || !approvalPending) return;
+          // 其他确认人才能看到快照时，只提示等待，不向发起人暴露受限参数。
+          if (!rows.length) {
+            widget.connection.textContent = "正在等待有权限的确认人处理。";
+            return;
+          }
+          if (widget.root.querySelector(".approval .confirm-bar")) return;
           widget.root.querySelectorAll(".approval").forEach((n) => n.remove());
           for (const row of rows) {
             hostEvents?.emit("approval-required", {
@@ -384,8 +416,12 @@ export function createRuntime(
             const card = document.createElement("section");
             card.className = "bubble approval";
             const title = document.createElement("strong");
-            title.textContent =
-              "执行确认 · " + (row.nodeDefId || row.nodeInstanceId);
+            const plan = actionPlanView(row);
+            title.textContent = [
+              plan?.modeLabel ?? "执行确认",
+              plan?.target || row.nodeDefId || row.nodeInstanceId,
+              plan?.intent ? "业务意图标识 " + plan.intent : "",
+            ].filter(Boolean).join(" · ");
             const snapshot = document.createElement("pre");
             snapshot.textContent = JSON.stringify(
               row.parameterSnapshot,
@@ -523,6 +559,9 @@ export function createRuntime(
             );
         },
       });
+      approvalPending = false;
+      widget.root.querySelectorAll(".approval").forEach((n) => n.remove());
+      showUsage(reply, runId, result);
       const status = hostStatusOf(result.status);
       const fileRefs = hostFileRefs(result);
       const recordRefs = hostRecordRefs(result);
@@ -565,6 +604,10 @@ export function createRuntime(
       }
     } catch (e: any) {
       if (e.name !== "AbortError") {
+        if (!runId) {
+          user.remove();
+          reply.remove();
+        }
         input.value = message;
         widget.error.textContent = e.message + "；可查看权威运行记录。";
         hostEvents?.emit("error", {
@@ -598,7 +641,12 @@ export function createRuntime(
       ...(sessionConfig ? { configReleaseId: sessionConfig } : {}),
       structured: { pageContext: { ...pageContext } },
     });
-    void hydrate().then(() => loadExperience());
+    void hydrate().then(async () => {
+      if (destroyed) return;
+      await Promise.all([loadExperience(), prepareInputs().catch((error) => {
+        if (!destroyed) widget.error.textContent = error.message || "输入声明读取失败，请重试";
+      })]);
+    });
   }
 
   function close() {

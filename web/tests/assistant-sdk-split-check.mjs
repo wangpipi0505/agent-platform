@@ -11,7 +11,7 @@ import path from "node:path";
 const web = path.resolve(import.meta.dirname, "..");
 const repo = path.resolve(web, "..");
 const bundle = path.join(web, "assistant.js/dist/assistant.js");
-const evidenceDir = path.join(repo, "docs/evidence/int-07-20261104");
+const evidenceDir = process.env.ASSISTANT_EVIDENCE_DIR || path.join(repo, "docs/evidence/int-07-20261104");
 const evidence = {
   fixtureOnly: true,
   bundle: "assistant.js/dist/assistant.js",
@@ -91,9 +91,9 @@ const fileDeclarative = {
         format: "binary",
         title: "附件",
         description: "附件",
-        required: true,
       },
     },
+    required: ["attachment"],
   },
 };
 
@@ -118,9 +118,12 @@ function service(state) {
       authorization: request.headers()["authorization"] || "",
       lastEventId: request.headers()["last-event-id"] || "",
     });
-    const ok = (data) => json(route, { code: "OK", data });
+    const runPath = url.pathname.match(/^\/v1\/runs\/([^/]+)(\/semantic-results)?$/);
+    const ok = (data) => json(route, { code: "OK", data: runPath ? { runId: runPath[1], ...data } : data });
+    if (runPath?.[2]) return ok({ results: [], rejected: [] });
     // Experience projection: rich, not-active, unreachable, or absent.
-    if (url.pathname === "/v1/apps/demo/experience") return ok(experience);
+    if (url.pathname === "/v1/apps/demo/experience")
+      return state.legacy ? json(route, { code: "CONFIG_RELEASE_NOT_ACTIVE" }, 409) : ok(experience);
     if (url.pathname === "/v1/apps/second/experience")
       return json(
         route,
@@ -330,11 +333,7 @@ function service(state) {
             event: "WAITING_APPROVAL",
             data: { nodeDefId: "approve_node" },
           },
-          {
-            id: "2",
-            event: "RUN_FINISHED",
-            data: { output: { text: "已批准" } },
-          },
+
         ]),
       });
     if (url.pathname === "/v1/runs/r_1")
@@ -367,6 +366,8 @@ function service(state) {
         output: { text: "恢复成功" },
         eventsWatermark: 1,
       });
+    if (url.pathname === "/v1/runs/r_2" && !state.approved)
+      return ok({ status: "WAITING_APPROVAL", eventsWatermark: 1 });
     if (url.pathname === "/v1/runs/r_2")
       return ok({
         status: "SUCCEEDED",
@@ -396,8 +397,10 @@ function service(state) {
     if (
       url.pathname === "/v1/runs/r_2/approvals/ni_1/decision" &&
       method === "POST"
-    )
+    ) {
+      state.approved = true;
       return ok({ decided: true });
+    }
     if (url.pathname === "/v1/runs/r_2/artifacts/a1/download")
       return route.fulfill({
         status: 200,
@@ -856,7 +859,7 @@ try {
       document
         .querySelector("agent-platform-assistant")
         .shadowRoot.querySelector(".error")
-        .textContent.includes("请填写发布版本声明的其他输入字段后发送"),
+        .textContent.includes("嵌入端不提供上传通道"),
     );
     const firstError = await page.evaluate(
       () =>
@@ -864,7 +867,7 @@ try {
           .querySelector("agent-platform-assistant")
           .shadowRoot.querySelector(".error").textContent,
     );
-    assert.match(firstError, /请填写发布版本声明的其他输入字段后发送/);
+    assert.match(firstError, /嵌入端不提供上传通道/);
     await page
       .locator("agent-platform-assistant")
       .locator('input[type="file"]')
@@ -1075,6 +1078,9 @@ try {
     await page.getByRole("button", { name: "发送", exact: true }).click();
     await page.getByRole("button", { name: "确认执行" }).waitFor();
     await page.getByRole("button", { name: "确认执行" }).click();
+    const confirm = page.getByRole("alertdialog", { name: "确认执行" });
+    assert.match(await confirm.innerText(), /不可撤销/);
+    await confirm.getByRole("button", { name: "确认执行" }).click();
     await page.waitForFunction(
       () =>
         document
@@ -1095,8 +1101,7 @@ try {
           .shadowRoot.querySelectorAll(".approval").length,
     );
     assert.equal(cardGone, 0);
-    const dialogText = evidence.dialogs.at(-1);
-    assert.match(dialogText, /确认执行当前参数快照？/);
+    assert.equal(evidence.dialogs.length, 0);
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "下载附件 · 结果" }).click();
     const download = await downloadPromise;
@@ -1176,9 +1181,10 @@ try {
     await page.close();
   }
 
-  // INT-06-c: hosts without a proposal keep the exact legacy request/response.
+  // INT-06-c: neither host nor experience proposes a release for a legacy session.
   {
-    const { page } = await sdkPage();
+    const { page, state } = await sdkPage();
+    state.legacy = true;
     await page.evaluate(({ endpoint }) => {
       window.AIAssistant.init({
         endpoint,
