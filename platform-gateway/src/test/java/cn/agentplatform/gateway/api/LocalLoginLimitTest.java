@@ -106,6 +106,31 @@ class LocalLoginLimitTest {
         }
     }
 
+    @Test
+    void successAuditFollowsIssuanceAndNeverContainsCredentials() throws Exception {
+        account();
+        Logger logger = (Logger) LoggerFactory.getLogger(LocalAuthentication.class);
+        var events = new ListAppender<ILoggingEvent>();
+        events.start();
+        logger.addAppender(events);
+        try (var tokens = mockStatic(ServiceTokens.class);
+                var trace = org.slf4j.MDC.putCloseable("traceId", "login-audit-test")) {
+            tokens.when(() -> ServiceTokens.userToken(any(), eq(3600)))
+                    .thenThrow(new cn.agentplatform.common.PlatformException(503, "UNAVAILABLE", "签发失败"))
+                    .thenReturn("private-issued-token");
+            assertThat(login("alice", "127.0.0.1", "u18-vector")).isEqualTo(503);
+            assertThat(events.list).isEmpty();
+            assertThat(login("alice", "127.0.0.1", "u18-vector")).isEqualTo(200);
+            assertThat(events.list).hasSize(1);
+            assertThat(events.list.getFirst().getFormattedMessage())
+                    .contains("本地登录成功", "principal=alice", "tenant=test", "traceId=login-audit-test")
+                    .doesNotContain("u18-vector", "private-issued-token");
+        } finally {
+            logger.detachAppender(events);
+            events.stop();
+        }
+    }
+
     private void account() {
         when(db.queryForList(anyString(), eq("alice"))).thenReturn(List.of(Map.of(
                 "tenant_id", "test", "principal_id", "alice", "roles", "BUILDER",

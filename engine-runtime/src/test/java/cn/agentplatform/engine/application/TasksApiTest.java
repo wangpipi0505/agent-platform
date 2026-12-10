@@ -71,6 +71,16 @@ class TasksApiTest {
     }
 
     @Test
+    void detailProjectsServerTimeForUsage() {
+        long id = taskId(tasks.create("t2-app", req("r-clock", "AGENT"), actor));
+        db.update("update engine.task set created_at='2026-12-10 23:59:58+08',"
+                + " updated_at='2026-12-11 00:00:02+08' where id=?", id);
+        var detail = tasks.detail(id, actor);
+        assertEquals("2026-12-10T15:59:58Z", detail.get("createdAt"));
+        assertEquals("2026-12-10T16:00:02Z", detail.get("updatedAt"));
+    }
+
+    @Test
     void modeIsRequiredAndEnumChecked() {
         assertThrows(
                 PlatformException.class,

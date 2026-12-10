@@ -638,7 +638,9 @@ public class Tasks {
     view.put("appCode", task.get("app_code"));
     view.put("goal", task.get("goal"));
     view.put("principalId", task.get("principal_id"));
-    view.put("createdAt", String.valueOf(task.get("created_at")));
+    // 用数据库的同一对时间戳折算任务速度，跨时区查看或重开终态卡片时结果保持一致。
+    view.put("createdAt", ((java.sql.Timestamp) task.get("created_at")).toInstant().toString());
+    view.put("updatedAt", ((java.sql.Timestamp) task.get("updated_at")).toInstant().toString());
     // T2-7：父子任务关联投影（接口稿 §5.2 detail 形状 parentTaskId/role/subtasks——任务卡消费
     // subtasks 保留任务视角的执行与合并状态；合并决定读 subtask_receipt）。
     view.put(

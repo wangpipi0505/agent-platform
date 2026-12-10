@@ -1,0 +1,49 @@
+{
+  "oldPid": 33912,
+  "newPid": 51312,
+  "before": {
+    "at": "2026-12-11T00:26:12.9108636+08:00",
+    "sessionTrace": "0cd4d6e6-4a4f-451f-bda5-ab967d5d1974",
+    "taskTrace": "55a645c6-98ae-497e-b17e-023ebd370f20",
+    "projection": {
+      "session": "s_1b35daf1c3d443349aa5b2c2fb4d20d5",
+      "version": 6,
+      "nextTurn": 2,
+      "messages": 2,
+      "messageHash": "956B96A3847BE1DC7C3E5A84F97CC96DE6932936386FEC1940C6A9B7A77B483B",
+      "task": "task-55166a07bad743769794",
+      "state": "SUCCEEDED",
+      "watermark": 5,
+      "usage": {
+        "inputTokens": 20,
+        "outputTokens": 232,
+        "invocations": 2,
+        "contextWindow": 32000
+      }
+    }
+  },
+  "after": {
+    "at": "2026-12-11T00:26:38.9649999+08:00",
+    "sessionTrace": "29c31289-5d7c-440b-81a7-2180bc33fa06",
+    "taskTrace": "913e2273-80a6-4d12-a962-3806376fec9c",
+    "projection": {
+      "session": "s_1b35daf1c3d443349aa5b2c2fb4d20d5",
+      "version": 6,
+      "nextTurn": 2,
+      "messages": 2,
+      "messageHash": "956B96A3847BE1DC7C3E5A84F97CC96DE6932936386FEC1940C6A9B7A77B483B",
+      "task": "task-55166a07bad743769794",
+      "state": "SUCCEEDED",
+      "watermark": 5,
+      "usage": {
+        "inputTokens": 20,
+        "outputTokens": 232,
+        "invocations": 2,
+        "contextWindow": 32000
+      }
+    }
+  },
+  "issueTrace": "0e4807f2-4a44-4c91-b2aa-b793ebee0faa",
+  "readTrace": "cfc3fee8-c74f-4876-91a4-560c1e84da3d",
+  "readCode": "OK"
+}

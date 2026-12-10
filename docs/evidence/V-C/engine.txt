@@ -1,0 +1,23 @@
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.189 s -- in cn.agentplatform.common.PublicationRoleModeTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.194 s -- in cn.agentplatform.app.application.AppPublicationRoleModeTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.125 s -- in cn.agentplatform.engine.application.ReplayRoleModeTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.239 s -- in cn.agentplatform.engine.application.RunRecoveryCoordinatorTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.02 s -- in cn.agentplatform.engine.application.TasksApiTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.285 s -- in cn.agentplatform.engine.infra.AgentReceiptLostRecoveryGateTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.172 s -- in cn.agentplatform.engine.infra.ApprovalPolicyEnforcementTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.94 s -- in cn.agentplatform.engine.infra.BusinessIdempotencyAcrossCallsTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.553 s -- in cn.agentplatform.engine.infra.BusinessIntentMissingValueTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.01 s -- in cn.agentplatform.engine.infra.ChatSessionsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.03 s -- in cn.agentplatform.engine.infra.ChatTurnEventLinkageTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.579 s -- in cn.agentplatform.engine.infra.EvaluationConversationSessionTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.350 s -- in cn.agentplatform.engine.infra.ExecutionRecoveryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.585 s -- in cn.agentplatform.engine.infra.RecoveryFactExitTest
+[INFO] Tests run: 42, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.241 s -- in cn.agentplatform.skill.application.ServiceLifecycleReadGateTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.088 s -- in cn.agentplatform.skill.application.SkillPrepareExecuteTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in cn.agentplatform.skill.application.SkillRoleModeTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in cn.agentplatform.skill.domain.SkillRulesTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

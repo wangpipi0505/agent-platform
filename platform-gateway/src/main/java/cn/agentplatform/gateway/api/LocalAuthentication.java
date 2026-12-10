@@ -78,9 +78,7 @@ public class LocalAuthentication {
         if (roles.isEmpty()) throw new PlatformException(409, "ACCOUNT_ROLES_EMPTY", "映射账户未声明角色，请联系管理员");
         Actor actor =
                 new Actor(tenant, principal, roles, Map.of("region", Set.of("LOCAL")));
-        org.slf4j.LoggerFactory.getLogger(LocalAuthentication.class)
-                .info("本地登录成功 username={} principal={} tenant={} roles={}", username, principal, tenant, roles);
-        return ApiResponse.ok(
+        var response = ApiResponse.ok(
                 Map.of(
                         "accessToken",
                         ServiceTokens.userToken(actor, 3600),
@@ -98,6 +96,11 @@ public class LocalAuthentication {
                                 valueOrDefault(row, "display_name", username),
                                 "roles",
                                 actor.roles())));
+        // 只有签发成功才记录成功事件，使用响应追踪号关联请求，禁止记录令牌或口令。
+        org.slf4j.LoggerFactory.getLogger(LocalAuthentication.class)
+                .info("本地登录成功 principal={} tenant={} roles={} traceId={}",
+                        principal, tenant, roles, response.traceId());
+        return response;
     }
 
     /** PBKDF2 校验：常时比较，防时序侧信道；任何异常/空值一律判否（fail-closed，不抛出、不区分原因）。 */

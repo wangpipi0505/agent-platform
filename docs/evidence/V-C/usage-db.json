@@ -1,0 +1,82 @@
+[
+  {
+    "apiAndPage": {
+      "taskId": "task-5aabe463eda343198299",
+      "state": "SUCCEEDED",
+      "created": "2026-12-10T16:24:38.46609Z",
+      "updated": "2026-12-10T16:24:44.939376Z",
+      "usage": {
+        "inputTokens": 20,
+        "outputTokens": 232,
+        "invocations": 2,
+        "contextWindow": 32000
+      },
+      "displayed": "↑20 tk · ↓232 tk · ≈39 tk/s · 上下文 1%"
+    },
+    "receipts": [
+      {
+        "taskId": "task-5aabe463eda343198299",
+        "state": "SUCCEEDED",
+        "created": "2026-12-11T00:24:38.46609+08:00",
+        "updated": "2026-12-11T00:24:44.939376+08:00",
+        "run": "r_81c3292aa1644bc4adc0c869ba44efe3",
+        "invocation": 244,
+        "input": 10,
+        "output": 2,
+        "window": 32000
+      },
+      {
+        "taskId": "task-5aabe463eda343198299",
+        "state": "SUCCEEDED",
+        "created": "2026-12-11T00:24:38.46609+08:00",
+        "updated": "2026-12-11T00:24:44.939376+08:00",
+        "run": "r_81c3292aa1644bc4adc0c869ba44efe3",
+        "invocation": 245,
+        "input": 10,
+        "output": 230,
+        "window": 32000
+      }
+    ],
+    "durationMs": 6473
+  },
+  {
+    "apiAndPage": {
+      "taskId": "task-336de8543dc34082aa01",
+      "state": "SUCCEEDED",
+      "created": "2026-12-10T16:24:46.545196Z",
+      "updated": "2026-12-10T16:24:53.218844Z",
+      "usage": {
+        "inputTokens": 20,
+        "outputTokens": 232,
+        "invocations": 2,
+        "contextWindow": 32000
+      },
+      "displayed": "↑20 tk · ↓232 tk · ≈33 tk/s · 上下文 1%"
+    },
+    "receipts": [
+      {
+        "taskId": "task-336de8543dc34082aa01",
+        "state": "SUCCEEDED",
+        "created": "2026-12-11T00:24:46.545196+08:00",
+        "updated": "2026-12-11T00:24:53.218844+08:00",
+        "run": "r_a039d25a74094d3cb7b53266358b8f98",
+        "invocation": 248,
+        "input": 10,
+        "output": 2,
+        "window": 32000
+      },
+      {
+        "taskId": "task-336de8543dc34082aa01",
+        "state": "SUCCEEDED",
+        "created": "2026-12-11T00:24:46.545196+08:00",
+        "updated": "2026-12-11T00:24:53.218844+08:00",
+        "run": "r_a039d25a74094d3cb7b53266358b8f98",
+        "invocation": 249,
+        "input": 10,
+        "output": 230,
+        "window": 32000
+      }
+    ],
+    "durationMs": 6673
+  }
+]

@@ -40,8 +40,8 @@ watch(detail, (task) => {
   usageText.value = usage ? formatUsageText(usage) : "";
   ctxText.value = usage ? formatUsageContext(usage) : "";
   if (usage && task?.createdAt) {
-    // U17：速度=输出 token÷任务时长（轮询模型的大致折算，title 注明口径）。
-    speedText.value = formatUsageSpeed(usage, task.createdAt, Date.parse(task.updatedAt ?? "") || Date.now());
+    // 缺少服务端结束时间时隐藏速度，避免重开旧任务后按浏览时间重复折算。
+    speedText.value = formatUsageSpeed(usage, task.createdAt, Date.parse(task.updatedAt ?? ""));
   } else speedText.value = "";
 });
 const received = ref(0);
