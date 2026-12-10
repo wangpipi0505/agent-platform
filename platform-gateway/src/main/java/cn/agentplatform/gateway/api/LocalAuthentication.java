@@ -5,10 +5,13 @@ import cn.agentplatform.common.ApiResponse;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.ServiceTokens;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
-import java.nio.charset.StandardCharsets;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.*;
@@ -25,7 +28,7 @@ import javax.crypto.spec.PBEKeySpec;
  * 门户用户口令，映射行分 LOCAL=本机兜底凭据 / PORTAL=仅身份映射两类）。走统一登录接口验权的
  * 完整链路由既有 iam 模式（authority.*）承载；本端点在其不可用时保证"一条路不憋死"。
  *
- * <p>安全：PBKDF2WithHmacSHA256（120000 次）+ 常时比较；失败统一 401（不区分账号不存在/口令错，
+ * <p>安全：PBKDF2WithHmacSHA256（120000 次）+ 常时比较；凭据错误统一 401，窗口内第 5 次及锁定期统一 429（不区分账号不存在/口令错，
  * 防枚举）；每次尝试落审计日志（不含口令）；行不可删（迁移触发器），停用走 status=DISABLED。
  */
 @RestController
@@ -33,26 +36,35 @@ public class LocalAuthentication {
     private static final int ITERATIONS = 120_000;
     private static final int KEY_BITS = 256;
     private final JdbcTemplate db;
+    private final LocalLoginLimiter limiter;
 
+    @Autowired
     public LocalAuthentication(JdbcTemplate db) {
+        this(db, () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+    }
+
+    LocalAuthentication(JdbcTemplate db, LongSupplier millis) {
         this.db = db;
+        this.limiter = new LocalLoginLimiter(millis);
     }
 
     @PostMapping("/auth/login")
-    public Object login(@RequestBody Map<String, Object> body) {
+    public Object login(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         String username = text(body.get("username"));
         String password = body.get("password") instanceof String p ? p : "";
         if (username.isBlank() || password.isEmpty())
             throw new PlatformException(400, "AUTH_PAYLOAD_INVALID", "请提供账号与密码");
+        // 只使用容器解析的对端地址，不自行信任客户端传入的转发头。
+        return limiter.attempt(username, request.getRemoteAddr(), () -> authenticate(username, password));
+    }
+
+    private Object authenticate(String username, String password) {
         var rows =
                 db.queryForList(
                         "select tenant_id,principal_id,display_name,roles,credential_salt,credential_hash"
                                 + " from gateway.account_mapping where username=? and status='ACTIVE'",
                         username);
         if (rows.isEmpty() || !verify(password, value(rows.getFirst(), "credential_salt"), value(rows.getFirst(), "credential_hash"))) {
-            // 统一 401 防枚举；审计只记账号名与结果，绝不落口令。
-            org.slf4j.LoggerFactory.getLogger(LocalAuthentication.class)
-                    .warn("本地登录失败 username={} 行数={}", username, rows.size());
             throw new PlatformException(401, "ACCOUNT_INVALID", "账号或密码不正确");
         }
         var row = rows.getFirst();
