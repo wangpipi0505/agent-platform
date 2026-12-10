@@ -120,8 +120,10 @@ async function send() {
   if (!goal || busy.value) return;
   busy.value = true;
   error.value = "";
-  const sessionId = props.session?.sessionId || "";
   try {
+    // 走查 10 号复走实测（§5 ③S6）：任务提交不带 sessionId/sessionCursor——engine 的 direct
+    // 派单分支要求会话字段为空（Tasks L224-226），带会话的任务无驱动方、永久停在 ACCEPTED。
+    // 会话上下文属「会话对话」面（PortalConversation 轮次）；「执行任务」面的任务一律直发。
     const res = await guard(() =>
       submitTask({
         appCode: props.appCode,
@@ -129,8 +131,6 @@ async function send() {
         mode: mode.value,
         goal,
         inputs: { message: goal },
-        sessionId: sessionId || undefined,
-        sessionCursor: cursor.value,
       }),
     );
     if ("error" in res) {
@@ -140,9 +140,6 @@ async function send() {
     messages.value.push({ key: nextKey("u"), kind: "text", role: "user", text: goal });
     messages.value.push({ key: nextKey("k"), kind: "task", taskId: res.taskId });
     draft.value = "";
-    cursor.value += 1;
-    if (!sessionId)
-      emit("session-created", `sess-${Date.now()}`, goal);
     startTaskWatch(res.taskId);
   } catch (e: any) {
     error.value = e?.message ?? "提交失败，请稍后重试";

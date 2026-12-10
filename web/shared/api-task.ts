@@ -152,6 +152,9 @@ function normalizeTask(view: any): TaskRow {
     recovery: (view.recovery as DemoTaskRecovery) ?? null,
     availableActions: Array.isArray(view.availableActions) ? view.availableActions.map(String) : [],
     eventWatermark: Number(view.eventWatermark ?? 0),
+    // U17：模型用量投影透传（后端 detail.usage 只读聚合，SQL 别名 camelCase 直投；归一白名单
+    // 缺该键会静默剥掉用量——走查 10 号复走实测：接口有 usage、卡片 v-if 恒假）。
+    usage: view.usage,
   };
 }
 

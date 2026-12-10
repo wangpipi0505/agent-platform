@@ -149,7 +149,7 @@ describe("F4-2 执行请求（submitTask 契约 + AssistantChat 输入区）", (
     expect(taskDetail("task-demo-exec-9")?.purpose).toBe("EXECUTE");
   });
 
-  it("AssistantChat 结构：默认 AGENT/请求形状含 sessionId+sessionCursor/终态回填草稿/保存为记忆入口", () => {
+  it("AssistantChat 结构：默认 AGENT/请求形状为无会话直发（engine direct 派单契约）/终态回填草稿/保存为记忆入口", () => {
     const src = read("webapp/src/AssistantChat.vue");
     expect(src).toContain('ref<"PLAN" | "AGENT">("AGENT")');
     expect(src).toContain("value=\"PLAN\">Plan 规划");
@@ -158,8 +158,10 @@ describe("F4-2 执行请求（submitTask 契约 + AssistantChat 输入区）", (
     expect(src).toContain("mode: mode.value");
     expect(src).toContain("goal,");
     expect(src).toContain("inputs: { message: goal }");
-    expect(src).toContain("sessionId: sessionId || undefined");
-    expect(src).toContain("sessionCursor: cursor.value");
+    // 走查 10 号复走实测：engine direct 派单分支要求会话字段为空（带 sessionId 的任务无驱动
+    // 方、永久 ACCEPTED），任务提交不得携带 sessionId/sessionCursor。
+    expect(src).not.toContain("sessionId: sessionId || undefined");
+    expect(src).not.toContain("sessionCursor: cursor.value");
     expect(src).toContain("draft.value = task.goal");
     expect(src).toContain("mode.value = task.mode");
     expect(src).toContain("保存为记忆");
