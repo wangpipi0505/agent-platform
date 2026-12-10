@@ -60,3 +60,39 @@
 ## 5 保留原文例外（编码与交付规范 §2.2，不入字典）
 
 应用/技能编码、runId/taskId/callId、digest、版本号、URL/端点、JSON 字段名——等宽 `--font-mono` 呈现（RunList 高级筛选/错误摘要 mono 码、审计 title 悬浮原值、漏配兜底原值同属此列）。
+
+## V-04 补登（2026-12-10）
+
+| 域 | 原值 | 文案 |
+| --- | --- | --- |
+| integration.environment | production | 生产 |
+| integration.environment | staging | 预发 |
+| integration.environment | test | 测试 |
+| integration.environment | development | 开发 |
+| integration.mode | L0 | L0 独立助手 |
+| integration.mode | L1 | L1 配置式嵌入 |
+| integration.mode | L2 | L2 最小前端接入 |
+| integration.mode | L3 | L3 最小身份适配 |
+| package.binding | RESOLVED | 已解析 |
+| package.binding | UNRESOLVED | 待解析 |
+| package.verification | NOT_EVALUATED | 未评测 |
+| package.verification | PASSED | 已通过 |
+| package.verification | FAILED | 未通过 |
+| engine.event | RUN_STARTED | 运行启动 |
+| engine.event | RUN_FINISHED | 运行结束 |
+| engine.event | RUN_CANCELLED | 运行取消 |
+| engine.event | NODE_STARTED | 节点开始 |
+| engine.event | NODE_FINISHED | 节点完成 |
+| engine.event | NODE_FAILED | 节点失败 |
+| engine.event | CHUNK | 输出增量 |
+| engine.event | chunk | 输出增量 |
+| engine.event | MESSAGE | 消息 |
+| engine.event | TOOL_CALL_STARTED | 工具调用开始 |
+| engine.event | TOOL_CALL_FINISHED | 工具调用完成 |
+| engine.event | TOOL_CALL_FAILED | 工具调用失败 |
+| engine.event | WAITING_APPROVAL | 等待人工确认 |
+| engine.event | WAITING_STEP | 等待单步放行 |
+| engine.event | WAITING_EXTERNAL | 等待外部回执 |
+| engine.event | MODEL_DISPATCHED | 模型已派发 |
+| engine.event | MODEL_DISPATCH_FAILED | 模型派发失败 |
+| engine.event | CANCEL_IN_FLIGHT | 取消进行中 |

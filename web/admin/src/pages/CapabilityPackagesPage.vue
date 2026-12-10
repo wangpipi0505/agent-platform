@@ -7,7 +7,7 @@ import DataPage from "../../../shared/components/DataPage.vue";
 import TableSkeleton from "../../../shared/components/TableSkeleton.vue";
 import EmptyState from "../../../shared/components/EmptyState.vue";
 import SchemaForm from "../../../shared/components/SchemaForm.vue";
-import { dictValue } from "../../../shared/dict";
+import { dictOptions, dictValue } from "../../../shared/dict";
 import { usePageOperation, usePageTitle } from "../usePageOperation";
 import {
   canReadCapabilityPackages, declarationOptions, ontologyLink,
@@ -26,19 +26,11 @@ const rows = ref<CapabilityPackageSummary[]>([]), detail = ref<CapabilityPackage
 const query = ref(""), nextBeforeId = ref<number>(), declaration = ref({} as unknown), registerOpen = ref(false);
 const environment = ref(""), routeProfileId = ref(""), bindings = ref([] as unknown), applications = ref({} as unknown);
 
-/** 能力包中文映射（bindingStatus/verificationStatus：dict.ts 本卡冻结不动、无对应域，
- *  以页面本地常量表出中文，不英文直出——后续批次收编 dict.ts 后迁移，遗留声明见证据 README）。 */
-const BINDING_STATUS_LABELS: Record<string, string> = { RESOLVED: "已解析", UNRESOLVED: "待解析" };
-const VERIFICATION_STATUS_LABELS: Record<string, string> = {
-  NOT_EVALUATED: "未评测",
-  PASSED: "已通过",
-  FAILED: "未通过",
-};
 function bindingStatusLabel(value: string): string {
-  return BINDING_STATUS_LABELS[value] ?? value;
+  return dictValue("package.binding", value);
 }
 function verificationStatusLabel(value: string): string {
-  return VERIFICATION_STATUS_LABELS[value] ?? value;
+  return dictValue("package.verification", value);
 }
 
 /** U11-11：结构化值 → API 客户端的 JsonObject（与旧 parseJsonObject 同语义：
@@ -57,12 +49,9 @@ const reference = computed(() => ({
   ontologyRelease: typeof route.query.ontologyRelease === "string" ? route.query.ontologyRelease : "",
 }));
 
-// U08（列表页规范 V2）：绑定状态枚举筛选一律下拉（沿用页面既有中文表述，不改 U16 字典）。
+// U08（列表页规范 V2）：绑定状态枚举筛选一律下拉。
 const bindingStatusFilter = ref<"RESOLVED" | "UNRESOLVED" | "">("");
-const bindingStatusOptions = [
-  { value: "RESOLVED", label: "已解析" },
-  { value: "UNRESOLVED", label: "待解析" },
-];
+const bindingStatusOptions = dictOptions("package.binding");
 const filteredRows = computed(() =>
   rows.value.filter((row) => !bindingStatusFilter.value || row.bindingStatus === bindingStatusFilter.value),
 );
@@ -206,7 +195,7 @@ function clearFilters() {
     </template>
     <template v-if="canRead">
       <div class="page-scroll">
-        <p class="muted">声明、绑定与智能体状态分别展示；NOT_EVALUATED 表示尚未取得验证结论。</p>
+        <p class="muted">声明、绑定与智能体状态分别展示。“{{ verificationStatusLabel('NOT_EVALUATED') }}”表示尚未取得验证结论。</p>
         <p v-if="reference.ontologySpace || reference.ontologyRelease" class="context" role="status">
           原声明引用筛选：空间 {{ reference.ontologySpace || '未指定' }} · 发布 {{ reference.ontologyRelease || '未指定' }}。本体权限与版本由本体工作台校验。
           <RouterLink :to="{ path: '/capability-packages', query: {} }">查看全部</RouterLink>

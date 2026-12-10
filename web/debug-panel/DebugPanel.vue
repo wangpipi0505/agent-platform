@@ -275,29 +275,7 @@ function summarizeInput(inputs: Record<string, unknown>): string {
 }
 
 // ── U11（T-U11 #8）：事件流按类型渲染（消息=气泡行 / tool=ToolCallCard 行 / 生命周期=灰条），
-//    原始 JSON 收进行级展开。事件类型中文名：dict.ts 本卡冻结不动、engine 事件类型未登记
-//    字典域，以面板本地常量表出中文不英文直出（漏配兜底显示原值，同 dict 口径）；
-//    后续批次收编 dict.ts 后迁移。 ──
-const EVENT_LABELS: Record<string, string> = {
-  RUN_STARTED: "运行启动",
-  RUN_FINISHED: "运行结束",
-  RUN_CANCELLED: "运行取消",
-  NODE_STARTED: "节点开始",
-  NODE_FINISHED: "节点完成",
-  NODE_FAILED: "节点失败",
-  CHUNK: "输出增量",
-  chunk: "输出增量",
-  MESSAGE: "消息",
-  TOOL_CALL_STARTED: "工具调用开始",
-  TOOL_CALL_FINISHED: "工具调用完成",
-  TOOL_CALL_FAILED: "工具调用失败",
-  WAITING_APPROVAL: "等待人工确认",
-  WAITING_STEP: "等待单步放行",
-  WAITING_EXTERNAL: "等待外部回执",
-  MODEL_DISPATCHED: "模型已派发",
-  MODEL_DISPATCH_FAILED: "模型派发失败",
-  CANCEL_IN_FLIGHT: "取消进行中",
-};
+//    原始 JSON 收进行级展开。
 const TOOL_EVENT_TYPES = new Set(["TOOL_CALL_STARTED", "TOOL_CALL_FINISHED", "TOOL_CALL_FAILED"]);
 const MESSAGE_EVENT_TYPES = new Set(["CHUNK", "chunk", "MESSAGE"]);
 type EventKind = "message" | "tool" | "lifecycle";
@@ -312,7 +290,7 @@ type StreamGroup = {
   tool?: ToolCallView;
 };
 function eventLabel(type: string): string {
-  return EVENT_LABELS[type] ?? type;
+  return dictValue("engine.event", type);
 }
 function eventKind(type: string): EventKind {
   if (TOOL_EVENT_TYPES.has(type)) return "tool";

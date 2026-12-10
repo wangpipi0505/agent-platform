@@ -176,7 +176,7 @@ watch([() => auth.generation, () => canMaintain.value], () => {
         </template>
       </el-table-column>
       <el-table-column label="绑定状态" width="120">
-        <template #default="{ row }">{{ row.bindingStatus === "RESOLVED" ? "已解析" : "待解析" }}</template>
+        <template #default="{ row }">{{ dictValue('package.binding', row.bindingStatus) }}</template>
       </el-table-column>
       <el-table-column label="来源应用" width="100">
         <template #default="{ row }">{{ row.applicationCount }}</template>

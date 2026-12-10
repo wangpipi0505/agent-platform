@@ -31,6 +31,39 @@ export interface DictEntry {
  *  recovery.source 恢复来源 / errcode 错误码处置文案 / trigger 用途（运行触发类型）
  */
 const DICT: Record<string, DictEntry | string> = {
+  // 集成环境与等级、能力包绑定与评测、调试事件（保留原始大小写）。
+  "integration.environment.production": "生产",
+  "integration.environment.staging": "预发",
+  "integration.environment.test": "测试",
+  "integration.environment.development": "开发",
+  "integration.mode.L0": "L0 独立助手",
+  "integration.mode.L1": "L1 配置式嵌入",
+  "integration.mode.L2": "L2 最小前端接入",
+  "integration.mode.L3": "L3 最小身份适配",
+  "package.binding.RESOLVED": "已解析",
+  "package.binding.UNRESOLVED": "待解析",
+  "package.verification.NOT_EVALUATED": "未评测",
+  "package.verification.PASSED": "已通过",
+  "package.verification.FAILED": "未通过",
+  "engine.event.RUN_STARTED": "运行启动",
+  "engine.event.RUN_FINISHED": "运行结束",
+  "engine.event.RUN_CANCELLED": "运行取消",
+  "engine.event.NODE_STARTED": "节点开始",
+  "engine.event.NODE_FINISHED": "节点完成",
+  "engine.event.NODE_FAILED": "节点失败",
+  "engine.event.CHUNK": "输出增量",
+  "engine.event.chunk": "输出增量",
+  "engine.event.MESSAGE": "消息",
+  "engine.event.TOOL_CALL_STARTED": "工具调用开始",
+  "engine.event.TOOL_CALL_FINISHED": "工具调用完成",
+  "engine.event.TOOL_CALL_FAILED": "工具调用失败",
+  "engine.event.WAITING_APPROVAL": "等待人工确认",
+  "engine.event.WAITING_STEP": "等待单步放行",
+  "engine.event.WAITING_EXTERNAL": "等待外部回执",
+  "engine.event.MODEL_DISPATCHED": "模型已派发",
+  "engine.event.MODEL_DISPATCH_FAILED": "模型派发失败",
+  "engine.event.CANCEL_IN_FLIGHT": "取消进行中",
+
   // ── 运行状态（engine.run.status；RunList/RunDetail/确认中心共用）────────
   "run.status.PENDING": { label: "待运行", title: "运行已登记，尚未开始执行" },
   "run.status.QUEUED": { label: "排队中", title: "已进入执行队列等待调度" },
@@ -476,7 +509,12 @@ export function dict(key: string | null | undefined, fallback = "—"): string {
  */
 export function dictValue(domain: string, value: string | null | undefined, fallback = "—"): string {
   if (value === null || value === undefined || value === "") return fallback;
-  return dict(`${domain}.${value}`, fallback);
+  const key = `${domain}.${value}`;
+  const entry = dictEntry(key);
+  if (entry) return entry.label;
+  // 值本身也可能含点号，已知域时保留完整原值。
+  if (typeof console !== "undefined") console.warn(`dict missing: ${key}`);
+  return value;
 }
 
 /**

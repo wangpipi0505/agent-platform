@@ -72,3 +72,23 @@ describe("dict（U16 全站唯一枚举映射点）", () => {
     expect(statusLabel(undefined)).toBe("—");
   });
 });
+
+describe("V-04 页面枚举归入共享字典", () => {
+  it.each([
+    ["integration.environment", "staging", "预发"],
+    ["integration.mode", "L2", "L2 最小前端接入"],
+    ["package.binding", "UNRESOLVED", "待解析"],
+    ["package.verification", "NOT_EVALUATED", "未评测"],
+    ["engine.event", "chunk", "输出增量"],
+    ["engine.event", "TOOL_CALL_FINISHED", "工具调用完成"],
+  ])("%s 保留原值与展示文案", (domain, value, label) => {
+    expect(dictValue(domain, value)).toBe(label);
+    expect(dictOptions(domain)).toContainEqual(expect.objectContaining({ value, label }));
+  });
+
+  it("未知事件保留含点号的完整原值", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(dictValue("engine.event", "vendor.new")).toBe("vendor.new");
+    expect(warn).toHaveBeenCalledWith("dict missing: engine.event.vendor.new");
+  });
+});
