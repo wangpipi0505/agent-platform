@@ -163,7 +163,38 @@ export function createPortalSession(auth:ReturnType<typeof useAuth>,provider:Por
       auth.notice=e.status===401?'会话已失效，请重新连接':e.status===403?'当前账号无权访问工作台，请联系管理员':e.status===503?'会话暂不可用，请稍后手动重试':e.message||'门户连接失败，请重新连接';
     }
   }
-  return {connect:()=>reconnect(true),dispose(){
+  /**
+   * U18 统一登录门户兜底（台账 v1.214）：门户身份缺失（connection==='missing'）时的本机登录。
+   * 凭据校验走网关 /auth/login（门户接口不可达时按 gateway.account_mapping 数据库映射鉴权，
+   * 平台不保存门户用户口令）；成功即 install 平台票据，进入工作台。返回 true=已登录。
+   */
+  async function loginPassword(username: string, password: string): Promise<boolean> {
+    auth.invalidate(auth.generation, 'connecting', '正在登录…');
+    const scope = auth.snapshot();
+    try {
+      const r = await (options.transport ?? fetch)('/auth/login', {
+        method: 'POST', credentials: 'omit', signal: scope.signal,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      checkScope(scope);
+      const e = await r.json().catch(() => ({}));
+      checkScope(scope);
+      if (!r.ok || e.code !== 'OK')
+        throw Object.assign(Error(e.userMessage || e.message || '登录失败，请检查账号与密码'), { status: r.status });
+      const token = e.data?.accessToken ?? e.data?.token ?? e.data;
+      if (typeof token !== 'string' || !token.trim()) throw Error('登录响应缺少访问票据');
+      const session = devIdentity(e.data);
+      auth.install(scope.generation, token, session);
+      return true;
+    } catch (error: any) {
+      if (!scope.current() || error.name === 'AbortError') return false;
+      auth.connection = error.status === 401 ? 'unauthenticated' : 'error';
+      auth.notice = error.message || '登录失败，请稍后重试';
+      return false;
+    }
+  }
+  return {connect:()=>reconnect(true),loginPassword,dispose(){
     if(disposed)return;
     disposed=true;paused=true;clearTimeout(renewal);stopWatching();dropSubscription();
     auth.invalidate(auth.generation,'signed-out','已退出，请重新连接');

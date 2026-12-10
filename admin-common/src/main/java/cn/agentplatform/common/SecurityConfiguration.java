@@ -253,6 +253,7 @@ public class SecurityConfiguration {
                                             new AntPathRequestMatcher("/actuator/health"),
                                             new AntPathRequestMatcher("/actuator/health/**"),
                                             new AntPathRequestMatcher("/auth/dev-token"),
+                                            new AntPathRequestMatcher("/auth/login"),
                                             new AntPathRequestMatcher("/embed/ticket"),
                                             new AntPathRequestMatcher("/assistant.js"))
                                     .permitAll()
