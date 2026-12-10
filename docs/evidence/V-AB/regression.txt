@@ -1,0 +1,17 @@
+2026-12-11 本机执行，摘录命令与测试器末尾输出。
+web > npx --no-install vue-tsc --noEmit   exit 0
+web > npm test -- --maxWorkers=4 --reporter=dot   exit 1
+修改前
+ FAIL  tests/semantic-product-mounts.test.ts > 菜单和既有工作台挂载生产组件，SDK使用同一个服务端边界
+Error: ENOENT: no such file or directory, open 'G:\207\项目\算法重组工具\代码\_worktrees\upgrade-20261103\ontorepo\web\apps\onto-admin\src\views\ReleaseHubView.vue'
+ Test Files  1 failed | 100 passed (101)
+      Tests  1 failed | 763 passed (764)
+修改后
+ FAIL  tests/semantic-product-mounts.test.ts > 菜单和既有工作台挂载生产组件，SDK使用同一个服务端边界
+Error: ENOENT: no such file or directory, open 'G:\207\项目\算法重组工具\代码\_worktrees\upgrade-20261103\ontorepo\web\apps\onto-admin\src\views\ReleaseHubView.vue'
+ Test Files  1 failed | 100 passed (101)
+      Tests  1 failed | 764 passed (765)
+独立 PostgreSQL 库 TasksApiTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.39 s -- in cn.agentplatform.engine.application.TasksApiTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

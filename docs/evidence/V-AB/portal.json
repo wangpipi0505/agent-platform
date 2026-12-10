@@ -1,0 +1,56 @@
+[
+  {
+    "name": "fallback",
+    "status": 200,
+    "code": "OK",
+    "token": true
+  },
+  {
+    "name": "incorrect",
+    "status": 401,
+    "code": "ACCOUNT_INVALID",
+    "token": false
+  },
+  {
+    "name": "badPassword",
+    "status": 401,
+    "code": "ACCOUNT_INVALID",
+    "token": false
+  },
+  {
+    "name": "reset",
+    "status": 200,
+    "code": "OK",
+    "token": true
+  },
+  {
+    "name": "lock",
+    "status": 401,
+    "code": "ACCOUNT_INVALID",
+    "token": false
+  },
+  {
+    "name": "lock",
+    "status": 401,
+    "code": "ACCOUNT_INVALID",
+    "token": false
+  },
+  {
+    "name": "lock",
+    "status": 401,
+    "code": "ACCOUNT_INVALID",
+    "token": false
+  },
+  {
+    "name": "lock",
+    "status": 401,
+    "code": "ACCOUNT_INVALID",
+    "token": false
+  },
+  {
+    "name": "lock",
+    "status": 429,
+    "code": "LOGIN_RATE_LIMITED",
+    "token": false
+  }
+]

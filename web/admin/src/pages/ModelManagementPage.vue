@@ -6,7 +6,7 @@
 // 旧 ProvidersPage/ModelEntriesPage 文件保留为回归锚，仅路由与菜单收敛。
 // U08（列表页规范 V2）：整页挂 DataPage（四段模型）；条目表=列显隐/本地排序/骨架屏/
 // tabular-nums/空值占位；条目关键词筛选+chips 回显；分页 20/50/100。
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import PageHeader from "../PageHeader.vue";
 import { usePageOperation, usePageTitle } from "../usePageOperation";
@@ -34,6 +34,7 @@ const createProviderOpen = ref(false);
 const providerForm = ref<any>({});
 const createEntryOpen = ref(false);
 const entryForm = ref<any>({});
+const editingId = ref<string | number | null>(null);
 const demoMode = typeof import.meta.env.VITE_MOCK === "string" && import.meta.env.VITE_MOCK !== "false";
 
 /** master-detail 选中态：query ?provider= 是唯一事实源（持久+可深链）。 */
@@ -70,6 +71,7 @@ const paginatedEntries = computed(() =>
 function resetPage() {
   page.value = 1;
 }
+watch([selectedId, entryKeyword, pageSize], resetPage);
 const entryHasFilter = computed(() => Boolean(entryKeyword.value.trim()));
 /** U11：空态「清除筛选」CTA——与 chips 的 clear 同语义。 */
 function clearEntryKeyword() {
@@ -173,6 +175,7 @@ async function saveProvider() {
 }
 
 async function createEntry() {
+  editingId.value = null;
   await operation(async () => {
     if (!providers.value.length) providers.value = await api<any[]>("/admin/model-providers");
     entryForm.value = {
@@ -189,6 +192,18 @@ async function createEntry() {
     createEntryOpen.value = true;
   });
 }
+function editEntry(row: any) {
+  editingId.value = row.id;
+  entryForm.value = {
+    providerId: row.providerId,
+    modelName: row.modelName ?? row.modelId,
+    displayName: row.displayName,
+    contextWindow: row.contextWindow,
+    maxOutputTokens: row.maxOutputTokens,
+    capabilities: [...(row.capabilities ?? [])],
+  };
+  createEntryOpen.value = true;
+}
 async function saveEntry() {
   await operation(async () => {
     if (demoMode && !providers.value.some((provider) => String(provider.id) === String(entryForm.value.providerId)))
@@ -199,7 +214,15 @@ async function saveEntry() {
         throw new Error(`${key} 必须是正数`);
     }
     if (!entryForm.value.modelName?.trim()) throw new Error("请填写模型调用名称");
-    await api("/admin/model-entries", "POST", entryForm.value);
+    if (editingId.value === null) {
+      await api("/admin/model-entries", "POST", entryForm.value);
+    } else {
+      // 列表不返回 tokenizerUrl。更新时仅提交可编辑字段，保留服务端配置。
+      const { modelName, displayName, contextWindow, maxOutputTokens, capabilities } = entryForm.value;
+      await api(`/admin/model-entries/${encodeURIComponent(editingId.value)}`, "PUT", {
+        modelName, displayName, contextWindow, maxOutputTokens, capabilities,
+      });
+    }
     createEntryOpen.value = false;
     success("已保存");
     await load();
@@ -293,7 +316,6 @@ onMounted(load);
               clearable
               placeholder="搜索模型显示名称或调用名称"
               style="width: 16rem"
-              @input="resetPage"
             />
             <el-tag
               v-for="chip in entryChips"
@@ -359,24 +381,24 @@ onMounted(load);
                 <span :title="row._updatedAt || undefined">{{ displayTime(row._updatedAt) }}</span>
               </template>
             </el-table-column>
-            <el-table-column v-if="columnCtx.colVisible('actions')" label="操作" fixed="right" width="180">
+            <el-table-column v-if="columnCtx.colVisible('actions')" label="操作" fixed="right" width="230">
               <template #default="{ row }">
                 <div class="table-row-actions">
                   <el-button text v-permission="'admin'" @click="testEntry(row)">自检</el-button>
+                  <el-button text v-permission="'admin'" @click="editEntry(row)">编辑</el-button>
                   <el-button text @click="detail = row">查看详情</el-button>
                 </div>
               </template>
             </el-table-column>
           </el-table>
-          <div v-if="filteredEntries.length > pageSize" class="entry-pagination">
+          <div v-if="filteredEntries.length" class="entry-pagination">
             <el-pagination
               :current-page="page"
-              :page-size="pageSize"
+              v-model:page-size="pageSize"
               :page-sizes="[20, 50, 100]"
               :total="filteredEntries.length"
               layout="total, sizes, prev, pager, next, jumper"
               @update:current-page="(value: number) => (page = value)"
-              @size-change="resetPage"
             />
           </div>
         </template>
@@ -387,7 +409,7 @@ onMounted(load);
 
   <ResourceDetailPanel :detail="detail" />
   <CreateProviderDialog v-model="createProviderOpen" :form="providerForm" :busy="busy" @save="saveProvider" />
-  <CreateModelEntryDialog v-model="createEntryOpen" :form="entryForm" :providers="providers" :busy="busy" @save="saveEntry" />
+  <CreateModelEntryDialog v-model="createEntryOpen" :editing="editingId !== null" :form="entryForm" :providers="providers" :busy="busy" @save="saveEntry" />
 </template>
 
 <style scoped>

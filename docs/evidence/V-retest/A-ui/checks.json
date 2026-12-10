@@ -1,0 +1,77 @@
+[
+  {
+    "id": "A-03-1",
+    "requests": [
+      [
+        "GET",
+        "/admin/operations/alerts",
+        200
+      ],
+      [
+        "GET",
+        "/admin/operations/overview",
+        200
+      ],
+      [
+        "GET",
+        "/admin/operations/trend",
+        200
+      ]
+    ],
+    "overview": "窗口\n24 小时\n待处理告警\n0\n暂无待处理\n请求追踪号\n2cc08717-5a9e-41a2-ad7e-c835c7cb6ef9\n24 小时运行趋势\n2026-12-09 15:00:00 UTC → 2026-12-10 15:00:00 UTC（按小时聚合）\n\n成功率分母=该小时已完成（成功/失败/取消）运行；无完成运行的时段不绘制。\n\n服务健康\n实时 GET /actuator/health，4 秒并发上限；点击卡片下钻服务管理。\n应用管理\n正常\n\n运行正常\n\n7 ms\n运行时\n正常\n\n运行正常\n\n5 ms\n技能注册\n正常\n\n运行正常\n\n2 ms\n模型网关\n正常\n\n运行正常\n\n16 ms\n监控/审批/统计\n正常\n\n运行正常\n\n11 ms\n运行概况\n窗口 2026-12-09 15:59:15 UTC → 2026-12-10 15:59:15 UTC\n完成运行\n171\n成功\n139\n失败\n32\n失败率\n18.7%\n当前活跃\n1\n平均耗时\n897.7 s\nP95 耗时\n10.1 s\n\n失败率只统计已完成（成功/失败/取消）运行；未结束运行单列。\n\n模型调用\n调用\n300\n失败\n26\n工具调用\n调用\n147\n失败\n31\n未知\n1\n失败归因 Top 5\n语义\n\t\n次数\nUNCLASSIFIED\n\t\n32\n"
+  },
+  {
+    "id": "A-03-2",
+    "url": "http://127.0.0.1:15173/#/services?q=skill",
+    "fields": [
+      [
+        "",
+        ""
+      ],
+      [
+        "搜索服务名称或编码",
+        "skill"
+      ],
+      [
+        "",
+        ""
+      ],
+      [
+        "",
+        ""
+      ],
+      [
+        "",
+        "1"
+      ]
+    ],
+    "request": [
+      "GET",
+      "/admin/services",
+      200
+    ]
+  },
+  {
+    "id": "A-03-4",
+    "requests": [
+      [
+        "GET",
+        "/admin/statistics/portrait",
+        200
+      ],
+      [
+        "GET",
+        "/admin/statistics/snapshots",
+        200
+      ],
+      [
+        "GET",
+        "/admin/statistics",
+        200
+      ]
+    ],
+    "runs": 199,
+    "modelCalls": 275,
+    "top": "ap-list-apps 61 / 93.4%"
+  }
+]

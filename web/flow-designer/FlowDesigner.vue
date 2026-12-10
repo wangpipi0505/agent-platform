@@ -88,8 +88,8 @@ function add(type: string, pos?: { x: number; y: number }) {
   graph.zoomToFit({ maxScale: 1, padding: 40 });
 }
 // U06：画布既有节点占位盒（外扩 40px 间距）——避让扫描数据源
-function nodeBoxes() {
-  return graph ? padBoxes(graph.getNodes().map((n) => n.getBBox())) : [];
+function nodeBoxes(excludeId?: string) {
+  return graph ? padBoxes(graph.getNodes().filter((n) => n.id !== excludeId).map((n) => n.getBBox())) : [];
 }
 // U06：节点类型视觉——描边色 + 标签前缀字形（仅显示层；数据 name/type 不变）
 function applyTypeVisual(node: any, type?: string) {
@@ -228,6 +228,17 @@ onMounted(() => {
     },
   );
   graph.on("node:click", ({ node }) => selectNode(node));
+  // 拖动与松手避让合并为一次撤销，移动节点本身不参与碰撞判断。
+  graph.on("node:move", () => graph.startBatch("drag-placement"));
+  graph.on("node:moved", ({ node }) => {
+    try {
+      const position = node.getPosition();
+      const target = freePositionNear(nodeBoxes(node.id), position);
+      if (target.x !== position.x || target.y !== position.y) node.setPosition(target.x, target.y);
+    } finally {
+      graph.stopBatch("drag-placement");
+    }
+  });
   observer = new ResizeObserver(() => {
     graph.resize(host.value!.clientWidth, host.value!.clientHeight);
     graph.zoomToFit({ maxScale: 1, padding: 40 });
