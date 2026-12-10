@@ -338,7 +338,7 @@ defineExpose({ focusNode });
     </div>
     <div v-if="!readOnly" class="row">
       <div class="actions">
-        <el-dropdown @command="(cmd) => add(String(cmd))"
+        <el-dropdown @command="(cmd: string) => add(String(cmd))"
           ><el-button>添加节点 ▾</el-button
           ><template #dropdown
             ><el-dropdown-menu
