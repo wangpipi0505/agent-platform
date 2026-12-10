@@ -228,6 +228,18 @@
     "reason": "Gateway ingress/dispatch only; no service capability granted"
   },
   {
+    "method": "POST",
+    "template": "/auth/login",
+    "caller": null,
+    "target": "gateway",
+    "action": "ingress.gateway.LocalAuthentication.login",
+    "mode": "disabled",
+    "integrationAllowed": false,
+    "source": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/LocalAuthentication.java",
+    "callerSource": "",
+    "reason": "U18 本机登录兜底入口（门户身份缺失时凭据换票）；gateway ingress only, no service capability granted"
+  },
+  {
     "method": "ANY",
     "template": "/admin/**",
     "caller": null,
