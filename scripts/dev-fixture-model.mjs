@@ -175,13 +175,14 @@ const server = http.createServer(async (req, res) => {
   if (url.endsWith("/chat/completions")) {
     const raw = await readBody(req);
     if (DELAY_MS > 0) await delay(DELAY_MS); // U01-01：注入慢模型延迟（≥2s 误判窗口复现用），读完请求体后再延迟
-    let stream = false;
+    let stream = false, includeUsage = false;
     let hasToolResult = false;
     let toolDefs = [];
     let messages = [];
     try {
       const parsed = JSON.parse(raw || "{}");
       stream = parsed.stream === true;
+      includeUsage = parsed.stream_options?.include_usage === true;
       messages = Array.isArray(parsed.messages) ? parsed.messages : [];
       hasToolResult = messages.some((m) => m.role === "tool");
       toolDefs = Array.isArray(parsed.tools) ? parsed.tools : [];
@@ -190,6 +191,15 @@ const server = http.createServer(async (req, res) => {
     }
     const created = Math.floor(Date.now() / 1000);
     const id = "canned-" + Date.now();
+    // 仅为本地契约测试提供确定性计数，沿用非流式夹具口径，不代表真实模型计费。
+    const usage = text => ({ prompt_tokens: 10, completion_tokens: text.length, total_tokens: 10 + text.length });
+    function finishStream(text) {
+      if (includeUsage) {
+        const tail = { id, object: "chat.completion.chunk", created, model: "smoke-fixture", choices: [], usage: usage(text) };
+        res.write("data: " + JSON.stringify(tail) + NL + NL);
+      }
+      res.end("data: [DONE]" + NL + NL);
+    }
 
     // 第一轮：有工具定义且尚无工具结果 → 按 U12 路由（未命中回退第一工具）
     if (toolDefs.length > 0 && !hasToolResult) {
@@ -204,14 +214,13 @@ const server = http.createServer(async (req, res) => {
           res.write(frame({ role: "assistant" }));
           res.write(frame({ content: routed.reply }));
           res.write(frame({}, "stop"));
-          res.write("data: [DONE]" + NL);
-          res.end();
+          finishStream(routed.reply);
           return;
         }
         return sendJson(res, 200, {
           id, object: "chat.completion", created, model: "smoke-fixture",
           choices: [{ index: 0, message: { role: "assistant", content: routed.reply }, finish_reason: "stop" }],
-          usage: { prompt_tokens: 10, completion_tokens: routed.reply.length, total_tokens: 10 + routed.reply.length },
+          usage: usage(routed.reply),
         });
       }
       const callArgs = routed?.call ?? {
@@ -240,8 +249,7 @@ const server = http.createServer(async (req, res) => {
           NL;
         res.write(frame({ role: "assistant", tool_calls: [callArgs] }));
         res.write(frame({}, "tool_calls"));
-        res.write("data: [DONE]" + NL);
-        res.end();
+        finishStream(callArgs.function.arguments);
         return;
       }
       return sendJson(res, 200, {
@@ -260,6 +268,7 @@ const server = http.createServer(async (req, res) => {
             finish_reason: "tool_calls",
           },
         ],
+        usage: usage(callArgs.function.arguments),
       });
     }
 
@@ -289,8 +298,7 @@ const server = http.createServer(async (req, res) => {
       res.write(frame({ role: "assistant" }));
       res.write(frame({ content: reply }));
       res.write(frame({}, "stop"));
-      res.write("data: [DONE]" + NL);
-      res.end();
+      finishStream(reply);
       return;
     }
     return sendJson(res, 200, {
@@ -301,11 +309,7 @@ const server = http.createServer(async (req, res) => {
       choices: [
         { index: 0, message: { role: "assistant", content: reply }, finish_reason: "stop" },
       ],
-      usage: {
-        prompt_tokens: 10,
-        completion_tokens: reply.length,
-        total_tokens: 10 + reply.length,
-      },
+      usage: usage(reply),
     });
   }
   sendJson(res, 404, { error: { message: "unknown path " + url } });
@@ -313,6 +317,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(port, "127.0.0.1", () => {
   console.log(
-    `fixture model listening on http://127.0.0.1:${port}/v1 (content="${CONTENT}"${DELAY_MS > 0 ? `, delay=${DELAY_MS}ms` : ""}${GUIDANCE_ON ? ", u12-routes=on" : ""})`,
+    `fixture model listening on http://127.0.0.1:${server.address().port}/v1 (content="${CONTENT}"${DELAY_MS > 0 ? `, delay=${DELAY_MS}ms` : ""}${GUIDANCE_ON ? ", u12-routes=on" : ""})`,
   );
 });
