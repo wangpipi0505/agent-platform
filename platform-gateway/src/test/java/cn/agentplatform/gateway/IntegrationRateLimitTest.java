@@ -193,10 +193,9 @@ class IntegrationRateLimitTest {
 
     @Test
     void admitsWithinQuotaAndProxiesToBackend() throws Exception {
-        access.rateLimit().maxRequests(5);
-        String token = ticket(SECRET1, 1); // 出票计 1
-        for (int i = 0; i < 4; i++) { // 票据代理各计 1，共 5 次占满不超限
-            MvcResult result = call("Bearer " + token);
+        access.rateLimit().maxRequests(8);
+        for (int i = 0; i < 4; i++) { // 每轮出票和调用各计一次
+            MvcResult result = call("Bearer " + ticket(SECRET1, 1));
             Assertions.assertEquals(200, result.getResponse().getStatus(), bodyOf(result));
             Assertions.assertTrue(bodyOf(result).contains("r_verified"), bodyOf(result));
             Assertions.assertTrue(bodyOf(result).contains("service"), bodyOf(result));
@@ -208,7 +207,7 @@ class IntegrationRateLimitTest {
         access.rateLimit().maxRequests(3);
         String token = ticket(SECRET1, 1); // 1
         Assertions.assertEquals(200, call("Bearer " + token).getResponse().getStatus()); // 2
-        Assertions.assertEquals(200, call("Bearer " + token).getResponse().getStatus()); // 3，窗口已满
+        token = ticket(SECRET1, 1); // 3，窗口已满
         MvcResult over =
                 mvc.perform(
                                 post("/v1/apps/ops/runs")
@@ -235,7 +234,7 @@ class IntegrationRateLimitTest {
         access.rateLimit().maxRequests(2);
         String token1 = ticket(SECRET1, 1); // key1 计 1
         Assertions.assertEquals(200, call("Bearer " + token1).getResponse().getStatus()); // key1 计 2，满
-        String rejected = bodyOf(call("Bearer " + token1));
+        String rejected = bodyOf(call("ApiKey 1:" + SECRET1));
         Assertions.assertTrue(rejected.contains("INTEGRATION_RATE_LIMITED"), rejected);
         Assertions.assertTrue(rejected.contains("凭据 1"), rejected);
         String token2 = ticket(SECRET2, 2); // key2 独立窗口，不受 key1 耗尽影响
@@ -248,9 +247,9 @@ class IntegrationRateLimitTest {
         access.rateLimit().maxRequests(2);
         String token = ticket(SECRET1, 1);
         Assertions.assertEquals(200, call("Bearer " + token).getResponse().getStatus());
-        Assertions.assertTrue(bodyOf(call("Bearer " + token)).contains("INTEGRATION_RATE_LIMITED"));
+        Assertions.assertTrue(bodyOf(call("ApiKey 1:" + SECRET1)).contains("INTEGRATION_RATE_LIMITED"));
         clock.advanceSeconds(61); // 整窗滑出后恢复
-        MvcResult recovered = call("Bearer " + token);
+        MvcResult recovered = call("Bearer " + ticket(SECRET1, 1));
         Assertions.assertEquals(200, recovered.getResponse().getStatus(), bodyOf(recovered));
     }
 
@@ -258,9 +257,8 @@ class IntegrationRateLimitTest {
     void disabledSwitchBypassesLimit() throws Exception {
         access.rateLimit().enabled(false); // 回滚形态：开关关闭时限流整体旁路
         access.rateLimit().maxRequests(1);
-        String token = ticket(SECRET1, 1);
         for (int i = 0; i < 5; i++)
-            Assertions.assertEquals(200, call("Bearer " + token).getResponse().getStatus());
+            Assertions.assertEquals(200, call("Bearer " + ticket(SECRET1, 1)).getResponse().getStatus());
     }
 
     @Test

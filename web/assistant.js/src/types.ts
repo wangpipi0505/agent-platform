@@ -13,6 +13,7 @@ export type PageContext = Record<string, PageContextValue>;
 export type AssistantOptions = {
   endpoint: string;
   appCode: string;
+  /** Request a fresh single-use ticket from the host backend on every invocation. */
   ticket: () => Promise<string>;
   context?: PageContext;
   /** Optional environment selector; the verified ticket remains its authorization ceiling. */

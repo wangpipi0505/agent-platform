@@ -1,0 +1,79 @@
+{
+  "at": "2026-12-11T00:13:41.7507846+08:00",
+  "expiresIn": 300,
+  "sameAsAccessToken": true,
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/embed/ticket",
+      "origin": "http://127.0.0.1:18071",
+      "status": 401,
+      "code": "SYS-AUTH-401",
+      "traceId": "c3ab1352-f5d9-41ee-8ef1-1638de331d92",
+      "cache": "no-store, must-revalidate, no-cache, max-age=0"
+    },
+    {
+      "method": "POST",
+      "path": "/embed/ticket",
+      "origin": "http://127.0.0.1:18071",
+      "status": 200,
+      "code": "OK",
+      "traceId": "f7888ee9-86f7-406b-b725-c4a6a46a70bb",
+      "cache": "no-store"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/apps/um-assistant/input-schema",
+      "origin": "http://127.0.0.1:18071",
+      "status": 200,
+      "code": "OK",
+      "traceId": "218d57ea-cd33-4b1f-91f3-a570af7154bc",
+      "cache": "no-store, must-revalidate, no-cache, max-age=0"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/apps/um-assistant/input-schema",
+      "origin": "http://127.0.0.1:18071",
+      "status": 200,
+      "code": "OK",
+      "traceId": "b622dbe9-9199-472b-af65-360def32a6ea",
+      "cache": "no-store, must-revalidate, no-cache, max-age=0"
+    },
+    {
+      "method": "POST",
+      "path": "/embed/ticket",
+      "origin": "http://127.0.0.1:18071",
+      "status": 200,
+      "code": "OK",
+      "traceId": "f1c7d710-4fdd-4cf9-8f3c-6c9c29937552",
+      "cache": "no-store"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/apps",
+      "origin": "http://127.0.0.1:18071",
+      "status": 403,
+      "code": "SYS-AUTH-403",
+      "traceId": "aa3cd40b-302d-4980-b72b-830319015d4c",
+      "cache": "no-store, must-revalidate, no-cache, max-age=0"
+    },
+    {
+      "method": "POST",
+      "path": "/embed/ticket",
+      "origin": "http://127.0.0.1:18071",
+      "status": 200,
+      "code": "OK",
+      "traceId": "b76a152e-c45d-474e-871a-7933106f3ca0",
+      "cache": "no-store"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/apps/um-assistant/input-schema",
+      "origin": "http://localhost:15173",
+      "status": 403,
+      "code": "INTEGRATION_SOURCE_NOT_ALLOWED",
+      "traceId": "8d29a8d7-9c3b-4596-8ff6-1cdf30439616",
+      "cache": "no-store, must-revalidate, no-cache, max-age=0"
+    }
+  ]
+}

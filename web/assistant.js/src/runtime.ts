@@ -287,15 +287,7 @@ export function createRuntime(
     if (!sessionId || hydrated) return;
     widget.send.disabled = true;
     try {
-      const token = await options.ticket();
-      const request = async (path: string) => {
-        const r = await fetch(options.endpoint + path, {
-          headers: { Authorization: "Bearer " + token },
-        });
-        const e = await r.json();
-        if (!r.ok || e.code !== "OK") throw Error(e.message || "恢复会话失败");
-        return e.data;
-      };
+      const request = (path: string) => call(path);
       const restored = await restoreSession(
         request,
         options.appCode,

@@ -1,0 +1,16 @@
+org.opentest4j.AssertionFailedError: expected: <1> but was: <6>
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.220 s -- in cn.agentplatform.gateway.api.LocalAuthenticationTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.114 s -- in cn.agentplatform.gateway.api.LocalLoginLimitTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.337 s -- in cn.agentplatform.gateway.IntegrationHostTicketTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.999 s -- in cn.agentplatform.gateway.IntegrationRateLimitTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.729 s -- in cn.agentplatform.gateway.IntegrationSecurityTest
+[INFO] Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+ Test Files  5 passed (5)
+      Tests  32 passed (32)
+   Duration  1.03s (transform 486ms, setup 0ms, import 884ms, tests 516ms, environment 0ms)
+vue-tsc --noEmit exit 0
+AssertionError [ERR_ASSERTION]: restore must obtain a fresh ticket per request
+2 !== 5
+5AD15C00EAE5C19AD9E9780B6F2C6B8595D0A43F2888775A5C9DDDECF8332199 platform-gateway-0.1.0-SNAPSHOT.jar
+B7618B7BA63925F228C7C26480225CB54573434D3252B2D4A20425285F455CE9 assistant.js

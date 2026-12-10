@@ -4,6 +4,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.gateway.infra.SingleUseIntegrationTickets;
+import jakarta.servlet.DispatcherType;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.*;
@@ -188,6 +193,54 @@ class IntegrationHostTicketTest {
                 .andReturn();
         assertEquals(503, result.getResponse().getStatus());
         assertEquals("INTEGRATION_IDENTITY_PROVIDER_UNAVAILABLE", envelope(result).path("code").asText());
+    }
+
+    @Test
+    void asyncRedispatchKeepsTheOriginalConsumption(
+            @Autowired SingleUseIntegrationTickets interceptor, @Autowired JwtDecoder decoder) throws Exception {
+        String token = ticket(body(Map.of("userId", "alice", "environment", "prod")));
+        var result = run(token, "/v1/apps/ops/runs");
+        assertEquals(200, result.getResponse().getStatus());
+        var request = result.getRequest();
+        request.setDispatcherType(DispatcherType.ASYNC);
+        try {
+            SecurityContextHolder.getContext().setAuthentication(
+                    new JwtAuthenticationToken(decoder.decode(token), List.of()));
+            assertTrue(interceptor.preHandle(request, result.getResponse(), result.getHandler()));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        assertEquals(401, run(token, "/v1/apps/ops/runs").getResponse().getStatus());
+    }
+
+    @Test
+    void concurrentReplayReachesBusinessOnceAndFreshTicketWorks() throws Exception {
+        String body = body(Map.of("userId", "alice", "environment", "prod"));
+        String first = ticket(body);
+        int before = upstreamCalls.get();
+        try (var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var start = new java.util.concurrent.CyclicBarrier(6);
+            var attempts = new ArrayList<java.util.concurrent.Future<MvcResult>>();
+            for (int i = 0; i < 6; i++) {
+                attempts.add(pool.submit(() -> {
+                    start.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    return run(first, "/v1/apps/ops/runs");
+                }));
+            }
+            int accepted = 0;
+            for (var attempt : attempts) {
+                MvcResult result = attempt.get(20, java.util.concurrent.TimeUnit.SECONDS);
+                if (result.getResponse().getStatus() == 200) accepted++;
+                else {
+                    assertEquals(401, result.getResponse().getStatus());
+                    assertEquals("INTEGRATION_TICKET_EXPIRED", envelope(result).path("code").asText());
+                }
+            }
+            assertEquals(1, accepted);
+        }
+        assertEquals(401, run(first, "/v1/apps/ops/runs").getResponse().getStatus());
+        assertEquals(before + 1, upstreamCalls.get());
+        assertEquals("partner:alice", runPrincipal(ticket(body)));
     }
 
     @Test

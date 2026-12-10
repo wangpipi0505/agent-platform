@@ -377,8 +377,8 @@ app.post("/embed/ticket", async (req, res) => {
     if (!response.ok) {
       return res.status(response.status).json(body);
     }
-    // ticket 为 300 秒短票，直接转发给宿主前端：
-    res.json({ ticket: body.ticket ?? body.data?.ticket });
+    // 每个请求都要重新出票，禁止缓存或复用短票。
+    res.set("Cache-Control", "no-store").json({ ticket: body.ticket ?? body.data?.ticket });
   } catch (error) {
     res.status(502).json({ error: "platform_unavailable" });
   }
@@ -404,7 +404,7 @@ ${originNote}
   window.AIAssistant.init({
     endpoint: "${base}",
     appCode: "${ctx.appCode}",${ctx.credentialId ? `\n    integrationId: "${ctx.credentialId}",` : ""}
-    // 从宿主后端换取 300 秒出票短票（凭据不出浏览器）：
+    // 每次调用向宿主后端申请一次性短票，集成凭据仅保存在后端。
     ticket: function () {
       return fetch("${backend}/embed/ticket", {
         method: "POST",

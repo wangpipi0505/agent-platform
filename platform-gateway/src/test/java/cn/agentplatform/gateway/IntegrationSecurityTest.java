@@ -259,16 +259,15 @@ class IntegrationSecurityTest {
 
     @Test
     void validTicketCannotAccessAdminOrOtherAppOrOtherAppRun() throws Exception {
-        String token = ticket();
-        mvc.perform(get("/admin/apps").header("Authorization", "Bearer " + token))
+        mvc.perform(get("/admin/apps").header("Authorization", "Bearer " + ticket()))
                 .andExpect(status().isForbidden());
         mvc.perform(
                         post("/v1/apps/other/runs")
-                                .header("Authorization", "Bearer " + token)
+                                .header("Authorization", "Bearer " + ticket())
                                 .contentType("application/json")
                                 .content("{}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/v1/runs/other_run").header("Authorization", "Bearer " + token))
+        mvc.perform(get("/v1/runs/other_run").header("Authorization", "Bearer " + ticket()))
                 .andExpect(status().isForbidden());
     }
 
@@ -278,21 +277,20 @@ class IntegrationSecurityTest {
      */
     @Test
     void serviceTicketTaskSurfaceIsLimitedToWhitelistedEndpointsAndBoundApp() throws Exception {
-        String token = ticket();
-        mvc.perform(get("/v1/tasks/t1").header("Authorization", "Bearer " + token))
+        mvc.perform(get("/v1/tasks/t1").header("Authorization", "Bearer " + ticket()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.appCode").value("ops"));
         mvc.perform(
                         post("/v1/tasks/t1/cancel")
-                                .header("Authorization", "Bearer " + token)
+                                .header("Authorization", "Bearer " + ticket())
                                 .contentType("application/json")
                                 .content("{}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("APP_BINDING_DENIED"));
-        mvc.perform(get("/v1/tasks/t9").header("Authorization", "Bearer " + token))
+        mvc.perform(get("/v1/tasks/t9").header("Authorization", "Bearer " + ticket()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("APP_BINDING_DENIED"));
-        mvc.perform(get("/v1/tasks/t404").header("Authorization", "Bearer " + token))
+        mvc.perform(get("/v1/tasks/t404").header("Authorization", "Bearer " + ticket()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("TASK_NOT_FOUND"));
     }
@@ -300,6 +298,7 @@ class IntegrationSecurityTest {
     @Test
     void revocationAndPolicyChangeImmediatelyRejectExistingTicket() throws Exception {
         String token = ticket();
+        String beforePolicyChange = ticket();
         var changed = new HashMap<>(credential.get());
         changed.put("status", "REVOKED");
         credential.set(changed);
@@ -314,7 +313,7 @@ class IntegrationSecurityTest {
         credential.set(changed);
         mvc.perform(
                         post("/v1/apps/ops/runs")
-                                .header("Authorization", "Bearer " + token)
+                                .header("Authorization", "Bearer " + beforePolicyChange)
                                 .contentType("application/json")
                                 .content("{}"))
                 .andExpect(status().isUnauthorized());

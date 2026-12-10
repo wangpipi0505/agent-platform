@@ -1005,12 +1005,13 @@ try {
   }
 
   {
+    const start = evidence.requests.length;
     const { page } = await sdkPage({ search: "?sessionId=s_prev" });
     await page.evaluate(({ endpoint }) => {
       window.AIAssistant.init({
         endpoint,
         appCode: "demo",
-        ticket: async () => "tok",
+        ticket: async () => "restore-" + crypto.randomUUID(),
       });
     }, { endpoint: "http://localhost" });
     await page.getByRole("button", { name: "打开智能助手" }).click();
@@ -1030,6 +1031,11 @@ try {
       (r) => r.path.endsWith("/input-schema") && r.query === "?versionNo=7",
     );
     assert.equal(versioned.query, "?versionNo=7");
+    const tickets = evidence.requests.slice(start)
+      .map((request) => request.authorization)
+      .filter((value) => value.startsWith("Bearer restore-"));
+    assert.ok(tickets.length >= 3);
+    assert.equal(new Set(tickets).size, tickets.length, "restore must obtain a fresh ticket per request");
     evidence.checks.restoreSessionCompatibility = true;
     await page.close();
   }

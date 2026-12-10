@@ -11,7 +11,7 @@
 
 | 路径 | 调用者 | 凭据 | 产出 | 模式 |
 | --- | --- | --- | --- | --- |
-| 业务出票 | 宿主 BFF / 同源代理 | 集成 ApiKey（`id:secret`），仅置于后端 | 300 秒运行票据（JWT，`token_use=integration`） | 既有 `POST /embed/ticket`，未改动 |
+| 业务出票 | 宿主 BFF / 同源代理 | 集成 ApiKey（`id:secret`），仅置于后端 | 一次性运行票据（JWT，`token_use=integration`） | 既有 `POST /embed/ticket`，未改动 |
 | 门户会话 | 平台门户 | 已验证的 portal JWT（`token_use=user`，含 `platform.access`） | `SessionView`（tenant/principal/roles/expiresAt） | 既有 `GET /auth/session`，未改动 |
 
 两条路径的主体恒等均来自**已验 JWT 或已验凭据派生**，不接受请求参数、iframe 来源、postMessage、
@@ -83,7 +83,7 @@ Content-Type: application/json
 | `credential_id` | 接入档案 id | `1` |
 | `policy_digest` | 档案策略摘要（撤销/收权后必变） | `sha256:...` |
 | `roles` / `attributes` | 裁剪后的角色与属性（含 `environment`） | — |
-| `exp` / `iat` / `jti` | 300 秒有效期 | — |
+| `exp` / `iat` / `jti` | 签发、失效时间和唯一票号，实际有效期见 expiresIn | — |
 
 票据**不包含** secret、vault 引用、模型密钥、Authority 凭据或平台角色。
 
@@ -146,7 +146,7 @@ Content-Type: application/json
 | --- | --- | --- |
 | 403 | `INTEGRATION_SOURCE_NOT_ALLOWED` | Origin 不在档案 `allowedOrigins` |
 | 403 | `INTEGRATION_CLIENT_IDENTITY_REJECTED` | 自报 tenant/principal、`pageContext` 携带身份、身份头 |
-| 401 | `INTEGRATION_TICKET_EXPIRED` | 票过期、撤权、停用、上限收紧、策略摘要变化 |
+| 401 | `INTEGRATION_TICKET_EXPIRED` | 票已使用、过期、撤权、停用、上限收紧、策略摘要变化 |
 | 503 | `INTEGRATION_IDENTITY_PROVIDER_UNAVAILABLE` | 接入档案/身份源不可达；零业务执行 |
 | 401 | `INVALID_CREDENTIAL` / `API_KEY_REQUIRED` | 既有凭据错误（未改名） |
 | 403 | `CREDENTIAL_REVOKED` / `CLAIM_LIMIT_EXCEEDED` / `APP_BINDING_DENIED` | 既有出票期拒绝（未改名） |
@@ -156,8 +156,10 @@ Content-Type: application/json
 
 ## 7. 刷新、退出与撤权
 
-- 有效期 300 秒；到期前宿主 BFF 重新调用 `/embed/ticket`（同一 ApiKey、同一 `userId`），
-  不做静默续期，不把旧票当 cookie 复用。
+- 每个业务 HTTP 请求都向宿主 BFF 申请新票。SDK 的 ticket() 回调须逐次出票，禁止缓存。
+  expiresIn 是尚未使用时的有效期上限，dev-hmac 为 300 秒。ticket 和 accessToken 共用同一次使用机会。
+- 网关在转发前核销。调用失败、并发读取、恢复会话和 SSE 重新连接均需新票。
+  重试写操作仍须遵守业务幂等约束。已建立的 SSE 流可在同一请求内继续传输。
 - 每次业务请求都重新读取接入档案：撤销、停用、改上限、改来源后**立即生效**，已发票据随之失效。
 - 用户退出时宿主丢弃内存中的票据即可；平台侧不提供 refresh token，也不需要服务端会话。
 - 审计只记录：凭据 id、`userId`、`app_code`、`biz_system_code`、`environment`、票据 `jti` 与摘要、

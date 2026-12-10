@@ -1,0 +1,44 @@
+{
+  "hostLoginExercised": false,
+  "hostTicketAdapter": "test relay to real AP",
+  "reads": [
+    {
+      "path": "/v1/apps/um-assistant/sessions/s_659f74c815434d8fa29fc9090f1398dc",
+      "status": 200
+    },
+    {
+      "path": "/v1/apps/um-assistant/input-schema",
+      "status": 200
+    },
+    {
+      "path": "/v1/runs/r_131827eaaadd4c5286a1a97a0d12f0d8",
+      "status": 200
+    },
+    {
+      "path": "/v1/runs/r_131827eaaadd4c5286a1a97a0d12f0d8/semantic-results",
+      "status": 200
+    },
+    {
+      "path": "/v1/runs/r_028716370b26473cb98a2549ff687b9e",
+      "status": 200
+    },
+    {
+      "path": "/v1/runs/r_028716370b26473cb98a2549ff687b9e/semantic-results",
+      "status": 200
+    },
+    {
+      "path": "/v1/runs/r_2c5a8a628f37418883a981b5c5ac7ca8",
+      "status": 200
+    },
+    {
+      "path": "/v1/runs/r_2c5a8a628f37418883a981b5c5ac7ca8/semantic-results",
+      "status": 200
+    },
+    {
+      "path": "/v1/apps/um-assistant/experience",
+      "status": 200
+    }
+  ],
+  "issued": 9,
+  "restored": true
+}
