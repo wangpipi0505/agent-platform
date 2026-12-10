@@ -1,0 +1,28 @@
+{
+  "intent": "U14-05：两个 USER 主体在测试资产 ap-build-assistant 各创建一个会话，随后互查本人列表与对方会话详情——会话创建属探索类 POST，目标为测试资产，意图=数据边界取证",
+  "user1Create": {
+    "status": 200,
+    "code": "OK",
+    "error": ""
+  },
+  "user2Create": {
+    "status": 200,
+    "code": "OK",
+    "error": ""
+  },
+  "user1List": {
+    "status": 200,
+    "code": "OK",
+    "error": ""
+  },
+  "user2List": {
+    "status": 200,
+    "code": "OK",
+    "error": ""
+  },
+  "user1ListNoMine": {
+    "status": 400,
+    "code": "SESSION_LIST_MINE_REQUIRED",
+    "error": "会话列表仅支持 mine=true（首期固定，跨用户查询不开放）"
+  }
+}

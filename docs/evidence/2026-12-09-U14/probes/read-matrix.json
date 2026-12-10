@@ -1,0 +1,464 @@
+{
+  "/admin/apps": {
+    "why": "智能体列表（U04/U05 向导与卡片墙数据源）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "/admin/apps/ap-build-assistant": {
+    "why": "应用详情（U12 构建助手本体；BUILDER 工作区外读取对照=他人应用配置）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "/admin/skills": {
+    "why": "技能库列表",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "/admin/prompt-templates": {
+    "why": "提示词模板列表（U10）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "/admin/evaluations": {
+    "why": "评测中心列表",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "/admin/model-providers": {
+    "why": "模型管理（平台管理）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "/admin/runs/page?limit=1": {
+    "why": "运行监控分页（U15）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "/admin/approvals": {
+    "why": "确认中心四类待办矩阵（monitor 投影）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "/admin/confirmation-center/counts": {
+    "why": "确认中心角标（ENTRY_ROLES=ADMIN/APPROVER/BUILDER 门）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 403,
+      "code": "CONFIRMATION_CENTER_FORBIDDEN",
+      "error": "无确认中心读取权限"
+    },
+    "USER": {
+      "status": 403,
+      "code": "CONFIRMATION_CENTER_FORBIDDEN",
+      "error": "无确认中心读取权限"
+    },
+    "USER2": {
+      "status": 403,
+      "code": "CONFIRMATION_CENTER_FORBIDDEN",
+      "error": "无确认中心读取权限"
+    }
+  },
+  "/admin/audit": {
+    "why": "审计投影（audit.read 口径）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "/admin/statistics": {
+    "why": "统计投影（statistics OPERATOR 只读口径）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "APPROVER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "OPERATOR": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER2": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    }
+  },
+  "/admin/platform-authorization/users?q=u14": {
+    "why": "用户与授权目录（auth.grant）",
+    "ADMIN": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "BUILDER": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "APPROVER": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "OPERATOR": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "USER": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "USER2": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    }
+  },
+  "/admin/platform-authorization/configuration-audit": {
+    "why": "构建能力配置审计（R-39）",
+    "ADMIN": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "BUILDER": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "APPROVER": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "OPERATOR": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "USER": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    },
+    "USER2": {
+      "status": 403,
+      "code": "PLATFORM_CAPABILITY_DENIED",
+      "error": "当前平台授权不允许此操作"
+    }
+  },
+  "/v1/tasks": {
+    "why": "任务工作台数据源（角色范围过滤先于分页）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "OPERATOR": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "USER2": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  }
+}

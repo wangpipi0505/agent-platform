@@ -1,0 +1,8 @@
+{
+  "adminReadsDirectory": {
+    "status": 403,
+    "code": "PLATFORM_CAPABILITY_DENIED",
+    "error": "当前平台授权不允许此操作"
+  },
+  "note": "授权页可配角色集=ADMIN/BUILDER/OPERATOR/USER（web/admin/src/pages/PlatformAuthorizationsPage.vue roles 数组 + PlatformGrantService.ROLES）；APPROVER 未在列=authority 角色未扩展（既定项，本卡不开发）"
+}

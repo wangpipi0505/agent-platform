@@ -1,0 +1,33 @@
+{
+  "operatorList": {
+    "status": 200,
+    "code": "OK",
+    "error": ""
+  },
+  "userList": {
+    "status": 200,
+    "code": "OK",
+    "error": ""
+  },
+  "adminList": {
+    "status": 200,
+    "code": "OK",
+    "error": ""
+  },
+  "operatorSelfReportOther": {
+    "status": 403,
+    "code": "TASK_SCOPE_FORBIDDEN",
+    "error": "任务查询范围仅来自当前身份"
+  },
+  "userSelfReportOther": {
+    "status": 403,
+    "code": "TASK_SCOPE_FORBIDDEN",
+    "error": "任务查询范围仅来自当前身份"
+  },
+  "adminFilterOther": {
+    "status": 200,
+    "code": "OK",
+    "error": ""
+  },
+  "expectation": "ADMIN=本租户全量；其余角色=提交人本人（引擎无工作区数据源，收窄不放大）；principalId 自报非本人 403 TASK_SCOPE_FORBIDDEN"
+}

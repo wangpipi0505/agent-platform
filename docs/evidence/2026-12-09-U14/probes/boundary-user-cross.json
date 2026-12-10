@@ -1,0 +1,33 @@
+{
+  "user1Sessions": [
+    {
+      "sessionId": "s_756b335438934f5084f2726ad5f82947",
+      "appCode": "ap-build-assistant",
+      "title": "",
+      "lastActiveAt": "2026-12-10T02:28:03.354511Z",
+      "createdAt": "2026-12-10T02:28:03.354511Z",
+      "state": "ACTIVE"
+    }
+  ],
+  "user2Sessions": [
+    {
+      "sessionId": "s_561f9c0408b7404bbd31417873b98c27",
+      "appCode": "ap-build-assistant",
+      "title": "",
+      "lastActiveAt": "2026-12-10T02:28:03.388031Z",
+      "createdAt": "2026-12-10T02:28:03.388031Z",
+      "state": "ACTIVE"
+    }
+  ],
+  "user2ReadsUser1Session": {
+    "status": 404,
+    "code": "SESSION_NOT_FOUND",
+    "error": "会话不存在"
+  },
+  "user1ReadsUser2Session": {
+    "status": 404,
+    "code": "SESSION_NOT_FOUND",
+    "error": "会话不存在"
+  },
+  "expectation": "列表仅本人（principal 过滤）；跨主体读对方会话应 404/403"
+}

@@ -1,0 +1,45 @@
+{
+  "ADMIN": {
+    "sub": "u14-admin",
+    "roles": [
+      "ADMIN"
+    ],
+    "exp": 1796871481
+  },
+  "BUILDER": {
+    "sub": "u14-builder",
+    "roles": [
+      "BUILDER",
+      "EDITOR"
+    ],
+    "exp": 1796871481
+  },
+  "APPROVER": {
+    "sub": "u14-approver",
+    "roles": [
+      "APPROVER"
+    ],
+    "exp": 1796871481
+  },
+  "OPERATOR": {
+    "sub": "u14-operator",
+    "roles": [
+      "OPERATOR"
+    ],
+    "exp": 1796871481
+  },
+  "USER": {
+    "sub": "u14-user",
+    "roles": [
+      "USER"
+    ],
+    "exp": 1796871481
+  },
+  "USER2": {
+    "sub": "u14-user2",
+    "roles": [
+      "USER"
+    ],
+    "exp": 1796871481
+  }
+}

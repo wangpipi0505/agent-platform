@@ -1,0 +1,5 @@
+2026-12-10T10:28:02.196+08:00  WARN 52604 --- [engine-runtime] [cat-handler-129] c.a.e.a.ConfirmationCenterService        : AUDIT CONFIRMATION_CENTER_FORBIDDEN tenant=local-v12 principal=u14-operator roles=[OPERATOR, SERVICE] appCode=
+2026-12-10T10:28:02.206+08:00  WARN 52604 --- [engine-runtime] [cat-handler-130] c.a.e.a.ConfirmationCenterService        : AUDIT CONFIRMATION_CENTER_FORBIDDEN tenant=local-v12 principal=u14-user roles=[SERVICE, USER] appCode=
+2026-12-10T10:28:02.213+08:00  WARN 52604 --- [engine-runtime] [cat-handler-131] c.a.e.a.ConfirmationCenterService        : AUDIT CONFIRMATION_CENTER_FORBIDDEN tenant=local-v12 principal=u14-user2 roles=[SERVICE, USER] appCode=
+2026-12-10T10:28:03.527+08:00  WARN 52604 --- [engine-runtime] [cat-handler-163] c.a.e.a.ConfirmationCenterService        : AUDIT CONFIRMATION_CENTER_FORBIDDEN tenant=local-v12 principal=u14-operator roles=[OPERATOR, SERVICE] appCode=
+2026-12-10T10:28:03.532+08:00  WARN 52604 --- [engine-runtime] [cat-handler-164] c.a.e.a.ConfirmationCenterService        : AUDIT CONFIRMATION_CENTER_FORBIDDEN tenant=local-v12 principal=u14-user roles=[SERVICE, USER] appCode=

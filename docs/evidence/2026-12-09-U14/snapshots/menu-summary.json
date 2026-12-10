@@ -1,0 +1,244 @@
+{
+  "ADMIN": {
+    "sub": "u14-admin",
+    "roles": [
+      "ADMIN"
+    ],
+    "identity": "u14-admin",
+    "menuCount": 20,
+    "menuItems": [
+      {
+        "text": "智能体管理",
+        "href": "#/apps"
+      },
+      {
+        "text": "运行中心",
+        "href": "#/operations"
+      },
+      {
+        "text": "运行监控",
+        "href": "#/runs"
+      },
+      {
+        "text": "服务管理",
+        "href": "#/services"
+      },
+      {
+        "text": "任务工作台",
+        "href": "#/tasks"
+      },
+      {
+        "text": "技能库",
+        "href": "#/skills"
+      },
+      {
+        "text": "提示词模板",
+        "href": "#/model/prompt-templates"
+      },
+      {
+        "text": "规则管理",
+        "href": "#/assets/rules"
+      },
+      {
+        "text": "集成控制台",
+        "href": "#/integration/console"
+      },
+      {
+        "text": "插件与来源",
+        "href": "#/assets/plugins"
+      },
+      {
+        "text": "MCP 连接",
+        "href": "#/assets/mcp"
+      },
+      {
+        "text": "记忆管理",
+        "href": "#/assets/memories"
+      },
+      {
+        "text": "软件能力目录",
+        "href": "#/capability-packages"
+      },
+      {
+        "text": "模型管理",
+        "href": "#/model/management"
+      },
+      {
+        "text": "确认中心0",
+        "href": "#/approvals"
+      },
+      {
+        "text": "统计分析",
+        "href": "#/statistics"
+      },
+      {
+        "text": "审计记录",
+        "href": "#/audit"
+      },
+      {
+        "text": "用户与授权",
+        "href": "#/platform/authorizations"
+      },
+      {
+        "text": "系统管理",
+        "href": "#/system"
+      },
+      {
+        "text": "评测中心",
+        "href": "#/evaluations"
+      }
+    ],
+    "consoleDeniedPanel": false,
+    "deepLinks": {}
+  },
+  "BUILDER": {
+    "sub": "u14-builder",
+    "roles": [
+      "BUILDER",
+      "EDITOR"
+    ],
+    "identity": "u14-builder",
+    "menuCount": 8,
+    "menuItems": [
+      {
+        "text": "智能体管理",
+        "href": "#/apps"
+      },
+      {
+        "text": "运行监控",
+        "href": "#/runs"
+      },
+      {
+        "text": "技能库",
+        "href": "#/skills"
+      },
+      {
+        "text": "提示词模板",
+        "href": "#/model/prompt-templates"
+      },
+      {
+        "text": "规则管理",
+        "href": "#/assets/rules"
+      },
+      {
+        "text": "集成控制台",
+        "href": "#/integration/console"
+      },
+      {
+        "text": "确认中心0",
+        "href": "#/approvals"
+      },
+      {
+        "text": "评测中心",
+        "href": "#/evaluations"
+      }
+    ],
+    "consoleDeniedPanel": false,
+    "deepLinks": {}
+  },
+  "APPROVER": {
+    "sub": "u14-approver",
+    "roles": [
+      "APPROVER"
+    ],
+    "identity": "u14-approver",
+    "menuCount": 0,
+    "menuItems": [],
+    "consoleDeniedPanel": true,
+    "deepLinks": {
+      "/approvals": {
+        "url": "http://127.0.0.1:15173/#/not-found?denied=%E7%A1%AE%E8%AE%A4%E4%B8%AD%E5%BF%83",
+        "consoleDeniedPanel": 1,
+        "bodyText": "平台管理/智能体管理☀ 亮色 ▾显示密度标准u14-approver退出403 · 无权访问当前账号无管理台权限请从助手端使用已授权的智能体。"
+      },
+      "/statistics": {
+        "url": "http://127.0.0.1:15173/#/not-found?denied=%E7%BB%9F%E8%AE%A1%E5%88%86%E6%9E%90",
+        "consoleDeniedPanel": 1,
+        "bodyText": "平台管理/智能体管理☀ 亮色 ▾显示密度标准u14-approver退出403 · 无权访问当前账号无管理台权限请从助手端使用已授权的智能体。"
+      }
+    }
+  },
+  "OPERATOR": {
+    "sub": "u14-operator",
+    "roles": [
+      "OPERATOR"
+    ],
+    "identity": "u14-operator",
+    "menuCount": 7,
+    "menuItems": [
+      {
+        "text": "运行中心",
+        "href": "#/operations"
+      },
+      {
+        "text": "运行监控",
+        "href": "#/runs"
+      },
+      {
+        "text": "服务管理",
+        "href": "#/services"
+      },
+      {
+        "text": "任务工作台",
+        "href": "#/tasks"
+      },
+      {
+        "text": "确认中心",
+        "href": "#/approvals"
+      },
+      {
+        "text": "统计分析",
+        "href": "#/statistics"
+      },
+      {
+        "text": "审计记录",
+        "href": "#/audit"
+      }
+    ],
+    "consoleDeniedPanel": false,
+    "deepLinks": {
+      "/apps": {
+        "url": "http://127.0.0.1:15173/#/not-found?denied=%E6%99%BA%E8%83%BD%E4%BD%93%E7%AE%A1%E7%90%86",
+        "consoleDeniedPanel": 0,
+        "bodyText": "平台管理/智能体管理 搜索Ctrl K☀ 亮色 ▾显示密度标准u14-operator退出403 · 无权访问没有访问「智能体管理」的权限如需访问请联系管理员确认角色授权；权限由后端独立鉴权，此处仅为导航提示。返回工作台"
+      },
+      "/statistics": {
+        "url": "http://127.0.0.1:15173/#/statistics",
+        "consoleDeniedPanel": 0,
+        "bodyText": "平台管理/统计分析刷新 搜索Ctrl K☀ 亮色 ▾显示密度标准u14-operator退出请求失败 (404)复制追踪编号详情时间范围运行按开始时间、评测按报告创建时间、技能/模型按各自台账时间纳入。最近 7 天最近 30 天"
+      },
+      "/approvals": {
+        "url": "http://127.0.0.1:15173/#/approvals",
+        "consoleDeniedPanel": 0,
+        "bodyText": "平台管理/确认中心刷新 搜索Ctrl K☀ 亮色 ▾显示密度标准u14-operator退出发布评审 0高危操作 0计划确认 0DRAFT 记忆 0合计 0（=角标 total）发布单智能体目标版本manifest预检摘要申请人处理角色操作暂无待审发布。清除筛选"
+      },
+      "/services": {
+        "url": "http://127.0.0.1:15173/#/services",
+        "consoleDeniedPanel": 0,
+        "bodyText": "任务与运行/服务管理刷新 搜索Ctrl K☀ 亮色 ▾显示密度标准u14-operator退出 命令是“一行一个参数”的 argv，不经过 shell；启动程序必须是绝对路径。停止、重启和删除需要二次确认。 当前账号没有此操作权限，请联系管理员。复制追踪编号详情运行状态列设置服务状态端点超时操作服务列表暂不可用刷新重试共 0 条20条/页 1 前往页"
+      },
+      "/audit": {
+        "url": "http://127.0.0.1:15173/#/audit",
+        "consoleDeniedPanel": 0,
+        "bodyText": "平台管理/审计记录刷新 搜索Ctrl K☀ 亮色 ▾显示密度标准u14-operator退出导出 CSV请选择操作者事件类型列设置运行编码事件操作者序号发生时间操作r_a4f73e6682724264b3d1a489609b0a4d运行结束developer-v1272026-12-10 10:08查看详情r_a4f73e6682724264b3d1a489609b0a4dNODE_FINISHE"
+      }
+    }
+  },
+  "USER": {
+    "sub": "u14-user",
+    "roles": [
+      "USER"
+    ],
+    "identity": "u14-user",
+    "menuCount": 0,
+    "menuItems": [],
+    "consoleDeniedPanel": true,
+    "deepLinks": {
+      "/apps": {
+        "url": "http://127.0.0.1:15173/#/not-found?denied=%E6%99%BA%E8%83%BD%E4%BD%93%E7%AE%A1%E7%90%86",
+        "consoleDeniedPanel": 1,
+        "bodyText": "平台管理/智能体管理☀ 亮色 ▾显示密度标准u14-user退出403 · 无权访问当前账号无管理台权限请从助手端使用已授权的智能体。"
+      }
+    }
+  }
+}

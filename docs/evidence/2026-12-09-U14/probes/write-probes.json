@@ -1,0 +1,167 @@
+{
+  "POST /admin/apps": {
+    "why": "U04 向导创建应用接口（卡面判据 2-3 第一例）",
+    "ADMIN": {
+      "status": 400,
+      "code": "INVALID_INPUT",
+      "error": "缺少或无效字段: code"
+    },
+    "BUILDER": {
+      "status": 400,
+      "code": "INVALID_INPUT",
+      "error": "缺少或无效字段: code"
+    },
+    "APPROVER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "OPERATOR": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER2": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    }
+  },
+  "POST /admin/skills": {
+    "why": "技能登记（U12 功能技能同族）",
+    "ADMIN": {
+      "status": 400,
+      "code": "INVALID_SKILL",
+      "error": "缺少或无效字段: code"
+    },
+    "BUILDER": {
+      "status": 400,
+      "code": "INVALID_SKILL",
+      "error": "缺少或无效字段: code"
+    },
+    "APPROVER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "OPERATOR": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER2": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    }
+  },
+  "POST /admin/prompt-templates": {
+    "why": "模板登记（U10）",
+    "ADMIN": {
+      "status": 400,
+      "code": "INVALID_INPUT",
+      "error": "缺少或无效字段: code"
+    },
+    "BUILDER": {
+      "status": 400,
+      "code": "INVALID_INPUT",
+      "error": "缺少或无效字段: code"
+    },
+    "APPROVER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "OPERATOR": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER2": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    }
+  },
+  "POST /admin/model-providers": {
+    "why": "模型供应商登记",
+    "ADMIN": {
+      "status": 400,
+      "code": "INVALID_INPUT",
+      "error": "请检查必填参数及数据格式"
+    },
+    "BUILDER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "APPROVER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "OPERATOR": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER2": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    }
+  },
+  "POST /admin/apps/ap-build-assistant/publish/precheck": {
+    "why": "发布预检（U04 第⑦步写通道；测试资产探针）",
+    "ADMIN": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "BUILDER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "APPROVER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "OPERATOR": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    },
+    "USER2": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    }
+  }
+}

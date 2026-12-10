@@ -1,0 +1,41 @@
+U14 回归对照（判据 U14-06：对照当前 HEAD 基线零新增失败）
+基线 HEAD=3975a451｜对照口径：U14 修复仅触碰 skill-registry 两个文件（ServiceLifecycle.java + 新增 ServiceLifecycleReadGateTest.java），基线树=git archive HEAD 的冻结副本（.local/u14-baseline-min，含全模块 pom+skill-registry 全源，其余模块依赖经 .tools/m2 解析——两次运行同一构件源，对照仅隔离 U14 文件增量）。
+
+== ① 新增单测（U14 修复自带）==
+命令：mvn -pl skill-registry -Dmaven.repo.local=.tools/m2 -Dtest=ServiceLifecycleReadGateTest test
+结果：Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 —— BUILD SUCCESS（3/3 过）
+
+== ② 受影响模块全量（U14 工作树，含修复）==
+命令：mvn -pl skill-registry -Dmaven.repo.local=.tools/m2 test
+结果：Tests run: 871, Failures: 3, Errors: 26, Skipped: 298 —— BUILD FAILURE
+失败类（9 个，均为既有环境性：需 issuer/JWKS/DB/真实进程夹具）：
+  application.AlgorithmExecutionPostgresTest        fail=0 err=1
+  application.ApprovedConnectionDispatchTest        fail=1 err=5
+  application.SpaceGroundOpenApiImportTest          fail=2 err=0
+  infra.AlgorithmMigrationPostgresTest              fail=0 err=2
+  infra.AlgorithmOffloadInterruptionTest            fail=0 err=1
+  infra.AlgorithmProtocolTest                       fail=0 err=1
+  infra.AsyncResultDeadlinePropagationTest          fail=0 err=1
+  infra.IamInboundTrustChainTest                    fail=0 err=9
+  infra.IdentityOutboundTest                        fail=0 err=6
+（合计 fail=3 err=26；ServiceLifecycle 相关 0 失败）
+
+== ③ 冻结基线对照（HEAD 归档树，不含 U14 增量）==
+命令：同②的 9 个失败类过滤运行（-Dtest=九类），在 .local/u14-baseline-min 内执行
+结果：Tests run: 39, Failures: 3, Errors: 26, Skipped: 1 —— 与含修复工作树的同过滤运行
+（Tests run: 39, Failures: 3, Errors: 26, Skipped: 1）逐数相同
+→ **U14 增量引入的新增失败 = 0**；新增 3 例单测全过。
+
+== ④ 前端（U14 未改任何前端文件）==
+命令：cd web && npx vue-tsc --noEmit；npx vitest run
+vitest：Test Files 2 failed | 96 passed (98)；Tests 2 failed | 748 passed (750)（另一轮 3 failed，含同文件另一用例的间歇性波动，均归属同一在途文件）
+  失败1 tests/semantic-product-mounts.test.ts「菜单和既有工作台挂载生产组件…」= 既有豁免（U12 证据 README 同记）
+  失败2 tests/u15-audit-statistics.test.ts「U15-02 导出 CSV…」= U15 泳道未跟踪在途文件
+        （git status：?? web/tests/u15-audit-statistics.test.ts、?? web/admin/src/pages/audit-query.ts；
+         报错为其文件自身 TS2304: Cannot find name 'utf8'——非 U14 归因）
+vue-tsc：唯一错误同出该 U15 在途文件（tests/u15-audit-statistics.test.ts(1,1) TS2304）
+→ **U14 归因失败 = 0**
+
+== ⑤ 备注 ==
+- 走查栈（18080 六服务/15173）按红线未重启，G-8 修复的运行时复验随栈下次重启生效（README 遗留 R1）。
+- 多泳道共享工作树：U15/U09 在途未提交文件不进入 U14 提交（只 add 本卡文件）。

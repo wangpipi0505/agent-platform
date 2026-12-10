@@ -1,0 +1,33 @@
+{
+  "confirmationCountsDenied": {
+    "OPERATOR": {
+      "status": 403,
+      "code": "CONFIRMATION_CENTER_FORBIDDEN",
+      "error": "无确认中心读取权限"
+    },
+    "USER": {
+      "status": 403,
+      "code": "CONFIRMATION_CENTER_FORBIDDEN",
+      "error": "无确认中心读取权限"
+    },
+    "APPROVER": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    }
+  },
+  "assistantUserTurn": {
+    "intent": "探索类 POST，测试资产，意图=复核 U12 应用守卫 guard.roles=[BUILDER] 对 USER 轮次拒绝",
+    "sessionCreate": {
+      "status": 200,
+      "code": "OK",
+      "error": ""
+    },
+    "sessionId": "s_f385b8bc4657414684000f4c816ff4ec",
+    "turn": {
+      "status": 403,
+      "code": "SYS-APP-4031",
+      "error": "当前账号没有此操作权限"
+    }
+  }
+}
