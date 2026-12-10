@@ -76,7 +76,7 @@ public class ServiceLifecycle {
     }
 
     public List<Map<String, Object>> list() {
-        admin();
+        adminOrOperator();
         String tenant = tenant();
         Map<String, Map<String, Object>> persisted = runtimeRows(tenant);
         var result = new ArrayList<Map<String, Object>>();
@@ -88,7 +88,7 @@ public class ServiceLifecycle {
     }
 
     public Map<String, Object> get(String code) {
-        admin();
+        adminOrOperator();
         String tenant = tenant();
         ServiceManifest manifest = load(tenant, code);
         return view(tenant, manifest, runtimeRow(tenant, code));
@@ -741,6 +741,21 @@ public class ServiceLifecycle {
 
     private void admin() {
         Actor.current().requireRole("ADMIN");
+    }
+
+    /**
+     * U14（服务管理只读门）：列表/详情按 V131 页矩阵放行（runtime.operate 页 /services=
+     * ADMIN+OPERATOR，page-access services read=operator）；登记/处置写面仍 {@link #admin()}。
+     * 与 OperationsService.trend / PortraitService 同一口径（Roles.hasAny，U15 先例）。
+     */
+    static boolean canReadServices(Actor actor) {
+        return cn.agentplatform.common.Roles.hasAny(actor, cn.agentplatform.common.Roles.ADMIN,
+                cn.agentplatform.common.Roles.OPERATOR);
+    }
+
+    void adminOrOperator() {
+        if (!canReadServices(Actor.current()))
+            throw new PlatformException(403, "SYS-APP-4031", "当前账号没有此操作权限");
     }
 
     private Object lock(String code) {
