@@ -1,0 +1,19 @@
+{
+  "mountContractAndShadowIsolation": true,
+  "hostApiAndEvents": true,
+  "experienceProjectionAndPrompts": true,
+  "experienceFallbackAndLongChinese": true,
+  "twoApplicationsIsolated": true,
+  "pageContextValidation": true,
+  "fileInputBlocked": true,
+  "errorRecovery": true,
+  "chatFlowAndSessionHandoff": true,
+  "restoreSessionCompatibility": true,
+  "flowRunPath": true,
+  "approvalAndArtifactDownload": true,
+  "configProposalPassthrough": true,
+  "restoreUsesServerReference": true,
+  "legacySessionRequestUnchanged": true,
+  "interruptedStreamResumesWithCursor": true,
+  "hostResultEventDelivery": true
+}

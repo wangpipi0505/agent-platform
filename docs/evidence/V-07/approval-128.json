@@ -1,0 +1,18 @@
+{
+  "run": "r_2c5a8a628f37418883a981b5c5ac7ca8",
+  "call": 175,
+  "status": "WAITING_APPROVAL",
+  "confirmRoles": [
+    "ADMIN"
+  ],
+  "target": "um-reject",
+  "diff": {
+    "body": {
+      "approveOpinion": "材料不齐"
+    },
+    "approvalId": 128
+  },
+  "mode": "SINGLE_STEP",
+  "intent": "v07-embed-128",
+  "snapshotDigest": "73a6bdf01d95bc9e3dad62e4c816004b4eae46e3ade490c63524115772b66898"
+}

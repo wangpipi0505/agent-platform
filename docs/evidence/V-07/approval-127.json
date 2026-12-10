@@ -1,0 +1,18 @@
+{
+  "run": "r_028716370b26473cb98a2549ff687b9e",
+  "call": 173,
+  "status": "WAITING_APPROVAL",
+  "confirmRoles": [
+    "ADMIN"
+  ],
+  "target": "um-approve",
+  "diff": {
+    "body": {
+      "approveOpinion": "同意"
+    },
+    "approvalId": 127
+  },
+  "mode": "SINGLE_STEP",
+  "intent": "v07-embed-127",
+  "snapshotDigest": "57156c636da6f685bb5c0aea2413504b137d4a48d93bf365fc6ec2a07e729a15"
+}

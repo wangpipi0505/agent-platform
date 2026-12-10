@@ -1,0 +1,140 @@
+{
+  "umOrders": [
+    {
+      "approval_id": 122,
+      "status": "1",
+      "approve_opinion": "V07 专用无角色账号测试",
+      "accountStatus": "0",
+      "roles": 0
+    },
+    {
+      "approval_id": 123,
+      "status": "2",
+      "approve_opinion": "材料不齐",
+      "accountStatus": "1",
+      "roles": 0
+    },
+    {
+      "approval_id": 124,
+      "status": "1",
+      "approve_opinion": "V07 专用无角色账号测试",
+      "accountStatus": "0",
+      "roles": 0
+    },
+    {
+      "approval_id": 125,
+      "status": "2",
+      "approve_opinion": "材料不齐",
+      "accountStatus": "1",
+      "roles": 0
+    },
+    {
+      "approval_id": 126,
+      "status": "1",
+      "approve_opinion": "V07 映射测试",
+      "accountStatus": "0",
+      "roles": 0
+    }
+  ],
+  "umKeys": [
+    {
+      "id": 56,
+      "hashLength": 64,
+      "expires_at": "2026-12-11 23:11:09"
+    },
+    {
+      "id": 57,
+      "hashLength": 64,
+      "expires_at": "2026-12-11 23:11:24"
+    },
+    {
+      "id": 58,
+      "hashLength": 64,
+      "expires_at": "2026-12-11 23:11:28"
+    }
+  ],
+  "umAudit": [
+    {
+      "oper_id": 285,
+      "oper_url": "/system/apikeys",
+      "status": 0,
+      "responseLength": 0
+    },
+    {
+      "oper_id": 286,
+      "oper_url": "/system/apikeys",
+      "status": 0,
+      "responseLength": 0
+    },
+    {
+      "oper_id": 287,
+      "oper_url": "/system/apikeys",
+      "status": 0,
+      "responseLength": 0
+    },
+    {
+      "oper_id": 290,
+      "oper_url": "/system/approval/approve/122",
+      "status": 0,
+      "responseLength": 33
+    },
+    {
+      "oper_id": 291,
+      "oper_url": "/system/approval/reject/123",
+      "status": 0,
+      "responseLength": 33
+    },
+    {
+      "oper_id": 293,
+      "oper_url": "/system/approval/approve/124",
+      "status": 0,
+      "responseLength": 33
+    },
+    {
+      "oper_id": 295,
+      "oper_url": "/system/approval/reject/125",
+      "status": 0,
+      "responseLength": 33
+    },
+    {
+      "oper_id": 297,
+      "oper_url": "/system/approval/approve/126",
+      "status": 0,
+      "responseLength": 33
+    }
+  ],
+  "toolCalls": [
+    "135|r_2b4d62efa39a41839f6fc1724948037d|um-list-approvals|SUCCEEDED|f",
+    "137|r_a6e9d451bf5a48feac553f223d919594|um-list-users|SUCCEEDED|f",
+    "138|r_3b675df5e08748f1915b776608d32b85|um-list-keys|SUCCEEDED|f",
+    "140|r_7f30e92ded854314bc18c7a2c175a7be|um-approve|SUCCEEDED|f",
+    "147|r_3066ee0cb1084b3e923b892ab203cb93|um-reject|SUCCEEDED|f",
+    "152|r_13b6058602fe414db84f8dbdc2445638|um-approve|SUCCEEDED|f",
+    "154|r_fb710c78e6c44228a27215299a6b2a47|um-reject|SUCCEEDED|f",
+    "160|r_e6529bcb0fe24710808e2b43b5fb5a8d|um-list-approvals|SUCCEEDED|f",
+    "161|r_0abb0e577d5c42a2b9b64e68727836f9|um-approve|SUCCEEDED|f"
+  ],
+  "plans": [
+    "140|EXECUTED|SUCCEEDED|v07test8651e9bc3ff575|v07-probe-122",
+    "147|EXECUTED|SUCCEEDED|v07test7bfe4b1518a77c|v07-probe-123",
+    "152|EXECUTED|SUCCEEDED|v07test6dfc403fc1a6f6|v07-chat-124",
+    "154|EXECUTED|SUCCEEDED|v07test2f1329ff8df85b|v07-chat-125",
+    "161|EXECUTED|SUCCEEDED|v07test95eee41705c2f3|v07-map-126"
+  ],
+  "usage": [
+    "r_13b6058602fe414db84f8dbdc2445638|2|20|290|2091",
+    "r_e6529bcb0fe24710808e2b43b5fb5a8d|2|20|17|2579",
+    "r_fb710c78e6c44228a27215299a6b2a47|2|20|281|2213"
+  ],
+  "readAnswer": "审批账号可见的待审批 1 条。",
+  "readTotal": 1,
+  "version": 3,
+  "evaluation": "ACCEPTED",
+  "negative": {
+    "http": 403,
+    "code": "SYS-APP-4031"
+  },
+  "localMappings": [
+    "DISABLED|8"
+  ]
+}

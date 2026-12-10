@@ -1,0 +1,291 @@
+{
+  "captchaRestored": true,
+  "apiKeyStatus": 403,
+  "userLauncher": 0,
+  "userStatus": 403,
+  "events": [
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/apps/um-assistant/input-schema",
+      "http": 200
+    },
+    {
+      "path": "/v1/apps/um-assistant/experience",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/apps/um-assistant/sessions",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/apps/um-assistant/sessions/s_659f74c815434d8fa29fc9090f1398dc/turns",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_131827eaaadd4c5286a1a97a0d12f0d8/events",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_131827eaaadd4c5286a1a97a0d12f0d8",
+      "http": 200,
+      "status": "SUCCEEDED",
+      "usage": {
+        "inputTokens": 20,
+        "outputTokens": 17,
+        "invocations": 2,
+        "contextWindow": 32000
+      },
+      "createdAt": "2026-12-10T15:26:04.899898Z",
+      "updatedAt": "2026-12-10T15:26:10.488002Z"
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_131827eaaadd4c5286a1a97a0d12f0d8/semantic-results",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/apps/um-assistant/sessions/s_659f74c815434d8fa29fc9090f1398dc/turns",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_028716370b26473cb98a2549ff687b9e/events",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_028716370b26473cb98a2549ff687b9e/approvals",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_028716370b26473cb98a2549ff687b9e",
+      "http": 200,
+      "status": "SUCCEEDED",
+      "usage": {
+        "inputTokens": 20,
+        "outputTokens": 63,
+        "invocations": 2,
+        "contextWindow": 32000
+      },
+      "createdAt": "2026-12-10T15:26:11.686448Z",
+      "updatedAt": "2026-12-10T15:26:29.375197Z"
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_028716370b26473cb98a2549ff687b9e/semantic-results",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/apps/um-assistant/sessions/s_659f74c815434d8fa29fc9090f1398dc/turns",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_2c5a8a628f37418883a981b5c5ac7ca8/events",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_2c5a8a628f37418883a981b5c5ac7ca8/approvals",
+      "http": 200
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_2c5a8a628f37418883a981b5c5ac7ca8",
+      "http": 200,
+      "status": "SUCCEEDED",
+      "usage": {
+        "inputTokens": 20,
+        "outputTokens": 65,
+        "invocations": 2,
+        "contextWindow": 32000
+      },
+      "createdAt": "2026-12-10T15:26:30.207370Z",
+      "updatedAt": "2026-12-10T15:26:54.499507Z"
+    },
+    {
+      "path": "/dev-api/system/assistant/ticket",
+      "http": 200,
+      "cache": "no-store",
+      "principal": "user-mgmt:1",
+      "roles": [
+        "UM_ADMIN"
+      ],
+      "app": "um-assistant",
+      "ttl": 300
+    },
+    {
+      "path": "/v1/runs/r_2c5a8a628f37418883a981b5c5ac7ca8/semantic-results",
+      "http": 200
+    }
+  ],
+  "rendered": true
+}
