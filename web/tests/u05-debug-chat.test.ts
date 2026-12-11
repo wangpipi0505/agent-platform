@@ -82,7 +82,7 @@ async function apiStub(url: string, method?: string, body?: any) {
         : {}),
     };
   const draft = DRAFTS[path.replace("/admin/apps/", "")];
-  if (draft) return draft;
+  if (draft) return { ...draft, draftRev: 1, candidateSha256: "a".repeat(64) };
   return {};
 }
 
@@ -163,7 +163,9 @@ function loadRequire(id: string, dir: string): unknown {
   // X6 画布（flow-designer）在 node 无 DOM 宿主且 validation.ts 有 import-time ajv 编译：
   // 本组只测对话呈现与事件面，FlowDesigner 以渲染桩替换（画布行为由 U06/graph 既有用例承载）。
   if (id.includes("flow-designer")) return { default: { render: () => null } };
-  if (id.includes("/shared/api")) return { useApi: () => apiStub, useAuth: () => ({ token: "demo", roles: ["ADMIN"], can: () => true, snapshot: () => ({ generation: 1, current: () => true, signal: new AbortController().signal }), invalidate() {} }) };
+  // The custom renderer has no DOM. This suite checks the message and run state passed to the answer renderer.
+  if (id.endsWith("/AssistantAnswer.vue")) return { default: { props: ["text", "streaming"], render(this: { text: string }) { return Vue.h("div", this.text); } } };
+  if (id.includes("/shared/api")) return { useApi: () => apiStub, useAuth: () => ({ token: "demo", user: {tenantId:"demo", principalId:"trial-editor"}, roles: ["ADMIN"], can: () => true, snapshot: () => ({ generation: 1, current: () => true, signal: new AbortController().signal }), invalidate() {} }) };
   if (id.includes("/shared/content")) {
     // DOMPurify 在 node 无 window：sanitize 以恒等替换（本组不测清洗，planning-ui 已有既有口径）。
     const real = loadTs(fileURLToPath(new URL("../shared/content.ts", import.meta.url)));
@@ -224,9 +226,13 @@ interface FakeNode {
   type: unknown;
   text: string;
   props: Record<string, unknown>;
+  addEventListener: EventTarget["addEventListener"];
   children: FakeNode[];
 }
-const node = (type: string): FakeNode => ({ type, text: "", props: {}, children: [] });
+const node = (type: string): FakeNode => {
+  const events = new EventTarget();
+  return { type, text: "", props: {}, children: [], addEventListener: events.addEventListener.bind(events) };
+};
 const rendererOptions = () => ({
   createElement: (type: string) => node(type),
   createText: (text: string) => ({ ...node("text"), text }),
@@ -313,6 +319,7 @@ describe("U05-03 试运行事件一致（同 run 复用 debug-panel/events 解�
       appCode: "satellite-assistant",
       mode: "FULL",
       inputs: { message: "SAT-01 状态如何？" },
+      draftTrial: {draftRev:1, candidateSha256:"a".repeat(64), tenantId:"demo", principalId:"trial-editor", allowWrites:false},
       breakpoints: [],
       mocks: [],
     });

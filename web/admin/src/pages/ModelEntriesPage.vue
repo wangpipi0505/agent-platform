@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rememberSelfCheck } from "../model-self-check-receipt";
 import { computed, ref } from "vue";
 import PageHeader from "../PageHeader.vue";
 import { usePageTitle } from "../usePageOperation";
@@ -17,6 +18,7 @@ import { useResourceList } from "./resources/useResourceList";
 
 usePageTitle(() => "模型条目");
 const {
+  auth,
   api,
   busy,
   error,
@@ -99,6 +101,7 @@ async function save() {
 async function testEntry(row: any) {
   await operation(async () => {
     const result = await api<any>(`/admin/model-entries/${row.id}/test`, "POST");
+    rememberSelfCheck(auth, row.id, result);
     if (!result?.ok)
       throw new Error(
         [result?.stage, result?.reason].filter(Boolean).join("：") ||

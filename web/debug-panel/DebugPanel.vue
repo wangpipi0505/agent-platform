@@ -9,7 +9,8 @@ import { streamEvents, applyEvent, executingNode, terminal, authorityFailure, ty
 import { useAuth, useApi } from "../shared/api";
 import { decodeRunStatus, record, protocolFailure, eventText } from '../shared/run-protocol';
 import type { RunEvent, SnapshotEvent } from '../shared/run-protocol';
-import { finalAnswer, safeMarkdown } from "../shared/content";
+import { finalAnswer } from "../shared/content";
+import AssistantAnswer from "../shared/components/AssistantAnswer.vue";
 import { dictValue } from "../shared/dict";
 import { inputFields } from "../shared/input-schema";
 import { confirmDanger } from "../shared/components/DangerConfirm";
@@ -24,6 +25,14 @@ const session=auth.snapshot();
 const observationStopped=ref(false);
 const inputForm = ref<InstanceType<typeof NamedInputs>>();
 const draft = ref<any>();
+const allowTrialWrites = ref(false), trialChanged = ref(false);
+const trialBinding = computed(() => {
+  const saved = draft.value, identity = auth.user;
+  if (!Number.isSafeInteger(saved?.draftRev) || saved.draftRev < 1 || !/^[a-f0-9]{64}$/.test(saved.candidateSha256)
+      || !identity?.tenantId || !identity?.principalId) return null;
+  return { draftRev: saved.draftRev, candidateSha256: saved.candidateSha256,
+    tenantId: identity.tenantId, principalId: identity.principalId, allowWrites: allowTrialWrites.value };
+});
 const draftLoading = ref(false);
 let draftSequence = 0;
 let draftRequest = new AbortController();
@@ -383,8 +392,7 @@ async function runChat() {
   const text = chatDraft.value.trim();
   if (chatReady.value && text) {
     const inputs = chatField.value ? { [chatField.value.name]: text } : { message: text };
-    chatDraft.value = "";
-    await start(text, inputs);
+    if (await start(text, inputs) && chatDraft.value.trim() === text) chatDraft.value = "";
     return;
   }
   if (!inputForm.value) {
@@ -451,7 +459,7 @@ async function inspect(kind: string) {
   }
 }
 async function start(inputText = "", inputsOverride?: Record<string, unknown>) {
-  if (busy.value || !draft.value) return;
+  if (busy.value || !draft.value || !trialBinding.value || trialChanged.value) return false;
   const code = props.appCode, sequence = draftSequence;
   busy.value = true;
   error.value = "";
@@ -466,6 +474,7 @@ async function start(inputText = "", inputsOverride?: Record<string, unknown>) {
       inputs,
       breakpoints: breakpoints.value,
       mocks: mockRules(mocks.value),
+      draftTrial: trialBinding.value,
     });
     if (disposed || sequence !== draftSequence) return;
     controlsRevision.value=undefined;controlsBase.value={};
@@ -480,8 +489,13 @@ async function start(inputText = "", inputsOverride?: Record<string, unknown>) {
       tools: [],
     });
     void connect();
+    return true;
   } catch (e: any) {
-    if (!disposed && sequence === draftSequence) error.value = e.message;
+    if (!disposed && sequence === draftSequence) {
+      error.value = e.message;
+      trialChanged.value = e.code === "DRAFT_TRIAL_CHANGED";
+    }
+    return false;
   } finally {
     if (!disposed && sequence === draftSequence) busy.value = false;
   }
@@ -492,6 +506,7 @@ function loadDraft() {
   controller?.abort(); clearTimeout(timer);
   connected.value = false; retry = 0; inspector.value = undefined; controlsRevision.value = undefined; controlsBase.value = {};
   breakpoints.value = []; mocks.value = [];
+  allowTrialWrites.value = false; trialChanged.value = false;
   draft.value = undefined; flow.value = undefined; draftLoading.value = true; busy.value = false; error.value = '';
   runId.value = ''; snapshot.value = {}; state.value = {watermark:'0',events:[],nodes:{}};
   turns.value = []; chatDraft.value = ""; // U05：换应用清空对话投影（运行事实仍在运行记录）。
@@ -509,6 +524,11 @@ function loadDraft() {
   observationStopped.value=false;
 }
 watch(() => props.appCode, loadDraft, {immediate:true});
+function reloadTrial() {
+  const unsent = chatDraft.value;
+  loadDraft();
+  chatDraft.value = unsent;
+}
 onBeforeUnmount(() => {
   disposed = true;
   draftSequence++; draftRequest.abort();
@@ -528,6 +548,13 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="draftLoading" class="muted" role="status">正在载入草稿输入…</p>
     <div v-else-if="!draft" class="row"><el-button @click="loadDraft">重新载入草稿</el-button></div>
+    <section v-else-if="trialBinding" class="trial-binding" aria-label="试用范围">
+      <p>已保存草稿 {{trialBinding.draftRev}} · 当前登录身份 {{auth.user?.name || auth.user?.displayName || trialBinding.principalId}}</p>
+      <details><summary>查看草稿摘要与身份</summary><p>{{trialBinding.candidateSha256}}</p><p>租户 {{trialBinding.tenantId}} · 主体 {{trialBinding.principalId}}</p></details>
+      <label><input type="checkbox" v-model="allowTrialWrites" :disabled="busy || trialChanged"/> 允许本次试用请求写入（仍需独立审批）</label>
+      <el-button v-if="trialChanged" @click="reloadTrial">重新载入并核对草稿</el-button>
+    </section>
+    <p v-else role="alert">无法核对已保存草稿或当前试用身份。请重新登录或载入草稿。</p>
     <!-- U05 对话式试运行：默认视图=消息流（用户气泡+助手气泡+工具调用卡+挂起卡）。 -->
     <div class="chat-flow" aria-label="试运行消息流">
       <template v-for="turn in turns" :key="turn.runId">
@@ -540,7 +567,7 @@ onBeforeUnmount(() => {
           <article class="bubble assistant">
             <small>智能体 · {{ statusLabelOf(turn.status) || "运行中" }}</small>
             <p v-if="turn.warning" class="output-warning" role="status">{{ turn.warning }}</p>
-            <div v-if="turn.text" v-html="safeMarkdown(turn.text)" />
+            <AssistantAnswer v-if="turn.text" :text="turn.text" :streaming="!terminal(turn.status)" />
             <span v-else-if="!terminal(turn.status)" class="muted" role="status">正在处理 ▍</span>
           </article>
         </template>
@@ -816,7 +843,7 @@ onBeforeUnmount(() => {
       /><el-button
         type="primary"
         :loading="busy"
-        :disabled="!draft || (!!runId && !terminal(snapshot.status))"
+        :disabled="!trialBinding || trialChanged || (!!runId && !terminal(snapshot.status))"
         v-permission="'edit'"
         @click="runChat"
         >运行</el-button
@@ -841,6 +868,9 @@ onBeforeUnmount(() => {
   gap: var(--sp-3, 0.75rem);
   min-width: 0;
 }
+.trial-binding { min-width:0; display:grid; gap:.4rem; padding:.6rem 0; }
+.trial-binding p { margin:0; overflow-wrap:anywhere; }
+.trial-binding summary { cursor:pointer; }
 .chat-flow {
   border: 1px solid var(--line);
   border-radius: var(--radius);

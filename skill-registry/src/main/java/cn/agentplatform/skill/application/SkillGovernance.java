@@ -113,6 +113,14 @@ public class SkillGovernance {
         long model = number(body, "modelEntryId");
         if (!(body.get("cases") instanceof List<?> cases) || cases.isEmpty() || cases.size() > 100)
             throw error(400, "INVALID_ACCEPTANCE", "验收用例需1至100条");
+        // 选型会发送问题、技能说明和参数结构。未显式分类时仍由网关按本地策略处理。
+        // 只有管理员可对本次样本声明分类，网关仍合并主体标签并校验端点。
+        Object declared = body.getOrDefault("requiredLabels", List.of());
+        if (!(declared instanceof List<?> labels) || labels.size() > 256
+                || labels.stream().anyMatch(v -> !(v instanceof String s) || s.isBlank()
+                        || !s.equals(s.trim()) || s.length() > 256))
+            throw error(400, "INVALID_ACCEPTANCE", "选型数据标签必须为非空字符串数组");
+        if (!labels.isEmpty()) Actor.current().requireRole("ADMIN");
         String id = "sa_" + UUID.randomUUID();
         var results = new ArrayList<Map<String, Object>>();
         int correct = 0;
@@ -155,7 +163,7 @@ public class SkillGovernance {
                                     "params",
                                     Map.of("temperature", 0, "maxOutputTokens", 512),
                                     "requiredLabels",
-                                    List.of()));
+                                    labels));
             var calls = response.path("toolCalls");
             String selected =
                     calls.isArray() && !calls.isEmpty() ? calls.get(0).path("name").asText() : "";
@@ -198,6 +206,8 @@ public class SkillGovernance {
                         id,
                         "pass",
                         rate >= 0.8,
+                        "requiredLabels",
+                        labels,
                         "hitRate",
                         rate,
                         "cases",

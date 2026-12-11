@@ -456,6 +456,18 @@
     "reason": ""
   },
   {
+    "method": "POST",
+    "template": "/admin/apps/{code}/versions/{versionNo}/restore",
+    "caller": "gateway",
+    "target": "app",
+    "action": "proxy.app.post.AppController.restoreVersion",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "app-management/src/main/java/cn/agentplatform/app/api/AppController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": ""
+  },
+  {
     "method": "GET",
     "template": "/v1/apps/{code}/input-schema",
     "caller": "gateway",
@@ -501,6 +513,18 @@
     "integrationAllowed": false,
     "source": "app-management/src/main/java/cn/agentplatform/app/api/AppController.java:110",
     "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
+    "reason": ""
+  },
+  {
+    "method": "GET",
+    "template": "/admin/apps/{code}/publish/operation",
+    "caller": "gateway",
+    "target": "app",
+    "action": "proxy.app.get.AppController.publicationOperation",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "app-management/src/main/java/cn/agentplatform/app/api/AppController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
     "reason": ""
   },
   {
@@ -705,6 +729,18 @@
     "integrationAllowed": false,
     "source": "app-management/src/main/java/cn/agentplatform/app/api/DraftMetadataController.java:16",
     "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/TestInputClient.java:29",
+    "reason": ""
+  },
+  {
+    "method": "GET",
+    "template": "/admin/apps/{code}/host-reports",
+    "caller": "gateway",
+    "target": "app",
+    "action": "proxy.app.get.AppController.hostReports",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "app-management/src/main/java/cn/agentplatform/app/api/AppController.java:59",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
     "reason": ""
   },
   {
@@ -3444,6 +3480,18 @@
   },
   {
     "method": "GET",
+    "template": "/admin/apps/{code}/version-impact",
+    "caller": "gateway",
+    "target": "engine",
+    "action": "console.app.version.impact.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/VersionImpactController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "构建者按授权应用读取在途计数"
+  },
+  {
+    "method": "GET",
     "template": "/admin/apps/{code}/experiences",
     "caller": "gateway",
     "target": "app",
@@ -3763,6 +3811,18 @@
     "mode": "delegated",
     "integrationAllowed": false,
     "source": "app-management/src/main/java/cn/agentplatform/app/api/ConfigReleaseController.java:67",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
+    "reason": ""
+  },
+  {
+    "method": "POST",
+    "template": "/v1/apps/{code}/host-reports",
+    "caller": "gateway",
+    "target": "app",
+    "action": "proxy.app.post.HostVersionController.acknowledge",
+    "mode": "delegated",
+    "integrationAllowed": true,
+    "source": "app-management/src/main/java/cn/agentplatform/app/api/HostVersionController.java:23",
     "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
     "reason": ""
   },

@@ -73,7 +73,7 @@ try {
     assert.equal(r.status(),200);
     const result=await r.json();
     assert.equal(result.data.versionNo,n);
-    await page.getByText("非生产演示版本已发布",{exact:true}).first().waitFor();
+    await page.getByText("非生产版本已切换，宿主接入待验证",{exact:true}).first().waitFor();
     await page.screenshot({path:out+"/published"+n+".png"});
     assert.equal((await api(path)).currentVersionNo,n);
     await writeFile(out+"/publish"+n+".json",JSON.stringify({code,draftRev,candidateSha256,reportId:ev.id,

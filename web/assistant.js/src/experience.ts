@@ -118,7 +118,9 @@ export function renderDeclaredInputs(
     )
       control.type = "number";
     label.append(control);
-    input.before(label);
+    const group=input.closest(".drawer")?.querySelector<HTMLDetailsElement>(".fields");
+    if(group){group.hidden=false;group.querySelector("div")!.append(label);if(field.required && field.default===undefined)group.open=true;}
+    else input.before(label);
     extraInputs.set(field.name, { field, control });
   }
 }
@@ -199,6 +201,11 @@ export function renderExperience(
   const capabilities = Array.isArray(description.capabilities)
     ? description.capabilities.slice(0, 32)
     : [];
+  const promptByTitle = new Map<string, any>();
+  for (const prompt of Array.isArray(description.prompts) ? description.prompts.slice(0, 16) : []) {
+    const title = typeof prompt?.title === "string" ? prompt.title.trim() : "";
+    if (title && !promptByTitle.has(title)) promptByTitle.set(title, prompt);
+  }
   for (const capability of capabilities) {
     if (!capability || typeof capability.label !== "string") continue;
     const card = document.createElement("button");
@@ -224,12 +231,13 @@ export function renderExperience(
       badge.textContent = text;
       card.append(badge);
     }
-    card.onclick = () => useComposer(capability.label);
+    const title = capability.label.trim();
+    const prompt = promptByTitle.get(title);
+    if (prompt) promptByTitle.delete(title);
+    card.onclick = () => useComposer(prompt ? promptDraft(prompt) : capability.label);
     widget.capabilities.append(card);
   }
-  const prompts = Array.isArray(description.prompts)
-    ? description.prompts.slice(0, 16)
-    : [];
+  const prompts = [...promptByTitle.values()];
   if (prompts.length) {
     const heading = document.createElement("p");
     heading.className = "prompts-title";
@@ -245,6 +253,15 @@ export function renderExperience(
     button.onclick = () => useComposer(promptDraft(prompt));
     widget.prompts.append(button);
   }
+  const suggestions = [...widget.prompts.querySelectorAll("button"), ...widget.capabilities.querySelectorAll("button")];
+  if (suggestions.length > 3) {
+    const more = document.createElement("details");
+    more.className = "all-capabilities";
+    const summary = document.createElement("summary");
+    summary.textContent = "查看全部能力";
+    more.append(summary, ...suggestions.slice(3));
+    widget.capabilities.append(more);
+  }
   section.hidden =
     !welcome && !widget.capabilities.childElementCount && !prompts.length;
 }
@@ -255,6 +272,6 @@ export function renderExperienceFallback(widget: Widget) {
   widget.prompts.replaceChildren();
   widget.welcome.textContent = "";
   widget.experienceNote.textContent =
-    "未获取到该应用的体验描述，可直接提问。";
+    "输入问题开始对话。";
   widget.experience.hidden = false;
 }

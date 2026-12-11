@@ -14,6 +14,7 @@ public final class ConsoleReadRoutes {
     public static final String KIND = "platform-console-read";
     private static final String CODE = "[A-Za-z][A-Za-z0-9_-]{0,63}";
     private static final String ID = "[A-Za-z0-9][A-Za-z0-9_-]{0,127}";
+    public static final String VERSION_IMPACT = "/admin/apps/{code}/version-impact";
     private static final String EXPERIENCES = "/admin/apps/{code}/experiences";
     private static final String NUMBER = "[1-9][0-9]{0,18}";
     private static final String RUNTIME = "runtime.operate";
@@ -60,6 +61,7 @@ public final class ConsoleReadRoutes {
                     "/integration/console", "/approvals"),
             match("app", "/admin/config-releases/{releaseId}", "/admin/config-releases/" + ID, INTEGRATION, false,
                     "/integration/console", "/approvals"),
+            match("engine", VERSION_IMPACT, "/admin/apps/" + CODE + "/version-impact", "agent.build", true, "/apps"),
             match("engine", "/admin/runs/page", "/admin/runs/page", RUNTIME, true, "/runs"),
             match("engine", "/admin/console/tasks/{id}", "/admin/console/tasks/task-[a-f0-9]{20}", RUNTIME, true,
                     "/tasks"),
@@ -91,7 +93,7 @@ public final class ConsoleReadRoutes {
 
     public static String application(Route route, HttpServletRequest request) {
         var values = request.getParameterValues("appCode");
-        if (EXPERIENCES.equals(route.template())) {
+        if (EXPERIENCES.equals(route.template()) || VERSION_IMPACT.equals(route.template())) {
             String app = request.getRequestURI().split("/", 5)[3];
             if (values != null && (values.length != 1 || !app.equals(values[0]))) throw AuthorityProtocol.denied();
             return app;

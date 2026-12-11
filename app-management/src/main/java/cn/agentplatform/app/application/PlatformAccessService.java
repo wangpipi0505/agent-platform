@@ -107,6 +107,9 @@ public class PlatformAccessService {
     }
 
     public void requireConsoleRead(Actor identity, ConsoleReadRoutes.Route route, String appCode) {
+        if (ConsoleReadRoutes.VERSION_IMPACT.equals(route.template())
+                && (appCode == null || !scope(identity, route.capability()).allows(appCode)))
+            deny(identity, route.capability(), "GET", route.template());
         for (var row : access(identity)) {
             if (row.page() != null && route.pages().contains(row.page())
                     && (row.applications().isEmpty() || appCode != null && row.applications().contains(appCode))) return;

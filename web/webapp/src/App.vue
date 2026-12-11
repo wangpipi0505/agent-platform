@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import ErrorMessage from "../../shared/components/ErrorMessage.vue";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { useAuth, login } from "../../shared/api";
+import { useApi, useAuth, login } from "../../shared/api";
 import { truncateTitle } from "../../shared/api-session";
 import { connectHostChannel, type HostChannelHandle } from "./host-channel";
 import { useTheme } from "../../shared/theme";
+import { promptDraft } from "../../assistant.js/src/experience";
 import SessionList from "./SessionList.vue";
 import MyMemories from "./MyMemories.vue";
 import AssistantChat from "./AssistantChat.vue";
@@ -88,21 +89,63 @@ const stopMedia = () => mediaQuery?.removeEventListener("change", onMediaChange)
 /** 当前会话（sessionId=""=新建草稿）；新建会话首次发送后由 session-created 回填侧栏。 */
 const current = ref<SessionView | null>(null);
 const localRows = ref<SessionView[]>([]);
-const surface = ref<'task' | 'chat'>('task');
+const surface = ref<'task' | 'chat' | 'diagnostics'>('chat');
+const draftGeneration = ref(0);
+const taskOpened = ref(false);
+watch(surface, value => { if (value !== 'chat') taskOpened.value = true; });
+const assistantName = ref("智能助手");
+const welcomeText = ref("");
+const prompts = ref<{title: string; draft: string}[]>([]);
+const owner = () => [auth.user?.tenantId ?? "", auth.user?.principalId ?? auth.user?.id ?? "", code].join("/");
+function remember(row: SessionView | null) {
+  history.replaceState({...history.state, assistantSelection: row?.sessionId ? {owner: owner(), sessionId: row.sessionId} : null}, "");
+}
+watch(() => auth.token, async token => {
+  if (!token) return;
+  const selected = history.state?.assistantSelection;
+  if (selected?.owner === owner() && typeof selected.sessionId === "string") current.value =
+    {appCode:code, sessionId:selected.sessionId, title:"历史对话", lastActiveAt:"", state:""};
+  const scope = auth.snapshot();
+  try {
+    const xp = await useApi()("/v1/apps/" + encodeURIComponent(code) + "/experience");
+    if (!scope.current() || xp?.appCode !== code) return;
+    assistantName.value = typeof xp.title === "string" && xp.title || "智能助手";
+    welcomeText.value = typeof xp.welcomeText === "string" ? xp.welcomeText : "";
+    const recommended = (Array.isArray(xp.prompts) ? xp.prompts : []).filter((p: any) => typeof p?.title === "string")
+      .slice(0, 16).map((p: any) => ({title:p.title, draft:promptDraft(p)}));
+    const capabilities = (Array.isArray(xp.capabilities) ? xp.capabilities : []).filter((c: any) => typeof c?.label === "string")
+      .slice(0, 32).map((c: any) => ({title:c.label, draft:c.label}));
+    const combined = [...recommended, ...capabilities];
+    prompts.value = combined.filter((prompt, i) => combined.findIndex(item => item.title === prompt.title) === i);
+  } catch { /* The brand-free path uses the standard assistant name and greeting. */ }
+}, {immediate: true});
 function openChat() {
-  if (current.value?.sessionId && !current.value.sessionId.startsWith('s_')) createSession();
   surface.value = 'chat';
 }
 watch(() => auth.generation, () => {
+  remember(null);
   current.value = null;
+  taskOpened.value = false;
+  surface.value = "chat";
+  assistantName.value = "智能助手";
+  welcomeText.value = "";
+  prompts.value = [];
   localRows.value = [];
 });
 function selectRow(row: SessionView) {
-  if (row.sessionId.startsWith('s_')) surface.value = 'chat';
+  surface.value = demo && row.sessionId.startsWith('sess-demo-') ? 'task' : 'chat';
+  remember(row);
   current.value = row;
   drawerOpen.value = false;
 }
+function returnToTaskOrigin(id: string) {
+  selectRow(localRows.value.find(row => row.sessionId === id) ??
+    {appCode:code, sessionId:id, title:"历史对话", lastActiveAt:"", state:""});
+}
 function createSession() {
+  surface.value = "chat";
+  draftGeneration.value++;
+  remember(null);
   current.value = { sessionId: "", title: "新会话", lastActiveAt: "", state: "活跃", appCode: code };
   sideTab.value = "sessions";
   drawerOpen.value = false;
@@ -111,11 +154,12 @@ function onSessionCreated(sessionId: string, title: string) {
   const row: SessionView = {
     sessionId,
     title: truncateTitle(title),
-    lastActiveAt: new Date().toISOString().slice(0, 16),
+    lastActiveAt: new Date().toISOString(),
     state: "活跃",
     appCode: code,
   };
   localRows.value.unshift(row);
+  remember(row);
   current.value = row;
 }
 
@@ -158,7 +202,8 @@ onBeforeUnmount(stopMedia);
         </el-button>
         <el-button v-if="auth.token" :aria-pressed="surface === 'chat'" @click="openChat">会话对话</el-button>
         <el-button v-if="auth.token" :aria-pressed="surface === 'task'" @click="surface = 'task'">执行任务</el-button>
-        <strong>{{ code }} · 业务对话</strong><span class="muted">智能体平台</span>
+        <strong class="brand-title">{{ assistantName }}</strong>
+        <el-button v-if="auth.can('admin')" text size="small" @click="surface = 'diagnostics'">用量诊断</el-button>
         <el-button v-if="auth.token && browserLogin" text :loading="signingOut" @click="leave">退出</el-button>
         <ErrorMessage v-if="auth.token && error" :error="error" />
       </span>
@@ -225,12 +270,14 @@ onBeforeUnmount(stopMedia);
           class="scrim"
           @click="drawerOpen = false"
         />
-        <PortalConversation v-if="surface === 'chat'" :key="auth.generation" :app-code="code"
-          :session-id="current?.sessionId || ''" @created="onSessionCreated" />
-        <AssistantChat v-else :key="auth.generation" :app-code="code"
+        <PortalConversation v-show="surface === 'chat'" :visible="surface === 'chat'" :key="auth.generation + '-' + draftGeneration" :app-code="code"
+          :assistant-name="assistantName" :welcome="welcomeText" :prompts="prompts"
+          :session-id="current?.sessionId || ''" bind-current-experience workspace-reader @created="onSessionCreated" @current-version="createSession" />
+        <AssistantChat v-if="taskOpened" v-show="surface !== 'chat'" :key="auth.generation" :app-code="code" :diagnostics="surface === 'diagnostics' && auth.can('admin')"
           class="chat-pane"
           :session="current"
           @save-memory="openMemoryForm"
+          @return-session="returnToTaskOrigin"
           @session-created="onSessionCreated"
         />
       </template>
@@ -296,7 +343,27 @@ onBeforeUnmount(stopMedia);
   display: none;
 }
 /* 窄屏断点（前端稿 §5.4）：<768px 会话列表收抽屉，主列占满、无 clamp 固定宽。 */
+.brand-title { order: -1; margin-inline-end: .75rem; }
+@media (min-width: 769px) and (max-width: 1100px) { .assistant-shell { grid-template-columns: 14rem minmax(0, 1fr); } }
 @media (max-width: 768px) {
+  .topbar {
+    height: auto;
+    min-height: 3.5rem;
+    padding: var(--sp-2);
+    gap: var(--sp-1);
+  }
+  .topbar-left {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    overflow-wrap: anywhere;
+  }
+  .topbar-left .el-button {
+    margin-left: 0;
+  }
+  .topbar-left .muted {
+    display: none;
+  }
   .assistant-shell {
     grid-template-columns: minmax(0, 1fr);
   }

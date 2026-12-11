@@ -523,7 +523,7 @@ public class ModelStore {
                         scope,
                         "admissionMethod",
                         entry.get("tokenizerUrl").toString().isBlank()
-                                ? "JTOKKIT_WITH_CONSERVATIVE_STRUCTURE"
+                                ? ModelPolicy.localMeter(entry.get("modelName").toString())
                                 : "MODEL_TOKENIZER",
                         "exact",
                         !entry.get("tokenizerUrl").toString().isBlank()));

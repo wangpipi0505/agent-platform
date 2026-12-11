@@ -21,6 +21,24 @@ class AssistantExperienceRulesTest {
 
   private static final Actor ACTOR = new Actor("t-1", "u-1", Set.of("ADMIN"), Map.of());
 
+  @Test void brandContractIsCheckedBeforeHashingAndCannotChangeLayout() {
+    var data = body();
+    for (var invalid : List.of(Map.of("schemaVersion", 1, "style", "custom", "radius", 16),
+        Map.of("schemaVersion", 99, "style", "custom"),
+        Map.of("schemaVersion", 1, "style", "default", "headerTitle", "stale"),
+        Map.of("schemaVersion", 1, "style", "custom", "icon", "<html>"))) {
+      data.put("resultPresentation", Map.of("assistantBrand", invalid));
+      assertThrows(PlatformException.class, () -> AssistantExperiences.declaration(ACTOR, data));
+    }
+  }
+
+  @Test void capabilitiesFromSavedExperienceCanBeUsedInANewBrandRevision() {
+    var data = body();
+    var saved = AssistantExperiences.declaration(ACTOR, data);
+    data.put("capabilityDescriptions", saved.capabilityDescriptions());
+    assertEquals(saved.sha256(), AssistantExperiences.declaration(ACTOR, data).sha256());
+  }
+
   private static Map<String, Object> body() {
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("title", "逾期账单助手");

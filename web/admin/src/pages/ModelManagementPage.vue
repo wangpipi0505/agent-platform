@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rememberSelfCheck } from "../model-self-check-receipt";
 // F3-4 模型管理（前端稿 §5.8）：供应商+条目两级跳转合并为 master-detail 一页——
 // 左供应商列表（连通状态点：由既有 status/credentialStatus 字段推导，不新增 mock 场景），
 // 右该供应商条目表格+连通测试（复用既有 /test 调用）。供应商选择经路由 query（?provider=）
@@ -143,6 +144,7 @@ async function testProvider(row: any) {
 async function testEntry(row: any) {
   await operation(async () => {
     const result = await api<any>(`/admin/model-entries/${row.id}/test`, "POST");
+    rememberSelfCheck(auth, row.id, result);
     if (!result?.ok)
       throw new Error(
         [result?.stage, result?.reason].filter(Boolean).join("：") || "模型条目自检未通过",

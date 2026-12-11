@@ -67,9 +67,18 @@ public class ChatSessions {
         JsonNode snapshot = clients.publishedForRuntime(code, actor);
         if (!snapshot.path("type").asText().equals("CHAT"))
             throw new PlatformException(409, "CHAT_REQUIRED", "只有已发布对话应用可创建会话");
+        RunSnapshotService.requireAppAccess(snapshot.path("config"), actor);
         maxTurns(snapshot);
         RunService.ConfigReference config =
                 runs == null ? null : runs.resolveConfig(code, body, actor);
+        if (config != null && config.experience()!=null) {
+            var experience=config.experience();
+            if (experience.has("appVersion") && experience.path("appVersion").asInt()!=snapshot.path("versionNo").asInt())
+                throw new PlatformException(409,"CONFIG_RELEASE_CHANGED","应用与体验版本已变化，请重新打开");
+            var fixed=((com.fasterxml.jackson.databind.node.ObjectNode)snapshot).deepCopy();
+            fixed.set("sessionAssistantExperience",experience);
+            snapshot=fixed;
+        }
         String id = "s_" + UUID.randomUUID().toString().replace("-", "");
         if (config == null) {
             store.db()
@@ -113,7 +122,9 @@ public class ChatSessions {
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("sessionId", id);
         view.put("appCode", code);
-        view.put("versionNo", TraceStore.json(session.get("snapshot")).path("versionNo"));
+        var fixed = TraceStore.json(session.get("snapshot"));
+        view.put("versionNo", fixed.path("versionNo"));
+        if (fixed.path("name").isTextual()) view.put("appName", fixed.path("name").textValue());
         view.put("nextTurn", session.get("next_turn"));
         view.put("maxTurns", maxTurns(TraceStore.json(session.get("snapshot"))));
         view.put(
@@ -133,20 +144,96 @@ public class ChatSessions {
                     Map.of(
                             "seq", message.sourceSeq(),
                             "role", message.role(),
-                            "content", message.content()));
+                            "content", "assistant".equals(message.role()) ? publicMessage(id,code,actor.tenantId(),actor.principalId(),message.content()) : message.content()));
         }
         view.put("messages", messages);
         view.put("eventWatermark", projection.lastSeq());
-        if (session.get("config_release_id") != null)
+        if (session.get("config_release_id") != null) {
+            requireReadableEnvironment(session, actor);
             view.put("configReleaseId", session.get("config_release_id"));
+            view.put("configEnvironment", session.get("config_environment"));
+            var display=TraceStore.json(session.get("snapshot")).path("sessionAssistantExperience");
+            var ref=display.path("configReleaseRef");
+            if(code.equals(display.path("appCode").asText()) && session.get("config_release_id").equals(ref.path("configReleaseId").asText())
+                    && ref.path("digest").asText().equals(session.get("config_digest"))) view.put("experience",display);
+        }
         return view;
     }
 
-    public Map<String, Object> turn(String code, String id, JsonNode req, Actor actor) {
-        String requestId = req.path("requestId").asText();
-        if (requestId.isBlank() || requestId.length() > 48 || !req.path("inputs").isObject())
+    /** Only the live version number is shown to callers that still pass the live application guard. */
+    public Map<String,Object> onlineVersion(String code, Actor actor) {
+        var current = clients.publishedForRuntime(code, actor);
+        var version = current.path("versionNo");
+        if (!"CHAT".equals(current.path("type").asText()) || !version.isIntegralNumber()
+                || !version.canConvertToInt() || version.intValue() < 1)
+            throw new PlatformException(409, "APP_UNAVAILABLE", "当前对话版本无法核对");
+        RunSnapshotService.requireAppAccess(current.path("config"), actor);
+        return Map.of("appCode", code, "versionNo", version.intValue());
+    }
+
+    private JsonNode publicMessage(String session,String code,String tenant,String principal,JsonNode data) {
+        return clients!=null && clients.iamEnabled() ? data : FixedAccountCounts.message(store.db(),session,code,tenant,principal,data);
+    }
+
+    /** A small owner-scoped projection for the composer, independent of transcript size. */
+    public Map<String, Object> usage(String code, String id, Actor actor) {
+        var session = owned(code, id, actor, false);
+        requireReadableEnvironment(session, actor);
+        return store.db().queryForMap("""
+                with turns as (
+                    select turn_no, run_public_id from engine.chat_turn where session_id=?
+                ), calls as (
+                    select t.turn_no, m.id, m.created_at, m.updated_at, r.snapshot,
+                           m.response#>>'{actualModel,modelEntryId}' as model_id,
+                           (m.response#>>'{usage,promptTokens}')::bigint as input,
+                           (m.response#>>'{usage,cachedPromptTokens}')::bigint as cached,
+                           (m.response#>>'{usage,completionTokens}')::bigint as output,
+                           (m.response#>>'{usage,totalTokens}')::bigint as total
+                    from turns t join engine.run r on r.public_id=t.run_public_id
+                    join engine.model_invocation m on m.run_id=r.id
+                    where r.tenant_id=? and r.app_code=?
+                      and m.status='SUCCEEDED' and m.is_mock is not true
+                ), latest as (
+                    select * from calls where coalesce(total,input+output) is not null
+                    order by turn_no desc, id desc limit 1
+                )
+                select (select count(*) from turns) as turns,
+                       count(*) as calls,
+                       count(coalesce(total,input+output)) as "reportedCalls",
+                       sum(coalesce(total,input+output))::bigint as "totalTokens",
+                       case when count(input)=count(*) then sum(input)::bigint end as "inputTokens",
+                       case when count(output)=count(*) then sum(output)::bigint end as "outputTokens",
+                       case when count(*) = count(*) filter (where cached between 0 and input)
+                            then 100.0 * sum(cached) / nullif(sum(input), 0) end as "cacheHitPercent",
+                       (select coalesce(total,input+output) from latest) as "lastTotalTokens",
+                       (select (ref#>>'{entry,contextWindow}')::bigint from latest l
+                        cross join lateral jsonb_array_elements(l.snapshot#>'{dependencyVersions,modelRefs}') ref
+                        where ref->>'modelEntryId'=l.model_id limit 1) as "contextWindow",
+                       (select round(output / nullif(extract(epoch from updated_at-created_at),0),1)
+                        from latest where updated_at>created_at) as "lastOutputPerSecond"
+                from calls
+                """, id, actor.tenantId(), code);
+    }
+
+    static void requireReadableEnvironment(Map<String, Object> session, Actor actor) {
+        var environments = actor.attributes().getOrDefault("environment", java.util.Set.of());
+        if (session.get("config_release_id") != null && !environments.isEmpty()
+                && !environments.contains(String.valueOf(session.get("config_environment"))))
+            throw new PlatformException(403,"CONFIG_ENVIRONMENT_DENIED","会话环境不在当前授权范围内");
+    }
+
+    public Map<String, Object> turn(String code, String id, JsonNode submitted, Actor actor) {
+        String requestId = submitted.path("requestId").asText();
+        if (requestId.isBlank() || requestId.length() > 48 || !submitted.path("inputs").isObject())
             throw new PlatformException(400, "TURN_REQUEST_INVALID", "会话轮次必须提供requestId与inputs");
         var pinnedSession = owned(code, id, actor, false);
+        String replayOf = submitted.has("readOnlyReplayOf") ? submitted.path("readOnlyReplayOf").asText("") : null;
+        var replay = replayOf == null ? null : runs.readOnlyReplay(code,id,replayOf,actor);
+        var req=(com.fasterxml.jackson.databind.node.ObjectNode)submitted.deepCopy();
+        if (replay != null) {
+            req.set("inputs",replay.inputs());
+            req.remove("assistantIntentMode");
+        }
         if (TraceStore.json(pinnedSession.get("snapshot")).has("evaluationConversation"))
             throw new PlatformException(403,"EVALUATION_SESSION_ROUTE_REQUIRED","候选评测会话只能经受控EVALUATION入口续接");
         // INT-06：轮次只能沿用会话创建时固定的配置版本；客户端在轮次里换版本一律拒绝。
@@ -170,7 +257,8 @@ public class ChatSessions {
                     TraceStore.json(pinnedSession.get("snapshot")).path("config"), actor);
             requireTurnLimit(pinnedSession);
             ChatHistory.checkScope(store, id, code, actor);
-            clients.publishedForRuntime(code, actor);
+            var current = clients.publishedForRuntime(code, actor);
+            RunSnapshotService.requireAppAccess(current.path("config"), actor);
         }
         RunScheduler.Admission ticket = null;
         if (!known) {
@@ -207,7 +295,8 @@ public class ChatSessions {
                                                                 requestId);
                                         if (!existing.isEmpty()) {
                                             if (!TraceStore.json(existing.getFirst().get("inputs"))
-                                                    .equals(req.path("inputs")))
+                                                    .equals(req.path("inputs"))
+                                                    || !Objects.equals(existing.getFirst().get("read_only_replay_of"),replayOf))
                                                 throw new PlatformException(
                                                         409, "REQUEST_CONFLICT", "轮次请求号已绑定其他输入");
                                             return existing.getFirst();
@@ -243,12 +332,12 @@ public class ChatSessions {
                                         store.db()
                                                 .update(
                                                         "insert into"
-                                                            + " engine.chat_turn(session_id,turn_no,request_id,inputs)"
-                                                            + " values(?,?,?,?::jsonb)",
+                                                            + " engine.chat_turn(session_id,turn_no,request_id,inputs,read_only_replay_of)"
+                                                            + " values(?,?,?,?::jsonb,?)",
                                                         id,
                                                         turn,
                                                         requestId,
-                                                        Json.write(req.path("inputs")));
+                                                        Json.write(req.path("inputs")),replayOf);
                                         store.db()
                                                 .update(
                                                         "update engine.chat_session set"
@@ -287,6 +376,8 @@ public class ChatSessions {
             source.set(
                     "chatSession",
                     Json.tree(Map.of("sessionId", id, "turnNo", reservation.get("turn_no"))));
+            if (replay != null) ((com.fasterxml.jackson.databind.node.ObjectNode)source.path("chatSession"))
+                    .set("readOnlyReplay",replay.tool());
             var input = (com.fasterxml.jackson.databind.node.ObjectNode) req.deepCopy();
             input.remove("sessionId");
             input.remove("configReleaseId");
@@ -509,7 +600,8 @@ public class ChatSessions {
             item.put("seq", event.seq());
             item.put("type", event.type());
             item.put("occurredAt", text(event.occurredAt()));
-            item.put("data", event.data());
+            item.put("data", surface && "assistant/message".equals(event.type())
+                    ? publicMessage(id,code,actor.tenantId(),actor.principalId(),event.data()) : event.data());
             if (event.surfaceOp() != null) item.put("surfaceOp", event.surfaceOp());
             rows.add(item);
         }
@@ -819,7 +911,8 @@ public class ChatSessions {
                                 .id(Long.toString(event.seq()))
                                 .name(event.type())
                                 .data(
-                                        Json.write(event.data()),
+                                        Json.write("assistant/message".equals(event.type())
+                                                ? publicMessage(sessionId,appCode,tenantId,principalId,event.data()) : event.data()),
                                         org.springframework.http.MediaType.APPLICATION_JSON));
                         lastEmit = System.currentTimeMillis();
                     }

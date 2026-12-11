@@ -250,8 +250,8 @@ public class Plans {
             .update(
                     "insert into engine.task(public_id,tenant_id,principal_id,app_code,"
                         + "config_release_id,config_digest,mode,purpose,goal,input_ref,input_digest,"
-                        + "session_id,state,request_id,request_digest,tool_policy,selected_plan_revision_id,role,parent_task_id)"
-                        + " values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + "session_id,state,request_id,request_digest,tool_policy,selected_plan_revision_id,role,parent_task_id,origin_chat_id)"
+                        + " values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     executionTaskId,
                     actor.tenantId(),
                     actor.principalId(),
@@ -270,7 +270,8 @@ public class Plans {
                     task.get("tool_policy"),
                     TraceStore.number(revisionRow, "id"),
                     "PLANNED_EXEC",
-                    taskId);
+                    taskId,
+                    task.get("origin_chat_id"));
     materialize(executionTaskId);
     int changed = store.db().update(
             "update engine.task set state='RUNNING',state_version=state_version+1,updated_at=now() where id=? and state in ('PLAN_READY','NEEDS_INPUT')",

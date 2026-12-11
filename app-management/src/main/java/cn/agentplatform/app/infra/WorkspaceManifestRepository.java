@@ -72,6 +72,12 @@ public class WorkspaceManifestRepository {
             actor.tenantId(), appCode).isEmpty();
     }
 
+    // The publisher locks this same application before checking the precheck's manifest revision.
+    public boolean lockApplication(Actor actor, String appCode) {
+        return !db.queryForList("select 1 from app.application where tenant_id=? and code=? for update",
+                actor.tenantId(), appCode).isEmpty();
+    }
+
     // ---------- 写入 ----------
 
     /**

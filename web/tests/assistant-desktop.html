@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>桌面助手布局回归</title></head>
+<body><button id="host" type="button">业务工作区</button><div id="mount"></div>
+<script type="module">
+  import { createApp } from "vue";
+  import { createPinia } from "pinia";
+  import { init } from "../assistant.js/src/main";
+  import { useAuth } from "../shared/api";
+  import BuildAssistant from "../admin/src/BuildAssistant.vue";
+  import "../shared/tokens.css";
+  const params = new URLSearchParams(location.search);
+  document.documentElement.className = params.get("theme");
+  if (params.get("client") === "sdk") {
+    const assistant = init({ endpoint: location.origin, appCode: import.meta.env.VITE_BUILD_ASSISTANT_APP_CODE,
+      ticket: async () => (await window.desktopIdentity()).accessToken, autoLauncher: false });
+    document.querySelector("#host").onclick = () => assistant.open();
+  } else {
+    const standalone=params.get("client")==="standalone";
+    const app = standalone ? createApp((await import("../shared/PortalConversation.vue")).default,
+      {appCode:import.meta.env.VITE_BUILD_ASSISTANT_APP_CODE,sessionId:params.get("session")})
+      : createApp(BuildAssistant);
+    if (standalone) app.use((await import("element-plus")).default);
+    const pinia = createPinia();
+    app.use(pinia);
+    const identity = await window.desktopIdentity();
+    const auth = useAuth(pinia);
+    auth.token = identity.accessToken;
+    auth.user = identity.user;
+    auth.roles = identity.user.roles;
+    app.mount("#mount");
+  }
+</script></body></html>

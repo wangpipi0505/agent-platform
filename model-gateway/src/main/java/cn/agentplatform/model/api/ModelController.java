@@ -5,6 +5,7 @@ import cn.agentplatform.common.authority.AuthorityContext;
 import cn.agentplatform.common.authority.PlatformBuildRoutes;
 import cn.agentplatform.common.authority.SubjectKey;
 import cn.agentplatform.model.application.ModelCalls;
+import cn.agentplatform.model.application.ModelHealthService;
 import cn.agentplatform.model.infra.ModelStore;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -19,12 +20,14 @@ import java.util.*;
 public class ModelController {
     private final ModelStore store;
     private final ModelCalls calls;
+    private final ModelHealthService health;
     @org.springframework.beans.factory.annotation.Value("${agent.security.mode:}")
     private String securityMode;
 
-    public ModelController(ModelStore store, ModelCalls calls) {
+    public ModelController(ModelStore store, ModelCalls calls, ModelHealthService health) {
         this.store = store;
         this.calls = calls;
+        this.health = health;
     }
 
     /** 托管模型入口已由网关按 model.manage 判权。角色投影只用于本请求的既有业务方法。 */
@@ -92,7 +95,7 @@ public class ModelController {
 
     @PostMapping("/admin/model-entries/{id}/test")
     public Object testEntry(@PathVariable long id) {
-        return ApiResponse.ok(calls.entryHealth(id, modelManager()));
+        return ApiResponse.ok(health.probe(modelManager(), id, true));
     }
 
     @GetMapping("/admin/model-entries/{id}/metering")

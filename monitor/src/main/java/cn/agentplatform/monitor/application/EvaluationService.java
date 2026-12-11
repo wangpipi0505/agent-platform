@@ -157,7 +157,9 @@ public class EvaluationService {
 
     private Object callRaw(String method, String url, Map<String, Object> body, String delegated) {
         boolean iam = delegated != null;
-        RestClient transport = iam ? delegatedHttp : http;
+        boolean approvalDecision = "POST".equals(method) && url.startsWith(engineUrl + "/internal/runs/")
+                && url.substring(engineUrl.length()).matches("/internal/runs/[A-Za-z0-9_-]+/approvals/[0-9]+");
+        RestClient transport = iam || approvalDecision ? delegatedHttp : http;
         try {
             String bearer = "Bearer " + (iam ? delegated : ServiceTokens.issue(Actor.current()));
             Map<?, ?> raw;
@@ -184,10 +186,32 @@ public class EvaluationService {
             return raw.containsKey("data") ? raw.get("data") : raw;
         } catch (RestClientResponseException e) {
             if (iam && e.getStatusCode().value() == 403) throw evaluationDenied();
+            if (approvalDecision) {
+                var conflict = approvalConflict(e);
+                if (conflict != null) throw conflict;
+            }
             throw fail(502, "DEPENDENCY_UNAVAILABLE", "依赖服务调用失败，稍后重试");
         } catch (Exception e) {
             throw fail(502, "DEPENDENCY_UNAVAILABLE", "依赖服务调用失败，稍后重试");
         }
+    }
+
+    static PlatformException approvalConflict(RestClientResponseException error) {
+        if (error.getStatusCode().value() != 409) return null;
+        String code;
+        try {
+            var envelope = Json.read(error.getResponseBodyAsString());
+            code = envelope == null ? "" : envelope.path("code").asText();
+        } catch (PlatformException invalidResponse) {
+            return null;
+        }
+        String message = switch (code) {
+            case "APPROVAL_EXPIRED", "ACTION_PLAN_EXPIRED" -> "确认已过期，请重新发起申请";
+            case "APPROVAL_SNAPSHOT_CHANGED", "ACTION_PLAN_DIGEST_MISMATCH" -> "确认内容已更新，请刷新后重新核对";
+            case "RUN_TERMINAL" -> "运行已经结束";
+            default -> null;
+        };
+        return message == null ? null : new PlatformException(409, code, message);
     }
 
     private String evaluationTicket(String method, URI uri, Map<String, Object> body) {

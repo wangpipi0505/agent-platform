@@ -55,6 +55,27 @@ class SkillAcceptanceNegativeCaseTest {
                                 "digestVersion", "v1"));
     }
 
+    @Test
+    void explicitClassificationRequiresAdminAndTravelsWithProbeAndReport() {
+        var labels = List.of("public");
+        var body = Map.<String,Object>of("modelEntryId", 7, "requiredLabels", labels,
+                "cases", List.of(Map.of("question", "演示目录数量", "expectSelected", "")));
+        assertEquals(403, assertThrows(PlatformException.class,
+                () -> governance.acceptance(CODE, 1, body)).status());
+        verifyNoInteractions(clients);
+        var jwt = Jwt.withTokenValue("verified").header("alg","HS256").subject("admin")
+                .claim("tenant_id","acceptance_neg").claim("roles",List.of("ADMIN"))
+                .claim("attributes",Map.of()).build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+        when(clients.post(anyString(),anyMap())).thenReturn(Json.tree(Map.of("toolCalls",List.of())));
+        assertEquals(labels, governance.acceptance(CODE, 1, body).get("requiredLabels"));
+        verify(clients).post(anyString(),argThat(request -> Json.tree(request).path("requiredLabels").equals(Json.tree(labels))));
+        var malformed = new HashMap<>(body);
+        malformed.put("requiredLabels", List.of(" "));
+        assertEquals(400, assertThrows(PlatformException.class,
+                () -> governance.acceptance(CODE, 1, malformed)).status());
+    }
+
     @AfterEach
     void clear() {
         SecurityContextHolder.clearContext();

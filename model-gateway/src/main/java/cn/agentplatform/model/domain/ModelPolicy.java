@@ -7,6 +7,16 @@ import java.util.Set;
 public final class ModelPolicy {
     private ModelPolicy() {}
 
+    // 仅为已核实的字节级分词模型提供保守准入估算。最终用量仍取供应商回执。
+    public static boolean usesByteEstimate(String model) {
+        return "deepseek-flash".equals(model);
+    }
+
+    public static String localMeter(String model) {
+        return usesByteEstimate(model) ? "UTF8_BYTES_WITH_CONSERVATIVE_STRUCTURE"
+                : "JTOKKIT_WITH_CONSERVATIVE_STRUCTURE";
+    }
+
     public static void checkLabels(Set<String> required, Set<String> trusted) {
         if (required.isEmpty()) {
             if (!trusted.contains("LOCAL"))

@@ -18,6 +18,10 @@ class FrozenInitialInputMeterTest {
       assertThat(e.status()).isEqualTo(status); assertThat(e.code()).isEqualTo(code);
     });
   }
+  @Test void remoteFlashUsesConservativeBytesWithoutClaimingExactUsage() {
+    assertThat(ModelCalls.countLocalTokens("deepseek-flash", "测a")).isEqualTo(68);
+    assertThat(ModelCalls.countLocalTokens("deepseek-flash", "😀")).isEqualTo(68);
+  }
   @Test void extractedHelperKeepsPinnedLocalCountsAndOriginalUnknownError() {
     for (String text : List.of("Hello world", "中文与嵌套{\"a\":[1,2]}", "{\"temperature\":0.00001}"))
       assertThat(ModelCalls.countLocalTokens("gpt-4o-mini", text)).isEqualTo(

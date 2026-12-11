@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostVersionPanel from "./HostVersionPanel.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import PageHeader from "../../PageHeader.vue";
 import PageError from "../../PageError.vue";
@@ -109,6 +110,7 @@ onMounted(async () => {
     </template>
     <div class="page-scroll">
       <p v-if="credentialError" class="muted">应用接入凭据：{{ credentialError }}（其余阶段仍按只读投影判断）</p>
+      <HostVersionPanel v-if="appCode" :app-code="appCode" />
       <section class="panel" aria-label="分阶段状态">
         <h2>接入 ID：{{ appCode || "未选择" }} · {{ environmentLabel(environment) }}</h2>
         <EmptyState

@@ -250,8 +250,10 @@ class AgentEngineShadowTest {
         for (var e : events) {
             if ("tool/call".equals(e.type()))
                 calls.merge(e.data().path("callId").asText(), 1, Integer::sum);
-            if ("tool/result".equals(e.type()))
+            if ("tool/result".equals(e.type())) {
                 results.merge(e.data().path("callId").asText(), 1, Integer::sum);
+                assertEquals(Json.tree(false),e.data().at("/meta/isMock"));
+            }
         }
         assertEquals(1, calls.size(), "唯一调用事件");
         assertEquals(calls, results, "调用-结果必须成对");

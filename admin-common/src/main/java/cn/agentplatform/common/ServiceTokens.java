@@ -30,8 +30,25 @@ public final class ServiceTokens {
         return sign(actor, "agent-platform-internal", "service", 120, Map.of());
     }
 
+    /** Legacy gateway-only delegation after credential policy recheck. Receiver checks the bound application. */
+    public static synchronized String hostReport(Actor actor, String app, long credentialId) {
+        if (deploymentMode == null || "iam".equals(deploymentMode))
+            throw new PlatformException(403, "AUTHORITY_CONTEXT_MISSING", "宿主回报需要当前部署的授权委派");
+        return sign(actor, "agent-platform-internal", "service", 60,
+                Map.of("host_report_app", app, "host_report_credential", credentialId));
+    }
+
     public static String userToken(Actor actor, int ttl) {
         return sign(actor, "agent-platform", "user", ttl, Map.of());
+    }
+
+    public static String localUserToken(Actor actor, long accountId, int ttl) {
+        return sign(actor, "agent-platform", "user", ttl,
+                Map.of("login_source", "local", "local_account_id", Long.toString(accountId)));
+    }
+
+    public static String devUserToken(Actor actor, int ttl) {
+        return sign(actor, "agent-platform", "user", ttl, Map.of("login_source", "development"));
     }
 
     public static String integrationToken(

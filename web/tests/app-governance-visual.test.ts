@@ -76,12 +76,13 @@ it("CodeMirror只读全文已适配：readOnly+不可编辑+主题令牌", () =>
 
 it("应用工作区现有tab顺序保持：概览→编排→调试→发布集成→正式运行→运行记录", () => {
   const workspace = read("admin/src/pages/AppWorkspacePage.vue");
-  const overview = workspace.indexOf("['概览', '']");
-  const orchestration = workspace.indexOf("'orchestration/flow'");
-  const debug = workspace.indexOf("'orchestration/debug'");
-  const publish = workspace.indexOf("'orchestration/publish'");
-  const run = workspace.indexOf("'run']");
-  const runs = workspace.indexOf("'runs']");
+  const navigation = workspace.match(/<nav\b[^>]*aria-label="工作区锚点"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  const overview = navigation.indexOf("['概览', '']");
+  const orchestration = navigation.indexOf("'orchestration/flow'");
+  const debug = navigation.indexOf("'orchestration/debug'");
+  const publish = navigation.indexOf("'orchestration/publish'");
+  const run = navigation.indexOf("'run']");
+  const runs = navigation.indexOf("'runs']");
   for (const index of [overview, orchestration, debug, publish, run, runs])
     expect(index).toBeGreaterThan(-1);
   expect(overview).toBeLessThan(orchestration);

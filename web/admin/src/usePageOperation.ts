@@ -13,6 +13,7 @@ export function usePageOperation() {
   const error = ref("");
   const trace = ref("");
   let disposed = false;
+  let pendingOperations = 0;
   const current = () => !disposed && session.current();
 
   function success(message: string) {
@@ -30,6 +31,7 @@ export function usePageOperation() {
 
   async function operation(fn: () => Promise<void>) {
     if (!current()) return;
+    pendingOperations++;
     busy.value = true;
     error.value = "";
     try {
@@ -37,7 +39,8 @@ export function usePageOperation() {
     } catch (e) {
       failure(e);
     } finally {
-      if (current()) busy.value = false;
+      pendingOperations--;
+      if (current()) busy.value = pendingOperations > 0;
     }
   }
 

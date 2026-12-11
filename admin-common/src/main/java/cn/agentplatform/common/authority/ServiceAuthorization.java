@@ -60,7 +60,7 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
         var consoleRead = ConsoleReadRoutes.match(method, path);
         if (consoleRead != null && serviceId.equals(consoleRead.target())) return true;
         return switch (serviceId) {
-            case "app" -> PlatformBuildRoutes.serves(serviceId, method, path) || IntegrationRuntimeRoutes.metadata(method, path);
+            case "app" -> PlatformBuildRoutes.serves(serviceId, method, path) || IntegrationRuntimeRoutes.appCall(method, path);
             case "engine" -> PortalRuntimeRoutes.publishedRunApp(method, path) != null
                     || PortalTaskRoutes.match(method, path) != null
                     || PortalRuntimeRoutes.matches(method, path) || IntegrationRuntimeRoutes.taskRead(method, path)
@@ -183,7 +183,7 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
         if(!(attributes instanceof ServletRequestAttributes servlet))throw AuthorityProtocol.denied();
         var request=servlet.getRequest();
         Object template=request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-        if ("app".equals(serviceId) && IntegrationRuntimeRoutes.metadata(request.getMethod(), request.getRequestURI())) {
+        if ("app".equals(serviceId) && IntegrationRuntimeRoutes.appCall(request.getMethod(), request.getRequestURI())) {
             AuthorityProtocol.same("delegated", mode);
             AuthorityProtocol.same("gateway", jwt.getClaimAsString("caller"));
             AuthorityProtocol.same("INTEGRATION", operation.path("origin_kind").asText());

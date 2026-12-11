@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
+import { ElMessage } from "element-plus";
 import {
   copyApplicationBody,
 } from "../../../shared/statistics-lifecycle";
@@ -51,6 +52,7 @@ const columnDefs = [
   { key: "identity", label: "名称 / 编码", locked: true },
   { key: "status", label: "状态", locked: true },
   { key: "version", label: "当前版本" },
+  { key: "effective", label: "目标环境 / 最近生效" },
   { key: "type", label: "类型" },
   { key: "domain", label: "专业领域" },
   { key: "bizCategory", label: "业务分类" },
@@ -152,9 +154,26 @@ async function copyApplication() {
 }
 
 // U08 行操作收纳：≤2 个平铺（运行 + 更多），复制/查看详情收进「⋯」下拉。
+async function copyCode(code: string) {
+  try {
+    await navigator.clipboard.writeText(code);
+    ElMessage.success("已复制应用编码");
+  } catch {
+    ElMessage.info("请选中名称下方的编码复制");
+  }
+}
+
+function primaryAction(row: any) {
+  const path = "/apps/" + encodeURIComponent(row.code);
+  if (row.publishBlocked) return { label: "处理问题", path: path + "/orchestration/publish" };
+  if (["DISABLED", "ARCHIVED"].includes(row.status)) return { label: "查看状态", path };
+  return { label: row.currentVersionNo ? "编辑草稿" : "继续构建", path };
+}
+
 function onRowCommand(command: string, row: any) {
   if (command === "copy") startCopy(row);
   else if (command === "detail") detail.value = row;
+  else if (command === "code") void copyCode(row.code);
 }
 watch(filter, () => (detail.value = undefined), { deep: true });
 
@@ -277,12 +296,18 @@ function clearFilters() {
       </el-table-column>
       <el-table-column v-if="columnCtx.colVisible('status')" label="状态" width="100">
         <template #default="{ row }">
-          <StatusTag domain="app.status" :value="row.status" :label="row.statusLabel" />
+          <StatusTag domain="app.status" :value="row.status" :label="row.currentVersionNo && (row.unpublishedChanges ?? row.status === 'DRAFT') && !['DISABLED', 'ARCHIVED'].includes(row.status) ? '待发布修改' : row.statusLabel" />
         </template>
       </el-table-column>
-      <el-table-column v-if="columnCtx.colVisible('version')" label="当前版本" width="100" sortable="custom" prop="currentVersionNo" class-name="tabular-nums">
+      <el-table-column v-if="columnCtx.colVisible('version')" label="在线版本" width="100" sortable="custom" prop="currentVersionNo" class-name="tabular-nums">
         <template #default="{ row }">
           {{ row.currentVersionNo ? "v" + row.currentVersionNo : "—" }}
+        </template>
+      </el-table-column>
+      <el-table-column v-if="columnCtx.colVisible('effective')" label="目标环境 / 最近生效" width="165">
+        <template #default="{ row }">
+          <span>{{ row.publicationTarget === 'NON_PRODUCTION' ? '非生产' : row.publicationTarget === 'PRODUCTION' ? '生产' : '环境未记录' }}</span>
+          <div class="muted" :title="row.lastEffectiveAt">{{ row.lastEffectiveAt ? displayTime(row.lastEffectiveAt) : row.currentVersionNo ? '时间未记录' : '尚未生效' }}</div>
         </template>
       </el-table-column>
       <el-table-column v-if="columnCtx.colVisible('type')" prop="type" label="类型" width="80">
@@ -315,13 +340,17 @@ function clearFilters() {
       <el-table-column v-if="columnCtx.colVisible('actions')" label="操作" fixed="right" width="140">
         <template #default="{ row }">
           <div class="table-row-actions">
-            <el-button text @click="router.push(`/apps/${row.code}/run`)"
+            <el-button v-if="auth.can('edit')" text @click="router.push(primaryAction(row).path)">{{ primaryAction(row).label }}</el-button>
+            <el-button v-else text @click="router.push(`/apps/${row.code}/run`)"
               >运行</el-button
             >
             <!-- U08：行操作 ≤2 平铺，其余收「⋯」下拉（复制/查看详情）。 -->
             <el-dropdown trigger="click" @command="(command: string) => onRowCommand(command, row)">
               <el-button text class="table-row-more" aria-label="更多操作">⋯</el-button>
               <template #dropdown>
+                <el-dropdown-item v-if="auth.can('edit')" @click="router.push(`/apps/${row.code}/run`)">运行</el-dropdown-item>
+                <el-dropdown-item command="code">复制编码</el-dropdown-item>
+                <el-dropdown-item v-if="auth.can('edit') && row.currentVersionNo" @click="router.push('/apps/' + encodeURIComponent(row.code))">版本与生命周期管理</el-dropdown-item>
                 <el-dropdown-item command="copy" v-permission="'edit'">复制</el-dropdown-item>
                 <el-dropdown-item command="detail">查看详情</el-dropdown-item>
               </template>

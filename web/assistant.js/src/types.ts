@@ -13,11 +13,13 @@ export type PageContext = Record<string, PageContextValue>;
 export type AssistantOptions = {
   endpoint: string;
   appCode: string;
-  /** Request a fresh single-use ticket from the host backend on every invocation. */
-  ticket: () => Promise<string>;
+  /** Ask the host backend for a fresh ticket. It validates the selector against its credential. */
+  ticket: (selector?: { environment: string }) => Promise<string>;
   context?: PageContext;
   /** Optional environment selector; the verified ticket remains its authorization ceiling. */
   environment?: string;
+  /** Manual mode keeps external business references entirely host-supplied. */
+  businessIntentMode?: "automatic" | "manual";
   /** Proposed immutable configuration; the server verifies the effective version. */
   configReleaseId?: string;
   /** Defaults to true: the SDK renders its own floating launcher. */
@@ -29,8 +31,8 @@ export type AssistantOptions = {
   /** Same-page callback for the seven standard result events (contract §4). */
   onHostEvent?: (event: HostEventEnvelope) => void;
   /**
-   * U13 主题契约（线 A 配置/线 B 提色共用载荷）。缺省不注入任何变量=现样式，
-   * 不传 theme 行为与历史逐像素一致；文案字段 theme 优先，未传回退体验描述。
+   * 可选宿主品牌覆盖。缺省采用已发布体验或平台默认。旧版布局字段仍可传入，
+   * 统一桌面布局由 SDK 控制。
    */
   theme?: AssistantTheme;
 };

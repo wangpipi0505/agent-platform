@@ -1,11 +1,7 @@
 <script setup lang="ts">
+import { publicAnswerText } from "../../shared/public-answer";
 import ErrorMessage from "../../shared/components/ErrorMessage.vue";
-/**
- * F4-1 会话列表（M5-2 切真实 API，消费 shared/api-session）：本人会话（mine=true 固定）
- * 只读+切换+新建；重命名/删除占位 disabled+tooltip「后续批次」（接口稿 §5.1 无该契约，
- * 待删除保留策略契约补齐后交付——前端稿 §5.4 收敛口径）。lastActiveAt 倒序+before 游标分页。
- */
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { listMySessions } from "../../shared/api-session";
 import type { SessionView } from "./demo-flow";
 
@@ -17,43 +13,51 @@ const props = withDefaults(
 
 /** mock 契约行（mine=true 游标分页）+ 新建会话首次发送后回填的本地行（置顶）。 */
 const rows = ref<SessionView[]>([]);
-const allRows = computed(() => [...props.localRows, ...rows.value]);
+const query = ref("");
+const allRows = computed(() => {
+  const unique = new Map([...rows.value, ...props.localRows].map(row => [row.sessionId, row]));
+  const search = query.value.trim().toLocaleLowerCase();
+  return Array.from(unique.values()).sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
+    .filter(row => publicAnswerText(row.title).toLocaleLowerCase().includes(search));
+});
 const nextBefore = ref<string | undefined>();
 const loading = ref(false);
 const error = ref("");
 
-const timeLabel = (iso: string) => iso.replace("T", " ").slice(0, 16);
+const formatTime = new Intl.DateTimeFormat(undefined, {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+const timeLabel = (iso: string) => Number.isFinite(Date.parse(iso)) ? formatTime.format(new Date(iso)) : "";
 
 async function loadMore() {
+  if (loading.value) return;
   loading.value = true;
   error.value = "";
   try {
     const page = await listMySessions({ mine: true, before: nextBefore.value }, props.appCode);
     rows.value.push(...page.sessions);
+    if (page.nextBefore && page.nextBefore === nextBefore.value) throw Error("分页未前进");
     nextBefore.value = page.nextBefore ?? undefined;
-    // 首次装载且未选中会话时自动选中最近会话（前端稿 §5.4 消息流示意默认有内容）。
-    if (!bootstrapped && !props.activeId && rows.value.length) {
-      bootstrapped = true;
-      emit("select", rows.value[0]!);
-    }
+
   } catch (e: any) {
-    error.value = e.message;
+    error.value = "会话列表暂时不可用，请重试。";
   } finally {
     loading.value = false;
   }
 }
-let bootstrapped = false;
 onMounted(loadMore);
+watch([query, nextBefore, loading, error], () => {
+  if (query.value.trim() && nextBefore.value && !loading.value && !error.value) void loadMore();
+});
 
 const select = (row: SessionView) => emit("select", row);
 </script>
 <template>
   <div class="session-list" data-kind="session-list">
     <div class="list-head">
-      <span class="muted">会话（本人）</span>
+      <strong>历史对话</strong>
       <el-button size="small" type="primary" plain @click="emit('create')">新建会话</el-button>
     </div>
-    <ErrorMessage :error="error" />
+    <el-input type="search" v-model="query" aria-label="搜索历史对话" placeholder="搜索历史对话" clearable />
+    <ErrorMessage :error="error" /><el-button v-if="error" size="small" @click="loadMore">重试读取历史</el-button>
     <ul class="rows">
       <li v-for="row in allRows" :key="row.sessionId">
         <button
@@ -61,21 +65,12 @@ const select = (row: SessionView) => emit("select", row);
           :class="['row-item', { active: row.sessionId === props.activeId }]"
           @click="select(row)"
         >
-          <span class="title">{{ row.title }}</span>
-          <span class="meta muted font-mono">{{ timeLabel(row.lastActiveAt) }} · {{ row.state }}</span>
+          <span class="title">{{ publicAnswerText(row.title) || '新会话' }}</span>
+          <span class="meta muted font-mono">{{ timeLabel(row.lastActiveAt) }}</span>
         </button>
-        <!-- 重命名/删除占位：接口契约后置（前端稿 §5.4），禁用+tooltip，不静默。 -->
-        <span class="row-ops">
-          <el-tooltip content="重命名：后续批次" placement="top">
-            <span><el-button size="small" link disabled>重命名</el-button></span>
-          </el-tooltip>
-          <el-tooltip content="删除：后续批次" placement="top">
-            <span><el-button size="small" link disabled>删除</el-button></span>
-          </el-tooltip>
-        </span>
       </li>
     </ul>
-    <p v-if="!allRows.length && !loading" class="muted empty">暂无本人会话</p>
+    <p v-if="!allRows.length && !loading" class="muted empty">{{ query ? "没有匹配的历史对话" : "暂无本人会话" }}</p>
     <el-button
       v-if="nextBefore"
       class="more"
@@ -132,17 +127,6 @@ const select = (row: SessionView) => emit("select", row);
 }
 .row-item .meta {
   font-size: var(--text-meta);
-}
-.row-ops {
-  position: absolute;
-  right: var(--sp-2);
-  top: var(--sp-2);
-  display: none;
-  gap: var(--sp-1);
-  background: var(--surface);
-}
-.rows li:hover .row-ops {
-  display: inline-flex;
 }
 .more {
   align-self: flex-start;

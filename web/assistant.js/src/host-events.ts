@@ -1,4 +1,4 @@
-import { writeSessionUrl } from "../../shared/session";
+
 import {
   createHostEventBridge,
   type HostEventBridge,
@@ -14,12 +14,19 @@ import type { AssistantEvent, AssistantEventPayload } from "./types";
  */
 const EVENTS = new Set<AssistantEvent>(["open", "close", "session", "destroy"]);
 
-export function readSessionId(search: string) {
-  return new URLSearchParams(search).get("sessionId") || "";
+export function readSessionId(search: string, app?:string, integration="") {
+  const p=new URLSearchParams(search);
+  if(!app) return p.get("sessionId")||"";
+  const scope=JSON.stringify([app,integration]);
+  return p.get("assistantSession."+scope) ?? (!p.has("assistantScope") || p.get("assistantScope")===scope ? p.get("sessionId")||"" : "");
 }
 
-export function publishSession(id: string) {
-  writeSessionUrl(id);
+export function publishSession(id: string, app:string, integration="") {
+  const url=new URL(location.href), scope=JSON.stringify([app,integration]);
+  const key="assistantSession."+scope;
+  if(id){url.searchParams.set(key,id);url.searchParams.set("sessionId",id);url.searchParams.set("assistantScope",scope);}
+  else{url.searchParams.delete(key);if(!url.searchParams.has("assistantScope") || url.searchParams.get("assistantScope")===scope){url.searchParams.delete("sessionId");url.searchParams.delete("assistantScope");}}
+  history.replaceState(history.state,"",url);
 }
 
 export type EventBus = {

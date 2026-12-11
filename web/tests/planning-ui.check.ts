@@ -2,8 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { createRenderer, h, nextTick } from 'vue'
 import ChatConfig from '../admin/src/ChatConfig.vue'
 import AppChatPanel from '../admin/src/pages/workspace/AppChatPanel.vue'
+vi.mock('../shared/components/AssistantAnswer.vue', () => ({ default:{props:['text'], render(this:{text:string}) { return h('div', this.text) }} }))
 const fixture = vi.hoisted(() => ({ api: vi.fn() }))
-vi.mock('../shared/api', () => ({ useAuth: () => ({ token: 'demo', can: () => true }), useApi: () => fixture.api, createApi: () => fixture.api }))
+vi.mock('../shared/api', () => ({ useAuth: () => ({ token: 'demo', roles:['EDITOR'], can: () => true }), useApi: () => fixture.api, createApi: () => fixture.api }))
 vi.mock('../shared/drafts', () => ({ readDraft: () => null, writeDraft: () => {} }))
 interface Node { type: string; text: string; props: Record<string, unknown>; children: Node[]; parent: Node | null; scrollTo: () => void }
 const node = (type: string, text = ''): Node => ({ type, text, props: {}, children: [], parent: null, scrollTo: () => {} })

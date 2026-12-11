@@ -567,11 +567,16 @@ public class ToolCalls {
                 });
     }
 
-    /**
-     * H1-6（contracts/h1-6-h1-8-stubs.md §1）：tool/result 会话事件。仅会话关联运行写入；
-     * 调用方须已在事务内（append 经 TraceStore.atomic 的 REQUIRED 传播加入当前事务）。
-     * infra→harness.session 的引用为登记事务内事件写入（台账 §3.1 分层约束仅禁 domain→application）。
-     */
+    // Old callbacks may lack an explicit mode. A missing mode cannot certify a real result.
+    static Boolean callbackMock(JsonNode req) {
+        var callback=req.path("isMock");
+        var result=req.at("/result/isMock");
+        if ((callback.isBoolean() && callback.booleanValue()) || (result.isBoolean() && result.booleanValue())) return true;
+        if (callback.isBoolean() && (result.isMissingNode() || result.isBoolean())) return false;
+        return null;
+    }
+
+    /** 在事实确认事务内，仅向关联会话追加 tool/result。 */
     private void appendResultEventIfLinked(long callId, String status, JsonNode req) {
         Long runId =
                 store.db().queryForObject("select run_id from engine.tool_call where id=?", Long.class, callId);
@@ -585,10 +590,11 @@ public class ToolCalls {
         data.put("callId", String.valueOf(callId));
         if ("FAILED".equals(status) && !req.path("errorSemantic").isMissingNode())
             data.set("error", Json.tree(Map.of("semantic", req.path("errorSemantic").asText())));
-        data.set(
-                "meta",
-                Json.tree(
-                        Map.of("status", status, "durationMs", Math.max(0, req.path("durationMs").asInt()))));
+        var meta=data.putObject("meta");
+        meta.put("status",status);
+        meta.put("durationMs",Math.max(0,req.path("durationMs").asInt()));
+        Boolean mock = callbackMock(req);
+        if (mock != null) meta.put("isMock",mock);
         new cn.agentplatform.engine.harness.session.SessionStore(store)
                 .append(
                         linked.path("sessionId").asText(),

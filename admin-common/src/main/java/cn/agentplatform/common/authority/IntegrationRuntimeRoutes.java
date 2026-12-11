@@ -19,6 +19,14 @@ public final class IntegrationRuntimeRoutes {
     private static final Map<String, String> ACTIONS = Map.of(
             "input-schema", "proxy.app.get.AppController.inputSchema",
             "experience", "proxy.app.get.ExperienceController.experience");
+    public static final String HOST_REPORT_ACTION = "proxy.app.post.HostVersionController.acknowledge";
+    private static final Pattern HOST_REPORT = Pattern.compile("/v1/apps/([A-Za-z][A-Za-z0-9_-]{0,63})/host-reports");
+    public static boolean hostReport(String method, String path) {
+        return "POST".equals(method) && HOST_REPORT.matcher(path).matches();
+    }
+    public static boolean appCall(String method, String path) {
+        return metadata(method, path) || hostReport(method, path);
+    }
     private static final String TASK_KIND = "integration-task";
     private static final String TASK_CODE = "task-[0-9a-f]{20}";
     private static final String RESULT_FILE_KIND = "integration-task-result";
@@ -56,11 +64,17 @@ public final class IntegrationRuntimeRoutes {
     }
 
     public static boolean supported(String method, String path) {
-        return read(method, path) || taskCancel(method, path)
+        return hostReport(method, path) || read(method, path) || taskCancel(method, path)
                 || IntegrationTaskRoutes.application(method, path) != null;
     }
 
     public static ServiceCall call(ServiceRoutePolicy routes, String method, String path) {
+        if (hostReport(method, path)) {
+            var match = HOST_REPORT.matcher(path);
+            if (!match.matches()) throw AuthorityProtocol.denied();
+            var route = routes.require("gateway", "app", method, "/v1/apps/{code}/host-reports");
+            return new ServiceCall(route.target(), route.action(), application(match.group(1)));
+        }
         var match = METADATA.matcher(path);
         if (!"GET".equals(method) || !match.matches()) throw AuthorityProtocol.denied();
         var route = routes.require("gateway", "app", method, "/v1/apps/{code}/" + match.group(2));
@@ -140,7 +154,7 @@ public final class IntegrationRuntimeRoutes {
             return (TASK_READ_ACTIONS.contains(call.action()) || CANCEL_ACTION.equals(call.action()))
                     && value.matches(TASK_CODE) && task(credentialApp, value).equals(call.resource());
         }
-        return "app".equals(call.target()) && ACTIONS.containsValue(call.action())
+        return "app".equals(call.target()) && (ACTIONS.containsValue(call.action()) || HOST_REPORT_ACTION.equals(call.action()))
                 && application(credentialApp).equals(call.resource());
     }
 
@@ -159,6 +173,13 @@ public final class IntegrationRuntimeRoutes {
     /** Only the mapped receiver's current, verified integration service ticket can supply this scope. */
     public static TaskScope currentTaskScope(String publicId) {
         return currentScope((verified, app) -> AuthorityProtocol.same(task(app, publicId), verified.call().resource()));
+    }
+
+    public static TaskScope currentHostReportScope(String appCode) {
+        return currentScope((verified, app) -> {
+            AuthorityProtocol.same(appCode, app);
+            AuthorityProtocol.same(new ServiceCall("app", HOST_REPORT_ACTION, application(app)), verified.call());
+        });
     }
 
     public static TaskScope currentStartScope(String appCode) {

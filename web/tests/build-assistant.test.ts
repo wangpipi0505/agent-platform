@@ -2,7 +2,9 @@
 // 会话事件折叠（回复/工具调用/审批提示）、轮次请求契约与终态判定。
 import { describe, expect, it } from "vitest";
 import {
-  ASSISTANT_APP_CODE,
+  assistantAppCode,
+  emptyReplyCompleted,
+  businessAnswer,
   assistantEntryVisible,
   foldAssistantEvents,
   turnRequest,
@@ -63,6 +65,8 @@ describe("U12 会话事件折叠", () => {
       { seq: 9, type: "approval/asked", data: { callId: "12", roles: ["ADMIN"] } },
     ];
     const pending = foldAssistantEvents(asked);
+    expect(pending.reply).toBe("");
+    expect(pending.toolCalls).toEqual([{ callId: "12", name: "ap-create-skill-draft" }]);
     expect(pending.pendingApproval).toEqual({ callId: "12", roles: ["ADMIN"] });
     expect(turnSettled(asked)).toBe(false);
     const decided = foldAssistantEvents([
@@ -71,6 +75,8 @@ describe("U12 会话事件折叠", () => {
       { seq: 11, type: "turn/end", data: { turn: 2, status: "SUCCEEDED", reason: "completed" } },
     ]);
     expect(decided.pendingApproval).toBeNull();
+    // 实际会话也可能直接收到 tool/result 和 turn/end，没有 approval/decided。
+    expect(foldAssistantEvents([...asked, { type: "turn/end", data: { turn: 2, status: "SUCCEEDED" } }]).pendingApproval).toBeNull();
     expect(turnSettled([...asked, { seq: 10, type: "turn/end", data: { turn: 2, status: "SUCCEEDED" } }])).toBe(true);
   });
 
@@ -92,6 +98,27 @@ describe("U12 轮次请求契约", () => {
     const b = turnRequest("平台有哪些应用");
     expect(b.requestId).not.toBe(a.requestId);
     expect(() => turnRequest("好")).toThrow();
-    expect(ASSISTANT_APP_CODE).toBe("ap-build-assistant");
   });
+});
+
+it("构建助手缺省沿用内置应用，允许指定合法副本，非法值不发请求", () => {
+  expect(assistantAppCode()).toBe("ap-build-assistant");
+  expect(assistantAppCode("  ")).toBe("ap-build-assistant");
+  expect(assistantAppCode("  build_real-1 ")).toBe("build_real-1");
+  expect(assistantAppCode("../other")).toBeNull();
+  expect(assistantAppCode("a".repeat(65))).toBeNull();
+});
+
+it("模型引用受控工具时展示业务名称，并保留业务申请号", () => {
+  expect(businessAnswer("已调用 ap-get-test，申请号 0038；ap-get-testing", {"ap-get-test":"待办查询"}))
+    .toBe("已调用 待办查询，申请号 0038；ap-get-testing");
+});
+
+it("空正文只在成功终态出现，审批、失败与取消仍显示其自身状态", () => {
+  const end = (reason: string): AssistantEvent[] => [{type:"turn/end",data:{turn:1,reason}}];
+  expect(emptyReplyCompleted([], "SUCCEEDED")).toBe(true);
+  expect(emptyReplyCompleted(end("completed"))).toBe(true);
+  for (const status of ["RUNNING","WAITING_APPROVAL","FAILED","CANCELLED"]) expect(emptyReplyCompleted(end("completed"), status)).toBe(false);
+  for (const reason of ["aborted","interrupted","error"]) expect(emptyReplyCompleted(end(reason))).toBe(false);
+  expect(emptyReplyCompleted([])).toBe(false);
 });

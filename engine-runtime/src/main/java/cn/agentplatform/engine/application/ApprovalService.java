@@ -143,6 +143,8 @@ public class ApprovalService {
                     if (!permitted(
                             tool ? context.path("roles") : definition.path("confirmRoles"), actor))
                         throw new PlatformException(403, "APPROVAL_ROLE_REQUIRED", "当前角色无确认权限");
+                    if ("FAILED".equals(node.get("status")) && "APPROVAL_TIMEOUT".equals(TraceStore.json(node.get("error")).path("semantic").asText()))
+                        throw new PlatformException(409,"APPROVAL_EXPIRED","确认已过期");
                     if (!node.get("status").equals("WAITING_APPROVAL"))
                         return Map.of("runId", publicId, "deduped", true);
                     if (Set.of("CANCELLED", "FAILED", "SUCCEEDED").contains(run.get("status")))
@@ -314,45 +316,73 @@ public class ApprovalService {
                 });
     }
 
+    // The same predicate is re-evaluated under the run/node locks. A refreshed or approved
+    // request cannot expire on the basis of the preceding unlocked scan.
+    private static final String EXPIRING = """
+        ((n.status='WAITING_APPROVAL' and r.status not in ('SUCCEEDED','FAILED','CANCELLED')
+          and coalesce((n.approval_context->>'expiresAt')::timestamptz,
+              n.started_at+make_interval(mins=>coalesce((n.definition->>'timeoutMin')::int,60)))<=clock_timestamp())
+         or (n.status='FAILED' and n.error->>'semantic'='APPROVAL_TIMEOUT'
+          and not exists(select 1 from engine.run_authority a where a.run_id=r.id)
+          and exists(select 1 from engine.tool_call c where c.run_id=r.id and c.node_instance_id=n.id
+              and c.id::text=n.approval_context->>'callId' and c.status='REGISTERED' and c.claimed_at is null)
+          and exists(select 1 from engine.run_event e where e.run_id=r.id and e.type='APPROVAL_DONE'
+              and e.payload->>'nodeInstanceId'=n.id::text and e.payload->>'reason'='APPROVAL_TIMEOUT' and e.payload->'approved'='false'::jsonb)))
+        """;
+
     @Scheduled(fixedDelay = 60000)
     public void expire() {
-        for (var node :
-                store.db()
-                        .queryForList(
-                                "select n.id,n.run_id from engine.node_instance n join engine.run r"
-                                    + " on r.id=n.run_id where n.status='WAITING_APPROVAL' and"
-                                    + " r.status not in ('SUCCEEDED','FAILED','CANCELLED') and"
-                                    + " coalesce((n.approval_context->>'expiresAt')::timestamptz,n.started_at+make_interval(mins=>coalesce((n.definition->>'timeoutMin')::int,60)))<=now()"))
-            store.atomic(
-                    () -> {
-                        long rid = TraceStore.number(node, "run_id");
-                        store.lockRun(rid);
-                        int changed =
-                                store.db()
-                                        .update(
-                                                "update engine.node_instance set"
-                                                    + " status='FAILED',error='{\"semantic\":\"APPROVAL_TIMEOUT\",\"message\":\"确认超时\"}'::jsonb,ended_at=now()"
-                                                    + " where id=? and status='WAITING_APPROVAL'",
-                                                node.get("id"));
-                        if (changed > 0) {
-                            store.event(
-                                    rid,
-                                    "APPROVAL_DONE",
-                                    Map.of(
-                                            "nodeInstanceId",
-                                            node.get("id"),
-                                            "approved",
-                                            false,
-                                            "reason",
-                                            "APPROVAL_TIMEOUT"));
-                            store.db()
-                                    .update(
-                                            "update engine.run set"
-                                                + " status='RUNNING',dispatch_next_at=now() where"
-                                                + " id=? and status='WAITING_APPROVAL'",
-                                            rid);
-                        }
-                        return null;
-                    });
+        var candidates=store.db().queryForList("select n.id,n.run_id from engine.node_instance n join engine.run r on r.id=n.run_id where "+EXPIRING);
+        for (var candidate:candidates) store.atomic(()->{
+            long rid=TraceStore.number(candidate,"run_id"),nid=TraceStore.number(candidate,"id");
+            store.lockRun(rid);
+            var locked=store.db().queryForList("select n.status,n.approval_context from engine.node_instance n join engine.run r on r.id=n.run_id where n.id=? and r.id=? and "
+                    +EXPIRING+" for update of n",nid,rid);
+            if (locked.isEmpty()) return null;
+            var node=locked.getFirst();
+            boolean fresh="WAITING_APPROVAL".equals(node.get("status"));
+            if (TraceStore.json(node.get("approval_context")).has("callId")) {
+                if (store.protectedRun(rid)) {
+                    // Existing protected waits still expire. Never inspect or repair their separate execution ledger here.
+                    if (!fresh) return null;
+                } else if (closeExpiredCall(rid,nid)!=1) return null;
+            }
+            if (fresh) {
+                store.db().update("""
+                        update engine.node_instance set status='FAILED',ended_at=now(),error='{"semantic":"APPROVAL_TIMEOUT","message":"确认超时"}'
+                        where id=? and status='WAITING_APPROVAL'
+                        """,nid);
+                store.event(rid,"APPROVAL_DONE",Map.of("nodeInstanceId",nid,"approved",false,"reason","APPROVAL_TIMEOUT"));
+            }
+            store.db().update("update engine.run set status='RUNNING',dispatch_next_at=now() where id=? and status='WAITING_APPROVAL'",rid);
+            return null;
+        });
+    }
+
+    // Retire only the frozen, still-pending call and an ungranted plan of that exact call.
+    // Rejection here carries no human signature. The timeout event and call carry the reason.
+    private int closeExpiredCall(long rid,long nid) {
+        return store.db().update("""
+            with pending as materialized (
+                select c.id,p.id as plan_id from engine.node_instance n
+                join engine.tool_call c on (c.run_id,c.node_instance_id)=(n.run_id,n.id)
+                left join engine.action_plan p on (p.run_id,p.node_instance_id,p.call_id)=(n.run_id,n.id,c.id)
+                    and p.id::text=n.approval_context->>'actionPlanId' and p.digest=n.approval_context->>'actionPlanDigest'
+                where n.run_id=? and n.id=? and c.id::text=n.approval_context->>'callId'
+                    and c.skill_version_id::text=n.approval_context->>'skillVersionId' and c.args_digest=n.approval_context->>'parametersDigest'
+                    and c.approval_context=n.approval_context and c.approval_context->>'status'='PENDING'
+                    and (c.approval_context->>'expiresAt')::timestamptz<=clock_timestamp()
+                    and c.status='REGISTERED' and c.claimed_at is null and c.claimed_by is null and c.claimed_lease is null
+                    and c.result is null and c.result_ref is null
+                    and (not jsonb_exists(n.approval_context,'actionPlanId') or (p.status='PREPARED' and p.execute_granted_at is null
+                        and p.result_digest is null and p.executed_status is null and p.expires_at<=clock_timestamp())) for update of c
+            ), retired as (
+                update engine.action_plan p set status='REJECTED' from pending m
+                where p.id=m.plan_id and p.status='PREPARED' and p.execute_granted_at is null and p.result_digest is null and p.executed_status is null returning p.id
+            )
+            update engine.tool_call c set status='FAILED',error_semantic='APPROVAL_TIMEOUT',
+                approval_context=c.approval_context || '{"status":"EXPIRED","reason":"APPROVAL_TIMEOUT"}'::jsonb
+            from pending m where c.id=m.id and (m.plan_id is null or exists(select 1 from retired p where p.id=m.plan_id))
+            """,rid,nid);
     }
 }

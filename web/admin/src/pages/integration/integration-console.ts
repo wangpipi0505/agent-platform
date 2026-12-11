@@ -60,6 +60,8 @@ export interface ReleaseView extends ReleaseDraft {
   semanticBindings: unknown[];
 }
 export interface ExperienceRevision {
+  approved?: boolean;
+  approvedBy?: string;
   experienceRev: number;
   title: string;
   welcomeText: string;
@@ -240,6 +242,8 @@ export function parseExperiences(value: unknown, appCode: string): ExperienceVie
         capabilityDescriptions: list(revision.capabilityDescriptions),
         promptRefs: list(revision.promptRefs),
         inputPresentation: asUnknownRecord(revision.inputPresentation) ?? {},
+        approved: typeof revision.approved==="boolean" ? revision.approved : undefined,
+        approvedBy: text(revision.approvedBy),
         resultPresentation: asUnknownRecord(revision.resultPresentation) ?? {},
         helpRefs: list(revision.helpRefs),
         declarationSha256: text(revision.declarationSha256),
@@ -448,7 +452,11 @@ export function activationBlockers(context: ActivationContext): string[] {
   }
   if (!/^[0-9a-f]{64}$/.test(release.digest)) blockers.push("配置发布缺少有效的完整性摘要，不能激活");
   const experience = context.experience;
-  if (experience && experience.status !== "APPROVED") blockers.push("体验修订未批准；激活时的引用复核会拒绝这次切换");
+  if (experience) {
+    const fixed=experience.revisions?.find(r=>r.experienceRev===release.experienceRev);
+    if(experience.status==="DISABLED" || !(fixed?.approved || (release.experienceRev===experience.experienceRev && experience.status==="APPROVED")))
+      blockers.push("体验修订未批准；激活时的引用复核会拒绝这次切换");
+  }
   const profile = context.profile;
   if (!profile) blockers.push("接入档案不存在或不可见，无法确认引用有效性");
   else if (profile.status !== "APPROVED") blockers.push(`接入档案状态为 ${profile.status}，未批准不能激活`);

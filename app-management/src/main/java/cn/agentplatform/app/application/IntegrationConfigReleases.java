@@ -277,6 +277,9 @@ public class IntegrationConfigReleases {
     out.put("schemaVersion", "v1");
     out.put("appCode", appCode);
     out.put("experienceRev", experienceRev);
+    out.put("appVersion",appVersion);
+    var version = store.appVersion(actor,appCode,appVersion);
+    if(version!=null && version.get("app_name")!=null) out.put("appName",version.get("app_name"));
     out.put("configReleaseRef", Map.of("configReleaseId", release.get("releaseId"),
         "digest", release.get("digest")));
     out.put("title", revision.get("title"));
@@ -417,6 +420,17 @@ public class IntegrationConfigReleases {
       throw new PlatformException(400, "CONFIG_STATE_TRANSITION_INVALID",
           "状态 " + status + " 不能激活，只有 APPROVED 可以激活");
     }
+    verifyBindings(actor, row);
+  }
+
+  void requireActiveBindings(Actor actor, String releaseId) {
+    var row = store.find(actor, releaseId);
+    if (row == null || !"ACTIVE".equals(row.get("status")))
+      throw new PlatformException(409, "CONFIG_RELEASE_NOT_ACTIVE", "激活配置已变化，请重新核对");
+    verifyBindings(actor, row);
+  }
+
+  private void verifyBindings(Actor actor, Map<String,Object> row) {
     String appCode = String.valueOf(row.get("appCode"));
     int appVersion = ((Number) row.get("appVersion")).intValue();
     Map<String, Object> version = store.appVersion(actor, appCode, appVersion);

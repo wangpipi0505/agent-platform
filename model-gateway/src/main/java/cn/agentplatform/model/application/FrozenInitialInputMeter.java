@@ -1,6 +1,7 @@
 package cn.agentplatform.model.application;
 
 import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.model.domain.ModelPolicy;
 import cn.agentplatform.model.application.FrozenModelBindingVerifier.VerifiedFrozenModelBinding;
 import java.nio.*;
 import java.nio.charset.*;
@@ -36,7 +37,7 @@ final class FrozenInitialInputMeter {
     try { tokens = ModelCalls.countLocalTokens(metadata.path("modelName").asText(), canonical); }
     catch (IllegalArgumentException e) { throw new PlatformException(409, "MODEL_TOKENIZER_UNSUPPORTED", "模型尚不支持本地计量"); }
     checkTime(started); binding.requireVerified();
-    return new Measurement(sha, entry, id, bindingSha, tokens, "JTOKKIT_WITH_CONSERVATIVE_STRUCTURE", "ACCEPTED_CANONICAL_INPUT", false);
+    return new Measurement(sha, entry, id, bindingSha, tokens, ModelPolicy.localMeter(metadata.path("modelName").asText()), "ACCEPTED_CANONICAL_INPUT", false);
   }
   private static void checkTime(long started) {
     if (Thread.currentThread().isInterrupted() || System.nanoTime() - started >= 2_000_000_000L)

@@ -316,6 +316,28 @@ class ApplicationLifecycleTest {
     }
 
     @Test
+    void listSeparatesDraftBlockersFromOnlineActivation() {
+        var draft = apps.list(Map.of("code", code)).getFirst();
+        assertNull(draft.get("lastEffectiveAt"));
+        assertEquals(false, draft.get("publishBlocked"));
+        String sha = (String) draft.get("candidateSha256");
+        db.update("""
+                insert into app.publish_report(tenant_id,id,app_draft_id,app_code,draft_rev,candidate_sha256,checks,passed,expires_at)
+                values(?,?,?,?,?,?, '[]'::jsonb,false,now()+interval '10 minutes')
+                """, tenant, "failed", draft.get("draftId"), code, draft.get("draftRev"), sha);
+        assertEquals(true, apps.list(Map.of("code", code)).getFirst().get("publishBlocked"));
+        publish();
+        var online = apps.list(Map.of("code", code)).getFirst();
+        assertEquals(apps.version(code, 1).get("publicationTarget"), online.get("publicationTarget"));
+        assertNotNull(online.get("lastEffectiveAt"));
+        assertEquals(false, online.get("publishBlocked"));
+        apps.save(code, Map.of("draftRev", 1, "config", Map.of("newDraft", true)), false);
+        var edited = apps.list(Map.of("code", code)).getFirst();
+        assertEquals(online.get("lastEffectiveAt"), edited.get("lastEffectiveAt"));
+        assertEquals(false, edited.get("publishBlocked"));
+    }
+
+    @Test
     void versionDiffUsesImmutableVersionsAndStructuredPaths() throws Exception {
         apps.save(
                 code,

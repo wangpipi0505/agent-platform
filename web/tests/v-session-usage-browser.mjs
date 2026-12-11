@@ -16,9 +16,9 @@ try {
   await shot("root");
   await page.goto("http://127.0.0.1:15174/ap-build-assistant");
   await page.getByText("开发登录", { exact: true }).click();
-  await page.getByText("执行任务", { exact: true }).click();
+  await page.getByText("用量诊断", { exact: true }).click();
   await page.getByText("Agent 执行", { exact: true }).click();
-  await page.getByText("新建会话", { exact: true }).click();
+  await page.getByText("新建任务", { exact: true }).click();
   const entry = page.getByPlaceholder("描述本次目标", { exact: false });
   const again = page.getByText("带回会话草稿重新提交", { exact: true });
   const total = page.locator(".session-usage");
@@ -64,7 +64,7 @@ try {
   assert.match(await entry.inputValue(), /第2次验证/);
   assert.equal(await page.locator('.composer input[value="AGENT"]').isChecked(), true);
   await shot("reissue");
-  await page.getByText("新建会话", { exact: true }).click();
+  await page.getByText("新建任务", { exact: true }).click();
   await entry.waitFor();
   assert.equal(await total.count(), 0);
   assert.equal(await entry.inputValue(), "");

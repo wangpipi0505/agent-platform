@@ -447,8 +447,34 @@ public class TraceStore {
                 var answer = output.payload().path("text");
                 if (!answer.isTextual()) throw denied();
                 String user = input.payload().has("message") ? input.payload().path("message").asText() : Json.write(input.payload());
-                var fact = Map.of("runId", binding.publicId(), "inputScopeSha256", input.scope().scopeSha256(),
-                        "outputScopeSha256", output.scope().scopeSha256(), "user", user, "assistant", answer.textValue());
+                var fact = new LinkedHashMap<>(Map.of("runId", binding.publicId(), "inputScopeSha256", input.scope().scopeSha256(),
+                        "outputScopeSha256", output.scope().scopeSha256(), "user", user, "assistant", answer.textValue()));
+                if (portal && previousTurn == turn-1) {
+                    // This optional stamp lives only in a server terminal event. Do not consult a
+                    // tool ledger or model response outside the previous run's granted materials.
+                    var lastEvent = scopes.stream().filter(s -> "run-event".equals(s.material().kind()))
+                            .max(Comparator.comparingLong(s -> Long.parseLong(s.material().id())));
+                    if (lastEvent.isPresent()) {
+                        var scope = lastEvent.get();
+                        boolean authorized = true;
+                        try {
+                            MaterialAuthorization.require(scope,current,clock);
+                        } catch (PlatformException rejected) {
+                            if (rejected.status() != 403) throw rejected;
+                            proof.requireVerified();
+                            authorized = false;
+                        }
+                        if (authorized) {
+                            var terminal = materials.readCurrentValue(binding,scope,proof);
+                            String at = PreviousQuery.terminalReceipt(terminal.value(),binding.runId());
+                            if (at != null) {
+                                fact.put("turnNo", Long.toString(previousTurn));
+                                fact.put("serverReadQueryAt", at);
+                                labels.addAll(scope.requiredDataLabels());
+                            }
+                        }
+                    }
+                }
                 bytes += Json.canonical(fact).getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
                 if (bytes > 512 * 1024) throw new PlatformException(413, portal ? "SESSION_HISTORY_SIZE" : "EVALUATION_HISTORY_SIZE", "会话历史超过授权材料大小");
                 labels.addAll(input.scope().requiredDataLabels());
@@ -622,6 +648,10 @@ public class TraceStore {
         if ("CHAT".equals(run.get("trigger_type"))) {
             var snapshot=values.get(key("run-snapshot",b.publicId()));
             InitialChatRules.requireBoundChat(b.root(), snapshot, values.get(key("run-inputs", b.publicId())));
+            if (PortalRuntimeRoutes.SESSION_KIND.equals(b.root().kind()) && "SUCCEEDED".equals(run.get("status"))) {
+                String at = PreviousQuery.fromAuthorizedHistory(snapshot,values.get(key("run-inputs",b.publicId())));
+                if (at != null) run.put("previousQueryAt",at);
+            }
             cn.agentplatform.engine.application.FrozenModels.reference(snapshot,InitialChatRules.entryId(snapshot));
             if(nodes.size()!=1)throw denied();
             var node=nodes.getFirst();
@@ -1658,7 +1688,9 @@ public class TraceStore {
         if (!PortalRuntimeRoutes.SESSION_KIND.equals(view.binding().root().kind())) return;
         var snapshot = view.values().get(key("run-snapshot", view.binding().publicId()));
         var pointer = snapshot.path("chatSession");
-        appendTurnResult(pointer, view.binding().publicId(), output, status);
+        var inputs = view.values().get(key("run-inputs",view.binding().publicId()));
+        String at = "SUCCEEDED".equals(status) ? PreviousQuery.fromAuthorizedHistory(snapshot, inputs) : null;
+        appendTurnResult(pointer, view.binding().publicId(), output, status, at);
     }
 
     /**
@@ -1682,16 +1714,22 @@ public class TraceStore {
                 """, Boolean.class, session, turn, run.get("tenant_id"), run.get("principal_id"),
                 run.get("app_code"), publicId, run.get("request_id"))))
             throw new IllegalStateException("会话轮次与运行归属不一致");
-        appendTurnResult(pointer, publicId, json(output), status);
+        var previousQueryAt = "SUCCEEDED".equals(status) ? PreviousQuery.observedAt(db, run) : null;
+        appendTurnResult(pointer, publicId, json(output), status, previousQueryAt);
     }
 
-    private void appendTurnResult(JsonNode pointer, String publicId, JsonNode output, String status) {
+    private void appendTurnResult(JsonNode pointer, String publicId, JsonNode output, String status, String previousQueryAt) {
         String session = pointer.path("sessionId").asText();
         int turn = pointer.path("turnNo").asInt();
         var log = new SessionStore(this);
         if ("SUCCEEDED".equals(status)) {
-            log.append(session, null, SessionEvents.ASSISTANT_MESSAGE,
-                    Json.tree(Map.of("content", output.path("text").asText(), "runId", publicId)), null);
+            var message = Json.object();
+            message.put("content", output.path("text").asText());
+            message.put("runId", publicId);
+            if (FixedAccountCounts.MODE.equals(output.path("confirmationAccountScope").asText()))
+                message.put("confirmationAccountScope",FixedAccountCounts.MODE);
+            if (previousQueryAt != null) message.put("previousQueryAt", previousQueryAt);
+            log.append(session, null, SessionEvents.ASSISTANT_MESSAGE, message, null);
         }
         log.append(session, null, SessionEvents.TURN_END,
                 Json.tree(Map.of("turn", turn, "status", status, "runId", publicId,

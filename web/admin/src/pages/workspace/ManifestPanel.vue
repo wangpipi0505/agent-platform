@@ -13,11 +13,13 @@ import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
  *
  * 全部为受控字段编辑（无裸 JSON textarea）；保存=PUT /admin/apps/{code}/manifest
  * {requestId, manifest, baseRevision}：baseRevision 过期 409 MANIFEST_REVISION_CONFLICT
- * → 同屏提示重载；校验 issues（path/code/message）逐条同屏（本地镜像服务端聚合规则预校验，
+ * → 读取当前修订并与本地编辑、共同基线比较；校验 issues（path/code/message）逐条同屏（本地镜像服务端聚合规则预校验，
  * 服务端仍是唯一权威）。发布预检同屏：precheck.report.checks 中 manifest 引用核验条目
  * （规则 PASS/BLOCKED、技能/插件 N/A 留痕）+ 校验 issues 合并展示；校验状态经
  * validation-change 上抛，AppWorkspacePage 据此联动智能体头 [提交发布]。
  */
+import DraftConflictPanel from "./DraftConflictPanel.vue";
+import { copyDraft, type DraftConflict } from "./draft-conflict";
 import { computed, ref, watch } from "vue";
 import {
   fetchManifest,
@@ -45,7 +47,8 @@ const emit = defineEmits<{
     revision: number | null;
     dirty: boolean;
   }): void;
-  (e: "saved", result: unknown): void;
+  (e: "saved", result: unknown, sensitive: boolean): void;
+  (e: "conflict"): void;
   (e: "check"): void;
 }>();
 
@@ -150,13 +153,15 @@ const originalManifest = ref<ManifestObject>({});
 const draft = ref<ManifestObject>(normalizeDraft(undefined));
 const draftBaseline = ref("");
 const saving = ref(false);
-const conflict = ref<{ message: string } | null>(null);
+const conflict = ref<DraftConflict | null>(null);
+const conflictDigest = ref("");
+const mergedSensitive = ref(false);
 const serverIssues = ref<ManifestIssue[]>([]);
 const saveError = ref("");
 const savedNotice = ref("");
 
 const manifestDirty = computed(
-  () => loaded.value && draftBaseline.value !== "" && JSON.stringify(draft.value) !== draftBaseline.value,
+  () => loaded.value && draftBaseline.value !== "" && (mergedSensitive.value || JSON.stringify(draft.value) !== draftBaseline.value),
 );
 const shortDigest = computed(() => {
   const digest = head.value?.digest || "";
@@ -184,7 +189,7 @@ watch(
     saveError.value = "";
     savedNotice.value = "";
   },
-  { deep: true },
+  { deep: true, flush: "sync" },
 );
 
 // 校验状态上抛：AppWorkspacePage 据此联动智能体头 [提交发布]（存在 manifest 且校验不过才禁）。
@@ -204,7 +209,7 @@ watch(
   { immediate: true, deep: true },
 );
 
-// ── 读取 / 保存 / 冲突重载 ──
+// ── 读取 / 保存 / 冲突比较 ──
 
 function resetMessages() {
   conflict.value = null;
@@ -214,6 +219,8 @@ function resetMessages() {
 }
 
 async function loadManifest() {
+  if (loading.value || saving.value) return;
+  if (manifestDirty.value) { await readConflict(); return; }
   loading.value = true;
   resetMessages();
   loadError.value = "";
@@ -235,31 +242,42 @@ async function loadManifest() {
     exists.value = false;
   } finally {
     loading.value = false;
-    loaded.value = true;
+    loaded.value = !loadError.value;
   }
 }
 
 async function save() {
-  if (saving.value || !loaded.value) return;
+  if (saving.value || loading.value || conflict.value || !loaded.value || !validationOk.value) return false;
   saving.value = true;
   resetMessages();
   try {
+    const payload = buildPayload();
     const result = await putManifest(props.code, {
       requestId: crypto.randomUUID(),
-      manifest: buildPayload(),
+      manifest: payload,
       // CAS 凭据：调用方所见头修订（尚无 manifest 时为 0）；过期 → 409 MANIFEST_REVISION_CONFLICT。
       baseRevision: head.value?.revision ?? 0,
     });
+    // A digest can identify an older revision without moving the head.
+    if (result.deduplicated && result.revision !== head.value?.revision) {
+      await readConflict();
+      saveError.value = "该内容已存在于历史修订，当前清单头未切换。请核对最新修订。";
+      return false;
+    }
+    originalManifest.value = copyDraft(payload);
     head.value = { revision: result.revision, digest: result.digest || "" };
     exists.value = true;
     draftBaseline.value = JSON.stringify(draft.value);
     savedNotice.value = result.deduplicated
       ? `内容未变化：命中既有修订 ${result.revision}（digest 去重），未新增版本`
       : `manifest 已保存为修订 ${result.revision}`;
-    emit("saved", result);
+    const sensitive = mergedSensitive.value;
+    mergedSensitive.value = false;
+    emit("saved", result, sensitive);
+    return true;
   } catch (e: any) {
     if (e?.status === 409 && e?.code === "MANIFEST_REVISION_CONFLICT") {
-      conflict.value = { message: e?.message || "baseRevision 已过期" };
+      await readConflict();
     } else if (e?.status === 400 && e?.code === "MANIFEST_INVALID") {
       serverIssues.value = Array.isArray(e?.issues) ? e.issues : [];
       saveError.value = e?.message || "manifest 校验未通过，请按 issues 修复后重试";
@@ -271,18 +289,37 @@ async function save() {
   }
 }
 
-/** 409 冲突处置：重读服务端头修订并覆盖本地草稿（更新丢失由客户端重读解决）。 */
-async function reloadHead() {
-  await loadManifest();
+async function readConflict() {
+  loading.value = true;
+  emit("conflict");
+  try {
+    const latest = await fetchManifest(props.code);
+    if (!latest) throw new Error("无法读取当前清单修订，本地编辑已保留。");
+    conflict.value = {base:copyDraft(originalManifest.value),local:buildPayload(),remote:latest.manifest,revision:latest.revision};
+    conflictDigest.value = latest.digest;
+  } catch (problem) {
+    saveError.value = problem instanceof Error ? problem.message : "读取最新修订失败，请重试。";
+  } finally { loading.value = false; }
+}
+function applyConflict(value: ManifestObject, sensitive: boolean) {
+  if (!conflict.value) return;
+  originalManifest.value = copyDraft(conflict.value.remote);
+  head.value = {revision:conflict.value.revision,digest:conflictDigest.value};
+  exists.value = true;
+  draftBaseline.value = JSON.stringify(normalizeDraft(originalManifest.value));
+  draft.value = normalizeDraft(value);
+  mergedSensitive.value ||= sensitive;
+  resetMessages();
 }
 
 /** 丢弃本地未保存修改（工作区未保存离开保护 onReset 回调；回到最近一次载入的基线）。 */
 function resetDraft() {
+  mergedSensitive.value = false;
   draft.value = normalizeDraft(originalManifest.value);
   draftBaseline.value = JSON.stringify(draft.value);
   resetMessages();
 }
-defineExpose({ resetDraft });
+defineExpose({ resetDraft, save, saving });
 
 // ── 七分区编辑动作 ──
 
@@ -364,11 +401,11 @@ watch(
           <span class="muted revision-meta">
             修订 {{ head?.revision ?? "—" }} · digest {{ shortDigest }}
           </span>
-          <el-button :loading="loading" @click="reloadHead">重载</el-button>
+          <el-button :loading="loading" :disabled="saving || busy" @click="loadManifest">{{ manifestDirty ? "核对最新修订" : "重载" }}</el-button>
           <el-button
             type="primary"
             :loading="saving"
-            :disabled="!loaded || !validationOk"
+            :disabled="!loaded || !validationOk || !!conflict || loading || busy"
             v-permission="'edit'"
             @click="save"
             >保存 manifest</el-button
@@ -381,19 +418,15 @@ watch(
       </p>
       <ErrorMessage :error="loadError" />
       <el-button v-if="loadError" text type="primary" @click="loadManifest">重试</el-button>
-      <div v-if="conflict" class="error conflict-box" role="alert">
-        保存冲突（409 MANIFEST_REVISION_CONFLICT）：{{ conflict.message }}
-        <div class="conflict-actions">
-          <el-button @click="reloadHead">重载最新修订（覆盖本地未保存修改）</el-button>
-        </div>
-      </div>
-      <ErrorMessage v-if="saveError && !conflict" :error="saveError" />
+      <DraftConflictPanel v-if="conflict" :conflict="conflict" @apply="applyConflict" @cancel="conflict = null" />
+      <ErrorMessage v-if="saveError" :error="saveError" />
       <p v-if="savedNotice" class="muted saved-notice">{{ savedNotice }}</p>
       <p v-if="manifestDirty" class="muted">
         有未保存的修改：保存后既有预检结果过期，需重新预检再提交发布。
       </p>
     </div>
 
+    <div class="partition-editors" :inert="saving || loading || !!conflict || busy">
     <!-- 分区 1：模型 -->
     <div class="panel" data-partition="model">
       <h2>模型与推理策略</h2>
@@ -656,6 +689,7 @@ watch(
       </el-select>
     </div>
 
+    </div>
     <!-- 发布预检与校验 issues 同屏（合并展示） -->
     <div class="panel" data-partition="precheck">
       <h2>发布预检与校验（同屏）</h2>
@@ -696,6 +730,7 @@ watch(
 </template>
 
 <style scoped>
+.partition-editors { display: contents; }
 /* F3-5 分区卡样式：只接 tokens 变量（红线），不新增裸色值；布局沿用全局 .panel/.row/.actions 词汇。 */
 .partition-form {
   max-width: 40rem;

@@ -49,7 +49,7 @@ def sql(statement):
 def temporary_actor(roles='ADMIN,APPROVER', mapping=False):
     if os.environ.get('V07_LOCAL_TEST') != 'agent_platform_u01_e2e':
         raise RuntimeError('explicit local test database selection required')
-    if roles not in ('ADMIN,APPROVER','USER'):
+    if roles not in ('ADMIN,APPROVER','ADMIN','APPROVER','UM_ADMIN','USER'):
         raise ValueError('invalid test role')
     if mapping and roles != 'USER':
         raise ValueError('mapping test must have USER only')

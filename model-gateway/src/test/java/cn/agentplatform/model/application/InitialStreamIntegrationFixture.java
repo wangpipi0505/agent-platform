@@ -97,7 +97,7 @@ public final class InitialStreamIntegrationFixture implements AutoCloseable {
     @Configuration(proxyBeanMethods=false) @EnableAutoConfiguration @EnableWebSecurity
     static class Receiver {
         @Bean(destroyMethod="") DataSource dataSource() { return current.dataSource; }
-        @Bean ModelController controller() { return new ModelController(current.store, current.calls); }
+        @Bean ModelController controller() { return new ModelController(current.store, current.calls, new ModelHealthService(current.store, current.calls, 60, 1)); }
         @Bean PlatformErrors errors() { return new PlatformErrors(); }
         @Bean(destroyMethod="close") JwtDecoder decoder() { return new TrustedJwtDecoder(current.config, current.clock, true); }
         @Bean ServiceAuthorization authorization() { return new ServiceAuthorization("model", new ServiceRoutePolicy(), current.authority); }

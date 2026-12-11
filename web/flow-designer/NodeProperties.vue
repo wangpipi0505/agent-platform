@@ -30,10 +30,11 @@ const raw = ref("");
 const advanced = ref(false);
 let timer: ReturnType<typeof setTimeout>;
 let resetting = false;
+const defaultBusinessPolicy = {businessSystemCode:"GENERAL",requiredPermissions:[],roles:[],semanticConditions:[],checkTiming:"BEFORE_EXECUTION"};
 function reset() {
   resetting = true;
   data.value = JSON.parse(JSON.stringify(props.value));
-  data.value.businessPolicy ||= {businessSystemCode:"GENERAL",requiredPermissions:[],roles:[],semanticConditions:[],checkTiming:"BEFORE_EXECUTION"};
+  data.value.businessPolicy ||= structuredClone(defaultBusinessPolicy);
   args.value = rowsFromMap(data.value.args);
   output.value = rowsFromMap(data.value.output);
   issue.value = "";
@@ -46,6 +47,8 @@ function flush() {
   if (props.readOnly) return true;
   try {
     const v = JSON.parse(JSON.stringify(data.value));
+    if (!Object.hasOwn(props.value,"businessPolicy") && JSON.stringify(v.businessPolicy) === JSON.stringify(defaultBusinessPolicy))
+      delete v.businessPolicy;
     // Absent args/output has interpreter meaning (especially END); opening a form must not add {}.
     if (args.value.length || Object.hasOwn(props.value, "args"))
       v.args = mapFromRows(args.value);

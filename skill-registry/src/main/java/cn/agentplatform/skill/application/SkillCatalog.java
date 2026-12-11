@@ -1438,11 +1438,20 @@ public class SkillCatalog {
                                     + " v.id=t.skill_version_id and v.skill_code=?",
                             tenant(),
                             code);
-                    db.update(
-                            "delete from skill.skill_version where tenant_id=? and skill_code=? and"
-                                    + " status='DRAFT'",
-                            tenant(),
-                            code);
+                    try {
+                        db.update(
+                                "delete from skill.skill_version where tenant_id=? and skill_code=? and"
+                                        + " status='DRAFT'",
+                                tenant(),
+                                code);
+                    } catch (DataIntegrityViolationException conflict) {
+                        // 由外键裁决并发新增的引用。异常必须抛出事务，让前面清理的测试和验收记录一并回滚。
+                        if (conflict.getMostSpecificCause() instanceof SQLException sql
+                                && "23503".equals(sql.getSQLState()))
+                            throw error(409, "SKILL_REFERENCED",
+                                    "该草稿版本仍被引用，无法删除。请保留草稿并核查执行记录或导入回执。");
+                        throw conflict;
+                    }
                     db.update(
                             "delete from skill.skill where tenant_id=? and code=?", tenant(), code);
                 });

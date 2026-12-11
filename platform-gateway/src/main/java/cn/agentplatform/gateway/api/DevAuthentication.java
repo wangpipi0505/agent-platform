@@ -28,7 +28,7 @@ public class DevAuthentication {
         return ApiResponse.ok(
                 Map.of(
                         "accessToken",
-                        ServiceTokens.userToken(actor, 3600),
+                        ServiceTokens.devUserToken(actor, 3600),
                         "tokenType",
                         "Bearer",
                         "expiresIn",

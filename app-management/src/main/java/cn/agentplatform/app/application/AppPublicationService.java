@@ -457,6 +457,80 @@ public class AppPublicationService {
                 && (Boolean.TRUE.equals(evidence.get("qualityAccepted")) == "ACCEPTED".equals(evidence.get("status")));
     }
 
+    /** Reopening an immutable version must respect this deployment's publication target,
+     * including its original demo confirmation. The current draft can legitimately differ. */
+    void requireRollbackEvidence(String code, Map<String,Object> snapshot) {
+        port.requireReleaseAuthorization(code);
+        Map<String,Object> proof = snapshot.get("publicationEvidence") instanceof Map ? AppService.object(snapshot.get("publicationEvidence")) : Map.of();
+        var candidate = new LinkedHashMap<>(snapshot);
+        candidate.put("code", code);
+        String environment = Objects.toString(proof.get("environment"), "");
+        var confirmation = Json.tree(snapshot.get("evaluationEnvironmentConfirmation"));
+        boolean demo = "NON_PRODUCTION".equals(port.publicationTarget()) && "DEMO".equals(environment)
+                && confirmation.path("confirmed").asBoolean(false)
+                && !confirmation.path("precheckId").asText().isBlank()
+                && confirmation.path("evalReportId").asText().equals(proof.get("evalReportId"))
+                && confirmation.path("evidenceSha256").asText().equals(proof.get("evidenceSha256"));
+        if (!port.publicationTarget().equals(snapshot.get("publicationTarget"))
+                || !(snapshot.get("draftRev") instanceof Number rev)
+                || !Boolean.TRUE.equals(proof.get("qualityAccepted"))
+                || !validPublicationEvidence(proof, code, rev.longValue(), Objects.toString(snapshot.get("candidateSha256"), ""),
+                        AppDigest.semantic(AppService.candidate(candidate)))
+                || !("REAL".equals(environment) || demo))
+            throw AppService.error(409, "EVALUATION_ENVIRONMENT_BLOCKED", "历史版本缺少本部署目标的已通过评测与发布证据，请恢复为草稿并重新评测发布。");
+    }
+
+    /** The target is immutable. Read current dependency decisions before taking the application row lock.
+     * The switch still rechecks local evidence, scope matching, authorization and the expected pointer. */
+    void requireRollbackDependencies(String code, Map<String,Object> target) {
+        var config = AppService.object(target.get("config"));
+        var definition = AppService.object(target.get("definition"));
+        var deps = AppService.object(target.get("dependencyVersions"));
+        try {
+            var models = AppService.objects(deps.get("modelRefs"));
+            var configured = new LinkedHashSet<Long>();
+            port.collectModelIds(config, configured);
+            port.collectModelIds(definition, configured);
+            var verified = new HashSet<Long>();
+            for (var ref : models) {
+                verified.add(AppService.number(ref, "modelEntryId"));
+                var binding = AppService.object(ref.get("modelBindingRef"));
+                if (binding.isEmpty() || !Boolean.TRUE.equals(port.remotePost(port.modelUrl(),
+                        "/internal/model-bindings/validate", binding).get("valid")))
+                    throw new IllegalArgumentException("模型绑定不可用");
+            }
+            if (!verified.containsAll(configured)) throw new IllegalArgumentException("模型版本缺少冻结绑定");
+            if (!Json.canonical(publicationSkills(target)).equals(Json.canonical(AppService.objects(deps.get("skillRefs")))))
+                throw new IllegalArgumentException("已授权技能与冻结版本不一致");
+            referenceChecks(config, definition, true);
+            referenceChecks(config, definition, false);
+            if (config.containsKey("capabilityPackages")) {
+                var source = new LinkedHashMap<>(target);
+                source.put("code", code);
+                source.put("id", port.load(code).get("id"));
+                port.assertCapabilitySource(source);
+            }
+        } catch (RuntimeException unavailable) {
+            throw AppService.error(409, "ROLLBACK_DEPENDENCY_UNAVAILABLE",
+                    "目标版本的模型、技能、模板或能力包无法按当前授权核对，请重新验证依赖。");
+        }
+    }
+
+    /** 清单修订不可变。提交持有清单追加所用的同一应用锁，复核后直到切换均不能插入新修订。 */
+    private void requireCurrentManifest(String code, Map<String, Object> report) {
+        long checked = 0;
+        for (var item : Json.read(report.get("checks").toString())) {
+            if ("manifest 规则引用".equals(item.path("group").asText())) {
+                checked = item.path("manifestRevision").asLong(-1);
+                break;
+            }
+        }
+        long current = db.queryForObject("select coalesce(max(revision),0) from app.workspace_manifest where tenant_id=? and app_code=?",
+                Long.class, port.tenantId(), code);
+        if (checked != current)
+            throw AppService.error(412, "PRECHECK_INVALID", "装配清单修订已变化，请重新预检后提交");
+    }
+
     /** 仅消费本预检固化证据；不持发布行锁发 HTTP，也不把当前配置贴到旧报告上。 */
     private Map<String, Object> requirePublicationEnvironment(Map<String, Object> report, Map<String, Object> app,
             String code, long rev, String hash, String precheck, Map<String, Object> body) {
@@ -855,6 +929,23 @@ public class AppPublicationService {
         }
     }
 
+    /** A committed receipt and today's application pointer share one PostgreSQL read snapshot.
+     * A missing receipt can still be in flight. Reading it never retries pins or changes a pointer. */
+    public Map<String, Object> operation(String code, String requestNo) {
+        if (requestNo == null || requestNo.isBlank() || requestNo.length() > 128)
+            throw AppService.error(400, "INVALID_REQUEST", "发布操作号长度须为 1 至 128");
+        var rows = db.queryForList("""
+                select c.request_no as "requestNo", c.app_code as "appCode", c.precheck_id as "precheckId",
+                       c.draft_rev as "draftRev", c.candidate_sha256 as "candidateSha256", c.version_no as "versionNo",
+                       a.current_version_no as "currentVersionNo", a.status as "appStatus", 'COMMITTED' as status
+                from app.publish_commit c join app.application a on a.tenant_id=c.tenant_id and a.code=c.app_code
+                where c.tenant_id=? and c.app_code=? and c.request_no=?
+                """, port.tenantId(), code, requestNo);
+        if (rows.isEmpty())
+            throw AppService.error(404, "PUBLISH_OPERATION_UNCONFIRMED", "尚未查到该操作号的已提交记录，请稍后按原号核对。");
+        return rows.getFirst();
+    }
+
     public Map<String, Object> commit(String code, Map<String, Object> body) {
         String request = AppService.text(body, "idempotencyRequestNo"),
                 precheck = AppService.text(body, "precheckId"),
@@ -932,6 +1023,7 @@ public class AppPublicationService {
                                     hash);
                     if (reports.isEmpty())
                         throw AppService.error(412, "PRECHECK_INVALID", "预检无效、已过期或被阻断，请重新预检");
+                    requireCurrentManifest(code, reports.getFirst());
                     var publicationEvidence = requirePublicationEnvironment(reports.getFirst(), app, code, rev, hash, precheck, body);
                     // 报告有效期 15 分钟，豁免窗口可能更短或已被撤销：提交时重查一次，
                     // 否则撤销/到期后仍能用旧报告发布，撤销语义会被报告窗口吞掉。
@@ -1044,6 +1136,7 @@ public class AppPublicationService {
                                 || !validPublicationEvidence(oldEvidence, code, rev, hash, AppDigest.semantic(AppService.candidate(app))))
                             throw AppService.error(409, "EVALUATION_ENVIRONMENT_REQUIRED", "既有版本缺少当前目标的可信来源，不能借新请求追认；请新建修订重新评测");
                     }
+                    cn.agentplatform.app.infra.ConfigReleaseRepository.requireMatchingScopes(db, port.tenantId(), code, version);
                     // 版本、当前指针、引用与幂等凭据处于同一事务，任一写失败全部回滚。
                     db.update(
                             "update app.application set"
@@ -1073,11 +1166,12 @@ public class AppPublicationService {
                             "PUBLISH",
                             app.get("status").toString(),
                             "PUBLISHED",
-                            Map.of("versionNo", version, "candidateSha256", hash));
+                            Map.of("versionNo", version, "candidateSha256", hash, "requestNo", request));
                     return publication(code, version, hash);
                 });
         // 绑定失败不回滚已提交版本（fail-open 默认）；结果只并入返回副本，不改事务产出的不可变发布凭据。
         var result = new LinkedHashMap<String, Object>(committed);
+        result.put("requestNo", request);
         var pin = pin(released.get(), code);
         // T18.3：落库发生在发布事务提交之后、与返回值组装同一处——发布事务内禁止 HTTP，pin 结果
         // 只在提交后才存在；落库自身是单条 UPSERT 自动提交，失败只告警，绝不影响已提交的发布与响应。

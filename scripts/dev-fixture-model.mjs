@@ -15,6 +15,7 @@
 // FIXTURE_GUIDANCE=0 关闭 U12 引导/路由（退回第一工具行为）。
 // FIXTURE_GATEWAY 覆盖 U12 写技能参数中的网关地址（默认 http://127.0.0.1:18080）。
 import http from "node:http";
+import {route as sgvRoute, summary as sgvSummary} from "./sgv-fixture.mjs";
 
 const port = Number(process.env.PORT || 28410);
 const CONTENT = process.env.FIXTURE_CONTENT || "base";
@@ -129,6 +130,7 @@ function routeTurn(messages, toolDefs) {
   if (!GUIDANCE_ON) return null;
   // V07 仅在本轮明确提供 UM 工具时路由。缺编号、缺拒绝理由或未授权时不回退到写工具。
   const available = new Set(toolDefs.map(t => t?.function?.name));
+  if ([...available].some(name => name?.startsWith("sgv-"))) return sgvRoute(text, available);
   if ([...available].some(name => name?.startsWith("um-"))) {
     const decision = text.match(/(批准|拒绝|驳回)审批单\s*#?\s*(\d+)(?:[，,]\s*(?:理由[：:]\s*)?([^"\n}]+))?/);
     let name, args = {};
@@ -302,6 +304,7 @@ const server = http.createServer(async (req, res) => {
       let result;
       try { result = JSON.parse(lastToolMsg.content); } catch { /* 其他工具沿用文本摘要 */ }
       const skill = result?.owner?.skillCode;
+      if (skill?.startsWith("sgv-")) reply = sgvSummary(skill, result);
       if (skill?.startsWith("um-")) {
         const data = result.structured;
         reply = "用户管理系统调用未成功，请核对权限和审批状态。";

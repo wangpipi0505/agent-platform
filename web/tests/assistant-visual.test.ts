@@ -23,7 +23,7 @@ describe("SDK 语义令牌映射与宿主隔离", () => {
     expect(widgetTsSource).not.toContain("document.head.append");
     expect(widgetTsSource).not.toContain("document.body.append(style");
     // 文字比例由 :host 自持并读取令牌字阶（宿主页面排版不受影响）
-    expect(widgetCssSource).toContain(":host{font:var(--text-body,15px)/1.7 system-ui;");
+    expect(widgetCssSource).toContain(":host{font:var(--text-body,15px)/1.7 system-ui");
   });
 
   it("校验警示条令牌化：不再依赖硬编码浅橙底", () => {
@@ -35,16 +35,11 @@ describe("SDK 语义令牌映射与宿主隔离", () => {
 });
 
 describe("工程元数据收纳与结果优先", () => {
-  it("执行详情为可折叠容器且默认隐藏；setRunMeta 只填呈现不触协议", () => {
-    expect(widgetTsSource).toContain(
-      '<details class="run-details" hidden><summary>执行详情</summary><pre class="run-meta"></pre></details>',
-    );
-    expect(widgetTsSource).toContain("export function setRunMeta(root: ShadowRoot, text: string)");
-    expect(widgetTsSource).toContain("details.hidden = !text;");
-    // 默认状态：结果气泡无平铺 runId/节点等工程元数据（用户先看结果和下一步）
-    expect(runtimeTsSource).not.toContain("runId +");
-    expect(runtimeTsSource).not.toContain('"运行标识"');
-    expect(widgetCssSource).toContain(".run-details{margin:8px 0}");
+  it("普通对话移除用量与内部运行详情，仍保留审批与附件通道", () => {
+    expect(widgetTsSource).not.toContain('class="run-meta"');
+    expect(widgetTsSource).not.toContain('class="run-details"');
+    expect(runtimeTsSource).not.toContain('showUsage(');
+    expect(runtimeTsSource).toContain('renderAssistantAnswer(content');
   });
 });
 
@@ -70,7 +65,7 @@ describe("契约与协议保持（呈现层零协议改动）", () => {
     ])
       expect(runtimeTsSource).toContain(path);
     expect(runtimeTsSource).toContain("downloadArtifact(");
-    expect(runtimeTsSource).toContain("decisionPayload(row, approved, crypto.randomUUID())");
+    expect(runtimeTsSource).toContain("decisionPayload(row, approved, decisions.get(approved)!)");
     expect(runtimeTsSource).toContain("observeRun({");
   });
 
@@ -89,13 +84,13 @@ describe("Shadow DOM 与 webapp 视觉统一", () => {
   it("结果卡/确认卡/下载按钮/连接状态/执行详情均有着落样式", () => {
     for (const rule of [
       ".log > button{",
-      ".bubble p{",
-      ".bubble pre{",
+      ".bubble.user{",
+      ".bubble.assistant{",
       ".approval{",
       ".approval > button{",
       ".connection{",
-      ".run-details{",
-      ".run-meta{",
+      ".history-pane{",
+      ".composer{",
     ])
       expect(widgetCssSource).toContain(rule);
   });

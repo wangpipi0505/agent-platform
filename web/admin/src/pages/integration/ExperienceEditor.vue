@@ -188,7 +188,7 @@ onMounted(async () => {
       </el-select>
       <template v-if="experience">
         <StatusTag domain="integration.status" :value="experience.status" />
-        <span class="muted">修订 {{ experience.experienceRev }} · 批准者 {{ experience.revisions.at(-1)?.createdBy || "未记录" }} · 更新 {{ experience.updatedAt || experience.createdAt }}</span>
+        <span class="muted">修订 {{ experience.experienceRev }} · 创建者 {{ experience.revisions.at(-1)?.createdBy || "未记录" }} · 批准者 {{ experience.revisions.at(-1)?.approvedBy || "未记录" }} · 更新 {{ experience.updatedAt || experience.createdAt }}</span>
       </template>
     </template>
     <EmptyState

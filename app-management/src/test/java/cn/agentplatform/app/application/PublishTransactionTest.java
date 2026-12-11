@@ -250,6 +250,10 @@ class PublishTransactionTest {
             assertEquals(
                     candidate.get("dependencyVersions"),
                     instance.version(code, 1).get("dependencyVersions"));
+            // The original frozen model is now unavailable through the second service's model endpoint.
+            assertEquals("ROLLBACK_DEPENDENCY_UNAVAILABLE", assertThrows(PlatformException.class,
+                    () -> apps.lifecycle(code, "rollback", Map.of("versionNo", 1))).code());
+            assertEquals(1, ((Number) apps.get(code).get("currentVersionNo")).intValue());
         } finally {
             server.stop(0);
         }
@@ -295,6 +299,55 @@ class PublishTransactionTest {
     }
 
     @Test
+    void committedOperationCanBeReadAfterRollbackWithoutMovingThePointer() throws Exception {
+        var v1 = permit();
+        apps.commit(code, v1);
+        apps.metadata(code, Map.of("draftRev", 1, "name", "第二版"));
+        var v2 = new HashMap<>(permit());
+        v2.put("idempotencyRequestNo", "second");
+        apps.commit(code, v2);
+        apps.lifecycle(code, "rollback", Map.of("versionNo", 1, "expectedCurrentVersionNo", 2));
+        var controller = new cn.agentplatform.app.api.AppController(apps, new TemplateService(db),
+            new AuthorityProperties("test", "app", null, null, null, null, null, false, null));
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller).build();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/admin/apps/" + code + "/publish/operation").param("requestNo", "second"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.versionNo").value(2))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.currentVersionNo").value(1))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.status").value("COMMITTED"));
+        assertEquals(1, apps.get(code).get("currentVersionNo"));
+        assertEquals(2, apps.versions(code).size());
+    }
+
+    @Test
+    void scopedBuilderCanRestoreAndReadReceiptsButCannotAuthorizeRelease() {
+        var request = permit();
+        apps.commit(code, request);
+        var current = apps.metadata(code, Map.of("draftRev", 1, "name", "新草稿"));
+        var controller = new cn.agentplatform.app.api.AppController(apps, new TemplateService(db),
+            new AuthorityProperties("iam", "app", null, null, null, null, null, false, null), new PlatformAccessService(db));
+        db.update("""
+            insert into app.platform_user_role(tenant_id,subject,platform_role,app_scope,granted_by)
+            values ('application-tests','publisher','BUILDER',?::jsonb,'test')
+            """, Json.write(List.of(code)));
+        try {
+            controller.restoreVersion(code, 1, Map.of("draftRev", current.get("draftRev")));
+            controller.publicationOperation(code, "req-1");
+            assertEquals("PLATFORM_CAPABILITY_DENIED", assertThrows(PlatformException.class, () -> controller.commit(code, request)).code());
+            assertEquals("PLATFORM_CAPABILITY_DENIED", assertThrows(PlatformException.class,
+                () -> controller.restoreVersion("outside", 1, Map.of("draftRev", 1))).code());
+            assertEquals("PLATFORM_CAPABILITY_DENIED", assertThrows(PlatformException.class,
+                () -> controller.publicationOperation("outside", "req-1")).code());
+            assertEquals(1, apps.get(code).get("currentVersionNo"));
+            assertEquals(1, apps.versions(code).size());
+        } finally {
+            db.update("delete from app.platform_user_role where tenant_id=? and subject=? and platform_role='BUILDER'",
+                "application-tests", "publisher");
+        }
+    }
+
+    @Test
     void sameAndDifferentRequestNumbersReuseCandidate() {
         var request = permit();
         assertEquals(1, apps.commit(code, request).get("versionNo"));
@@ -330,6 +383,33 @@ class PublishTransactionTest {
                         true);
         assertEquals(old.get("draftRev"), now.get("draftRev"));
         assertEquals(old.get("candidateSha256"), now.get("candidateSha256"));
+    }
+
+    @Test
+    void commitRejectsPrecheckTakenBeforeManifestWasCreated() {
+        var request = permit();
+        var payload = Map.of("metadata", Map.of("name","fixture"), "model",Map.of(),
+                "skills",Map.of(), "contextPolicy",Map.of(), "permission",Map.of());
+        var json = Json.write(payload);
+        new cn.agentplatform.app.infra.WorkspaceManifestRepository(db).insert(
+                Actor.current(), code, 1, json, Digest.sha256(json));
+        var rejected = assertThrows(PlatformException.class, () -> apps.commit(code,request));
+        assertEquals("PRECHECK_INVALID",rejected.code());
+        assertNull(apps.get(code).get("currentVersionNo"));
+    }
+
+    @Test
+    void flowWorkspaceRejectsConcurrentLayoutEvenWhenSemanticRevisionIsUnchanged() {
+        var before = apps.get(code);
+        var firstLayout = Map.of("start", Map.of("x", 36, "y", 80));
+        apps.save(code, Map.of("draftRev", before.get("draftRev"), "definition", before.get("definition"),
+                "expectedLayout", before.get("layout"), "layout", firstLayout), true);
+        var stale = assertThrows(PlatformException.class, () -> apps.save(code,
+                Map.of("draftRev", before.get("draftRev"), "definition", before.get("definition"),
+                        "expectedLayout", before.get("layout"), "layout", Map.of()), true));
+        assertEquals("DRAFT_CONFLICT", stale.code());
+        assertEquals(firstLayout, apps.get(code).get("layout"));
+        assertEquals(before.get("candidateSha256"), apps.get(code).get("candidateSha256"));
     }
 
     @Test
@@ -453,6 +533,7 @@ class PublishTransactionTest {
         var result = apps.publishedInputs(code, null);
         assertEquals(inputs, result.get("inputs"));
         assertEquals(1, result.get("versionNo"));
+        assertEquals(apps.version(code,1).get("name"), result.get("name"));
         assertFalse(result.containsKey("dependencyVersions"));
         apps.save(
                 code,
@@ -467,6 +548,43 @@ class PublishTransactionTest {
         apps.lifecycle(code, "rollback", Map.of("versionNo", 1));
         apps.lifecycle(code, "disable", Map.of());
         assertThrows(PlatformException.class, () -> apps.publishedInputs(code, 1));
+    }
+
+    @Test
+    void rollbackRechecksDeploymentTargetAndFrozenEvaluation() {
+        apps.commit(code,permit());
+        apps.publicationTarget("NON_PRODUCTION");
+        try {
+            assertEquals("EVALUATION_ENVIRONMENT_BLOCKED",assertThrows(PlatformException.class,
+                () -> apps.lifecycle(code, "rollback", Map.of("versionNo",1))).code());
+        } finally { apps.publicationTarget("PRODUCTION"); }
+        db.update("""
+            insert into app.app_version(tenant_id, app_id, app_draft_id, app_code, version_no, draft_rev,
+                candidate_sha256,snapshot,eval_report_id,published_by)
+            select tenant_id,app_id,app_draft_id,app_code,2,2,?,snapshot-'publicationEvidence',
+                eval_report_id,published_by from app.app_version where tenant_id=? and app_code=? and version_no=1
+            """, Digest.sha256("historical"), "application-tests",code);
+        assertEquals("EVALUATION_ENVIRONMENT_BLOCKED",assertThrows(PlatformException.class,
+            () -> apps.lifecycle(code, "rollback", Map.of("versionNo",2))).code());
+    }
+
+    @Test
+    void restoringHistoryChecksDraftRevisionAndKeepsTheOnlineVersion() {
+        apps.commit(code,permit());
+        var current=apps.metadata(code,Map.of("draftRev",1,"name","新版草稿"));
+        var controller=new cn.agentplatform.app.api.AppController(apps,new TemplateService(db),
+            new cn.agentplatform.common.authority.AuthorityProperties("test","app",null,null,null,null,null,false,null));
+        var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller).build();
+        assertDoesNotThrow(() -> mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .post("/admin/apps/"+code+"/versions/1/restore").contentType("application/json")
+            .content(Json.write(Map.of("draftRev",current.get("draftRev")))))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()));
+        var restored=apps.get(code);
+        assertEquals("DRAFT_CONFLICT", assertThrows(PlatformException.class, () ->
+            apps.restoreVersion(code, 1, Map.of("draftRev",current.get("draftRev")))).code());
+        assertEquals("发布事务测试",restored.get("name"));
+        assertEquals(1,restored.get("currentVersionNo"));
+        assertTrue(((Number)restored.get("draftRev")).longValue()>((Number)current.get("draftRev")).longValue());
     }
 
     @Test

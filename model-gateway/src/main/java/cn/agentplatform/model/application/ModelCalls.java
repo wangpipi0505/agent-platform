@@ -109,7 +109,7 @@ public class ModelCalls {
                 "maxOutputTokens",
                 entry.get("maxOutputTokens"),
                 "tokenizer",
-                exact ? "MODEL_TOKENIZER" : "JTOKKIT_WITH_CONSERVATIVE_STRUCTURE",
+                exact ? "MODEL_TOKENIZER" : ModelPolicy.localMeter(entry.get("modelName").toString()),
                 "exact",
                 exact);
     }
@@ -136,7 +136,7 @@ public class ModelCalls {
         String stage = "ENDPOINT";
         long started = System.nanoTime();
         try {
-            String tokenizerMode = "JTOKKIT";
+            String tokenizerMode = ModelPolicy.usesByteEstimate(model) ? ModelPolicy.localMeter(model) : "JTOKKIT";
             if (!tokenizer.isBlank()) {
                 stage = "TOKENIZER";
                 var probe = Json.tree(Map.of("messages", List.of(Map.of("role", "user", "content", "ping"))));
@@ -489,7 +489,7 @@ public class ModelCalls {
         result.put("retryable", !"AUTH".equals(stage) && !"CONFIG".equals(stage));
         result.put("latencyMs", elapsed(started));
         result.put("checkedAt", java.time.Instant.now().toString());
-        result.put("tokenizer", tokenizer.isBlank() ? "JTOKKIT" : "MODEL_TOKENIZER");
+        result.put("tokenizer", tokenizer.isBlank() ? (ModelPolicy.usesByteEstimate(model) ? ModelPolicy.localMeter(model) : "JTOKKIT") : "MODEL_TOKENIZER");
         result.put("checks", checks);
         return result;
     }
@@ -1279,6 +1279,8 @@ public class ModelCalls {
     }
 
     static int countLocalTokens(String model, String canonicalInput) {
+        if (ModelPolicy.usesByteEstimate(model))
+            return Math.addExact(canonicalInput.getBytes(java.nio.charset.StandardCharsets.UTF_8).length, 64);
         var encoding = Encodings.newDefaultEncodingRegistry().getEncodingForModel(model);
         if (encoding.isEmpty()) throw new IllegalArgumentException("该模型尚未配置专用tokenizer，请先完成模型计量校准");
         return encoding.get().countTokens(canonicalInput) + 64;
@@ -1476,6 +1478,11 @@ public class ModelCalls {
             use.put("promptTokens", usage.getPromptTokens());
             use.put("completionTokens", usage.getCompletionTokens());
             use.put("totalTokens", usage.getTotalTokens());
+            if (usage.getNativeUsage() instanceof OpenAiApi.Usage receipt && receipt.promptTokensDetails() != null) {
+                Integer cached = receipt.promptTokensDetails().cachedTokens();
+                if (cached != null && cached >= 0 && receipt.promptTokens() != null && cached <= receipt.promptTokens())
+                    use.put("cachedPromptTokens", cached);
+            }
         }
         return Map.of(
                 "text",

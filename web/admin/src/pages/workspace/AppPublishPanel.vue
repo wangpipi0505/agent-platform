@@ -22,10 +22,12 @@ import { confirmDanger } from "../../../../shared/components/DangerConfirm";
 
 const props = defineProps<{
   app: AppDetail;
+  onlineDigest?: string;
   code: string;
   busy: boolean;
   precheck?: PublishPrecheck | null;
   precheckStale: boolean;
+  awaitingReceipt?: boolean;
   published: PublishedPointer | null;
   evaluation: EvaluationSnapshot | null;
   evaluationWorking: boolean;
@@ -46,34 +48,38 @@ const emit = defineEmits<{
 }>();
 
 const api = useApi();
+const evaluationCandidate = computed(() => {
+  if (props.precheck && !props.precheckStale) return props.precheck;
+  const { draftRev, candidateSha256 } = props.app;
+  return Number.isInteger(draftRev) && /^[0-9a-f]{64}$/.test(candidateSha256)
+    ? { draftRev, candidateSha256 } : null;
+});
 // INT-06：交接区只展示服务端已激活的配置版本；浏览器提议的 configReleaseId 由引擎复核，
 // 页面既不缓存密钥也不生成明文凭据。
-const activeRelease = ref<Record<string, unknown> | null>(null);
+const activeReleases = ref<Record<string, unknown>[]>([]);
+const activeRelease = computed(() => activeReleases.value.length === 1 ? activeReleases.value[0] : null);
+let releaseRead = 0;
 const releaseError = ref("");
 const releaseBusy = ref(false);
 
 async function loadActiveRelease() {
-  // 交接区只在已发布版本存在时出现；未发布应用不探测配置版本，也不产生额外管理端调用。
-  if (!props.published) {
-    activeRelease.value = null;
-    releaseError.value = "";
-    releaseBusy.value = false;
-    return;
-  }
+  const request = ++releaseRead;
+  activeReleases.value = [];
+  if (!props.app.currentVersionNo && !props.published) { releaseBusy.value = false; releaseError.value = ""; return; }
   releaseBusy.value = true;
   releaseError.value = "";
   try {
     const list = await api<any[]>(
       `/admin/config-releases?appCode=${encodeURIComponent(props.code)}`,
     );
-    activeRelease.value = (Array.isArray(list) ? list : []).find(
-      (row: any) => row?.status === "ACTIVE",
-    ) ?? null;
+    if (request !== releaseRead) return;
+    if (!Array.isArray(list)) throw new Error("配置发布列表不可用");
+    activeReleases.value = list.filter(row => row?.status === "ACTIVE");
   } catch (e) {
-    activeRelease.value = null;
+    if (request !== releaseRead) return;
     releaseError.value = e instanceof Error ? e.message : "读取激活配置版本失败";
   } finally {
-    releaseBusy.value = false;
+    if (request === releaseRead) releaseBusy.value = false;
   }
 }
 
@@ -90,7 +96,7 @@ const handoff = computed(() => {
     "Authorization: ApiKey <业务系统专属凭据>",
     "Origin: https://<业务系统域名>",
     "Content-Type: application/json",
-    '{"appCode":"' + props.code + '","userId":"<已登录用户>"}',
+    JSON.stringify({appCode: props.code, userId: "<已登录用户>", environment: scope}),
     "",
     "// 2) 会话创建时提议配置版本；引擎按激活版本复核后才固定到运行事实",
     "POST /v1/apps/" + props.code + "/sessions",
@@ -110,7 +116,7 @@ const handoff = computed(() => {
 // INT-07：标准结果事件示例与契约 §4 一致；示例只展示数据面，不生成回调地址或密钥。
 const hostEventExample = computed(() => {
   return [
-    "const handle = window.AgentPlatformAssistant.init({",
+    "const handle = window.AIAssistant.init({",
     "  endpoint, appCode, ticket,",
     '  integrationId: "int_' + props.code + '",',
     "  onHostEvent(event) {",
@@ -271,6 +277,7 @@ const webappBase = (() => {
         @click="emit('check')"
         >运行发布预检</el-button
       >
+      <p v-if="gateBlocked" role="status"><a href="#candidate-evaluation" @click.prevent="$el.querySelector('#candidate-evaluation')?.scrollIntoView({ block: 'start' })">前往候选评测</a>，通过后重新预检。</p>
       <div v-if="gate.modeInfo" style="margin-top: 0.75rem">
         <el-tag :type="gate.modeInfo.tone" effect="dark">评测门禁：{{ gate.modeInfo.label }}</el-tag>
         <span class="muted" style="margin-left: 0.5rem">{{ gate.modeInfo.description }}</span>
@@ -422,15 +429,15 @@ const webappBase = (() => {
         </el-collapse-item>
       </el-collapse>
     </div>
-    <EvaluationPanel
+    <div id="candidate-evaluation"><EvaluationPanel
       :key="code"
       :app-code="code"
       :draft-rev="app.draftRev"
-      :candidate="precheck"
+      :candidate="evaluationCandidate"
       @report="emit('report', $event)"
       @activity="emit('activity', $event)"
       @bind="emit('bind')"
-    />
+    /></div>
     <div v-if="precheck" class="panel">
       <h2>3. 确认发布</h2>
       <p class="muted">
@@ -448,7 +455,7 @@ const webappBase = (() => {
         :loading="busy"
         :disabled="
           !precheck.passed ||
-          precheckStale || environmentBlocked ||
+          precheckStale || awaitingReceipt || environmentBlocked ||
           (demoConfirmationAvailable && environmentConfirmed !== true) ||
           evaluationWorking ||
           evaluationNeedsCheck ||
@@ -467,7 +474,13 @@ const webappBase = (() => {
       </p>
       <p v-if="releaseBusy" class="muted">正在读取激活配置版本…</p>
       <ErrorMessage v-else-if="releaseError" :error="releaseError" />
-      <template v-else-if="activeRelease">
+      <template v-else-if="activeReleases.length">
+        <ul><li v-for="release in activeReleases" :key="String(release.releaseId)">
+          {{ release.activationScope }} · 配置绑定 v{{ release.appVersion }} · {{ Number(release.appVersion) === app.currentVersionNo && release.candidateSha256 === onlineDigest ? '版本与摘要匹配' : '待核对版本与摘要' }}
+        </li></ul>
+        <p>切换应用版本前，请在维护窗口停用仍绑定旧版的配置。发布后按环境激活配套配置，再恢复新会话。</p>
+      </template>
+      <template v-if="activeRelease">
         <dl style="margin: 0.75rem 0">
           <div>
             <dt>激活配置版本</dt>
@@ -541,7 +554,7 @@ const webappBase = (() => {
           configReleaseId 由引擎以 CONFIG_RELEASE_NOT_ACTIVE / CONFIG_REV_CONFLICT 拒绝。
         </p>
       </template>
-      <p v-else class="muted">
+      <p v-if="!releaseBusy && !releaseError && !activeReleases.length" class="muted">
         当前应用还没有激活的配置版本；激活配置发布后，此处才显示可核验的版本引用与接入示例。
       </p>
     </div>

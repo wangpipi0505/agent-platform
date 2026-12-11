@@ -63,7 +63,7 @@ it("页面接线：基线取服务端返回、安全键接实时auth、保存/�
     "utf8",
   );
   expect(workspace).toContain("useUnsavedChanges({");
-  expect(workspace).toContain("configBaseline.value = config.value");
+  expect(workspace).toContain("savedApp.value = copyDraft(next)");
   expect(workspace).toContain("securityKey: () => auth.token ?? undefined");
   const detail = readFileSync(
     new URL("../admin/src/ResourceDetail.vue", import.meta.url),

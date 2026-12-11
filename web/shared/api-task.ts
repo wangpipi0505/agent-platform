@@ -70,6 +70,7 @@ export interface TaskPlanRef {
 }
 export interface TaskRow {
   taskId: string;
+  originSessionId?: string;
   appCode: string;
   mode: TaskMode;
   purpose?: string;
@@ -127,6 +128,7 @@ function normalizeSubtask(row: any): TaskSubtaskRow {
 function normalizeTask(view: any): TaskRow {
   return {
     taskId: String(view.taskId ?? view.task_id ?? ""),
+    originSessionId: typeof view.originSessionId === "string" ? view.originSessionId : undefined,
     appCode: String(view.appCode ?? view.app_code ?? ""),
     mode: (view.mode ?? "AGENT") as TaskMode,
     purpose: view.purpose,
@@ -185,6 +187,15 @@ export async function listTasks(query: { state?: string; appCode?: string; pageS
 export async function taskDetail(taskId: string): Promise<TaskRow> {
   const api = useApi();
   return normalizeTask(await api<any>(`/v1/tasks/${encodeURIComponent(taskId)}`));
+}
+
+/** 只读已提交结果。resultSummary 是请求目标，不能当作答案。 */
+export async function taskResult(taskId: string): Promise<unknown> {
+  const view = await useApi()<{ taskId: string; state: string; result: unknown }>(
+    `/v1/tasks/${encodeURIComponent(taskId)}/result`,
+  );
+  if (view.taskId !== taskId || view.state !== "SUCCEEDED") throw Error("任务结果未就绪");
+  return view.result;
 }
 
 export async function consoleTaskDetail(taskId: string, appCode: string): Promise<TaskRow> {
@@ -246,6 +257,7 @@ export async function submitTask(req: {
   inputs?: Record<string, unknown>;
   sessionId?: string;
   sessionCursor?: number;
+  originSessionId?: string;
   toolPolicy?: { allowedToolRefs: string[] };
 }): Promise<{ taskId: string; state: TaskState; acceptedPlanMode?: TaskMode }> {
   const api = useApi();
@@ -256,6 +268,7 @@ export async function submitTask(req: {
     inputs: req.inputs ?? {},
   };
   if (req.sessionId) body.sessionId = req.sessionId;
+  if (req.originSessionId) body.originSessionId = req.originSessionId;
   if (typeof req.sessionCursor === "number") body.sessionCursor = req.sessionCursor;
   if (req.toolPolicy) body.toolPolicy = req.toolPolicy;
   const created = await api<any>(`/v1/apps/${encodeURIComponent(req.appCode ?? demoAppCode)}/tasks`, "POST", body);

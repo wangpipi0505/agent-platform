@@ -11,6 +11,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 @Component
@@ -373,7 +374,16 @@ public class RuntimeClients implements AutoCloseable {
     }
 
     public JsonNode publishedForRuntime(String code, Actor actor) {
-        if (!iam) return get("app", "/internal/apps/" + code + "/published", actor);
+        if (!iam) {
+            try {
+                return get("app", "/internal/apps/" + code + "/published", actor);
+            } catch (HttpClientErrorException.NotFound missing) {
+                // 只映射当前发布读取的业务状态，不向浏览器透传上游响应正文。
+                throw new PlatformException(404, "APP_NOT_FOUND", "应用不存在");
+            } catch (HttpClientErrorException.Conflict unavailable) {
+                throw new PlatformException(409, "APP_UNAVAILABLE", "应用未发布或已停用");
+            }
+        }
         var current = AuthorityContext.current();
         var resource = PortalRuntimeRoutes.isPinnedTaskCall(current.call(), code) || PortalRuntimeRoutes.isSessionTurn(current)
                 || PortalRuntimeRoutes.memoryForApp(current.call().resource(), code)
@@ -558,6 +568,8 @@ public class RuntimeClients implements AutoCloseable {
         Throwable failure = null;
         try { if (initialTimer != null) initialTimer.shutdownNow(); }
         catch (Throwable close) { failure = close; }
+        try { skillHttp.shutdownNow(); }
+        catch (Throwable close) { if (failure == null) failure = close; else failure.addSuppressed(close); }
         try { if (initialHttp != null) initialHttp.close(org.apache.hc.core5.io.CloseMode.IMMEDIATE); }
         catch (Throwable close) { if (failure == null) failure = close; else failure.addSuppressed(close); }
         try { if (publishedHttp != null) publishedHttp.close(org.apache.hc.core5.io.CloseMode.IMMEDIATE); }

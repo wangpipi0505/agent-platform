@@ -14,7 +14,8 @@ export const CHAT_CONFIG_SCHEMA: Record<string, unknown> = {
       type: "object",
       title: "模型绑定",
       properties: {
-        modelEntryId: { type: "string", title: "推理模型条目 ID" },
+        // 与模型下拉和服务端冻结引用一致，字符串 ID 无法被识别为模型依赖。
+        modelEntryId: { type: "integer", minimum: 1, title: "推理模型条目 ID" },
       },
     },
     promptRefs: {

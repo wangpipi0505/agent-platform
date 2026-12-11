@@ -10,7 +10,7 @@ import path from "node:path";
 // reference wins, turns never carry it, and legacy sessions keep their request.
 const web = path.resolve(import.meta.dirname, "..");
 const repo = path.resolve(web, "..");
-const bundle = path.join(web, "assistant.js/dist/assistant.js");
+const bundle = process.env.ASSISTANT_TEST_BUNDLE || path.join(web, "assistant.js/dist/assistant.js");
 const evidenceDir = process.env.ASSISTANT_EVIDENCE_DIR || path.join(repo, "docs/evidence/int-07-20261104");
 const evidence = {
   fixtureOnly: true,
@@ -76,6 +76,7 @@ const experience = {
       variables: [{ name: "week", required: true, description: "周次" }],
     },
     { ref: "p_help", version: 1, title: "使用帮助" },
+    { ref: "p_refund", version: 1, title: "发起退款", example: "请帮我填写退款申请" },
   ],
 };
 
@@ -139,7 +140,9 @@ function service(state) {
     )
       return json(route, { code: "NOT_FOUND", message: "无此资源" }, 404);
     if (url.pathname === "/v1/apps/demo/input-schema")
-      return ok(declarative);
+      return ok(state.currentVersion ? {...declarative, appCode:"demo",
+        versionNo:Number(url.searchParams.get("versionNo") || state.currentVersion)} : declarative);
+    if (url.pathname === "/v1/apps/demo/host-reports" && method === "POST") return ok(true);
     if (url.pathname === "/v1/apps/second/input-schema")
       return ok(declarative);
     if (url.pathname === "/v1/apps/flow_demo/input-schema")
@@ -199,6 +202,7 @@ function service(state) {
     if (url.pathname === "/v1/apps/demo/sessions/s_prev")
       return ok({
         sessionId: "s_prev",
+        appCode: "demo",
         versionNo: 7,
         turns: [{ run_public_id: "r_prev" }],
         configReleaseId: "cr_old",
@@ -431,6 +435,31 @@ const browser = await chromium.launch({
 });
 await fs.mkdir(evidenceDir, { recursive: true });
 try {
+  // Each scoped ticket request forwards the same declared environment; the report contains only version fields.
+  {
+    const {page, state} = await sdkPage();
+    state.currentVersion = 7;
+    const digest = "7".repeat(64);
+    await page.route("**/v1/apps/demo/experience?environment=test", route =>
+      json(route, {code:"OK", data:{...experience,appVersion:7,configReleaseRef:{configReleaseId:"cr_test",digest}}}));
+    const from = evidence.requests.length;
+    const acknowledged=page.waitForResponse(r=>new URL(r.url()).pathname==="/v1/apps/demo/host-reports");
+    await page.evaluate(() => {
+      window.ticketSelectors=[];
+      window.AIAssistant.init({endpoint:"http://localhost",appCode:"demo",environment:"test",
+        ticket:async selector => {window.ticketSelectors.push(selector); return "test-placeholder";}}).open();
+    });
+    await acknowledged;
+    const report=evidence.requests.slice(from).find(r=>r.path==="/v1/apps/demo/host-reports");
+    assert.deepEqual(report.body,{sdkVersion:"1.1.0",appVersion:7,configReleaseId:"cr_test",digest});
+    const selectors=await page.evaluate(()=>window.ticketSelectors);
+    evidence.environmentReport={ticketCallbacks:selectors,experiencePath:"/v1/apps/demo/experience?environment=test",
+      reportPath:report.path,reportBody:report.body};
+    assert.ok(selectors.length>=3);
+    assert.ok(selectors.every(v=>JSON.stringify(v)===JSON.stringify({environment:"test"})));
+    evidence.checks.boundEnvironmentReachesTicketCallbackAndMinimalReport=true;
+    await page.close();
+  }
   // 1. Original init contract: validation, shadow isolation, destroy removal.
   {
     const { page } = await sdkPage();
@@ -501,7 +530,7 @@ try {
     assert.equal(surface.hosts, 1);
     assert.equal(surface.headStyles, 0);
     assert.equal(surface.bodyStyles, 0);
-    assert.equal(surface.shadowStyles, 2);
+    assert.equal(surface.shadowStyles, 3); // tokens, shell with Markdown, per-instance brand
     assert.equal(surface.tokenised, true);
     assert.equal(surface.warningRule, true);
     assert.equal(surface.drawerDisplay, "none");
@@ -655,6 +684,13 @@ try {
     assert.match(rendered.capabilities[0], /只读/);
     assert.match(rendered.capabilities[1], /需确认/);
     assert.deepEqual(rendered.prompts, ["查询本周订单", "使用帮助"]);
+    const experience = page.locator("agent-platform-assistant .experience");
+    assert.equal(await experience.getByRole("button").count(),3);
+    await experience.getByText("查看全部能力",{exact:true}).click();
+    assert.equal(await experience.getByRole("button").count(),4);
+    await experience.getByRole("button",{name:/发起退款.*需确认/}).click();
+    assert.equal(await page.locator("agent-platform-assistant textarea").first().inputValue(),"请帮我填写退款申请");
+    await experience.getByText("查看全部能力",{exact:true}).click();
     assert.equal(rendered.hidden, false);
     const turnsBefore = evidence.requests.filter((r) =>
       r.path.endsWith("/turns"),
@@ -690,7 +726,7 @@ try {
       });
       window.handle.open();
     }, { endpoint: "http://localhost" });
-    await page.getByText("未获取到该应用的体验描述", { exact: false }).waitFor();
+    await page.getByText("输入问题开始对话。", { exact: true }).waitFor();
     const fallback = await page.evaluate(() => {
       const shadow = document.querySelector("agent-platform-assistant").shadowRoot;
       return {
@@ -701,7 +737,7 @@ try {
     });
     assert.equal(fallback.capabilities, 0);
     assert.equal(fallback.prompts, 0);
-    assert.match(fallback.note, /可直接提问/);
+    assert.match(fallback.note, /输入问题开始对话/);
     const longText = "这是一段用于验证中文长文本传输的说明。".repeat(24);
     await page.getByRole("textbox", { name: "输入问题" }).fill(longText);
     await page.getByRole("button", { name: "发送", exact: true }).click();
@@ -983,7 +1019,7 @@ try {
       const reply = shadow.querySelectorAll(".bubble")[1];
       return {
         bubbles: shadow.querySelectorAll(".bubble").length,
-        user: user.textContent,
+        user: Array.from(user.childNodes).filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join(""),
         replyHtml: reply.innerHTML,
         disabled: shadow.querySelector(".send").disabled,
       };
@@ -1025,7 +1061,7 @@ try {
       };
     });
     assert.match(restored.text, /旧问题[\s\S]*旧回答/);
-    assert.equal(restored.bubbles, 1);
+    assert.equal(restored.bubbles, 2);
     assert.equal(restored.sendDisabled, false);
     const versioned = evidence.requests.find(
       (r) => r.path.endsWith("/input-schema") && r.query === "?versionNo=7",
@@ -1172,7 +1208,7 @@ try {
       () =>
         document
           .querySelector("agent-platform-assistant")
-          .shadowRoot.querySelector(".log .experience-note")?.textContent || "",
+          .shadowRoot.querySelector(".log .session-note")?.textContent || "",
     );
     assert.match(notice, /继续使用创建时的配置版本/);
     const from = evidence.requests.length;
@@ -1220,7 +1256,7 @@ try {
       () =>
         document
           .querySelector("agent-platform-assistant")
-          .shadowRoot.querySelectorAll(".log .experience-note").length,
+          .shadowRoot.querySelectorAll(".log .session-note").length,
     );
     assert.equal(notes, 0);
     evidence.checks.legacySessionRequestUnchanged = true;
@@ -1279,6 +1315,8 @@ try {
         .shadowRoot.querySelector(".log")
         .innerText.includes("完成"),
     );
+    // Rendering the answer can precede the asynchronous host notification.
+    await page.waitForFunction(() => window.hostEvents.some(e => e.event === "result"));
     const events = await page.evaluate(() => window.hostEvents);
     const names = events.map((e) => e.event);
     assert.equal(names.filter((n) => n === "ready").length, 1);
@@ -1296,6 +1334,37 @@ try {
     await page.close();
   }
 
+  {
+    const {page, state} = await sdkPage({search:"?sessionId=s_prev&configReleaseId=cr_old"});
+    state.currentVersion = 8;
+    const from = evidence.requests.length;
+    await page.evaluate(() => window.AIAssistant.init({endpoint:"http://localhost",appCode:"demo",ticket:async()=>"tok"}));
+    await page.getByRole("button",{name:"打开智能助手"}).click();
+    const notice = page.getByRole("button",{name:"新建会话使用当前版"});
+    await notice.waitFor();
+    assert.equal(evidence.requests.slice(from).some(r=>r.method==="POST" && r.path==="/v1/apps/demo/sessions"),false);
+    await notice.click();
+    await page.getByRole("textbox",{name:"输入问题"}).fill("使用当前版本");
+    await page.getByRole("button",{name:"发送",exact:true}).click();
+    await page.waitForFunction(()=>location.search.includes("s_1"));
+    const created=evidence.requests.slice(from).find(r=>r.method==="POST" && r.path==="/v1/apps/demo/sessions");
+    assert.equal(created.body.configReleaseId,"cr_1");
+    assert.equal(evidence.requests.slice(from).some(r=>r.method==="POST" && r.path==="/v1/apps/demo/sessions/s_prev/turns"),false);
+    evidence.checks.verifiedVersionChangeRequiresExplicitNewSession = true;
+    await page.close();
+  }
+  {
+    const {page}=await sdkPage({search:"?sessionId=s_prev"});
+    await page.route("**/v1/runs/r_prev",route=>route.fulfill({json:{code:"OK",data:{status:"FAILED",inputs:{message:"查询本轮状态"},output:{},error:{message:"模型供应商暂时不可用"}}}}));
+    await page.evaluate(()=>window.AIAssistant.init({endpoint:"http://localhost",appCode:"demo",ticket:async()=>"tok"}));
+    await page.getByRole("button",{name:"打开智能助手"}).click();
+    const restored=page.locator("agent-platform-assistant .bubble.assistant");
+    await restored.first().waitFor();
+    assert.match(await restored.first().innerText(),/模型供应商暂时不可用/);
+    assert.equal((await restored.first().innerText()).includes("{}"),false);
+    evidence.checks.restoreFailureUsesActualStatus=true;
+    await page.close();
+  }
   assert.deepEqual(evidence.pageErrors, []);
   evidence.ok = true;
 } finally {

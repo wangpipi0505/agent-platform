@@ -333,6 +333,7 @@ public class RunAdmissionService {
                         || trigger.equals("TASK") && run.get("trigger_type").equals("CHAT");
         if (!run.get("app_code").equals(code)
                 || !sameTrigger
+                || trigger.equals("DEBUG") && !DraftTrial.matchesReplay(TraceStore.json(run.get("snapshot")).path("draftTrial"), req)
                 || req.has("controlledContractDigest")
                         && !req.path("controlledContractDigest")
                                 .asText()

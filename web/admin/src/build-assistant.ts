@@ -8,7 +8,11 @@
  *   写动作审批进入该主体租户的确认中心（发起人 ≠ 确认人由服务端角色门保证）。
  */
 
-export const ASSISTANT_APP_CODE = "ap-build-assistant";
+// 显式配置错误时不回退到其他应用，避免把问题发送给错误的助手。
+export function assistantAppCode(configured?: string): string | null {
+  const code = configured?.trim() || "ap-build-assistant";
+  return /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(code) ? code : null;
+}
 
 export interface BuildIdentity {
   roles?: readonly string[];
@@ -27,6 +31,7 @@ export function assistantEntryVisible(identity: BuildIdentity | null | undefined
 /** 会话事件（engine GET /admin/apps/{code}/sessions/{id}/events 的 data 形状白名单投影）。 */
 export interface AssistantEvent {
   seq?: number;
+  occurredAt?: string;
   type: string;
   data?: {
     content?: string | Record<string, unknown>;
@@ -47,7 +52,7 @@ export interface AssistantToolCall {
 export interface AssistantTurnView {
   /** 助手最终回复（最新 assistant/message 正文）。 */
   reply: string;
-  /** 本会话累计工具调用（编码展示用，来源标注）。 */
+  /** 本轮工具请求（编码展示用，来源标注）。 */
   toolCalls: AssistantToolCall[];
   /** 待审批提示（approval/asked 未决）；确认在确认中心由有权确认人处置。 */
   pendingApproval: { callId: string; roles: string[] } | null;
@@ -63,7 +68,13 @@ export function foldAssistantEvents(events: AssistantEvent[]): AssistantTurnView
   const seen = new Set<string>();
   for (const event of events) {
     const data = event.data ?? {};
-    if (event.type === "assistant/message") {
+    if (event.type === "turn/start") {
+      view.reply = "";
+      view.toolCalls = [];
+      view.pendingApproval = null;
+      view.error = null;
+      seen.clear();
+    } else if (event.type === "assistant/message") {
       view.reply = str(data.content);
     } else if (event.type === "tool/call") {
       const callId = str(data.callId);
@@ -75,8 +86,10 @@ export function foldAssistantEvents(events: AssistantEvent[]): AssistantTurnView
       view.pendingApproval = { callId: str(data.callId), roles: Array.isArray(data.roles) ? data.roles.map(str) : [] };
     } else if (event.type === "approval/decided") {
       view.pendingApproval = null;
-    } else if (event.type === "turn/end" && data.status && data.status !== "SUCCEEDED") {
-      view.error = data.reason === "error" ? "本轮执行失败，可在运行详情查看原因" : str(data.reason);
+    } else if (event.type === "turn/end") {
+      view.pendingApproval = null;
+      if (data.status && data.status !== "SUCCEEDED")
+        view.error = data.reason === "error" ? "本轮执行失败，可在运行详情查看原因" : str(data.reason);
     }
   }
   return view;
@@ -104,4 +117,16 @@ export function turnSettled(events: AssistantEvent[]): boolean {
     }
   }
   return ended;
+}
+
+/** Map exact tool identifiers in prose to the names visible to this actor. */
+export function businessAnswer(text: string, names: Record<string, string>): string {
+  return text.replace(/[A-Za-z][A-Za-z0-9_.-]*/g, token => Object.hasOwn(names, token) ? names[token]! : token);
+}
+
+/** An empty completed reply is distinct from a pending approval, failure or interrupted stream. */
+export function emptyReplyCompleted(events: AssistantEvent[], status?: string): boolean {
+  if (status) return status === "SUCCEEDED";
+  const last = events.at(-1);
+  return last?.type === "turn/end" && (last.data?.status === "SUCCEEDED" || last.data?.reason === "completed");
 }

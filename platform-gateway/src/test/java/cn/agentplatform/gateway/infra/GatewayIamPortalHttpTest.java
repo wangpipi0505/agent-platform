@@ -1,6 +1,14 @@
 package cn.agentplatform.gateway.infra;
 
 import cn.agentplatform.common.Actor;
+import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.gateway.api.LocalAuthentication;
+import org.springframework.jdbc.core.JdbcTemplate;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import cn.agentplatform.common.Digest;
 import cn.agentplatform.common.ApiResponse;
 import cn.agentplatform.common.Json;
@@ -181,6 +189,15 @@ class GatewayIamPortalHttpTest {
                 var call = ConsoleReadRoutes.call(new ServiceRoutePolicy(), new SubjectKey("tenant-a", "alice"), route, servlet);
                 authority.authorize(request.getRequestHeaders().getFirst("Authorization").substring(7), call);
                 reply(request, 200, ApiResponse.ok(Map.of("items", List.of())));
+            }
+        });
+        engine.createContext("/admin/apps/ops/version-impact", request -> {
+            try (request; var authority = iam.client("engine")) {
+                var servlet = new MockHttpServletRequest("GET", "/admin/apps/ops/version-impact");
+                var route = ConsoleReadRoutes.match("GET", servlet.getRequestURI());
+                var call = ConsoleReadRoutes.call(new ServiceRoutePolicy(), new SubjectKey("tenant-a", "alice"), route, servlet);
+                authority.authorize(request.getRequestHeaders().getFirst("Authorization").substring(7), call);
+                reply(request, 200, ApiResponse.ok(Map.of("appCode","ops","versions",List.of())));
             }
         });
         engine.createContext("/admin/apps", request -> {
@@ -477,6 +494,26 @@ class GatewayIamPortalHttpTest {
     }
 
     @Test
+    void validLocalPasswordCannotIssueLegacyTokensInIamMode() {
+        // 只替换账户查询。保留 IAM 启动后的真实验密和签发路径，防止兜底登录绕过信任域。
+        var db = mock(JdbcTemplate.class);
+        when(db.queryForList(anyString(), eq("local-test"))).thenReturn(List.of(Map.of(
+                "id", 1L, "tenant_id", "test", "principal_id", "local-test", "roles", "USER",
+                "credential_salt", "0123456789abcdef0123456789abcdef",
+                "credential_hash", "9a19fad3b53bac1dd0cbe7d48140f9cc3ef7bdbf1c62df7e574bf545d273be17")));
+        var login = new LocalAuthentication(db);
+        var request = new MockHttpServletRequest("POST", "/auth/login");
+        request.setRemoteAddr("127.0.0.1");
+        assertThatThrownBy(() -> login.login(Map.of("username", "local-test", "password", "wrong"), request))
+                .isInstanceOfSatisfying(PlatformException.class, error -> assertThat(error.status()).isEqualTo(401));
+        assertThatThrownBy(() -> login.login(Map.of("username", "local-test", "password", "u18-vector"), request))
+                .isInstanceOfSatisfying(PlatformException.class, error -> {
+                    assertThat(error.status()).isEqualTo(403);
+                    assertThat(error.code()).isEqualTo("AUTHORITY_CONTEXT_MISSING");
+                });
+    }
+
+    @Test
     void devTokenIsNotFoundInIamMode() throws Exception {
         var response = get("/auth/dev-token", null);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(404);
@@ -674,6 +711,17 @@ class GatewayIamPortalHttpTest {
         assertThat(denied.statusCode()).as(denied.body()).isEqualTo(403);
         assertThat(Json.read(denied.body()).path("code").asText()).isEqualTo("PLATFORM_CAPABILITY_DENIED");
         assertThat(get("/admin/runs/page?appCode=ops&appCode=other", token).statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void versionImpactUsesAnEngineTicketAfterThePortalScopeCheck() throws Exception {
+        String path = "/admin/apps/ops/version-impact";
+        var token = iam.portal();
+        var allowed = get(path, token);
+        assertThat(allowed.statusCode()).as(allowed.body()).isEqualTo(200);
+        assertThat(Json.read(allowed.body()).path("data").path("appCode").asText()).isEqualTo("ops");
+        assertThat(get("/admin/apps/other/version-impact",token).statusCode()).isEqualTo(403);
+        assertThat(get(path+"?appCode=other",token).statusCode()).isEqualTo(403);
     }
 
     @Test

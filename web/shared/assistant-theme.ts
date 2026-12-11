@@ -301,12 +301,16 @@ export function themeVariables(
   const ink = surfaceIsLight ? LIGHT_DEFAULTS.ink : DARK_DEFAULTS.ink;
   lines.push("--ink:" + ink + ";");
   lines.push("--line:" + mixHex(surface, ink, 0.18) + ";");
-  lines.push("--muted:" + mixHex(surface, ink, 0.52) + ";");
+  lines.push("--surface-2:" + (surfaceIsLight ? "#f4f6f9" : "#1c2633") + ";");
+  lines.push("--surface-3:" + (surfaceIsLight ? "#eef1f6" : "#263343") + ";");
+  lines.push("--muted:" + (surfaceIsLight ? "#49586c" : "#b4c0d0") + ";");
   lines.push("--bg:" + mixHex(surface, ink, 0.06) + ";");
   // 语义文字色跟随明暗域（浅色表面配亮色域语义文字，避免暗值不可读）。
-  if (surfaceIsLight) {
-    lines.push("--st-fail-text:" + LIGHT_DEFAULTS.failText + ";");
-    lines.push("--st-suspend-text:" + LIGHT_DEFAULTS.suspendText + ";");
+  const semantic = surfaceIsLight
+    ? {ok:"#086a49",fail:"#b22536",suspend:"#795000",run:"#2459a8",wait:"#49586c"}
+    : {ok:"#74d6ad",fail:"#ff9da6",suspend:"#f5cb75",run:"#89baff",wait:"#b4c0d0"};
+  for (const [state,color] of Object.entries(semantic)) {
+    lines.push("--st-"+state+":"+color+";","--st-"+state+"-text:"+color+";");
   }
 
   let brandColor = "";
@@ -392,6 +396,61 @@ export function serializeAssistantTheme(
   return out;
 }
 
+export const BRAND_ICONS = ["assistant", "book", "search", "message"] as const;
+export type BrandIcon = typeof BRAND_ICONS[number];
+type BrandFields = Pick<AssistantTheme, "brandColor" | "mode" | "launcherLabel" | "headerTitle">;
+export type AssistantBrand = BrandFields & {
+  schemaVersion: 1; style: "default" | "custom"; icon?: BrandIcon; allowHostOverrides?: boolean;
+};
+const BRAND_FIELDS = ["brandColor", "mode", "headerTitle", "launcherLabel"] as const;
+
+/** Old nine-field snippets remain parseable. Only the versioned brand contract controls a standard panel. */
+export function normalizeAssistantBrand(raw: unknown): AssistantBrand {
+  if (raw === undefined) return {schemaVersion:1, style:"default"};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error("品牌设置必须是对象");
+  const data=raw as Record<string,unknown>;
+  if (data.schemaVersion!==1 || (data.style!=="default" && data.style!=="custom")) throw Error("不支持此品牌版本或样式");
+  const allowed = data.style==="custom" ? ["schemaVersion","style","icon","allowHostOverrides",...BRAND_FIELDS] : ["schemaVersion","style"];
+  for(const key of Object.keys(data)) if(!allowed.includes(key)) throw Error("该样式不支持字段 "+key);
+  const theme=normalizeAssistantTheme(Object.fromEntries(BRAND_FIELDS.filter(k=>data[k]!==undefined).map(k=>[k,data[k]])));
+  const out:AssistantBrand={schemaVersion:1,style:data.style,...theme};
+  if (data.icon!==undefined) {
+    if(!BRAND_ICONS.includes(data.icon as BrandIcon)) throw Error("请选择平台提供的图标");
+    out.icon=data.icon as BrandIcon;
+  }
+  if (data.allowHostOverrides!==undefined) {
+    if(typeof data.allowHostOverrides!=="boolean") throw Error("宿主覆盖开关必须是布尔值");
+    out.allowHostOverrides=data.allowHostOverrides;
+  }
+  return out;
+}
+
+export function resolveAssistantBrand(raw:unknown, host:AssistantTheme={}, appName="") {
+  const ref=normalizeAssistantBrand(raw);
+  const theme:BrandFields={headerTitle:appName.trim().slice(0,64)||"智能助手", launcherLabel:"打开智能助手",mode:"auto"};
+  const sources={headerTitle:appName.trim()?"应用名称":"平台默认",launcherLabel:"平台默认",brandColor:"平台默认",mode:"系统",icon:"平台默认"};
+  if(ref.style==="custom") {
+    const approvedHost = ref.allowHostOverrides ? normalizeAssistantTheme(host) : {};
+    for(const key of BRAND_FIELDS) {
+      if(ref[key]!==undefined) { (theme as Record<string,unknown>)[key]=ref[key]; sources[key]="体验修订"; }
+      if(approvedHost[key]!==undefined) { (theme as Record<string,unknown>)[key]=approvedHost[key]; sources[key]="宿主"; }
+    }
+    if(ref.icon) sources.icon="体验修订";
+  }
+  return {theme, sources, icon:ref.icon ?? "assistant"};
+}
+
+/** Maintain contrast against the panel as well as the primary button's label. */
+export function brandPalette(raw:string|undefined, mode:ResolvedAssistantMode) {
+  const surface=mode==="dark"?"#121923":"#ffffff";
+  const chosen=raw ?? (mode==="dark"?"#89baff":"#2459c4");
+  let brandColor=chosen;
+  const backgrounds=[surface,mode==="dark"?"#263343":"#eef1f6"];
+  for(let i=1;i<=20 && backgrounds.some(bg=>contrastRatio(brandColor,bg)<4.5);i++) brandColor=mixHex(chosen,mode==="dark"?"#ffffff":"#000000",i/20);
+  const textOn=bestReadableTextOn(brandColor);
+  return {surface,brandColor,textOn, adjusted:brandColor!==chosen,ratio:contrastRatio(brandColor,textOn)};
+}
+
 export type ThemedEmbedContext = {
   appCode: string;
   platformBase?: string;
@@ -408,7 +467,7 @@ export type ThemedEmbedContext = {
 export function buildThemedEmbedHtml(ctx: ThemedEmbedContext): string {
   const base = ctx.platformBase || "https://<平台网关地址>";
   const backend = ctx.hostBackendBase || "https://<宿主后端地址>";
-  const themeJson = JSON.stringify(serializeAssistantTheme(ctx.theme), null, 2).replace(
+  const themeJson = JSON.stringify(serializeAssistantTheme(ctx.theme), null, 2).replaceAll("<", "\\u003c").replace(
     /\n/g,
     "\n    ",
   );

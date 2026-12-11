@@ -35,11 +35,26 @@ public class ConfigReleaseRepository {
     this.tx.setTimeout(5);
   }
 
+  /** Caller holds the application row lock. A new pointer cannot invalidate any active host scope. */
+  public static void requireMatchingScopes(JdbcTemplate db, String tenant, String code, int version) {
+    var conflicts = db.queryForList("""
+        select a.scope from app.integration_config_release_activation a
+        join app.integration_config_release r on r.tenant_id=a.tenant_id and r.release_id=a.release_id
+        join app.app_version v on v.tenant_id=a.tenant_id and v.app_code=a.app_code and v.version_no=?
+        where a.tenant_id=? and a.app_code=? and (r.app_version<>v.version_no or r.candidate_sha256<>v.candidate_sha256)
+        order by a.scope
+        """, String.class, version, tenant, code);
+    if (!conflicts.isEmpty()) throw new PlatformException(409, "CONFIG_VERSION_CONFLICT",
+        "以下环境仍绑定其他应用版本：" + String.join("、", conflicts)
+        + "。请在维护窗口停用这些配置、切换应用版本，再激活配套配置。");
+  }
+
   /** 应用版本的 candidate_sha256 只从发布记录取，客户端自报的摘要一律不采信。 */
   public Map<String, Object> appVersion(Actor actor, String appCode, int version) {
     var rows = db.queryForList("""
-        select version_no, candidate_sha256, published_at from app.app_version
-         where tenant_id = ? and app_code = ? and version_no = ?
+        select v.version_no, v.candidate_sha256, v.published_at, nullif(v.snapshot->>'name','') as app_name
+          from app.app_version v
+         where v.tenant_id = ? and v.app_code = ? and v.version_no = ?
         """, actor.tenantId(), appCode, version);
     return rows.isEmpty() ? null : rows.get(0);
   }
@@ -155,6 +170,16 @@ public class ConfigReleaseRepository {
       }
       String appCode = String.valueOf(row.get("app_code"));
       String scope = String.valueOf(row.get("activation_scope"));
+      // Serialize host activation and application publication on the same application row.
+      var online = db.queryForList("""
+          select v.version_no, v.candidate_sha256 from app.application a
+          join app.app_version v on v.tenant_id=a.tenant_id and v.app_code=a.code and v.version_no=a.current_version_no
+          where a.tenant_id=? and a.code=? and a.status in ('DRAFT','PUBLISHED') for update of a
+          """, actor.tenantId(), appCode);
+      if (online.isEmpty() || !online.getFirst().get("version_no").equals(row.get("app_version"))
+          || !online.getFirst().get("candidate_sha256").equals(row.get("candidate_sha256"))) {
+        throw new PlatformException(409, "CONFIG_VERSION_CONFLICT", "该配置与当前在线应用版本不匹配，请重新选择配套配置。");
+      }
       db.update("""
           insert into app.integration_config_release_activation(tenant_id, app_code, scope, release_id, activated_by)
           values (?, ?, ?, ?, ?)

@@ -1,4 +1,4 @@
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { applicationQuery } from "../../../../shared/statistics-lifecycle";
 import { apiRoutes, projectionRoute } from "../../../../shared/routes";
@@ -90,8 +90,12 @@ export function useResourceList(
     ),
   );
 
+  let activeRequest: AbortController | undefined;
   async function load() {
     if (!auth.token) return;
+    activeRequest?.abort();
+    const controller = new AbortController();
+    activeRequest = controller;
     await operation(async () => {
       page.value = 1;
       items.value = [];
@@ -101,8 +105,9 @@ export function useResourceList(
       loadFailed.value = false;
       try {
         const body = await api<any>(
-          `${endpointFor(kind)}${query ? `?${query}` : ""}`,
+          `${endpointFor(kind)}${query ? `?${query}` : ""}`, "GET", undefined, controller.signal,
         );
+        if (controller.signal.aborted) return;
         if (!Array.isArray(body) && !Array.isArray(body?.items))
           throw new Error("服务返回的列表格式不正确，请检查接口契约后重试");
         let rows = Array.isArray(body) ? body : body.items;
@@ -114,6 +119,7 @@ export function useResourceList(
           );
         items.value = rows;
       } catch (error) {
+        if (controller.signal.aborted) return;
         loadFailed.value = !(error instanceof Error && error.name === "AbortError");
         throw error;
       }
@@ -126,6 +132,7 @@ export function useResourceList(
     () => {
       page.value = 1;
       if (!options.serverFiltered) return;
+      activeRequest?.abort();
       clearTimeout(filterTimer);
       filterTimer = setTimeout(() => void load(), 300);
     },
@@ -133,6 +140,10 @@ export function useResourceList(
   );
   watch(() => route.fullPath, () => void load());
   onMounted(load);
+  onBeforeUnmount(() => {
+    clearTimeout(filterTimer);
+    activeRequest?.abort();
+  });
 
   return {
     auth,

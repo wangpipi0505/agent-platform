@@ -40,10 +40,11 @@ class ChatSessionsTest {
                 {"type":"CHAT","versionNo":1,"config":{"guard":{
                   "roles":["UM_ADMIN"],"attributes":{"region":["LOCAL"]}}}}
                 """);
+        var online = new java.util.concurrent.atomic.AtomicReference<>(snapshot);
         var clients = new RuntimeClients() {
             @Override
             public JsonNode publishedForRuntime(String code, Actor actor) {
-                return snapshot;
+                return online.get();
             }
         };
         var agent = new AgentDriver(TracePostgresTest.store, clients, new ContextAssembler());
@@ -67,6 +68,12 @@ class ChatSessionsTest {
             assertEquals(List.of(), view.get("messages"));
             assertEquals(1, ((Number) view.get("nextTurn")).intValue());
         }
+        online.set(Json.read("""
+                {"type":"CHAT","versionNo":2,"config":{"guard":{"roles":["OTHER_ROLE"]}}}
+                """));
+        assertEquals(403, assertThrows(PlatformException.class, () -> sessions.turn("chat", id, request, owner)).status());
+        assertEquals(List.of(), sessions.get("chat", id, owner).get("turns"));
+        assertEquals(403, assertThrows(PlatformException.class, () -> sessions.create("chat", owner)).status());
     }
 
     @Test
@@ -178,6 +185,27 @@ class ChatSessionsTest {
                                 .get("status")
                                 .equals("SUCCEEDED");
                 i++) Thread.sleep(10);
+        var actor = TracePostgresTest.actor;
+        var usage = sessions.usage("chat", id, actor);
+        assertEquals(2L, ((Number) usage.get("turns")).longValue());
+        assertEquals(20L, ((Number) usage.get("totalTokens")).longValue());
+        assertNull(usage.get("inputTokens")); // Older receipts can contain just a total.
+        assertEquals(usage, sessions.usage("chat", id, actor));
+        assertNull(usage.get("cacheHitPercent")); // Historical receipts have no cache information.
+        var db = TracePostgresTest.db;
+        String updateUsage = """
+                update engine.model_invocation m set response=jsonb_set(m.response,'{usage}',?::jsonb)
+                from engine.run r where m.run_id=r.id and r.public_id=?
+                """;
+        assertEquals(1, db.update(updateUsage, "{\"promptTokens\":8,\"cachedPromptTokens\":3,\"totalTokens\":10}", runId));
+        assertNull(sessions.usage("chat", id, actor).get("cacheHitPercent"));
+        assertEquals(1, db.update(updateUsage, "{\"promptTokens\":2,\"cachedPromptTokens\":1,\"totalTokens\":10}", secondId));
+        assertEquals(40.0, ((Number) sessions.usage("chat", id, actor).get("cacheHitPercent")).doubleValue());
+
+        String empty = sessions.create("chat", actor).get("sessionId").toString();
+        assertEquals(0L, ((Number) sessions.usage("chat", empty, actor).get("turns")).longValue());
+        assertThrows(PlatformException.class, () -> sessions.usage("chat", id,
+                new Actor(actor.tenantId(), "other", Set.of("ADMIN"), Map.of())));
         assertEquals(2, observed.size());
         assertTrue(observed.get(1).path("messages").toString().contains("fact42"));
         assertTrue(observed.get(1).path("messages").toString().contains("remembered42"));

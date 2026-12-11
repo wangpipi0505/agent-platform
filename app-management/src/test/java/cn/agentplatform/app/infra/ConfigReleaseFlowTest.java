@@ -127,6 +127,41 @@ class ConfigReleaseFlowTest {
     }
 
     @Test
+    void rollbackAndActivationRespectEveryActiveEnvironment() {
+        Fixture f = fixture();
+        int revision = approvedExperience(f.appCode());
+        String profile = approvedProfile(f.appCode(), revision);
+        String first = approvedRelease(f, revision, profile, "staging");
+        String second = approvedRelease(f, revision, profile, "training");
+        String oldCandidate = stagedRelease(f, revision, profile, "rehearsal");
+        db.update("""
+            insert into app.app_version(tenant_id, app_code, version_no, app_id, app_draft_id, draft_rev,
+              candidate_sha256, snapshot, eval_report_id, published_by)
+            select tenant_id, app_code, 2, app_id, app_draft_id, draft_rev+1, ?,
+              jsonb_build_object('candidateSha256',cast(? as text),'versionNo',2), 'eval-2', ?
+            from app.app_version where tenant_id=? and app_code=? and version_no=1
+            """, sha("second"), sha("second"), "test", TENANT, f.appCode());
+        var app = new cn.agentplatform.app.application.AppService(db, new DataSourceTransactionManager(db.getDataSource()),
+            "http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1");
+        var change = Map.<String,Object>of("versionNo", 2, "expectedCurrentVersionNo", 1);
+        assertEquals("CONFIG_VERSION_CONFLICT", assertThrows(PlatformException.class,
+            () -> app.lifecycle(f.appCode(), "rollback", change)).code());
+        releases.disable(first, Map.of("requestId", req("disable-first")));
+        assertThrows(PlatformException.class, () -> app.lifecycle(f.appCode(), "rollback", change));
+        assertEquals(1, app.get(f.appCode()).get("currentVersionNo"));
+        releases.disable(second, Map.of("requestId", req("disable-second")));
+        // This integration-only fixture has no application evaluation proof. Releasing both
+        // host scopes clears their block, exposing the independent application evidence gate.
+        assertEquals("EVALUATION_ENVIRONMENT_BLOCKED", assertThrows(PlatformException.class,
+            () -> app.lifecycle(f.appCode(), "rollback", change)).code());
+        db.update("update app.application set current_version_no=2 where tenant_id=? and code=?", TENANT, f.appCode());
+        assertEquals("CONFIG_VERSION_CONFLICT", assertThrows(PlatformException.class,
+            () -> releases.activate(oldCandidate, Map.of("requestId", req("stale")))).code());
+        assertEquals("VERSION_CHANGED", assertThrows(PlatformException.class,
+            () -> app.lifecycle(f.appCode(),"rollback", Map.of("versionNo", 1, "expectedCurrentVersionNo", 1))).code());
+    }
+
+    @Test
     void activatingNewReleaseSupersedesPrevious() {
         Fixture f = fixture();
         int experienceRev = approvedExperience(f.appCode());
@@ -249,6 +284,73 @@ class ConfigReleaseFlowTest {
         PlatformException e = assertThrows(PlatformException.class,
             () -> releases.validate(releaseId, Map.of("requestId", req("validate"))));
         assertEquals("CONFIG_STATE_TRANSITION_INVALID", e.code());
+    }
+
+    @Test void customBrandPersistsAndRollsBackOnlyToApprovedRevision() {
+        Fixture f = fixture();
+        var base = approvedExperience(f.appCode());
+        var profile = approvedProfile(f.appCode(), base);
+        approvedRelease(f, base, profile, "production");
+        var changes = experienceBody();
+        changes.put("requestId",req("unapproved")); changes.put("expectedRev",base);
+        changes.put("resultPresentation", Map.of("assistantBrand",Map.of("schemaVersion",1,"style","custom","headerTitle","草稿")));
+        experiences.revise(f.appCode(),changes);
+        var brand = Map.of("schemaVersion",1,"style","custom","headerTitle","资料库");
+        changes.put("resultPresentation", Map.of("assistantBrand",brand));
+        changes.put("requestId",req("custom")); changes.put("expectedRev",base+1);
+        experiences.revise(f.appCode(),changes);
+        experiences.approve(f.appCode(),Map.of("requestId",req("approve-brand"),"expectedRev",base+2));
+        assertThrows(PlatformException.class,()->experiences.requireApproved(current(),f.appCode(),base+1));
+        assertEquals(Map.of(),releases.experience(current(),f.appCode(),"production").get("resultPresentation"));
+        approvedRelease(f,base+2,approvedProfile(f.appCode(),base+2),"production");
+        assertEquals(Map.of("assistantBrand",brand),releases.experience(current(),f.appCode(),"production").get("resultPresentation"));
+        approvedRelease(f,base,profile,"production");
+        assertEquals(Map.of(),releases.experience(current(),f.appCode(),"production").get("resultPresentation"));
+        assertEquals(base+2,experiences.get(f.appCode()).get("experienceRev"));
+    }
+
+    @Test
+    void hostReportsOnlyShowVerifiedLiveVersionsForTheExactCredentialAndEnvironment() {
+        var f = fixture();
+        var reports = new cn.agentplatform.app.application.HostVersionReports(db, releases);
+        var id = db.queryForObject("""
+            insert into app.integration_credential(tenant_id,app_code,biz_system_code,secret_ref,secret_sha256,
+               status,claim_limits,allowed_origins,issued_by)
+            values(?,?,'crm','test-ref',?,'ACTIVE','{"attributes":{"environment":["production","test"]}}','[]','fixture')
+            returning id
+            """, Long.class, TENANT, f.appCode(), sha("fixture"));
+        var actor = new cn.agentplatform.common.Actor(TENANT, "crm:test", Set.of("USER"),
+            Map.of("environment",Set.of("production"),"bizSystemCode",Set.of("crm")));
+        var report = new LinkedHashMap<String,Object>(Map.of("sdkVersion","1.1.0","appVersion",f.appVersion()));
+        try {
+            var scopes = reports.list(actor, f.appCode());
+            assertEquals(2, scopes.size());
+            assertTrue(scopes.stream().allMatch(row -> row.get("reportedAt") == null));
+            reports.accept(actor, f.appCode(), id, cn.agentplatform.common.Json.tree(report));
+            assertThrows(PlatformException.class, () -> reports.accept(actor, f.appCode(), id,
+                cn.agentplatform.common.Json.tree(Map.of("sdkVersion","1.1.0","appVersion",5))));
+            int xp = approvedExperience(f.appCode());
+            String profile = approvedProfile(f.appCode(), xp);
+            String release = approvedRelease(f, xp, profile, "production");
+            assertThrows(PlatformException.class, () -> reports.accept(actor, f.appCode(), id, cn.agentplatform.common.Json.tree(report)));
+            report.put("configReleaseId", release);
+            report.put("digest", sha("stale"));
+            assertThrows(PlatformException.class, () -> reports.accept(actor, f.appCode(), id, cn.agentplatform.common.Json.tree(report)));
+            report.put("digest", releases.get(release).get("digest"));
+            reports.accept(actor, f.appCode(), id, cn.agentplatform.common.Json.tree(report));
+            scopes = reports.list(actor, f.appCode());
+            assertEquals(release, scopes.getFirst().get("configReleaseId"));
+            assertEquals(xp, scopes.getFirst().get("experienceRev"));
+            assertEquals("1.1.0", scopes.getFirst().get("sdkVersion"));
+            assertNotNull(scopes.getFirst().get("reportedAt"));
+            assertNull(scopes.getLast().get("reportedAt"));
+            assertTrue(reports.list(new cn.agentplatform.common.Actor("other","user",Set.of(),Map.of()), f.appCode()).isEmpty());
+            db.update("update app.integration_credential set status='REVOKED' where id=?",id);
+            assertThrows(PlatformException.class, () -> reports.accept(actor, f.appCode(), id, cn.agentplatform.common.Json.tree(report)));
+        } finally {
+            db.update("delete from app.assistant_host_report where credential_id=?",id);
+            db.update("delete from app.integration_credential where id=?",id);
+        }
     }
 
     // ---------------------------------------------------------------- 夹具

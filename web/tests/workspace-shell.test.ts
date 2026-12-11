@@ -95,3 +95,26 @@ it("任务b步数≤4：列表→工作区→运行记录锚点→记录页，�
   expect(runPanel).toContain("/records/${");
   expect(runPanel).not.toContain("router.push(`/runs/");
 });
+
+it("评测由服务端返回的草稿身份启动，提交仍须预检；品牌设置由使用者主动进入", () => {
+  const publish = read("admin/src/pages/workspace/AppPublishPanel.vue");
+  const overview = read("admin/src/pages/workspace/AppOverviewPanel.vue");
+  expect(publish).toContain(":candidate=\"evaluationCandidate\"");
+  expect(overview).toContain("自定义品牌");
+  expect(overview).toContain("/rollback");
+  expect(overview).toContain("confirmDanger");
+});
+
+it("概览从发布快照比较草稿，区分在线版本、编辑草稿与管理名称", () => {
+  const source = read("admin/src/pages/workspace/AppOverviewPanel.vue");
+  expect(source).toContain("对比在线与草稿");
+  expect(source).toContain("管理名称");
+  expect(source).toContain('onlineSnapshot');
+});
+
+it("发布回执和当前在线版本须绑定本次候选后才展示完成", () => {
+  const source = read("admin/src/pages/AppWorkspacePage.vue");
+  expect(source).toContain("row.candidateSha256 === current.candidateSha256");
+  expect(source).toContain("published.value = receipt");
+  expect(source).not.toContain("published.value = await api(");
+});

@@ -5,6 +5,13 @@ import static org.mockito.Mockito.*;
 
 import cn.agentplatform.common.*;
 import cn.agentplatform.skill.infra.*;
+import cn.agentplatform.skill.api.SkillController;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
@@ -43,7 +50,7 @@ class SkillExecutionTest {
     static void migrate() {
         var ds =
                 new DriverManagerDataSource(
-                        "jdbc:postgresql://127.0.0.1:25432/agent_platform_v12",
+                        System.getenv().getOrDefault("SKILL_PG_URL", "jdbc:postgresql://127.0.0.1:25432/agent_platform_v12"),
                         "agent_v12",
                         System.getenv("AGENT_DB_PASSWORD"));
         Flyway.configure()
@@ -614,6 +621,48 @@ class SkillExecutionTest {
         assertEquals(0, endpoint.calls.get());
         verify(clients, never()).post(endsWith("/claim"), any());
         verify(clients, never()).post(endsWith("/submitted"), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"execution_fact", "onboarding_skill_import_receipt"})
+    void deletingReferencedDraftReturnsConflictAndPreservesEvidence(String history) throws Exception {
+        var draft = "retained_" + UUID.randomUUID().toString().replace("-", "");
+        var id = catalog.create(Map.of("code", draft, "name", "保留历史的草稿")).get("skillVersionId");
+        db.update("""
+                insert into skill.connection_test(tenant_id,skill_version_id,candidate_sha256,semantic_digest,passed,report)
+                select tenant_id,id,sha256,semantic_digest,false,'{}' from skill.skill_version where id=?
+                """, id);
+        db.update("""
+                insert into skill.acceptance(id,tenant_id,skill_version_id,candidate_sha256,semantic_digest,passed,hit_rate,report)
+                select 'test',tenant_id,id,sha256,semantic_digest,false,0,'{}' from skill.skill_version where id=?
+                """, id);
+        if (history.equals("execution_fact")) {
+            db.update("""
+                    insert into skill.execution_fact(tenant_id,call_id,skill_version_id,principal_id,run_id,attempt_id,
+                        execution_owner,args_digest,request_snapshot,status,result,duration_ms,is_mock,call_kind,skill_contract_sha256)
+                    select tenant_id,1,id,'tester','r_delete',1,'worker',sha256,'{}','FAILED','{}',1,false,'DEBUG',sha256
+                    from skill.skill_version where id=?
+                    """, id);
+        } else {
+            db.update("""
+                    insert into skill.onboarding_skill_import_receipt(tenant_id,principal_id,session_id,plan_sha256,
+                        operation_id,source,source_sha256,request_sha256,binding_refs,skill_code,skill_version_no,
+                        skill_version_id,skill_sha256,authority)
+                    select tenant_id,'tester','session',sha256,'operation','{}',sha256,sha256,'[]',skill_code,version_no,
+                        id,sha256,'{}' from skill.skill_version where id=?
+                    """, id);
+        }
+
+        var mvc = MockMvcBuilders.standaloneSetup(new SkillController(catalog, executor, null))
+                .setControllerAdvice(new PlatformErrors()).build();
+        mvc.perform(delete("/admin/skills/{code}", draft))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SKILL_REFERENCED"));
+        assertEquals(id, catalog.get(draft, null).get("skillVersionId"));
+        for (var table : List.of("connection_test", "acceptance", history)) {
+            assertEquals(1, db.queryForObject("select count(*) from skill." + table
+                    + " where tenant_id=? and skill_version_id=?", Integer.class, tenant, id), table);
+        }
     }
 
     @Test

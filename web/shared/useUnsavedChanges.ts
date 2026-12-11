@@ -22,12 +22,14 @@ export function resolveLeaveAction(state: {
 
 /**
  * 未保存离开保护：页面以最近一次服务端返回（expectedDraftRev/快照）为基线提供 isDirty；
- * 路由离开时若 dirty 则确认——取消留在本页，确认丢弃（不写库、不自动提交）并回调 onReset。
+ * 路由离开时若 dirty 则确认。带保存入口的页面可提供三项决策，保存失败仍留在当前页。
  * securityKey 变化（登录失效/撤权/退出/身份切换）即清除编辑基线并放行后续导航（安全优先）。
  * 保存成功后页面更新基线，dirty 自动复位不误报。
  */
 export function useUnsavedChanges(options: {
   isDirty: () => boolean;
+  decide?: () => Promise<"save" | "discard" | "cancel">;
+  save?: () => Promise<boolean>;
   /** 安全转换信号：会话令牌（或代次）——值变化视为身份失效/切换。 */
   securityKey?: () => string | undefined;
   /** 放弃或安全清除时由页面复位本地编辑基线。 */
@@ -49,10 +51,17 @@ export function useUnsavedChanges(options: {
     : undefined;
   // F1-3：原生 confirm 清零——离开确认改走 DangerConfirm（异步弹窗）；
   // 守卫返回 Promise，vue-router 等待用户决策后再放行/拦截。
-  onBeforeRouteLeave(async () => {
+  async function guard() {
     if (security || !options.isDirty()) {
       security = false;
       return true;
+    }
+    if (options.decide) {
+      const decision = await options.decide();
+      if (security) { security = false; return true; }
+      if (decision === "save") return !!(await options.save?.());
+      if (decision === "discard") options.onReset?.();
+      return decision === "discard";
     }
     const confirmed = await confirmDanger({
       title: "未保存的更改",
@@ -67,9 +76,10 @@ export function useUnsavedChanges(options: {
     if (action === "discard-pass") options.onReset?.();
     security = false;
     return action !== "block";
-  });
+  }
+  onBeforeRouteLeave(guard);
   onBeforeUnmount(() => {
     stopSecurity?.();
   });
-  return { resolveLeaveAction };
+  return { resolveLeaveAction, guard };
 }

@@ -2,6 +2,7 @@ package cn.agentplatform.engine.application;
 
 import cn.agentplatform.common.*;
 import cn.agentplatform.engine.infra.*;
+import cn.agentplatform.engine.domain.OutputPolicy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -117,8 +118,31 @@ public class AgentDriver {
         // 采纳集清单恢复工具面，实时授权复核只允许收窄、不得放宽（详见 bindStepToolSnapshot）。
         // 工具定义表必须在该绑定之后从 config 重建，保证模型可见面与 D2 采纳集同源。
         var snapshotBinding = bindStepToolSnapshot(config, recovered, linkedSession, originalAttempt);
+        var replay = linkedSession.path("readOnlyReplay");
+        if (!replay.isMissingNode()) {
+            var allowed = FreshRead.restrictReplay(config,replay);
+            if (allowed.size() != 1 || single) throw new IllegalArgumentException("READ_ONLY_REPLAY_UNAVAILABLE");
+            var narrowed = (com.fasterxml.jackson.databind.node.ObjectNode)config.deepCopy();
+            narrowed.set("tools",allowed);
+            config = narrowed;
+        }
+        var restatement = !single && replay.isMissingNode() && linkedSession.has("sessionId")
+                ? PreviousQuery.forExecution(store.db(),run) : null;
+        if (restatement != null) {
+            var narrowed = (com.fasterxml.jackson.databind.node.ObjectNode)config.deepCopy();
+            narrowed.putArray("tools");
+            config = narrowed;
+        }
+        boolean fixedTool = java.util.stream.StreamSupport.stream(config.path("tools").spliterator(),false)
+                .anyMatch(FixedAccountCounts::declared);
+        boolean accountQuestion=fixedTool && inputs.path("message").asText().matches("(?is).*(待办|待确认|确认中心|待审批|pending (items|approvals)|my (tasks|queue)).*");
+        String fixedAnswer = restatement==null ? null : restatement.fixedAccountAnswer();
+        boolean otherTool=false;
         List<Object> tools = new ArrayList<>();
-        config.path("tools").forEach(t -> tools.add(t.path("definition")));
+        boolean refresh = !replay.isMissingNode() || (!single && linkedSession.has("sessionId") && FreshRead.requested(inputs.path("message").asText())
+                && java.util.stream.StreamSupport.stream(config.path("tools").spliterator(),false).anyMatch(FreshRead::readOnly));
+        config.path("tools").forEach(t -> {if (!refresh || FreshRead.readOnly(t)) tools.add(t.path("definition"));});
+        boolean checkedRead = false, reminded = false;
         // 契约 trace-model 终止规则情形6的判定状态：无进展 = 同一工具调用指纹
         // "连续"重复的轮数，指纹变化即重置（不跨恢复记忆，与检查点恢复语义一致）。
         String lastFingerprint = null;
@@ -138,9 +162,13 @@ public class AgentDriver {
                                     node.get("lease_owner"),
                                     nid))) throw new IllegalArgumentException("LEASE_LOST");
             if (round > 0 && !recovered.has("round" + round)) store.consume(runId, "steps", 1, 25);
-            Map<String, Object> request =
-                    assembler.assemble(
-                            config, inputs, history, tools, ChatHistory.load(store, run));
+            var sessionHistory = ChatHistory.load(store,run);
+            if (fixedTool) {
+                sessionHistory=new ArrayList<>(sessionHistory);
+                sessionHistory.add(Map.of("role","system","content",FixedAccountCounts.INSTRUCTION));
+            }
+            Map<String, Object> request = assembler.assemble(config, inputs, history, tools,
+                    restatement == null ? sessionHistory : restatement.history());
             request.put(
                     "modelBindingRef",
                     FrozenModels.reference(
@@ -196,6 +224,7 @@ public class AgentDriver {
                                         request.get("invocationRef"))),
                         null);
             }
+            boolean holdChunks = refresh || restatement!=null || fixedAnswer!=null || accountQuestion;
             JsonNode answer =
                     new ModelExchange(store, clients)
                             .exchange(
@@ -204,7 +233,7 @@ public class AgentDriver {
                                     round,
                                     request,
                                     actor,
-                                    text -> chunks.publish(runId, text));
+                                    text -> { if (!holdChunks) chunks.publish(runId, text); });
             // Persist the complete provider return before examining or dispatching a tool call.
             store.response(attempt, answer);
             store.db()
@@ -216,19 +245,43 @@ public class AgentDriver {
                             Json.write(answer),
                             attempt);
             JsonNode calls = answer.path("toolCalls");
+            if (restatement != null && calls.isArray() && !calls.isEmpty()) {
+                // The raw model reply remains in the checkpoint. A prohibited call is never registered.
+                if (new OutputPolicy(config.path("output")).json()) throw new IllegalArgumentException("LLM_NODE_TOOL_CALL_NOT_ALLOWED");
+                var saved=Json.object();
+                saved.put("text",restatement.fallback());
+                saved.set("usage",answer.path("usage"));
+                saved.set("actualModel",answer.path("actualModel"));
+                if (fixedAnswer!=null) saved.put("confirmationAccountScope",FixedAccountCounts.MODE);
+                return saved;
+            }
             if (!calls.isArray() || calls.isEmpty()) {
+                if (refresh && !checkedRead && !reminded && round+1<max) {
+                    reminded=true;
+                    history.add(Map.of("role","system","content","用户明确要求最新业务数据。若有对应的只读能力，请现在查询；无对应能力请说明无法核实。不得使用旧数字。"));
+                    continue;
+                }
                 var terminal =
                         (com.fasterxml.jackson.databind.node.ObjectNode)
                                 Json.tree(
                                         Map.of(
                                                 "text",
-                                                answer.path("text").asText(),
+                                                refresh && !checkedRead ? "未取得本轮只读查询结果，暂时无法核实当前数据。请稍后重新查询。" : answer.path("text").asText(),
                                                 "usage",
                                                 answer.path("usage"),
                                                 "actualModel",
                                                 answer.path("actualModel")));
+                if (fixedAnswer!=null || (accountQuestion && seq==0)) {
+                    terminal.put("confirmationAccountScope",FixedAccountCounts.MODE);
+                    if (new OutputPolicy(config.path("output")).json()) {
+                        if (FixedAccountCounts.claimsPersonalQuantity(answer.has("structured") ? answer.path("structured") : answer.path("text")))
+                            throw new IllegalArgumentException("OUTPUT_SCOPE_MISMATCH");
+                    } else terminal.put("text",FixedAccountCounts.present(terminal.path("text").asText(),
+                            fixedAnswer!=null ? fixedAnswer : FixedAccountCounts.text(Json.object(),false),
+                            inputs.path("message").asText(),otherTool));
+                }
                 for (String field : List.of("structured", "outputValidation"))
-                    if (answer.has(field)) terminal.set(field, answer.path(field));
+                    if ((!refresh || checkedRead) && answer.has(field)) terminal.set(field, answer.path(field));
                 return terminal;
             }
             if (single) throw new IllegalArgumentException("LLM_NODE_TOOL_CALL_NOT_ALLOWED");
@@ -276,7 +329,7 @@ public class AgentDriver {
                         tool = t;
                         break;
                     }
-                if (tool == null) throw new IllegalArgumentException("TOOL_NOT_DECLARED");
+                if (tool == null || (refresh && !FreshRead.readOnly(tool))) throw new IllegalArgumentException("TOOL_NOT_DECLARED");
 
                 // H1-6 半卡③：会话审批策略重放生效——never 在服务层拦截（后注册的工具不能绕过），
                 // 拒绝发生在登记之前（零出站）。策略=最后一个 approval/policy 事件。
@@ -331,9 +384,11 @@ public class AgentDriver {
                                     node,
                                     tool.path("code").asText(name),
                                     tool.path("skillVersionId").asLong(),
-                                    call.path("arguments"),
+                                    DeclaredActionInputs.bind(tool,TraceStore.json(run.get("inputs")),call.path("arguments")),
                                     ++seq,
                                     actor);
+                    if(refresh && !result.path("isMock").asBoolean(false) && !result.hasNonNull("error") && result.hasNonNull("structured"))
+                        checkedRead=true;
                 } catch (cn.agentplatform.engine.domain.RuntimeFault fault) {
                     // 等待确认与结果未知是状态机信号，必须继续走各自的状态转移，不进模型反馈。
                     if (fault.semantic.equals("WAITING_APPROVAL")
@@ -368,6 +423,14 @@ public class AgentDriver {
                                                         "message",
                                                         "请修正工具参数")));
                     else throw error;
+                }
+                if (!FixedAccountCounts.declared(tool)) otherTool=true;
+                else {
+                    boolean confirmed = result.path("isMock").isBoolean() && !result.path("isMock").booleanValue() && !result.hasNonNull("error");
+                    fixedAnswer=FixedAccountCounts.text(confirmed ? result.path("structured") : Json.object(),false);
+                    var scoped=result.isObject() ? (com.fasterxml.jackson.databind.node.ObjectNode)result.deepCopy() : Json.object();
+                    scoped.put("scopeExplanation",FixedAccountCounts.INSTRUCTION);
+                    result=scoped;
                 }
                 // PLAT-14 T14.2：大响应在进入模型上下文前按引擎策略替换（超限不整块塞给
                 // 模型、不静默截断）：无分页声明替换为 OUTPUT_TOO_LARGE 可读错误；声明了

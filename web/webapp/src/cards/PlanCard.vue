@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publicAnswerText } from "../../../shared/public-answer";
 import ErrorMessage from "../../../shared/components/ErrorMessage.vue";
 /**
  * F4-3 计划卡：步骤+依赖+确认状态徽章；确认/执行按钮按服务端字段 canConfirm/canExecute
@@ -80,7 +81,7 @@ async function confirmSelected() {
       }),
     );
     if ("error" in res) error.value = `确认失败：${(res as ApiFailure).userMessage || res.error}`;
-    else notice.value = `已确认（凭据 #${res.confirmSeq}，有效期至 ${res.expiresAt}）`;
+    else notice.value = `已确认，有效期至 ${res.expiresAt}`;
   } catch (e: any) {
     error.value = `确认失败：${e?.message ?? "请求失败"}`;
   } finally {
@@ -115,7 +116,7 @@ async function execute() {
           : `执行失败：${res.error}`;
       return;
     }
-    notice.value = `已受理执行：${res.executionTaskId}（钉住修订 v${res.pinnedRevision}）`;
+    notice.value = "已受理执行，请查看任务进度。";
     emit("executed", res.executionTaskId, props.taskId);
   } finally {
     busy.value = false;
@@ -126,17 +127,16 @@ async function execute() {
 <template>
   <section v-if="detail && plan" class="plan-card" data-kind="plan-card">
     <header class="plan-head">
-      <span class="plan-title">计划 {{ plan.planId }}</span>
-      <span class="font-mono plan-meta">v{{ plan.revision }} · {{ plan.digest }}</span>
+      <span class="plan-title">执行计划</span>
       <span :class="['badge', badgeTone]">{{ badgeLabel }}</span>
       <span class="badge st-wait">{{ validationLabel }}</span>
     </header>
     <ul class="plan-steps">
       <li v-for="(step, index) in detail.steps" :key="step.stepId" class="plan-step">
         <span :class="['dot', stateTone(step.state)]" />
-        <span class="font-mono">{{ step.stepId }}</span>
+        <span class="font-mono">步骤 {{ index + 1 }}</span>
         <span class="muted">{{ step.state }}</span>
-        <span v-if="index > 0" class="dep">依赖 {{ detail.steps[index - 1]!.stepId }}</span>
+        <span v-if="index > 0" class="dep">依赖 步骤 {{ index }}</span>
       </li>
       <li v-if="!detail.steps.length" class="muted">暂无步骤</li>
     </ul>
@@ -185,7 +185,7 @@ async function execute() {
       </el-tooltip>
     </div>
     <p v-if="notice" class="ok-note" role="status">{{ notice }}</p>
-    <ErrorMessage :error="error" />
+    <ErrorMessage :error="publicAnswerText(error)" />
     <el-button v-if="error && buttons?.confirm.visible && !buttons.confirm.disabled" size="small" link type="primary" @click="confirmSelected">
       重新确认所选版本
     </el-button>

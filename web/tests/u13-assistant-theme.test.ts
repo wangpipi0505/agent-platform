@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   assistantThemeCss,
+  brandPalette,
   buildThemedEmbedHtml,
   contrastRatio,
   guardedTextOn,
@@ -123,10 +124,12 @@ describe("U13 对比度护栏（U13-04）", () => {
     expect(relativeLuminance("#000000")).toBe(0);
   });
 
-  it("SDK 注入侧有 console 提示接线；同实例只提示一次", () => {
-    const source = read("assistant.js/src/theme.ts");
-    expect(source).toContain('console.warn("[agent-platform-assistant] " + contrastNote)');
-    expect(source).toContain("noteShown = true");
+  it("低对比主色经校正后的数值与编辑页实际提示一致", () => {
+    const safe=brandPalette("#ffffff","light");
+    expect(safe.adjusted).toBe(true);
+    expect(contrastRatio(safe.surface,safe.brandColor)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(safe.textOn,safe.brandColor)).toBeGreaterThanOrEqual(4.5);
+    expect(read("admin/src/pages/integration/AssistantThemePanel.vue")).toContain("palette.adjusted");
   });
 });
 
@@ -158,7 +161,7 @@ describe("U13 CSS 变量派生（brandColor 派生 hover/subtle/gradient 边界�
     const light = themeVariables(normalizeAssistantTheme({ surface: "#f5f7fa" }), "light");
     expect(light.cssText).toContain("color-scheme:light;");
     expect(light.cssText).toContain("--ink:#101828;");
-    expect(light.cssText).toContain("--st-fail-text:#dc2626;");
+    expect(light.cssText).toContain("--st-fail-text:#b22536;");
     const dark = themeVariables(normalizeAssistantTheme({ surface: "#0f1623" }), "dark");
     expect(dark.cssText).toContain("color-scheme:dark;");
     expect(dark.cssText).toContain("--ink:#f1f5f9;");
@@ -242,6 +245,10 @@ describe("U13 线 B：风格图提色（k-means k=6 迭代≤10，确定性）",
 });
 
 describe("U13 复制 init 片段与序列化（线 A 交付）", () => {
+  it("片段中的用户标题保留字符，同时作为安全 JSON 字面量输出", () => {
+    const html=buildThemedEmbedHtml({appCode:"orders",theme:{headerTitle:"图文 <目录> & 读写"}});
+    expect(html).toContain('图文 \\u003c目录> & 读写');
+  });
   it("独立宿主 HTML：init + theme JSON（仅显式字段）+ 出票代理占位", () => {
     const html = buildThemedEmbedHtml({
       appCode: "orders",
@@ -265,59 +272,20 @@ describe("U13 复制 init 片段与序列化（线 A 交付）", () => {
   });
 });
 
-describe("U13 向后兼容与覆盖关系（源断言，U13-01/T-U13 #6）", () => {
-  it("widget.css 回退链=现样式：无 theme 时变量缺省值与历史值逐像素一致", () => {
-    const css = read("assistant.js/src/widget.css");
-    expect(css).toContain("color:var(--wa-on-brand,var(--surface))");
-    expect(css).toContain("border-radius:var(--wa-radius,6px)"); // button/.send=6
-    expect(css).toContain("border-radius:var(--wa-radius,12px)"); // bubble=12
-    expect(css).toContain("border-radius:var(--wa-radius,8px)"); // textarea/卡片=8
-    expect(css).toContain("padding:var(--wa-bubble-pad,12px)");
-    expect(css).toContain("line-height:var(--wa-line-height,1.7)");
-    expect(css).toContain(':host([data-position="bl"]) .ball{right:auto;left:24px}');
-    expect(css).toContain(':host([data-position="bl"]) .drawer{right:auto;left:0');
-  });
-
-  it("init：theme 先校验后挂载；未传 theme 不注入任何主题样式", () => {
-    const main = read("assistant.js/src/main.ts");
-    expect(main).toContain("normalizeAssistantTheme(options.theme)");
-    expect(main).toContain("? applyAssistantTheme(widget, theme)");
-    // 既有 init 契约保持（assistant-visual 同口径复核）
-    expect(main).toContain('if (!/^https?:\\/\\//.test(options.endpoint))');
+describe("兼容接入与统一主体", () => {
+  it("旧主题仍在挂载前校验，未传品牌的实例同样可读取服务端体验", () => {
+    const main=read("assistant.js/src/main.ts");
+    expect(main.indexOf("normalizeAssistantTheme(options.theme)")).toBeLessThan(main.indexOf("const widget = mountWidget("));
+    expect(main).toContain("applyAssistantTheme(widget, theme ?? {})");
     expect(main).toContain("themeController?.dispose()");
+    expect(read("assistant.js/src/types.ts")).toContain("theme?: AssistantTheme");
   });
-
-  it("types：init({theme}) 可选载荷；runtime 体验加载后按覆盖关系回退", () => {
-    const types = read("assistant.js/src/types.ts");
-    expect(types).toContain("theme?: AssistantTheme");
-    const runtime = read("assistant.js/src/runtime.ts");
-    expect(runtime).toContain("theme?.applyExperienceFallback(projection.description)");
+  it("深链先展示继承状态，主动打开的表单保存真实修订并保留兼容片段", () => {
+    const panel=read("admin/src/pages/integration/AssistantThemePanel.vue");
+    for (const feature of ["自定义品牌","编辑品牌","保存品牌草稿","client.reviseExperience","expectedRev","extractThemeFromImageFile","buildThemedEmbedHtml","mountWidget","applyAssistantTheme","renderAssistantAnswer"])
+      expect(panel).toContain(feature);
+    expect(read("admin/src/pages/integration/IntegrationConsolePage.vue")).toContain('key: "theme"');
   });
-
-  it("SDK 注入：样式追加在 tokens 之后覆盖 :host；文案 theme 优先、未传回退体验描述", () => {
-    const theme = read("assistant.js/src/theme.ts");
-    expect(theme).toContain('root.append(style)'); // tokens 样式在前，主题变量在后覆盖
-    expect(theme).toContain("current.headerTitle !== undefined");
-    expect(theme).toContain("current.launcherLabel !== undefined");
-    expect(theme).toContain('description as { title?: unknown }).title');
-    expect(theme).toContain('title.trim().slice(0, 64)');
-    // mode=auto：跟随系统；宿主移除后监听自清
-    expect(theme).toContain('media?.addEventListener?.("change", onSystemChange)');
-    expect(theme).toContain("!widget.host.isConnected");
-  });
-
-  it("管理台界面注明覆盖关系；预览用真 assistant.js 组件；面板挂第七面板", () => {
-    const panel = read("admin/src/pages/integration/AssistantThemePanel.vue");
-    expect(panel).toContain("headerTitle / launcherLabel 以主题参数优先");
-    expect(panel).toContain("from \"../../../../assistant.js/src/widget\"");
-    expect(panel).toContain("applyAssistantTheme(widget, draftToTheme())");
-    expect(panel).toContain("extractThemeFromImageFile(file, previewMode)");
-    expect(panel).toContain("复制即用（不落库）");
-    const consolePage = read("admin/src/pages/integration/IntegrationConsolePage.vue");
-    expect(consolePage).toContain('key: "theme"');
-    expect(consolePage).toContain("<AssistantThemePanel v-else-if=\"active === 'theme'\"");
-  });
-
   it("AppShell 顶栏三选弹出（浅色/深色/跟随系统）；shared/theme.ts 三态语义未动", () => {
     const shell = read("admin/src/AppShell.vue");
     expect(shell).toContain('command="light"');

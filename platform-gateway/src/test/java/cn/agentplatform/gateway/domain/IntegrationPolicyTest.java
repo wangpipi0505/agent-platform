@@ -126,6 +126,8 @@ class IntegrationPolicyTest {
 
     @Test
     void sessionTicketsRemainBoundToTheAppAndPublicOperations() {
+        assertThat(IntegrationPolicy.allowedPath("/v1/apps/ops/sessions", "GET", "ops")).isTrue();
+        assertThat(IntegrationPolicy.allowedPath("/v1/apps/other/sessions", "GET", "ops")).isFalse();
         assertThat(IntegrationPolicy.allowedPath("/v1/apps/ops/sessions", "POST", "ops")).isTrue();
         assertThat(IntegrationPolicy.allowedPath("/v1/apps/ops/sessions/s_1", "GET", "ops"))
                 .isTrue();

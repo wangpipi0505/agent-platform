@@ -80,4 +80,6 @@ onBeforeUnmount(()=>{active=false;generation++;controller.abort();});defineExpos
 .case-row{display:grid;grid-template-columns:7rem minmax(16rem,1fr) 6rem minmax(20rem,1.4fr);gap:.75rem;border:1px solid var(--line,#dcdfe6);border-radius:var(--radius,6px);padding:.5rem}
 .case-index{display:flex;flex-direction:column;gap:.25rem;color:var(--muted,#909399)}
 .case-safety{padding-top:2rem}
+@container (max-width: 780px) { .case-head {display:none} .case-row {grid-template-columns:minmax(0,1fr)} .case-safety {padding-top:0} }
+.case-grid{container-type:inline-size}
 </style>

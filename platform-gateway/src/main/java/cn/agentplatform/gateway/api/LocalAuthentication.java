@@ -15,7 +15,6 @@ import java.util.function.LongSupplier;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -61,8 +60,8 @@ public class LocalAuthentication {
     private Object authenticate(String username, String password) {
         var rows =
                 db.queryForList(
-                        "select tenant_id,principal_id,display_name,roles,credential_salt,credential_hash"
-                                + " from gateway.account_mapping where username=? and status='ACTIVE'",
+                        "select id,tenant_id,principal_id,display_name,roles,credential_salt,credential_hash"
+                                + " from gateway.account_mapping where username=? and source='LOCAL' and status='ACTIVE'",
                         username);
         if (rows.isEmpty() || !verify(password, value(rows.getFirst(), "credential_salt"), value(rows.getFirst(), "credential_hash"))) {
             throw new PlatformException(401, "ACCOUNT_INVALID", "账号或密码不正确");
@@ -70,18 +69,14 @@ public class LocalAuthentication {
         var row = rows.getFirst();
         String tenant = value(row, "tenant_id");
         String principal = value(row, "principal_id");
-        Set<String> roles =
-                Arrays.stream(value(row, "roles").split(","))
-                        .map(String::trim)
-                        .filter(s -> !s.isEmpty())
-                        .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<String> roles = LocalAccountAuthority.roles(value(row, "roles"));
         if (roles.isEmpty()) throw new PlatformException(409, "ACCOUNT_ROLES_EMPTY", "映射账户未声明角色，请联系管理员");
         Actor actor =
                 new Actor(tenant, principal, roles, Map.of("region", Set.of("LOCAL")));
         var response = ApiResponse.ok(
                 Map.of(
                         "accessToken",
-                        ServiceTokens.userToken(actor, 3600),
+                        ServiceTokens.localUserToken(actor, ((Number) row.get("id")).longValue(), 3600),
                         "tokenType",
                         "Bearer",
                         "expiresIn",

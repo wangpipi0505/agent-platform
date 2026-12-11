@@ -76,7 +76,10 @@ public class RunService {
 
     /** 服务端解析并核验过的配置版本引用；只用于写入运行事实，不进入 versionRefs。 */
     public record ConfigReference(
-            String releaseId, String digest, String environment, JsonNode environmentBindingRevs, JsonNode bindingRefs) {
+            String releaseId, String digest, String environment, JsonNode environmentBindingRevs, JsonNode bindingRefs, JsonNode experience) {
+        public ConfigReference(String releaseId,String digest,String environment,JsonNode revs,JsonNode bindings) {
+            this(releaseId,digest,environment,revs,bindings,null);
+        }
         public ConfigReference(String releaseId, String digest, String environment, JsonNode environmentBindingRevs) {
             this(releaseId, digest, environment, environmentBindingRevs,
                     Json.tree(java.util.stream.StreamSupport.stream(environmentBindingRevs.spliterator(), false)
@@ -357,7 +360,13 @@ public class RunService {
             persisted.put("kind", "connection-profile");
             ((com.fasterxml.jackson.databind.node.ArrayNode) revs).add(persisted);
         }
-        return new ConfigReference(releaseId, digest, environment, revs, fixedRefs);
+        // Only public, presentational fields accompany the immutable session. Execution bindings stay private.
+        var display = Json.mapper().createObjectNode();
+        for (String key : List.of("schemaVersion","appCode","appVersion","appName","experienceRev","configReleaseRef","title","welcomeText","capabilities","prompts"))
+            if (projection.has(key)) display.set(key,projection.get(key).deepCopy());
+        if (projection.path("resultPresentation").has("assistantBrand"))
+            display.putObject("resultPresentation").set("assistantBrand",projection.path("resultPresentation").get("assistantBrand").deepCopy());
+        return new ConfigReference(releaseId, digest, environment, revs, fixedRefs, display);
     }
 
     /** 只把已核验引用写入运行事实；versionRefs 保持既有版本引用不动。 */
@@ -872,9 +881,16 @@ public class RunService {
             // must fail before model binding, run/attempt creation or any paid dispatch.
             // Previously accepted requestIds above keep their original idempotent read semantics.
             validateCapabilitySnapshot(snapshot);
+            if (trigger.equals("DEBUG") && trustedSnapshot == null)
+                DraftTrial.freeze(snapshot, req, actor);
             if (taskEntry != null && taskEntry.allowedTools() != null)
                 restrictTaskTools(snapshot, taskEntry.allowedTools(), firstChat);
-            InputDeclarations.validate(snapshot, req.path("inputs"));
+            // A chat session contains skill references. Only this authorised, resolved
+            // run snapshot contains the actual tool contracts. Never trust a client-provided list.
+            final JsonNode admittedInputs=acceptedReservation && trustedSnapshot!=null && snapshot.path("chatSession").hasNonNull("sessionId")
+                    ? ManagedTurnIntent.freeze(snapshot,req,code,snapshot.path("chatSession").path("sessionId").asText(),actor.tenantId(),actor.principalId()).path("inputs")
+                    : req.path("inputs");
+            InputDeclarations.validate(snapshot, admittedInputs);
             // 新运行必须冻结对象与精确参数；旧run仍按原快照核验，缺绑定只会是UNKNOWN。
             cn.agentplatform.common.goal.GoalContract.requireBindings(snapshot.path("config"));
             if (!recordedReplay && !firstChat) freezeModelRefs(snapshot, trigger, actor);
@@ -988,7 +1004,7 @@ public class RunService {
                                                         ? firstChat ? admissionStore.createPublishedFirstChat(
                                                                 admissionProof,
                                                                 frozen,
-                                                                req.path("inputs"),
+                                                                admittedInputs,
                                                                 Json.tree(
                                                                         versionRefs(
                                                                                 source, frozen,
@@ -1006,7 +1022,7 @@ public class RunService {
                                                         : admissionStore.createPublished(
                                                                 admissionProof,
                                                                 frozen,
-                                                                req.path("inputs"),
+                                                                admittedInputs,
                                                                 Json.tree(
                                                                         versionRefs(
                                                                                 source, frozen,
@@ -1055,7 +1071,7 @@ public class RunService {
                                                                                                 "config"))),
                                                                         Json.write(frozen),
                                                                         Json.write(
-                                                                                req.path("inputs")),
+                                                                                admittedInputs),
                                                                         req.path("mode")
                                                                                 .asText("FULL"),
                                                                         req.hasNonNull("requestId")
@@ -1743,7 +1759,14 @@ public class RunService {
                                     state.equals("FAILED") ? "NODE_FAILED" : "FINAL_ANSWER",
                                     rid);
                     if (terminal) {
-                        store.event(rid, "RUN_FINISHED", Map.of("status", state));
+                        var receipt = new LinkedHashMap<String,Object>();
+                        receipt.put("status",state);
+                        if ("SUCCEEDED".equals(state) && "CHAT".equals(run.get("trigger_type"))
+                                && TraceStore.json(run.get("snapshot")).has("chatSession")) {
+                            String at = PreviousQuery.singleReadReceipt(store.db(), rid);
+                            if (at != null) receipt.put("serverReadQueryAt",at);
+                        }
+                        store.event(rid, "RUN_FINISHED", receipt);
                         store.appendChatTurnResult(run, output, state);
                         finished.set(state);
                     }
@@ -1771,12 +1794,58 @@ public class RunService {
         return composeStatus(id, actor, published);
     }
 
+    record ReplayRead(JsonNode inputs, JsonNode tool) {}
+
+    /** Only return the original user inputs and one currently authorised, exact read-only contract. */
+    ReplayRead readOnlyReplay(String code,String session,String publicId,Actor actor) {
+        var denied = new PlatformException(403,"READ_ONLY_REPLAY_UNAVAILABLE","当前无法确认这次查询的只读工具与授权");
+        if (iamEnabled() || !publicId.matches("r_[a-f0-9]{32}")) throw denied;
+        var rows = store.db().queryForList("""
+                select r.id,t.inputs,s.snapshot,s.config_release_id,s.config_environment,
+                       c.skill_code as code,c.skill_version_id as version,trim(c.skill_contract_sha256) as digest
+                from engine.chat_session s join engine.chat_turn t on t.session_id=s.public_id
+                join engine.run r on r.public_id=t.run_public_id and r.snapshot->'chatSession'->>'sessionId'=s.public_id
+                    and r.snapshot->'chatSession'->>'turnNo'=t.turn_no::text
+                    and (r.tenant_id,r.principal_id,r.app_code)=(s.tenant_id,s.principal_id,s.app_code)
+                join engine.tool_call c on c.run_id=r.id
+                where s.public_id=? and r.public_id=? and s.app_code=? and s.tenant_id=? and s.principal_id=?
+                  and r.status='SUCCEEDED' and r.trigger_type='CHAT'
+                  and not exists(select 1 from engine.run_authority a where a.run_id=r.id)
+                """,session,publicId,code,actor.tenantId(),actor.principalId());
+        if (rows.size()!=1) throw denied;
+        var row=rows.getFirst();
+        if (PreviousQuery.singleReadReceipt(store.db(),TraceStore.number(row,"id"))==null) throw denied;
+        var inputs=TraceStore.json(row.get("inputs"));
+        if (!inputs.path("message").isTextual() || inputs.path("message").asText().isBlank()) throw denied;
+        ChatSessions.requireReadableEnvironment(row,actor);
+        ChatHistory.checkScope(store,session,code,actor);
+        var current=clients.publishedForRuntime(code,actor);
+        RunSnapshotService.requireAppAccess(current.path("config"),actor);
+        var pinned=TraceStore.json(row.get("snapshot"));
+        if (!"CHAT".equals(pinned.path("type").asText())) throw denied;
+        var config=prepareSnapshot(pinned,actor).path("config");
+        var tool=Json.tree(Map.of("code",row.get("code"),"skillVersionId",row.get("version"),"contractDigest",row.get("digest")));
+        if (FreshRead.restrictReplay(config,tool).size()!=1) throw denied;
+        return new ReplayRead(inputs,tool);
+    }
+
     /** 嵌入端只在本人普通运行详情读用量。受保护运行继续使用原有授权投影。 */
     public Map<String, Object> clientStatus(String id, Actor actor) {
         if (store.protectedRun(id, actor)) return status(id, actor);
         var run = store.run(id, actor);
         long rid = TraceStore.number(run, "id");
         var result = composeStatusBody(id, run, store.nodes(rid), store.events(rid, 0), false);
+        if (result.containsKey("toolReceipts") && "SUCCEEDED".equals(run.get("status"))) {
+            String session=TraceStore.json(run.get("snapshot")).at("/chatSession/sessionId").asText("");
+            if (!session.isBlank()) {
+                try {
+                    readOnlyReplay(run.get("app_code").toString(),session,id,actor);
+                    result.put("readOnlyReplay",Map.of("sessionId",session,"runId",id));
+                } catch (RuntimeException unavailable) {
+                    // Optional affordance: a missing receipt, grant or current dependency hides the action.
+                }
+            }
+        }
         // 仅汇总已授权运行的回执。按实际调用匹配冻结窗口，避免模型配置变动改写历史。
         var usage = store.db().queryForMap("""
                 select coalesce(sum(case when jsonb_typeof(response #> '{usage,promptTokens}')='number'
@@ -1852,8 +1921,40 @@ public class RunService {
         }
         result.put("status", run.get("status"));
         result.put("eventsWatermark", run.get("event_seq"));
+        if (protectedView && run.get("previousQueryAt") instanceof String at) result.put("previousQueryAt",at);
+        if (!protectedView) {
+            var receipts=store.db().queryForList("""
+                    select c.status,receipt.at as "observedAt",
+                        case when c.is_mock or c.result->'isMock'='true'::jsonb or receipt.mock then true
+                             when c.result->'isMock'='false'::jsonb or receipt.real then false end as "isMock"
+                    from engine.tool_call c join engine.run r on r.id=c.run_id
+                    left join lateral (
+                        select case when count(*)=1 and bool_and(e.data->'meta'->>'status'=c.status
+                               and coalesce(e.data->>'synthetic','false')='false' and coalesce(e.data->>'semantic','')<>'UNKNOWN')
+                               then max(e.occurred_at) end as at,
+                             bool_or(e.data->'meta'->'isMock'='true'::jsonb) as mock,
+                             count(*)=1 and bool_and(e.data->'meta'->'isMock'='false'::jsonb
+                               and coalesce(e.data->>'synthetic','false')='false' and coalesce(e.data->>'semantic','')<>'UNKNOWN') as real
+                        from engine.session_event e where e.session_id=r.snapshot->'chatSession'->>'sessionId'
+                          and e.type='tool/result' and e.data->>'callId'=c.id::text
+                    ) receipt on true where c.run_id=? order by c.id desc limit 16
+                    """,rid);
+            if (!receipts.isEmpty()) result.put("toolReceipts",receipts);
+            else if ("SUCCEEDED".equals(run.get("status"))) {
+                var previousQueryAt = PreviousQuery.observedAt(store.db(), run);
+                if (previousQueryAt != null) result.put("previousQueryAt", previousQueryAt);
+            }
+        }
         result.put("inputs", TraceStore.json(run.get("inputs")));
-        result.put("output", TraceStore.json(run.get("output")));
+        var visibleOutput = TraceStore.json(run.get("output"));
+        if (!protectedView && visibleOutput.isObject() && !FixedAccountCounts.MODE.equals(visibleOutput.path("confirmationAccountScope").asText())) {
+            String scoped=FixedAccountCounts.forStored(store.db(),run);
+            if (scoped!=null) {
+                var publicCopy=(com.fasterxml.jackson.databind.node.ObjectNode)visibleOutput.deepCopy();
+                visibleOutput=publicCopy.put("text",scoped).put("confirmationAccountScope",FixedAccountCounts.MODE);
+            }
+        }
+        result.put("output", visibleOutput);
         // SEM-08：业务目标处置与运行终态、工具回执分开呈现；未产生处置时不改变旧响应形状。
         if (goalVerification != null) {
             var goals = goalVerification.list(rid);

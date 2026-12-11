@@ -53,6 +53,15 @@ public class AppController {
         }
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private HostVersionReports hostVersionReports;
+
+    @GetMapping("/admin/apps/{code}/host-reports")
+    public Object hostReports(@PathVariable String code) {
+        require(PlatformAccessService.BUILD, code);
+        return ApiResponse.ok(hostVersionReports.list(Actor.current(), code));
+    }
+
     @GetMapping("/admin/apps")
     public Object list(@RequestParam Map<String, String> filters) {
         if (iam()) {
@@ -130,6 +139,13 @@ public class AppController {
         return ApiResponse.ok(apps.versions(code));
     }
 
+    @PostMapping("/admin/apps/{code}/versions/{versionNo}/restore")
+    public Object restoreVersion(@PathVariable String code, @PathVariable int versionNo,
+            @RequestBody Map<String, Object> body) {
+        require(PlatformAccessService.BUILD, code);
+        return ApiResponse.ok(apps.restoreVersion(code, versionNo, body));
+    }
+
     @GetMapping("/admin/apps/{code}/versions/diff")
     public Object versionDiff(
             @PathVariable String code, @RequestParam int fromVersion, @RequestParam int toVersion) {
@@ -173,6 +189,12 @@ public class AppController {
         return ApiResponse.ok(apps.precheck(code));
     }
 
+    @GetMapping("/admin/apps/{code}/publish/operation")
+    public Object publicationOperation(@PathVariable String code, @RequestParam String requestNo) {
+        require(PlatformAccessService.PUBLISH, code);
+        return ApiResponse.ok(apps.publicationOperation(code, requestNo));
+    }
+
     @PostMapping("/admin/apps/{code}/publish/commit")
     public Object commit(@PathVariable String code, @RequestBody Map<String, Object> b) {
         require(PlatformAccessService.PUBLISH, code);
@@ -190,6 +212,7 @@ public class AppController {
             @PathVariable String action,
             @RequestBody(required = false) Map<String, Object> b) {
         require(PlatformAccessService.PUBLISH, code);
+        if ("rollback".equals(action) && iam()) access().require(Actor.current(), ReleaseGate.CAPABILITY, code);
         return ApiResponse.ok(apps.lifecycle(code, action, b == null ? Map.of() : b));
     }
 

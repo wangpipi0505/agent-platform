@@ -1,6 +1,8 @@
 package cn.agentplatform.app.application;
 
 import cn.agentplatform.common.Actor;
+import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.common.TraceContextFilter;
 import cn.agentplatform.common.authority.ConsoleReadRoutes;
 import java.util.Map;
 import java.util.Set;
@@ -69,7 +71,7 @@ class PlatformPageMatrixPostgresTest {
         var viewer = new Actor(TENANT, "OPERATOR", Set.of("ADMIN"), Map.of());
         for (var template : Set.of("/admin/skills", "/admin/model-providers")) {
             assertThatThrownBy(() -> access.requireBuildWrite(viewer, "POST", template))
-                    .isInstanceOfSatisfying(cn.agentplatform.common.PlatformException.class,
+                    .isInstanceOfSatisfying(PlatformException.class,
                             failure -> assertThat(failure.status()).isEqualTo(403));
         }
         access.requireBuildWrite(new Actor(TENANT, "ADMIN", Set.of(), Map.of()), "POST", "/admin/skills");
@@ -100,6 +102,44 @@ class PlatformPageMatrixPostgresTest {
                 where tenant_id=? and principal_id='reader' and method='GET'
                 """, String.class, TENANT)).containsExactlyInAnyOrder(
                 "/admin/runs/page", "/admin/runs/page", "/admin/system/status");
+    }
+
+    @Test
+    void deniedWritesDeepLinksAndOutOfScopeReadsEachLeaveOneCorrelatedAuditRow() {
+        db.update("""
+                insert into app.platform_user_role(tenant_id,subject,platform_role,app_scope,granted_by)
+                values (?,'limited','BUILDER','["owned"]','fixture')
+                """, TENANT);
+        var user = new Actor(TENANT, "USER", Set.of(), Map.of());
+        var operator = new Actor(TENANT, "OPERATOR", Set.of(), Map.of());
+        var builder = new Actor(TENANT, "limited", Set.of(), Map.of());
+        var system = ConsoleReadRoutes.requireTemplate("/admin/system/status");
+        var runs = ConsoleReadRoutes.requireTemplate("/admin/runs/page");
+
+        // 同一主体和路由只改变应用范围，确保拒绝来自范围限制。
+        access.requireConsoleRead(builder, runs, "owned");
+        assertThat(session("OPERATOR").pages()).doesNotContain("/system");
+        assertAuditedDenial(user, "POST", "/admin/model-entries",
+                () -> access.requireBuildWrite(user, "POST", "/admin/model-entries"));
+        assertAuditedDenial(operator, "GET", system.template(),
+                () -> access.requireConsoleRead(operator, system, null));
+        assertAuditedDenial(builder, "GET", runs.template(),
+                () -> access.requireConsoleRead(builder, runs, "outside"));
+    }
+
+    private static void assertAuditedDenial(Actor actor, String method, String route, Runnable action) {
+        try (var ignored = TraceContextFilter.bind(null)) {
+            assertThatThrownBy(action::run).isInstanceOfSatisfying(PlatformException.class, error -> {
+                assertThat(error.status()).isEqualTo(403);
+                assertThat(error.code()).isEqualTo("PLATFORM_CAPABILITY_DENIED");
+            });
+            assertThat(db.queryForObject("""
+                    select count(*) from app.platform_access_denial
+                    where tenant_id=? and principal_id=? and method=? and route_template=?
+                      and trace_id=? and outcome='DENIED'
+                    """, Integer.class, actor.tenantId(), actor.principalId(), method, route,
+                    TraceContextFilter.current())).isEqualTo(1);
+        }
     }
 
     private static PlatformAccessService.SessionAccess session(String principal) {

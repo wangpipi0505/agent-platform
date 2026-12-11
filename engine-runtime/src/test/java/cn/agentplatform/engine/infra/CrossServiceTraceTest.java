@@ -76,6 +76,25 @@ class CrossServiceTraceTest {
         assertNull(peerFailure.get(), "协议接收夹具错误不能算 trace 业务红");
     }
 
+    @Test void unpublishedAndMissingAppsKeepTheirStatusWithoutLeakingUpstreamDetails() {
+        for (int status : List.of(404, 409)) {
+            String code = status == 404 ? "APP_NOT_FOUND" : "APP_UNAVAILABLE";
+            String app = "test-" + status;
+            peer.createContext("/internal/apps/" + app + "/published", exchange -> {
+                try (exchange) {
+                    var body = Json.write(ApiResponse.error(status, code, "private upstream detail"))
+                            .getBytes(StandardCharsets.UTF_8);
+                    exchange.sendResponseHeaders(status, body.length);
+                    exchange.getResponseBody().write(body);
+                }
+            });
+            var error = assertThrows(PlatformException.class, () -> clients.publishedForRuntime(app, actor));
+            assertEquals(status, error.status());
+            assertEquals(code, error.code());
+            assertFalse(error.getMessage().contains("private upstream detail"));
+        }
+    }
+
     @Test void inboundCorrelationIsForwardedByEveryLegacyHttpTransportAndCleared() throws Exception {
         var filter = new TraceContextFilter();
         var expected = new ArrayList<String>();

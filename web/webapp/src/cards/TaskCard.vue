@@ -6,7 +6,10 @@
  * GET /v1/tasks/{id}/events 与 /v1/tasks/{id}（阶段二可切 SSE 事件流接口）。
  */
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { taskDetail, taskEvents, type TaskRow, type TaskState } from "../../../shared/api-task";
+import { publicAnswerText } from "../../../shared/public-answer";
+import AssistantAnswer from "../../../shared/components/AssistantAnswer.vue";
+import { outputWarning } from "../../../shared/content";
+import { taskDetail, taskEvents, taskResult, type TaskRow, type TaskState } from "../../../shared/api-task";
 import {
   formatUsageContext,
   formatUsageSpeed,
@@ -26,9 +29,10 @@ const usageText = ref("");
 const speedText = ref("");
 const ctxText = ref("");
 
-const props = defineProps<{ taskId: string }>();
+const props = defineProps<{ taskId: string; diagnostics?: boolean }>();
 const emit = defineEmits<{
   reissue: [task: TaskDetail];
+  "return-session": [sessionId: string];
   /** U17：详情含用量汇总时上报（父级做会话小计）。 */
   usage: [usage: UsageProjection | null];
 }>();
@@ -64,11 +68,33 @@ const stateTone = (state: TaskState) =>
 const terminal = (state: TaskState) =>
   state === "SUCCEEDED" || state === "FAILED" || state === "CANCELLED";
 
+const answer = ref("");
+const structured = ref("");
+const warning = ref("");
+const resultState = ref<"loading" | "ready" | "failed">("loading");
+async function readResult() {
+  resultState.value = "loading";
+  try {
+    const value = await taskResult(props.taskId);
+    warning.value = publicAnswerText(outputWarning(value));
+    const text = typeof value === "object" && value !== null && "text" in value ? value.text : value;
+    if (typeof text === "string") answer.value = text;
+    else if (value != null) structured.value = "~~~json\n" + publicAnswerText(JSON.stringify(value, null, 2)) + "\n~~~";
+    resultState.value = "ready";
+  } catch {
+    resultState.value = "failed";
+  }
+}
+
 const refreshing = ref(false);
+const loadFailed = ref(false);
+const unavailable = ref(false);
+let mounted = true;
 const refresh = async () => {
   if (refreshing.value) return;
   refreshing.value = true;
   try {
+    loadFailed.value = false;
     const page = await taskEvents(props.taskId, cursor.value);
     cursor.value = page.nextAfterSeq;
     if (page.events.length) {
@@ -76,12 +102,18 @@ const refresh = async () => {
       latestEvent.value = page.events.at(-1)?.type ?? latestEvent.value;
     }
     detail.value = await taskDetail(props.taskId);
+    if (!mounted) return;
     if (detail.value) {
       emit("usage", usageOf(detail.value));
       if (terminal(detail.value.state)) stopPolling();
+      if (detail.value.state === "SUCCEEDED") void readResult();
     }
-  } catch {
-    /* 单次轮询失败如实忽略（下一轮重试；错误不伪造终态）。 */
+  } catch (error: any) {
+    loadFailed.value = true;
+    if (error?.status === 403 || error?.status === 404) {
+      unavailable.value = true;
+      stopPolling();
+    }
   } finally {
     refreshing.value = false;
   }
@@ -98,9 +130,9 @@ const stopPolling = () => {
 };
 onMounted(async () => {
   await refresh();
-  if (detail.value && !terminal(detail.value.state)) startPolling();
+  if (mounted && !unavailable.value && (!detail.value || !terminal(detail.value.state))) startPolling();
 });
-onBeforeUnmount(stopPolling);
+onBeforeUnmount(() => { mounted = false; stopPolling(); });
 
 const reissue = () => {
   if (detail.value) emit("reissue", detail.value);
@@ -110,21 +142,35 @@ const stepsOf = (task: TaskDetail | null) => task?.steps ?? [];
 <template>
   <section v-if="detail" class="task-card" data-kind="task-card">
     <header class="task-head">
-      <span class="font-mono task-id">{{ detail.taskId }}</span>
+      <span v-if="diagnostics" class="font-mono task-id">{{ detail.taskId }}</span>
       <span :class="['badge', stateTone(detail.state)]">{{ stateLabel(detail.state) }}</span>
       <span class="badge st-wait">{{ detail.mode === "PLAN" ? "Plan 规划" : "Agent 执行" }}</span>
-      <span class="muted font-mono event-cursor">事件 {{ received }}/{{ detail.eventWatermark }} · 游标 {{ cursor }}</span>
+      <span v-if="diagnostics" class="muted font-mono event-cursor">事件 {{ received }}/{{ detail.eventWatermark }} · 游标 {{ cursor }}</span>
     </header>
-    <p class="task-goal">{{ detail.goal }}</p>
+    <p class="task-goal">{{ publicAnswerText(detail.goal) }}</p>
+    <el-button v-if="detail.originSessionId" link @click="emit('return-session',detail.originSessionId)">返回原对话</el-button>
+    <section v-if="detail.state === 'SUCCEEDED'" class="task-result" aria-label="任务结果" aria-live="polite">
+      <p v-if="resultState === 'loading'">正在读取任务结果…</p>
+      <template v-else-if="resultState === 'failed'">
+        <p>任务已完成，暂时无法读取结果。重试只读取结果。</p>
+        <el-button @click="readResult">重新读取结果</el-button>
+      </template>
+      <template v-else>
+        <p v-if="warning" role="alert">{{ warning }}</p>
+        <AssistantAnswer v-if="answer" :text="answer" />
+        <AssistantAnswer v-else-if="structured" :text="structured" />
+        <p v-else>任务已完成，未返回可展示的结果。</p>
+      </template>
+    </section>
     <!-- U17：模型用量条（只读投影；缺席=无模型调用不显示）。速度=输出 token/任务时长大致折算；上下文占用%=（入+出）÷窗口。 -->
     <p
-      v-if="usageText"
+      v-if="diagnostics && usageText"
       class="task-usage muted"
       title="口径：模型调用输入/输出 token 合计；上下文占用%=（输入+输出）÷模型上下文窗口；速度按输出 token÷任务时长大致折算（轮询模型，非流式精确值）"
     >
       {{ usageText }}<template v-if="speedText"> · {{ speedText }}</template><template v-if="ctxText"> · {{ ctxText }}</template>
     </p>
-    <div class="task-trees">
+    <div v-if="diagnostics" class="task-trees">
       <div class="tree">
         <small class="muted">步骤</small>
         <ul>
@@ -148,12 +194,12 @@ const stepsOf = (task: TaskDetail | null) => task?.steps ?? [];
         </ul>
       </div>
     </div>
-    <p v-if="latestEvent" class="muted latest">最新事件 {{ latestEvent }}</p>
+    <p v-if="diagnostics && latestEvent" class="muted latest">最新事件 {{ latestEvent }}</p>
     <div v-if="terminal(detail.state)" class="task-terminal">
-      <el-button size="small" type="primary" plain @click="reissue">带回会话草稿重新提交</el-button>
+      <el-button size="small" type="primary" plain @click="reissue">编辑任务草稿</el-button>
     </div>
   </section>
-  <p v-else class="muted card-hint">任务不存在或不可见：{{ props.taskId }}</p>
+  <p v-else class="muted card-hint" role="status">{{ unavailable ? "该任务不存在或当前没有读取权限。" : loadFailed ? "暂时无法读取任务，正在重试…" : "正在读取任务…" }}</p>
 </template>
 <style scoped>
 .task-card {
@@ -165,6 +211,8 @@ const stepsOf = (task: TaskDetail | null) => task?.steps ?? [];
   display: grid;
   gap: var(--sp-2);
 }
+.task-card { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.task-result pre { overflow: auto; }
 .task-head {
   display: flex;
   align-items: center;

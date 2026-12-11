@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { useRoute, onBeforeRouteUpdate } from "vue-router";
 import ChatConfig from "../ChatConfig.vue";
 import PageError from "../PageError.vue";
 import PageHeader from "../PageHeader.vue";
 // F2-1：records/:runId 跳出为独立路由（app-run-record，见 router.ts），
 // 工作区内嵌 RunDetail 分支随之移除；智能体头复用 resource-format 的状态文案。
-import { statusLabel } from "./resources/resource-format";
+import { displayTime, statusLabel } from "./resources/resource-format";
 import { usePageOperation, usePageTitle } from "../usePageOperation";
 import { useUnsavedChanges } from "../../../shared/useUnsavedChanges";
 import { confirmDanger } from "../../../shared/components/DangerConfirm";
@@ -14,6 +14,9 @@ import { buildEnvironmentConfirmation, isGateRejection, type EnvironmentConfirma
 import AppOverviewPanel from "./workspace/AppOverviewPanel.vue";
 // F3-5：概览 manifest 分区卡编辑（七分区受控编辑/CAS 保存/预检同屏），校验状态联动智能体头。
 import ManifestPanel from "./workspace/ManifestPanel.vue";
+import DraftConflictPanel from "./workspace/DraftConflictPanel.vue";
+import DraftHistoryDrawer from "./workspace/DraftHistoryDrawer.vue";
+import { copyDraft, type DraftConflict, type DraftObject } from "./workspace/draft-conflict";
 import AppPublishPanel from "./workspace/AppPublishPanel.vue";
 import AppRunPanel from "./workspace/AppRunPanel.vue";
 import AppChatPanel from "./workspace/AppChatPanel.vue";
@@ -49,8 +52,9 @@ const tab = computed(() => {
 const app = ref<AppDetail>(emptyAppDetail());
 usePageTitle(() => app.value?.name || code.value || "智能体工作区");
 const flow = ref<any>();
+const mockWorkspace = import.meta.env.VITE_MOCK === 'true';
 const livePublishedChat = computed(() =>
-  import.meta.env.VITE_MOCK !== 'true' && app.value.type === 'CHAT' && Number(app.value.currentVersionNo) > 0);
+  !mockWorkspace && app.value.type === 'CHAT' && !['DISABLED','ARCHIVED'].includes(app.value.status) && Number(app.value.currentVersionNo) > 0);
 const supportsChat = computed(() => app.value.type !== 'FLOW' || code.value === 'user-governance-assistant' || flow.value?.definition?.trigger === 'CHAT');
 const catalogs = ref({
   models: [] as any[],
@@ -58,11 +62,18 @@ const catalogs = ref({
   templates: [] as any[],
 });
 const versions = ref<any[]>([]);
-const config = ref("{}");
-// MNT-02子步2：以最近一次服务端返回的 config 为基线计算 dirty（本地重渲染不算）；
-// saveConfig/saveFlow/saveMetadata 成功后 app.value 更新，基线随之复位不误报。
-const configBaseline = ref("{}");
-const configDirty = computed(() => config.value !== configBaseline.value);
+type DraftSection = "metadata" | "config" | "flow";
+const chatEditor = ref<InstanceType<typeof ChatConfig>>();
+const flowEditor = ref<InstanceType<typeof FlowDesigner>>();
+const configDirty = ref(false), flowDirty = ref(false);
+const savedApp = shallowRef<any>(null);
+const activeConflict = shallowRef<(DraftConflict & {section:DraftSection; detail:any}) | null>(null);
+const mergedSensitive = ref(false);
+const savedAt = ref("");
+function metadataFields(value: AppDetail) {
+  return {name:value.name,description:value.description,domain:value.domain,bizCategory:value.bizCategory,tags:value.tags ?? []};
+}
+const metadataDirty = computed(() => !!savedApp.value && JSON.stringify(metadataFields(app.value)) !== JSON.stringify(metadataFields(savedApp.value)));
 // F3-5：manifest 分区卡校验状态（ManifestPanel 上抛）——智能体头 [提交发布] checklist 联动口径：
 // 仅当服务端存在 manifest 头修订（exists）且当前草稿校验不过时禁用提交；
 // 无 manifest 的应用预检整组 SKIPPED（存量发布口径），联动不生效。
@@ -88,18 +99,64 @@ const manifestBlockHint = computed(() =>
 function onManifestState(next: typeof manifestState.value) {
   manifestState.value = next;
 }
-function onManifestSaved() {
-  // manifest 引用已变更：既有预检结果过期，发布链必须重新预检（与配置保存同纪律）。
+function invalidateCandidate() {
   precheckStale.value = true;
+  precheck.value = null;
+  gateBlocked.value = null;
+  evaluation.value = null;
+  environmentConfirmation.value = null;
+  published.value = null;
+  requestNo.value = "";
 }
-useUnsavedChanges({
-  isDirty: () => configDirty.value || manifestState.value.dirty,
+function onManifestSaved(_result: unknown, sensitive: boolean) {
+  invalidateCandidate();
+  if (sensitive) void nextTick().then(check);
+}
+const dirty = computed(() => metadataDirty.value || configDirty.value || manifestState.value.dirty || flowDirty.value || mergedSensitive.value || !!activeConflict.value);
+const leaveDialog = ref(false);
+const trialOpen = ref(false), trialChoice = ref(false);
+async function openTrial(save: boolean) {
+  if (save && !await saveAll()) return;
+  trialChoice.value = false;
+  trialOpen.value = true;
+}
+let pendingDecision: ((choice:"save" | "discard" | "cancel") => void) | undefined;
+function finishLeave(choice:"save" | "discard" | "cancel") {
+  pendingDecision?.(choice);
+  pendingDecision = undefined;
+  leaveDialog.value = false;
+}
+function resetWorkspaceDraft() {
+  finishLeave("cancel");
+  activeConflict.value = null;
+  mergedSensitive.value = false;
+  if (savedApp.value) {
+    app.value = copyDraft(savedApp.value);
+    chatEditor.value?.applyConfig(savedApp.value.config);
+    if (flow.value) flowEditor.value?.applyDraft(flow.value);
+  }
+  configDirty.value = false;
+  flowDirty.value = false;
+  manifestPanelRef.value?.resetDraft();
+}
+const {guard: guardEdits} = useUnsavedChanges({
+  isDirty: () => dirty.value,
   securityKey: () => auth.token ?? undefined,
-  onReset: () => {
-    config.value = configBaseline.value;
-    manifestPanelRef.value?.resetDraft();
+  decide: () => {
+    if (pendingDecision || busy.value || manifestPanelRef.value?.saving) return Promise.resolve("cancel");
+    leaveDialog.value = true;
+    return new Promise(resolve => { pendingDecision = resolve; });
   },
+  save: saveAll,
+  onReset: resetWorkspaceDraft,
 });
+onBeforeRouteUpdate(guardEdits);
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (dirty.value) { event.preventDefault(); event.returnValue = ""; }
+}
+onMounted(() => window.addEventListener("beforeunload",beforeUnload));
+onBeforeUnmount(() => { finishLeave("cancel"); window.removeEventListener("beforeunload",beforeUnload); });
+async function guardedReload() { if (await guardEdits()) await load(); }
 const refreshKey = ref(0);
 const precheck = ref<PublishPrecheck | null>(null);
 const precheckStale = ref(false);
@@ -109,6 +166,76 @@ const evaluation = ref<EvaluationSnapshot | null>(null);
 const evaluationNeedsCheck = ref(false);
 const evaluationWorking = ref(false);
 const requestNo = ref("");
+type PendingPublication = { requestNo: string; candidateSha256: string; draftRev: number };
+const pendingRelease = ref<PendingPublication | null>(null);
+const releaseNotice = ref("");
+const checkedMissing = ref(false);
+const awaitingReceipt = computed(() => !!pendingRelease.value && !checkedMissing.value);
+const releaseKey = computed(() => JSON.stringify(["app-publish", auth.user?.tenantId, auth.user?.principalId, code.value]));
+const volatileReleases = new Map<string, PendingPublication>();
+function rememberRelease(value: PendingPublication | null) {
+  pendingRelease.value = value;
+  checkedMissing.value = false;
+  // Only a correlation key survives a refresh in this tab. Every result comes from the service.
+  const key = releaseKey.value;
+  try {
+    if (value) sessionStorage.setItem(key, JSON.stringify(value));
+    else sessionStorage.removeItem(key);
+    volatileReleases.delete(key);
+  } catch {
+    if (value) volatileReleases.set(key, value);
+    else volatileReleases.delete(key);
+  }
+}
+function restorePendingRelease() {
+  pendingRelease.value = volatileReleases.get(releaseKey.value) ?? null;
+  try {
+    const saved = sessionStorage.getItem(releaseKey.value);
+    if (!saved) return;
+    const entry = JSON.parse(saved);
+    if (typeof entry?.requestNo === "string" && Number.isInteger(entry.draftRev) && typeof entry.candidateSha256 === "string")
+      pendingRelease.value = entry;
+  } catch { /* The workspace can still be viewed when the tab disallows storage. */ }
+}
+function applyReleaseDetail(detail: AppDetail) {
+  if (dirty.value) {
+    // A readback may arrive after the editor changed. Keep the local draft and its CAS baseline.
+    app.value.currentVersionNo = detail.currentVersionNo;
+    app.value.status = detail.status;
+    return;
+  }
+  app.value = detail;
+  savedApp.value = copyDraft(detail);
+}
+async function readRelease() {
+  const pending = pendingRelease.value;
+  if (!pending) return;
+  const appCode = code.value, key = releaseKey.value;
+  const applicable = () => releaseKey.value === key && pendingRelease.value?.requestNo === pending.requestNo;
+  const path = `/admin/apps/${encodeURIComponent(appCode)}`;
+  try {
+    const result = await api(path + "/publish/operation?requestNo=" + encodeURIComponent(pending.requestNo));
+    if (!applicable()) return;
+    if (result?.status !== "COMMITTED" || result.appCode !== appCode || result.requestNo !== pending.requestNo ||
+        result.candidateSha256 !== pending.candidateSha256 || result.draftRev !== pending.draftRev || !result.versionNo)
+      throw Error("回读凭据与原候选不符，请按操作号核查发布记录。");
+    const [detail, history] = await Promise.all([api<AppDetail>(path), api<any[]>(path + "/versions")]);
+    if (!applicable()) return;
+    if (!history.some(row => row.versionNo === result.versionNo && row.candidateSha256 === pending.candidateSha256 && row.draftRev === pending.draftRev))
+      throw Error("已读取提交记录，版本历史尚待核对。");
+    applyReleaseDetail(detail);
+    versions.value = history;
+    releaseNotice.value = `操作 ${pending.requestNo} 已提交 v${result.versionNo}。当前版本 v${detail.currentVersionNo}（${statusLabel(detail.status)}），宿主接入需另行验证。`;
+    precheckStale.value = true;
+    rememberRelease(null);
+  } catch (problem: any) {
+    if (!applicable()) return;
+    checkedMissing.value = problem?.code === "PUBLISH_OPERATION_UNCONFIRMED";
+    if (checkedMissing.value) precheckStale.value = true;
+    releaseNotice.value = checkedMissing.value ? "尚未查到已提交记录。可稍后继续核对，或重新预检后明确确认重试。" : "发布结果待核对，请按原操作号再次查询。";
+    if (!checkedMissing.value && problem?.code !== "ERR_NETWORK") throw problem;
+  }
+}
 const environmentConfirmation = ref<EnvironmentConfirmation | null>(null);
 const environmentConfirmed = computed(() => {
   if (!precheck.value || !environmentConfirmation.value) return false;
@@ -154,15 +281,17 @@ async function load() {
     );
     if (route.fullPath !== requested) return;
     app.value = next;
+    savedApp.value = copyDraft(next);
+    savedAt.value = next.updatedAt ?? "";
     refreshKey.value++;
-    config.value = JSON.stringify(next.config || {}, null, 2);
-    // 基线必须与编辑器里的文本完全一致（含缩进），否则 compare 永远 dirty，
-    // 离开页面时会弹出「有未保存的更改」并拦住正常导航。
-    configBaseline.value = config.value;
     if (tab.value === "orchestration/flow") {
-      flow.value = await api(
+      const detail = await api<any>(
         `/admin/flows/${encodeURIComponent(code.value)}`,
       );
+      if (route.fullPath !== requested) return;
+      flow.value = detail;
+      app.value = detail;
+      savedApp.value = copyDraft(detail);
       const results = await Promise.allSettled(
         ["/admin/model-entries", "/admin/skills", "/admin/prompt-templates"].map(
           (path) => api<any[]>(path),
@@ -175,13 +304,22 @@ async function load() {
         if (result.status === "rejected") failure(result.reason);
       });
     }
-    if (["overview", "run"].includes(tab.value))
+    if (["overview", "run", "orchestration/publish"].includes(tab.value) || (tab.value === "chat" && !mockWorkspace && next.type === "FLOW" && next.currentVersionNo))
       versions.value = await api(
         `/admin/apps/${encodeURIComponent(code.value)}/versions`,
       );
   });
 }
 function detailReset() {
+  history.value = null;
+  trialOpen.value = trialChoice.value = false;
+  restorePendingRelease();
+  checkedMissing.value = false;
+  releaseNotice.value = "";
+  savedApp.value = null;
+  activeConflict.value = null;
+  mergedSensitive.value = false;
+  configDirty.value = flowDirty.value = false;
   environmentConfirmation.value = null;
   precheck.value = null;
   precheckStale.value = false;
@@ -213,51 +351,108 @@ function evaluationActivity(active: boolean) {
 // 收进 ChatConfig 的错误折叠（主文案=中文处置建议且不含 traceId，错误码/追踪编号/原始报文
 // 进"详情"折叠）；网络/会话类错误（401/403/超时等）维持既有 toast 链路。load 时随 detailReset 清空。
 const configSaveError = ref<{ message: string; code?: string; traceId?: string; raw?: string } | null>(null);
-async function saveConfig(value?: any) {
+function sectionFields(detail: any, section: DraftSection): DraftObject {
+  if (section === "metadata") return metadataFields(detail);
+  if (section === "flow") return {definition:detail.definition,layout:detail.layout ?? {}};
+  return chatEditor.value?.normalized(detail.config) ?? detail.config ?? {};
+}
+async function saveSection(section: DraftSection, local: DraftObject) {
+  if (busy.value || activeConflict.value || !auth.can("edit")) return false;
+  const base = savedApp.value, path = route.fullPath, session = auth.snapshot();
+  if (!base) return false;
+  const selected = () => session.current() && path === route.fullPath;
+  const appPath = "/admin/apps/" + encodeURIComponent(code.value);
+  const url = section === "flow" ? "/admin/flows/" + encodeURIComponent(code.value) : appPath + (section === "config" ? "/config" : "");
+  const body = {draftRev:base.draftRev, ...(section === "config" ? {config:local} : local),
+    ...(section === "flow" ? {expectedLayout:base.layout ?? {}} : {})};
+  let saved = false;
+  const requiresCheck = mergedSensitive.value;
   configSaveError.value = null;
   await operation(async () => {
     try {
-      const result = await api(
-        `/admin/apps/${code.value}/config`,
-        "PUT",
-        { draftRev: app.value.draftRev, config: value || JSON.parse(config.value) },
-      );
+      const result = await api<any>(url, "PUT", body);
+      if (!selected()) return;
+      savedApp.value = copyDraft(result);
       app.value = result;
-      config.value = JSON.stringify(app.value?.config ?? {}, null, 2);
-      configBaseline.value = config.value;
-      precheckStale.value = true;
-      success("配置已保存");
-    } catch (e: any) {
-      if ([400, 409, 422].includes(e?.status) && e?.code) {
-        configSaveError.value = {
-          message: e.status === 409
-            ? "草稿已被他人更新，请刷新页面获取最新修订后重试。"
-            : String(e.userMessage || e.message || "配置保存失败，请稍后重试。"),
-          code: String(e.code),
-          traceId: typeof e.traceId === "string" ? e.traceId : undefined,
-          // 409 主文案改为统一处置建议，服务端原始文案收进详情，不丢信息。
-          raw: e.status === 409 ? String(e.message ?? "") : undefined,
-        };
-        return;
-      }
-      throw e;
+      if (section === "flow") flow.value = result;
+      savedAt.value = result.updatedAt ?? "";
+      mergedSensitive.value = false;
+      invalidateCandidate();
+      success("草稿已保存");
+      saved = true;
+    } catch (e:any) {
+      if (!selected()) return;
+      if (e?.status === 409 && e.code === "DRAFT_CONFLICT") {
+        invalidateCandidate();
+        const detail = await api<any>(appPath);
+        if (selected()) activeConflict.value = {section,base:sectionFields(base,section),local:copyDraft(local),
+          remote:sectionFields(detail,section),revision:detail.draftRev,detail};
+      } else if (section === "config" && [400,409,422].includes(e?.status) && e?.code) {
+        configSaveError.value = {message:String(e.userMessage || e.message || "配置保存失败"),code:e.code,traceId:e.traceId};
+      } else throw e;
     }
   });
+  if (saved && requiresCheck && selected()) { await nextTick(); await check(); }
+  return saved;
 }
-async function saveFlow(data: any) {
-  await operation(async () => {
-    const result = await api(`/admin/flows/${code.value}`, "PUT", {
-      draftRev: app.value.draftRev,
-      ...data,
-    });
-    flow.value = result;
-    app.value.draftRev = result.draftRev;
-    precheckStale.value = true;
-    success("编排已保存并校验");
-  });
+async function applyConflict(value: DraftObject, sensitive:boolean) {
+  const conflict = activeConflict.value;
+  if (!conflict) return;
+  savedApp.value = copyDraft(conflict.detail);
+  app.value = copyDraft(conflict.detail);
+  if (conflict.section === "flow") flow.value = conflict.detail;
+  if (conflict.section === "metadata") Object.assign(app.value,value);
+  await nextTick();
+  if (conflict.section === "config") chatEditor.value?.applyConfig(value);
+  if (conflict.section === "flow") flowEditor.value?.applyDraft(value);
+  mergedSensitive.value ||= sensitive;
+  activeConflict.value = null;
+}
+const history = shallowRef<{draft:DraftObject;baseline:DraftObject;section:DraftSection} | null>(null);
+function openHistory() {
+  if (!savedApp.value || activeConflict.value) return;
+  const section = tab.value === "overview" ? "metadata" : tab.value === "orchestration/chat" ? "config" : "flow";
+  const draft = section === "metadata" ? metadataFields(app.value) : section === "config" ? chatEditor.value?.currentDraft() : flowEditor.value?.currentDraft();
+  if (draft) history.value = {section,draft:copyDraft(draft),baseline:sectionFields(savedApp.value,section)};
+}
+function historyFields(snapshot:DraftObject) {
+  const section = history.value!.section;
+  if (section === "config" && !snapshot.config || section === "flow" && !snapshot.definition ||
+      section === "metadata" && !Object.hasOwn(snapshot,"name")) throw new Error("此历史快照缺少该分区的数据");
+  const fields = sectionFields(snapshot,section);
+  // Published definitions omit the editor-only layout. Keep the current positions on restore.
+  if (section === "flow") fields.layout = history.value!.draft.layout;
+  return fields;
+}
+function restoreFields(value:DraftObject,sensitive:boolean) {
+  const section = history.value?.section;
+  if (section === "metadata") Object.assign(app.value,value);
+  if (section === "config") chatEditor.value?.applyConfig(value);
+  if (section === "flow") flowEditor.value?.applyDraft(value);
+  mergedSensitive.value ||= sensitive;
+  history.value = null;
+  invalidateCandidate();
+}
+const saveConfig = (value: DraftObject) => saveSection("config",value);
+const saveFlow = (value: DraftObject) => saveSection("flow",value);
+const saveMetadata = () => saveSection("metadata",metadataFields(app.value));
+async function saveAll() {
+  if (busy.value || activeConflict.value || !auth.can("edit")) return false;
+  if (tab.value === "orchestration/chat") {
+    const value = chatEditor.value?.currentDraft();
+    return !!value && await saveConfig(value);
+  }
+  if (tab.value === "orchestration/flow") {
+    const value = flowEditor.value?.currentDraft();
+    return !!value && await saveFlow(value);
+  }
+  if (metadataDirty.value && !await saveMetadata()) return false;
+  if (manifestState.value.dirty && !await manifestPanelRef.value?.save()) return false;
+  return !dirty.value;
 }
 async function check() {
   if (busy.value) return;
+  if (dirty.value) { failure(new Error("请先保存正在编辑的草稿，再预检当前候选。")); return; }
   environmentConfirmation.value = null;
   const requestedPath = route.fullPath;
   const requestedCode = code.value;
@@ -304,7 +499,9 @@ async function check() {
     gateBlocked.value = null;
     evaluationNeedsCheck.value = false;
     precheckStale.value = false;
-    requestNo.value = crypto.randomUUID();
+    const pending = pendingRelease.value;
+    requestNo.value = pending && pending.candidateSha256 === result.candidateSha256 && pending.draftRev === result.draftRev
+      ? pending.requestNo : crypto.randomUUID();
   });
 }
 function onEvaluationReport(value: any) {
@@ -323,12 +520,26 @@ const canAuthorizeRelease = computed(() =>
 );
 
 async function commit() {
-  if (!canAuthorizeRelease.value) return;
+  if (!canAuthorizeRelease.value || busy.value) return;
+  if (pendingRelease.value && !checkedMissing.value) { await operation(readRelease); return; }
+  if (dirty.value) { failure(new Error("请先保存并重新预检当前草稿。")); return; }
+  if (!precheck.value?.passed || precheckStale.value) { failure(new Error("请先在评测与版本发布页完成当前草稿预检。")); return; }
+  const selectedPath = route.fullPath, selectedCode = code.value, selected = precheck.value;
+  const stillSelected = () => route.fullPath === selectedPath && code.value === selectedCode && precheck.value === selected && !precheckStale.value;
+  if (import.meta.env.VITE_MOCK !== "true" && app.value.currentVersionNo) {
+    try {
+      const list = await api<any[]>(`/admin/config-releases?appCode=${encodeURIComponent(code.value)}`);
+      const target = versions.value.find(row => row.candidateSha256 === precheck.value?.candidateSha256 && row.draftRev === precheck.value?.draftRev);
+      const conflict = list.filter(row => row.status === "ACTIVE" && (!target || row.appVersion !== target.versionNo || row.candidateSha256 !== target.candidateSha256));
+      if (conflict.length) throw Error("请在维护窗口停用不匹配的环境配置：" + conflict.map(row => row.activationScope).join("、"));
+    } catch (e) { failure(e); return; }
+  }
+  if (!stillSelected()) return;
   const demo = precheck.value?.publicationTarget === "NON_PRODUCTION" && precheck.value?.evaluationEnvironment === "DEMO";
   // F1-3：原生 confirm 清零，候选发布改走 DangerConfirm（文案按目标环境区分）。
   if (
     !(await confirmDanger({
-      title: "发布候选版本",
+      title: pendingRelease.value?.requestNo === requestNo.value ? "使用原操作号重试发布" : "发布候选版本",
       message:
         import.meta.env.VITE_MOCK === 'true'
           ? "确认发布当前候选版本？发布后将保留独立的配置快照。"
@@ -341,6 +552,7 @@ async function commit() {
     environmentConfirmation.value = null;
     return;
   }
+  if (!stillSelected()) return;
   await operation(async () => {
     const current = precheck.value;
     if (!current?.precheckId) throw new Error("请先重新预检并通过评测");
@@ -356,8 +568,12 @@ async function commit() {
     )
       throw Error("评测尚未完成或报告未重新绑定，请重新预检");
     const confirmation = buildEnvironmentConfirmation(current, environmentConfirmation.value);
+    const pending = { requestNo: requestNo.value, candidateSha256: current.candidateSha256, draftRev: current.draftRev };
+    rememberRelease(pending);
+    releaseNotice.value = "";
+    let receipt: PublishedPointer;
     try {
-      published.value = await api(
+      receipt = await api(
         `/admin/apps/${code.value}/publish/commit`,
         "POST",
         {
@@ -367,8 +583,15 @@ async function commit() {
           idempotencyRequestNo: requestNo.value,
           ...(confirmation ? { evaluationEnvironmentConfirmation: confirmation } : {}),
         },
+        AbortSignal.timeout(30_000),
       );
-    } catch (e) {
+    } catch (e: any) {
+      if (!stillSelected()) return;
+      if (!e?.status || e.status === 408 || e.status >= 500 || e.status < 400) {
+        await readRelease();
+        return;
+      }
+      rememberRelease(null);
       if (isGateRejection(e)) {
         // commit 复核豁免（撤销/过期）返回同一 409：预检结果已不可用，交给面板说明。
         gateBlocked.value = {
@@ -384,10 +607,23 @@ async function commit() {
     } finally {
       environmentConfirmation.value = null;
     }
-    success(confirmation ? "非生产演示版本已发布" : "发布成功");
+    if (!stillSelected()) return;
+    const path = `/admin/apps/${encodeURIComponent(selectedCode)}`;
+    const [readback, list] = await Promise.all([api<AppDetail>(path), api<any[]>(path + "/versions")]);
+    if (!stillSelected()) return;
+    if (!receipt?.versionNo || readback.currentVersionNo !== receipt.versionNo ||
+        !list.some(row => row.versionNo === receipt.versionNo && row.candidateSha256 === current.candidateSha256 && row.draftRev === current.draftRev))
+      throw new Error("发布回执已返回，在线版本与当前候选尚未核对。请刷新查看版本记录。");
+    applyReleaseDetail(readback);
+    versions.value = list;
+    published.value = receipt;
+    rememberRelease(null);
+    precheckStale.value = true;
+    success(confirmation ? "非生产版本已切换，宿主接入待验证" : "版本已切换，宿主接入待验证");
   });
 }
 async function lifecycle(action: string) {
+  if (!await guardEdits()) return;
   const label = (
     { disable: "停用", enable: "启用", archive: "归档" } as Record<string, string>
   )[action];
@@ -406,23 +642,8 @@ async function lifecycle(action: string) {
     await load();
   });
 }
-async function saveMetadata() {
-  await operation(async () => {
-    app.value = await api(`/admin/apps/${code.value}`, "PUT", {
-      draftRev: app.value.draftRev,
-      name: app.value.name,
-      description: app.value.description,
-      domain: app.value.domain,
-      bizCategory: app.value.bizCategory,
-      tags: app.value.tags || [],
-    });
-    precheckStale.value = true;
-    success("应用信息已保存");
-  });
-}
-
 watch(() => route.fullPath, () => void load());
-watch(code, () => void load());
+
 onMounted(() => void load());
 </script>
 
@@ -432,9 +653,28 @@ onMounted(() => void load());
     eyebrow="智能体工作区"
     :subtitle="app?.description || '配置、调试、评测并发布这个智能体。'"
     :busy="busy"
-    @refresh="load"
+    @refresh="guardedReload"
   />
+  <el-dialog v-model="leaveDialog" title="有未保存内容" width="min(28rem,90vw)" @close="finishLeave('cancel')">
+    <p>可以保存草稿后离开，也可以放弃本次编辑。</p>
+    <template #footer><el-button @click="finishLeave('cancel')">取消</el-button><el-button @click="finishLeave('discard')">放弃并离开</el-button><el-button type="primary" @click="finishLeave('save')">保存并离开</el-button></template>
+  </el-dialog>
+  <el-dialog v-model="trialChoice" title="选择试用草稿" width="min(30rem,90vw)">
+    <p>此页有未保存内容。可以先保存再试用，或保留当前编辑并试用服务器已保存的草稿。</p>
+    <template #footer><el-button @click="trialChoice = false">取消</el-button><el-button @click="openTrial(false)">试用上次保存版</el-button><el-button type="primary" @click="openTrial(true)">保存并试用</el-button></template>
+  </el-dialog>
+  <el-drawer v-model="trialOpen" title="试用已保存草稿" size="min(58rem, 96vw)" destroy-on-close>
+    <DebugPanel v-if="trialOpen" :key="code" :app-code="code" />
+  </el-drawer>
   <PageError :error="error" :trace="trace" />
+  <p v-if="precheck && !precheck.passed && !precheckStale" class="error" role="status">当前草稿预检未通过，请到评测与版本发布查看检查结果。</p>
+  <div v-if="pendingRelease || releaseNotice" class="panel" role="status" aria-live="polite">
+    <p v-if="releaseNotice">{{ releaseNotice }}</p>
+    <template v-if="pendingRelease">
+      <p>待核对的发布操作号 <code>{{ pendingRelease.requestNo }}</code></p>
+      <el-button :disabled="busy" @click="operation(readRelease)">按操作号核对结果</el-button>
+    </template>
+  </div>
   <div v-if="!app && busy" class="panel"><el-skeleton :rows="8" animated /></div>
   <!-- F2-1 工作区壳层（前端稿 §5.2/§7.1）：顶部智能体头（名称/编码/状态/版本摘要/主要动作）
        + 左锚点导航 + 右内容区。锚点=既有面板分区（复用现有 API 与组件，不重写面板内部），
@@ -444,16 +684,20 @@ onMounted(() => void load());
       <div class="agent-id">
         <span class="agent-name">{{ app.name }}</span>
         <span class="agent-code font-mono">{{ code }}</span>
-        <span :class="['status', app.status]">{{ statusLabel(app.status) }}</span>
+        <span :class="['status', app.status]">{{ awaitingReceipt ? "提交待核对" : statusLabel(app.status) }}</span>
       </div>
       <div class="agent-versions muted">
-        <span>草稿 {{ app.draftRev || "—" }}</span>
+        <span>草稿 {{ app.draftRev || "—" }}{{ dirty ? " · 有未保存内容" : !awaitingReceipt && app.status === "DRAFT" ? " · 待发布" : "" }}</span>
         <span aria-hidden="true">·</span>
         <span>{{
-          app.currentVersionNo ? "已发布 v" + app.currentVersionNo : "尚未发布"
+          awaitingReceipt ? "在线版本待核对" : app.currentVersionNo ? "已发布 v" + app.currentVersionNo : "尚未发布"
         }}</span>
       </div>
       <div class="actions">
+        <span v-if="savedAt" class="muted">最近保存 {{ displayTime(savedAt) }}</span>
+        <el-button v-if="tab === 'overview' || tab === 'orchestration/chat' || tab === 'orchestration/flow'" v-permission="'edit'" :disabled="busy || !!activeConflict" @click="dirty ? trialChoice = true : openTrial(false)">试用当前草稿</el-button>
+        <el-button v-if="tab === 'overview' || tab === 'orchestration/chat' || tab === 'orchestration/flow'" :disabled="busy || !!activeConflict" @click="openHistory">比较与恢复</el-button>
+        <el-button v-if="tab === 'overview' || tab === 'orchestration/chat' || tab === 'orchestration/flow'" type="primary" v-permission="'edit'" :disabled="busy || !dirty || !!activeConflict" @click="saveAll">保存草稿</el-button>
         <!-- 主要动作入口沿用发布链路的既有 check/commit（预检与提交发布），不新造 API。 -->
         <el-button :loading="busy" v-permission="'edit'" @click="check">预检</el-button>
         <!-- F3-5 checklist 联动：manifest 校验不过 → 提交发布禁用 + tooltip 指明首条 issue；
@@ -468,7 +712,7 @@ onMounted(() => void load());
             <el-button
               type="primary"
               :loading="busy"
-              :disabled="manifestBlocked"
+              :disabled="manifestBlocked || awaitingReceipt"
               v-permission="'edit'"
               @click="commit"
               >提交发布</el-button
@@ -486,23 +730,28 @@ onMounted(() => void load());
             ...(supportsChat && app.type === 'FLOW' ? [['对话配置', 'orchestration/chat'] as [string, string]] : []),
             ['编排', app.type === 'FLOW' ? 'orchestration/flow' : 'orchestration/chat'],
             ['调试', 'orchestration/debug'],
-            ['发布集成', 'orchestration/publish'],
+            ['评测与版本发布', 'orchestration/publish'],
             ['正式运行', 'run'],
             ['运行记录', 'runs'],
           ]"
           :key="next"
           :href="'#/apps/' + code + (next ? '/' + next : '')"
           :class="{ active: tab === (next || 'overview') }"
-          >{{ label }}</a
+          >{{ label }}<span v-if="!next && manifestState.loaded && manifestState.issues.length"> · {{ manifestState.issues.length }} 项待修正</span></a
         >
       </nav>
       <section class="workspace-content page-scroll">
+      <DraftHistoryDrawer v-if="history" :code="code" :online="app.currentVersionNo" :draft="history.draft" :baseline="history.baseline" :editable="auth.can('edit')" :from-version="historyFields" @restore="restoreFields" @close="history = null" />
+      <DraftConflictPanel v-if="activeConflict" :conflict="activeConflict" @apply="applyConflict" @cancel="activeConflict = null"/>
+      <p v-if="gateBlocked" class="error" role="alert">{{ gateBlocked.message }}</p>
       <AppOverviewPanel
         v-if="tab === 'overview' && refreshKey"
         :app="app"
         :code="code"
         :versions="versions"
         :busy="busy"
+        :inert="busy || !!activeConflict"
+        :guard-edits="guardEdits"
         :refresh-key="refreshKey"
         @lifecycle="lifecycle"
         @save-metadata="saveMetadata"
@@ -518,17 +767,22 @@ onMounted(() => void load());
         :busy="busy"
         :precheck="precheck"
         @validation-change="onManifestState"
+        @conflict="invalidateCandidate"
         @saved="onManifestSaved"
         @check="check"
       />
       <PortalConversation
-        v-else-if="livePublishedChat && (tab === 'run' || (tab === 'chat' && app.status === 'PUBLISHED'))"
+        v-else-if="livePublishedChat && (tab === 'run' || (tab === 'chat' && !['DISABLED','ARCHIVED'].includes(app.status)))"
         :key="code"
         :app-code="code"
         session-id=""
       />
+      <div v-else-if="!mockWorkspace && (tab === 'chat' || tab === 'run') && ['DISABLED','ARCHIVED'].includes(app.status)" class="panel" role="status">此应用已停用或归档，当前无法发起对话。</div>
+      <AppRunPanel v-else-if="!mockWorkspace && tab === 'chat' && app.type === 'FLOW' && app.currentVersionNo" :app="app" :code="code" :versions="versions" />
+      <DebugPanel v-else-if="!mockWorkspace && tab === 'chat' && auth.can('edit')" :key="code" :app-code="code" />
+      <div v-else-if="!mockWorkspace && tab === 'chat'" class="panel" role="status">此应用尚未发布；试用已保存草稿需要编辑权限。</div>
       <AppChatPanel
-        v-else-if="tab === 'chat'"
+        v-else-if="mockWorkspace && tab === 'chat'"
         :app-code="code"
         :app-name="app.name"
         :current-version-no="app.currentVersionNo"
@@ -540,7 +794,9 @@ onMounted(() => void load());
         :app-code="code"
         :biz-category="app.bizCategory"
         :draft-rev="app.draftRev"
-        :draft-key="code + ':chat'"
+        ref="chatEditor"
+        :inert="busy || !!activeConflict"
+        @dirty="configDirty = $event"
         :save-error="configSaveError"
         @save="saveConfig"
       />
@@ -552,7 +808,10 @@ onMounted(() => void load());
         :app-code="code"
         :biz-category="app.bizCategory"
         :layout="flow.layout || {}"
-        :draft-key="code + ':flow'"
+        ref="flowEditor"
+        :locked="busy || !!activeConflict"
+        :inert="busy || !!activeConflict"
+        @dirty="flowDirty = $event"
         :draft-rev="app.draftRev"
         @save="saveFlow"
       />
@@ -565,7 +824,9 @@ onMounted(() => void load());
         :code="code"
         :busy="busy"
         :precheck="precheck"
+        :online-digest="versions.find(row => row.versionNo === app.currentVersionNo)?.candidateSha256"
         :precheck-stale="precheckStale"
+        :awaiting-receipt="awaitingReceipt"
         :published="published"
         :evaluation="evaluation"
         :evaluation-working="evaluationWorking"
@@ -581,7 +842,7 @@ onMounted(() => void load());
         @bind="check"
       />
       <AppChatPanel
-        v-else-if="tab === 'run' && supportsChat"
+        v-else-if="mockWorkspace && tab === 'run' && supportsChat"
         :app-code="code"
         :app-name="app.name"
         :current-version-no="app.currentVersionNo"

@@ -43,6 +43,8 @@ public class AppLifecycleService {
         /** 读取历史发布版本，回滚时用于确认目标版本存在。 */
         Map<String, Object> version(String code, int versionNo);
 
+        void requireRollbackEvidence(String code, Map<String,Object> target);
+
         /** 把用户提交的 config 归一为含模板摘要的编排输入。 */
         Map<String, Object> templateConfig(Map<String, Object> config);
 
@@ -179,6 +181,12 @@ public class AppLifecycleService {
                         throw err(409, "APP_STATE", "请先重新启用应用");
                     if (flow && !"FLOW".equals(old.get("type")))
                         throw err(409, "APP_TYPE", "仅流程应用可保存流程图");
+                    // Canvas positions do not change the semantic revision. Workspace clients
+                    // compare their observed layout under the same lock as the draft CAS.
+                    if (flow && body.containsKey("expectedLayout")
+                            && !db.queryForObject("select ?::jsonb = ?::jsonb", Boolean.class,
+                                    Json.write(body.get("expectedLayout")), Json.write(old.get("layout"))))
+                        throw err(409, "DRAFT_CONFLICT", "画布布局已被更新，请核对最新布局");
                     String field = flow ? "definition" : "config";
                     Map<String, Object> value = object(body.get(field));
                     if (!flow) value = port.templateConfig(value);
@@ -226,6 +234,32 @@ public class AppLifecycleService {
                                 Map.of("previousDraftRev", rev));
                     return port.reload(code);
                 });
+    }
+
+    /** Restoring uses the normal validators and CAS inside one transaction. A published snapshot
+     * excludes canvas coordinates; retain the current layout only if the graph itself is unchanged. */
+    public Map<String, Object> restoreVersion(String code, int version, Map<String, Object> request) {
+        return tx.execute(status -> {
+            var old = port.load(code, true);
+            long expected = number(request, "draftRev");
+            if (expected != number(old, "draftRev")) throw err(409, "DRAFT_CONFLICT", "草稿已被更新，请刷新");
+            var snapshot = port.version(code, version);
+            if (!(snapshot.get("name") instanceof String) || !(snapshot.get("config") instanceof Map))
+                throw err(409, "VERSION_SNAPSHOT_INCOMPLETE", "旧版快照缺少可恢复的应用配置");
+            var draft = save(code, Map.of("draftRev", expected, "config", snapshot.get("config")), false);
+            if ("FLOW".equals(old.get("type"))) {
+                var definition = snapshot.get("definition");
+                if (!(definition instanceof Map)) throw err(409, "VERSION_SNAPSHOT_INCOMPLETE", "旧版流程快照缺少定义");
+                var layout = Objects.equals(old.get("definition"), definition) ? old.get("layout") : Map.of();
+                draft = save(code, Map.of("draftRev", draft.get("draftRev"), "definition", definition, "layout", layout), true);
+            }
+            var fields = new LinkedHashMap<>(snapshot);
+            fields.put("draftRev", draft.get("draftRev"));
+            var result = metadata(code, fields);
+            log(code, "RESTORE_DRAFT", String.valueOf(old.get("status")), "DRAFT",
+                    Map.of("versionNo", version, "previousDraftRev", expected));
+            return result;
+        });
     }
 
     public Map<String, Object> metadata(String code, Map<String, Object> body) {
@@ -330,7 +364,12 @@ public class AppLifecycleService {
                                 }
                                 case "rollback" -> {
                                     int version = (int) number(body, "versionNo");
-                                    port.version(code, version);
+                                    var target = port.version(code, version);
+                                    if (body.containsKey("expectedCurrentVersionNo") &&
+                                            !Objects.equals(old.get("currentVersionNo"), Math.toIntExact(number(body, "expectedCurrentVersionNo"))))
+                                        throw err(409, "VERSION_CHANGED", "在线版本已变化，请刷新后重新核对。");
+                                    cn.agentplatform.app.infra.ConfigReleaseRepository.requireMatchingScopes(db, tenant(), code, version);
+                                    port.requireRollbackEvidence(code, target);
                                     if (!Set.of("PUBLISHED", "DRAFT").contains(from))
                                         throw err(409, "APP_STATE", "当前状态不能回滚");
                                     db.update(
@@ -339,7 +378,7 @@ public class AppLifecycleService {
                                             version,
                                             tenant(),
                                             code);
-                                    yield "PUBLISHED";
+                                    yield Objects.equals(target.get("candidateSha256"), old.get("candidateSha256")) ? "PUBLISHED" : "DRAFT";
                                 }
                                 default -> throw err(400, "INVALID_ACTION", "未知生命周期操作");
                             };

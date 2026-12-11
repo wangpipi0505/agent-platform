@@ -33,6 +33,11 @@ public class ChatSessionController {
         return ApiResponse.ok(sessions.get(code, id, Actor.current()));
     }
 
+    @GetMapping(value = {"/v1/apps/{code}/sessions/{id}", "/admin/apps/{code}/sessions/{id}"}, params = "view=usage")
+    public Object usage(@PathVariable String code, @PathVariable String id) {
+        return ApiResponse.ok(sessions.usage(code, id, Actor.current()));
+    }
+
     @PostMapping({"/v1/apps/{code}/sessions/{id}/turns", "/admin/apps/{code}/sessions/{id}/turns"})
     public Object turn(
             @PathVariable String code, @PathVariable String id, @RequestBody JsonNode req) {
@@ -51,6 +56,10 @@ public class ChatSessionController {
             @RequestParam(required = false) String before,
             @RequestParam(required = false) String view) {
         var actor = Actor.current();
+        if ("online-version".equals(view)) {
+            if (!"true".equals(mine)) throw new cn.agentplatform.common.PlatformException(403, "SYS-AUTH-403", "仅可核对本人对话应用的版本");
+            return ApiResponse.ok(sessions.onlineVersion(code, actor));
+        }
         if ("run-records".equals(view)) {
             if (portalRunReads == null || !"true".equals(mine))
                 throw new cn.agentplatform.common.PlatformException(403, "SYS-AUTH-403", "当前授权不允许访问运行记录");

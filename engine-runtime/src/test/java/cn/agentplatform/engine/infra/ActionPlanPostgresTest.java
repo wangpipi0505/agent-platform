@@ -183,6 +183,73 @@ class ActionPlanPostgresTest {
     }
 
     @Test
+    void expiredApprovalsCloseOnceWithoutAnExecutionGrant() {
+        for (boolean historical : List.of(false,true)) {
+            long r=run(List.of("APPROVER")), n=node(r);
+            var lease=store.claim(n,"A");
+            requestApproval(r,n,lease,plan("STANDARD"));
+            String publicId=db.queryForObject("select public_id from engine.run where id=?",String.class,r);
+            var item=pending(publicId,n);
+            db.update("update engine.node_instance set approval_context=jsonb_set(approval_context,'{expiresAt}',to_jsonb((now()-interval '10 seconds')::text)) where id=?",n);
+            db.update("update engine.tool_call c set approval_context=n.approval_context from engine.node_instance n where c.node_instance_id=n.id and n.id=?",n);
+            db.update("update engine.action_plan set expires_at=now()-interval '10 seconds' where run_id=?",r);
+            if(historical) {
+                db.update("update engine.node_instance set status='FAILED',error='{\"semantic\":\"APPROVAL_TIMEOUT\"}',ended_at=now() where id=?",n);
+                store.event(r,"APPROVAL_DONE",Map.of("reason","APPROVAL_TIMEOUT","approved",false,"nodeInstanceId",n));
+                db.update("update engine.run set status='RUNNING' where id=?",r);
+            }
+            var service=new ApprovalService(store);
+            service.expire();service.expire();
+            assertEquals("FAILED",db.queryForObject("select status from engine.tool_call where run_id=?",String.class,r));
+            assertEquals("APPROVAL_TIMEOUT",db.queryForObject("select error_semantic from engine.tool_call where run_id=?",String.class,r));
+            var cleared=db.queryForMap("select status,confirmed_by,execute_granted_at,result_digest from engine.action_plan where run_id=?",r);
+            assertEquals("REJECTED",cleared.get("status"));assertNull(cleared.get("confirmed_by"));
+            assertNull(cleared.get("execute_granted_at"));assertNull(cleared.get("result_digest"));
+            var late=Json.tree(Map.of("requestId","late","approved",true,"snapshotDigest",item.get("snapshotDigest")));
+            assertEquals("APPROVAL_ROLE_REQUIRED",assertThrows(PlatformException.class,()->service.approve(publicId,n,late,actor)).code());
+            assertEquals("APPROVAL_EXPIRED",assertThrows(PlatformException.class,()->service.approve(publicId,n,late,approver)).code());
+            var repo=new RunScheduleRepository(store);
+            assertNotNull(repo.claimSpecific(r,cn.agentplatform.engine.domain.RunDispatch.Queue.INTERACTIVE,"finish",java.time.Duration.ofSeconds(5)));
+            var runs=new RunService(store,null,null,null);
+            runs.aggregate(r);runs.aggregate(r);
+            assertEquals("FAILED",db.queryForObject("select status from engine.run where id=?",String.class,r));
+            for(String type:List.of("APPROVAL_DONE","RUN_FINISHED")) assertEquals(1,db.queryForObject("select count(*) from engine.run_event where run_id=? and type=?",Integer.class,r,type));
+            assertNull(repo.claimSpecific(r,cn.agentplatform.engine.domain.RunDispatch.Queue.INTERACTIVE,"retry",java.time.Duration.ofSeconds(5)));
+        }
+    }
+
+    @Test
+    void flowTimeoutKeepsTheOrdinaryErrorEdgeOutcome() {
+        long r=run(List.of("APPROVER")),n=node(r);
+        db.update("update engine.node_instance set status='WAITING_APPROVAL',started_at=now()-interval '2 hour',definition='{\"type\":\"CONFIRM\",\"errorPolicy\":{\"onFail\":\"ERROR_EDGE\"}}' where id=?",n);
+        db.update("insert into engine.node_instance(run_id,step_seq,node_type,status,definition) values(?,2,'END','SUCCEEDED','{}')",r);
+        new ApprovalService(store).expire();
+        var repo=new RunScheduleRepository(store);
+        assertNotNull(repo.claimSpecific(r,cn.agentplatform.engine.domain.RunDispatch.Queue.INTERACTIVE,"flow",java.time.Duration.ofSeconds(5)));
+        new RunService(store,null,null,null).aggregate(r);
+        assertEquals("SUCCEEDED",db.queryForObject("select status from engine.run where id=?",String.class,r));
+        assertEquals(0,db.queryForObject("select count(*) from engine.tool_call where run_id=?",Integer.class,r));
+    }
+
+    @Test
+    void historicalTimeoutNeverRewritesASubmittedCallOrOrdinaryFailure() {
+        long r=run(List.of("APPROVER")),n=node(r);
+        requestApproval(r,n,store.claim(n,"A"),plan("STANDARD"));
+        db.update("update engine.node_instance set status='FAILED',error='{\"semantic\":\"APPROVAL_TIMEOUT\"}',ended_at=now() where id=?",n);
+        db.update("update engine.run set status='RUNNING' where id=?",r);
+        db.update("update engine.tool_call set status='SUBMITTED',claimed_at=now() where run_id=?",r);
+        db.update("update engine.action_plan set status='APPROVED',execute_granted_at=now() where run_id=?",r);
+        store.event(r,"APPROVAL_DONE",Map.of("reason","APPROVAL_TIMEOUT","approved",false,"nodeInstanceId",n));
+        new ApprovalService(store).expire();
+        assertEquals("SUBMITTED",db.queryForObject("select status from engine.tool_call where run_id=?",String.class,r));
+        assertEquals("APPROVED",db.queryForObject("select status from engine.action_plan where run_id=?",String.class,r));
+        var repo=new RunScheduleRepository(store);
+        assertNull(repo.claimSpecific(r,cn.agentplatform.engine.domain.RunDispatch.Queue.INTERACTIVE,"skip",java.time.Duration.ofSeconds(5)));
+        db.update("update engine.node_instance set error='{\"semantic\":\"OTHER\"}' where id=?",n);
+        assertNull(repo.claimSpecific(r,cn.agentplatform.engine.domain.RunDispatch.Queue.INTERACTIVE,"skip",java.time.Duration.ofSeconds(5)));
+    }
+
+    @Test
     void prepareApprovalPersistsStampedPlanUnderUniqueExecuteKey() {
         long r = run(List.of("APPROVER")), n = node(r);
         var lease = store.claim(n, "A");

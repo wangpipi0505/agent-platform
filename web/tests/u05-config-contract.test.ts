@@ -422,7 +422,7 @@ describe("U05 卡片墙锚点与只读矩阵（源码走查）", () => {
       'dictValue("model.capability"', // 能力枚举字典化（U16 规范）
       'aria-label="提示词卡"', // 提示词卡
       "templatePreviewHref", // 「预览」链接（跳 U10 模板详情锚）
-      "当前生效版本", // 当前生效版本显示
+      "草稿绑定版本", // 当前编辑引用与已发布上下文分别显示
       "templateVariables", // 变量列表
       'aria-label="技能卡墙"', // 技能卡墙
       "'绑定技能 '", // 点选即绑定卡片

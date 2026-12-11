@@ -66,7 +66,7 @@ class LocalLoginLimitTest {
         assertThat(login("alice", "127.0.0.2", "bad")).isEqualTo(401);
         now++;
         try (var tokens = mockStatic(ServiceTokens.class)) {
-            tokens.when(() -> ServiceTokens.userToken(any(), eq(3600))).thenReturn("test");
+            tokens.when(() -> ServiceTokens.localUserToken(any(), eq(1L), eq(3600))).thenReturn("test");
             assertThat(login("alice", "127.0.0.1", "u18-vector")).isEqualTo(200);
         }
     }
@@ -86,7 +86,7 @@ class LocalLoginLimitTest {
         account();
         for (int i = 0; i < 4; i++) assertThat(login("alice", "127.0.0.1", "bad")).isEqualTo(401);
         try (var tokens = mockStatic(ServiceTokens.class)) {
-            tokens.when(() -> ServiceTokens.userToken(any(), eq(3600))).thenReturn("test");
+            tokens.when(() -> ServiceTokens.localUserToken(any(), eq(1L), eq(3600))).thenReturn("test");
             assertThat(login("alice", "127.0.0.1", "u18-vector")).isEqualTo(200);
         }
         for (int i = 0; i < 4; i++) assertThat(login("alice", "127.0.0.1", "bad")).isEqualTo(401);
@@ -115,7 +115,7 @@ class LocalLoginLimitTest {
         logger.addAppender(events);
         try (var tokens = mockStatic(ServiceTokens.class);
                 var trace = org.slf4j.MDC.putCloseable("traceId", "login-audit-test")) {
-            tokens.when(() -> ServiceTokens.userToken(any(), eq(3600)))
+            tokens.when(() -> ServiceTokens.localUserToken(any(), eq(1L), eq(3600)))
                     .thenThrow(new cn.agentplatform.common.PlatformException(503, "UNAVAILABLE", "签发失败"))
                     .thenReturn("private-issued-token");
             assertThat(login("alice", "127.0.0.1", "u18-vector")).isEqualTo(503);
@@ -133,7 +133,7 @@ class LocalLoginLimitTest {
 
     private void account() {
         when(db.queryForList(anyString(), eq("alice"))).thenReturn(List.of(Map.of(
-                "tenant_id", "test", "principal_id", "alice", "roles", "BUILDER",
+                "id", 1L, "tenant_id", "test", "principal_id", "alice", "roles", "BUILDER",
                 "credential_salt", "0123456789abcdef0123456789abcdef",
                 "credential_hash", "9a19fad3b53bac1dd0cbe7d48140f9cc3ef7bdbf1c62df7e574bf545d273be17")));
     }

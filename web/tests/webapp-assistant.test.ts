@@ -59,16 +59,16 @@ describe("F4-1 会话列表（mock-session mine=true，S2-1 契约）", () => {
     expect(truncateTitle("短标题")).toBe("短标题");
   });
 
-  it("SessionList 结构：mine 数据源/整行切换/新建入口/重命名删除占位 disabled+tooltip 后续批次", () => {
+  it("SessionList 结构：mine 数据源/整行切换/新建入口/查找真实历史，缺少服务端契约的动作不显示", () => {
     const src = read("webapp/src/SessionList.vue");
     const tpl = src.split("<template>")[1] ?? "";
     expect(src).toContain("listMySessions({ mine: true");
     expect(src).toContain("@click=\"select(row)\"");
     expect(src).toContain("emit('create')");
     expect(src).toContain("新建会话");
-    expect(tpl.match(/后续批次/g)?.length).toBe(2);
-    expect(src).toContain("link disabled>重命名");
-    expect(src).toContain("link disabled>删除");
+    expect(tpl).not.toContain("重命名");
+    expect(tpl).not.toContain("删除");
+    expect(tpl).toContain('aria-label="搜索历史对话"');
     expect(src).toContain("v-if=\"nextBefore\"");
     expect(src).toContain("加载更多");
   });
@@ -410,7 +410,8 @@ describe("F4-3 消息流三类卡片", () => {
     expect(src).toContain("taskEvents(props.taskId, cursor.value)");
     expect(src).toContain("cursor.value = page.nextAfterSeq");
     expect(src).toContain("无子任务");
-    expect(src).toContain("带回会话草稿重新提交");
+    expect(src).toContain("编辑任务草稿");
+    expect(src).toContain('v-if="detail.originSessionId"');
     expect(src).toContain('emit("reissue"');
   });
 });

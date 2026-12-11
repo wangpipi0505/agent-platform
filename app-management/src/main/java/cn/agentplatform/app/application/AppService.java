@@ -51,6 +51,8 @@ public class AppService {
     private final RestClient http = client();
     private final String skillUrl, modelUrl, monitorUrl, engineUrl;
     private final TemplateService templates;
+    @Autowired
+    private IntegrationConfigReleases configReleases;
     private OnboardingApplicationSources onboardingSources;
     private cn.agentplatform.app.infra.AppAuthorityTransport authorityTransport;
     @Value("${agent.security.mode:dev-hmac}")
@@ -154,6 +156,26 @@ public class AppService {
                             @Override
                             public Map<String, Object> version(String code, int versionNo) {
                                 return AppService.this.version(code, versionNo);
+                            }
+
+                            @Override
+                            public void requireRollbackEvidence(String code, Map<String,Object> target) {
+                                AppService.this.publication.requireRollbackEvidence(code, target);
+                                var scopes = db.queryForList("""
+                                    select x.release_id,x.scope,p.environment,c.status credential_status from app.integration_config_release_activation x
+                                    join app.integration_config_release r on r.tenant_id=x.tenant_id and r.release_id=x.release_id
+                                    join app.integration_profile_revision p on p.tenant_id=r.tenant_id and p.profile_id=r.integration_profile_id
+                                          and p.profile_rev=r.integration_profile_rev
+                                    left join app.integration_credential c on c.tenant_id=x.tenant_id and c.app_code=x.app_code
+                                          and c.biz_system_code=p.biz_system_code
+                                    where x.tenant_id=? and x.app_code=?
+                                    """, tenant(), code);
+                                for (var scope : scopes) {
+                                    if (configReleases == null || !Objects.equals(scope.get("scope"), scope.get("environment")) ||
+                                            "REVOKED".equals(scope.get("credential_status")))
+                                        throw error(409, "ROLLBACK_DEPENDENCY_UNAVAILABLE", "目标环境的接入授权无法核实");
+                                    configReleases.requireActiveBindings(Actor.current(), (String)scope.get("release_id"));
+                                }
                             }
 
                             @Override
@@ -265,7 +287,7 @@ public class AppService {
                             + " draft_id,d.draft_no,d.draft_rev,d.config,d.definition,d.layout from"
                             + " app.application a join app.app_draft d on d.tenant_id=a.tenant_id"
                             + " and d.app_code=a.code where a.tenant_id=? and a.code=?"
-                                + (lock ? " for update of d" : ""),
+                                + (lock ? " for update of d,a" : ""),
                         this::row,
                         tenant(),
                         code);
@@ -284,11 +306,30 @@ public class AppService {
     public List<Map<String, Object>> list(Map<String, String> filters, PlatformAccessService.ApplicationScope scope) {
         if (!scope.all() && scope.codes().isEmpty()) return List.of();
         var sql =
-                new StringBuilder(
-                        "select a.*,d.id as"
-                            + " draft_id,d.draft_no,d.draft_rev,d.config,d.definition,d.layout from"
-                            + " app.application a join app.app_draft d on d.tenant_id=a.tenant_id"
-                            + " and d.app_code=a.code where a.tenant_id=?");
+                new StringBuilder("""
+                        select a.*, d.id as draft_id, d.draft_no, d.draft_rev, d.config, d.definition, d.layout,
+                               v.candidate_sha256 as online_sha, v.snapshot->>'publicationTarget' as online_target,
+                               greatest(v.published_at,
+                                  (select max(l.created_at) from app.lifecycle_log l
+                                    where l.tenant_id=a.tenant_id and l.app_code=a.code and v.id is not null
+                                      and (l.action='ENABLE' or (l.action in ('ROLLBACK','PUBLISH')
+                                          and l.detail->>'versionNo'=v.version_no::text))),
+                                  (select max(x.activated_at) from app.integration_config_release_activation x
+                                     join app.integration_config_release c on c.tenant_id=x.tenant_id and c.release_id=x.release_id
+                                    where x.tenant_id=a.tenant_id and x.app_code=a.code and c.app_code=a.code
+                                      and c.status='ACTIVE' and c.app_version=v.version_no and c.candidate_sha256=v.candidate_sha256)
+                               ) as last_effective_at,
+                               p.passed as precheck_passed, p.candidate_sha256 as precheck_sha
+                          from app.application a
+                          join app.app_draft d on d.tenant_id=a.tenant_id and d.app_code=a.code
+                          left join app.app_version v on v.tenant_id=a.tenant_id and v.app_code=a.code and v.version_no=a.current_version_no
+                          left join lateral (
+                               select passed, candidate_sha256 from app.publish_report
+                                where tenant_id=a.tenant_id and app_code=a.code and draft_rev=d.draft_rev and expires_at>now()
+                                order by created_at desc, id desc limit 1
+                          ) p on true
+                         where a.tenant_id=?
+                        """);
         var args = new ArrayList<Object>();
         args.add(tenant());
         if (!scope.all()) {
@@ -331,7 +372,18 @@ public class AppService {
             }
         }
         sql.append(" order by a.updated_at desc,a.code");
-        return db.query(sql.toString(), this::row, args.toArray());
+        return db.query(sql.toString(), (rs, n) -> {
+            var item = row(rs, n);
+            String sha = (String) item.get("candidateSha256");
+            boolean unpublished = !sha.equals(rs.getString("online_sha"));
+            var activation = rs.getTimestamp("last_effective_at");
+            item.put("lastEffectiveAt", activation == null ? null : activation.toInstant().toString());
+            item.put("publicationTarget", item.get("currentVersionNo") == null ? publicationTarget : rs.getString("online_target"));
+            item.put("unpublishedChanges", unpublished);
+            item.put("publishBlocked", unpublished && sha.equals(rs.getString("precheck_sha"))
+                    && Boolean.FALSE.equals(rs.getObject("precheck_passed")));
+            return item;
+        }, args.toArray());
     }
 
 
@@ -354,6 +406,10 @@ public class AppService {
         return lifecycle.save(code, body, flow);
     }
 
+    public Map<String, Object> restoreVersion(String code, int version, Map<String, Object> request) {
+        return lifecycle.restoreVersion(code, version, request);
+    }
+
     public Map<String, Object> metadata(String code, Map<String, Object> body) {
         return lifecycle.metadata(code, body);
     }
@@ -367,6 +423,19 @@ public class AppService {
     }
 
     public Map<String, Object> lifecycle(String code, String action, Map<String, Object> body) {
+        if ("rollback".equals(action)) {
+            if (body.containsKey("reason") && (!(body.get("reason") instanceof String reason) ||
+                    reason.isBlank() || reason.length() > 256))
+                throw error(400, "INVALID_INPUT", "切换原因需为 1 至 256 字");
+            if (body.containsKey("expectedCurrentVersionNo") && !Objects.equals(get(code).get("currentVersionNo"),
+                    Math.toIntExact(number(body, "expectedCurrentVersionNo"))))
+                throw error(409, "VERSION_CHANGED", "在线版本已变化，请刷新后重新核对。");
+            int version = Math.toIntExact(number(body, "versionNo"));
+            var target = version(code, version);
+            cn.agentplatform.app.infra.ConfigReleaseRepository.requireMatchingScopes(db, tenant(), code, version);
+            publication.requireRollbackEvidence(code, target);
+            publication.requireRollbackDependencies(code, target);
+        }
         return lifecycle.lifecycle(code, action, body);
     }
 
@@ -384,8 +453,14 @@ public class AppService {
     public List<Map<String, Object>> versions(String code) {
         get(code);
         return db.query(
-                "select version_no,draft_rev,candidate_sha256,published_at,eval_report_id from"
-                    + " app.app_version where tenant_id=? and app_code=? order by version_no desc",
+                """
+                select v.version_no,v.draft_rev,v.candidate_sha256,v.published_at,v.eval_report_id,v.published_by,
+                       array(select x.scope from app.integration_config_release_activation x
+                         join app.integration_config_release r on r.tenant_id=x.tenant_id and r.release_id=x.release_id
+                         where x.tenant_id=v.tenant_id and x.app_code=v.app_code and r.status='ACTIVE'
+                         and r.app_version=v.version_no and r.candidate_sha256=v.candidate_sha256 order by x.scope) scopes
+                  from app.app_version v where v.tenant_id=? and v.app_code=? order by v.version_no desc
+                """,
                 (r, n) ->
                         Map.<String, Object>of(
                                 "versionNo",
@@ -397,7 +472,11 @@ public class AppService {
                                 "publishedAt",
                                 r.getTimestamp(4).toInstant().toString(),
                                 "evalReportId",
-                                r.getString(5)),
+                                r.getString(5),
+                                "publishedBy",
+                                r.getString(6),
+                                "activeScopes",
+                                java.util.Arrays.asList((String[]) r.getArray(7).getArray())),
                 tenant(),
                 code);
     }
@@ -637,6 +716,8 @@ public class AppService {
         result.put("appCode", code);
         result.put("versionNo", version);
         result.put("type", snapshot.get("type"));
+        if (snapshot.get("name") instanceof String publishedName && !publishedName.isBlank())
+            result.put("name", publishedName);
         result.put(
                 "inputs",
                 definition.getOrDefault("inputs", config.getOrDefault("inputs", List.of())));
@@ -981,6 +1062,10 @@ public class AppService {
 
     public Map<String, Object> precheck(String code) {
         return publication.precheck(code);
+    }
+
+    public Map<String, Object> publicationOperation(String code, String requestNo) {
+        return publication.operation(code, requestNo);
     }
 
     public Map<String, Object> commit(String code, Map<String, Object> body) {

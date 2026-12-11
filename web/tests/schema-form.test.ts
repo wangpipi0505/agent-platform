@@ -5,6 +5,7 @@
 // element-plus 以未解析元素渲染（属性可断言，同 planning-ui 口径）；codemirror 以
 // 行为兼容桩替换（CodeMirror 视图在 node 测试环境无 DOM 宿主）。
 import { readFileSync } from "node:fs";
+import { CHAT_CONFIG_SCHEMA } from "../admin/src/chat-config-schema";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -343,6 +344,24 @@ describe("SchemaForm 数据模式（U07-02 六维契约）", () => {
 });
 
 describe("SchemaForm 源码模式（U07-03 双向同步）", () => {
+  it("对话完整配置接受模型下拉产生的正整数 ID，拒绝无效值并保留上次合法配置", async () => {
+    const { state, input } = mountSchemaForm({ schema: CHAT_CONFIG_SCHEMA, modelValue: {} });
+    state.sourceOpen = true;
+    await flush();
+    const config = { modelBinding: { modelEntryId: 7 } };
+    state.onSourceInput(JSON.stringify(config));
+    await flush();
+    expect(state.sourceError).toBeNull();
+    expect(input.modelValue).toEqual(config);
+    for (const modelEntryId of ["7", 0, 1.5]) {
+      state.onSourceInput(JSON.stringify({ modelBinding: { modelEntryId } }));
+      await flush();
+      expect(state.sourceError?.text).toContain("modelBinding.modelEntryId");
+      expect(state.sourceError?.text).not.toContain("当前为");
+      expect(input.modelValue).toEqual(config);
+    }
+  });
+
   it("表单改 → 源码刷新；非法 JSON → 就地报错且不污染表单；修正后表单重建", async () => {
     const { state, input } = mountSchemaForm({ schema: CONTRACT_SCHEMA, modelValue: { region: "R0" } });
     await flush();

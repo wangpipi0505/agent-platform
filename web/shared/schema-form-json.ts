@@ -227,7 +227,7 @@ function ajvMessageText(message: string, params: Record<string, unknown>): strin
     null: "null",
   };
   const typeMatch = /must be (string|number|integer|boolean|object|array|null)/.exec(message);
-  if (typeMatch) return `类型必须是${typeMap[typeMatch[1]]}${params.type ? `（当前为 ${String(params.type)}）` : ""}`;
+  if (typeMatch) return `类型必须是${typeMap[typeMatch[1]]}`;
   if (/must be <= \d+/.test(message)) return `超出上限 ${String(params.limit)}`;
   if (/must be >= \d+/.test(message)) return `低于下限 ${String(params.limit)}`;
   if (message.startsWith("must NOT be longer than")) return `长度超过上限 ${String(params.limit)}`;

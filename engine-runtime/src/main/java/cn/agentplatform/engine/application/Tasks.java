@@ -217,8 +217,13 @@ public class Tasks {
     JsonNode toolPolicy =
             req.has("toolPolicy") ? req.path("toolPolicy") : null;
 
-    String digest =
+    String origin = req.path("originSessionId").textValue();
+    if (req.has("originSessionId") && (origin == null || origin.isBlank() || origin.length() > 64
+            || !req.path("sessionId").asText("").isBlank() || !canNavigateTo(code,origin,actor)))
+      throw new PlatformException(403,"TASK_ORIGIN_UNAVAILABLE","当前身份无法引用此对话");
+    String executionDigest =
             Digest.canonicalRequestDigest(mode, goal, inputs, req.path("sessionId"), toolPolicy);
+    String digest = origin == null ? executionDigest : Json.canonical(List.of(executionDigest,origin));
     // T2-6：依赖登记入参（受理事务内校验与落库——重放分支在上方，依赖只在首次受理登记一次）
     JsonNode dependencies = req.path("dependencies").isArray() ? req.path("dependencies") : null;
     boolean direct = agentExecution != null && "AGENT".equals(mode)
@@ -286,8 +291,8 @@ public class Tasks {
                       .update(
                               "insert into engine.task(public_id,tenant_id,principal_id,app_code,"
                                   + "config_release_id,config_digest,mode,purpose,goal,input_ref,input_digest,"
-                                  + "session_id,session_cursor,state,request_id,request_digest,tool_policy)"
-                                  + " values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb)"
+                                  + "session_id,session_cursor,state,request_id,request_digest,tool_policy,origin_chat_id)"
+                                  + " values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?)"
                                   + (direct ? " on conflict (tenant_id,principal_id,request_id) do nothing" : ""),
                               publicId,
                               actor.tenantId(),
@@ -307,7 +312,7 @@ public class Tasks {
                               "ACCEPTED",
                               requestId,
                               Digest.sha256(digest),
-                              toolPolicy == null ? null : Json.write(toolPolicy));
+                              toolPolicy == null ? null : Json.write(toolPolicy), origin);
               if (inserted == 0) return null;
               long taskId =
                       store.db()
@@ -638,6 +643,8 @@ public class Tasks {
     view.put("appCode", task.get("app_code"));
     view.put("goal", task.get("goal"));
     view.put("principalId", task.get("principal_id"));
+    if (task.get("origin_chat_id") instanceof String origin && canNavigateTo((String)task.get("app_code"),origin,actor))
+      view.put("originSessionId",origin);
     // 用数据库的同一对时间戳折算任务速度，跨时区查看或重开终态卡片时结果保持一致。
     view.put("createdAt", ((java.sql.Timestamp) task.get("created_at")).toInstant().toString());
     view.put("updatedAt", ((java.sql.Timestamp) task.get("updated_at")).toInstant().toString());
@@ -1417,6 +1424,22 @@ public class Tasks {
     // Legacy integration tickets retain the original attribute check.
     return !actor.attributes().getOrDefault("bizSystemCode", Set.of()).isEmpty()
             && !PortalRuntimeRoutes.currentTaskStartMatches(code, actor);
+  }
+
+  private boolean canNavigateTo(String code, String session, Actor actor) {
+    if (externalIntegrationCaller(code,actor)) return false;
+    var rows = store.db().queryForList("""
+            select config_environment,config_release_id from engine.chat_session
+            where public_id=? and tenant_id=? and principal_id=? and app_code=? and origin='USER'
+            """,session,actor.tenantId(),actor.principalId(),code);
+    if (rows.isEmpty()) return false;
+    try {
+      ChatSessions.requireReadableEnvironment(rows.getFirst(),actor);
+      ChatHistory.checkScope(store,session,code,actor);
+      return true;
+    } catch (PlatformException denied) {
+      return false;
+    }
   }
 
   private void appendTaskEvent(long taskId, String type, JsonNode payload) {

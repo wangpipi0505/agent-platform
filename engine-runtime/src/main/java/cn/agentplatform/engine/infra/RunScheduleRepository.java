@@ -86,7 +86,11 @@ public class RunScheduleRepository {
                                                     // 拒绝最后一个审批时没有 READY 节点，普通运行仍需一次调度聚合终态。
                                                     + " ((a.run_id is not null or exists(select 1 from engine.node_instance rejected"
                                                     + " where rejected.run_id=r.id and rejected.status='FAILED'"
-                                                    + " and rejected.error->>'semantic'='APPROVAL_REJECTED')) and"
+                                                    + " and (rejected.error->>'semantic'='APPROVAL_REJECTED' or (rejected.error->>'semantic'='APPROVAL_TIMEOUT'"
+                                                    + " and (not jsonb_exists(coalesce(rejected.approval_context,'{}'::jsonb),'callId')"
+                                                    + " or exists(select 1 from engine.tool_call c where c.run_id=r.id and c.node_instance_id=rejected.id"
+                                                    + " and c.id::text=rejected.approval_context->>'callId' and c.status='FAILED'"
+                                                    + " and c.error_semantic='APPROVAL_TIMEOUT')))))) and"
                                                     + " r.status='RUNNING' and exists(select 1 from"
                                                     + " engine.node_instance n where n.run_id=r.id)"
                                                     + " and not exists(select 1 from"

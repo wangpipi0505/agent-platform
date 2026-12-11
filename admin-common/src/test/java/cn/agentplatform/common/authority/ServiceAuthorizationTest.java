@@ -37,6 +37,23 @@ class ServiceAuthorizationTest {
     }
 
     @Test
+    void versionImpactBindsApplicationToExactReadOnlyEngineDelegation() {
+        String path = "/admin/apps/sample/version-impact";
+        var request = new org.springframework.mock.web.MockHttpServletRequest("GET", path);
+        var route = ConsoleReadRoutes.match("GET", path);
+        var policy = new ServiceRoutePolicy();
+        var call = ConsoleReadRoutes.call(policy, new SubjectKey("tenant","builder"), route, request);
+        assertThat(call.target()).isEqualTo("engine");
+        assertThat(call.action()).isEqualTo("console.app.version.impact.read");
+        assertThat(ConsoleReadRoutes.application(route,request)).isEqualTo("sample");
+        assertThat(ConsoleReadRoutes.match("POST",path)).isNull();
+        assertThat(ConsoleReadRoutes.match("GET",path+"/extra")).isNull();
+        request.setParameter("appCode","elsewhere");
+        assertThatThrownBy(() -> ConsoleReadRoutes.call(policy,new SubjectKey("tenant","builder"),route,request))
+                .isInstanceOf(PlatformException.class);
+    }
+
+    @Test
     void selectsTheServiceTrustChainForExactPortalDelegates() {
         var routes = new ServiceRoutePolicy();
         var authority = org.mockito.Mockito.mock(CurrentAuthorityClient.class);

@@ -65,7 +65,7 @@ class ModelStatisticsPostgresTest {
                         tenant,
                         provider);
         mvc =
-                MockMvcBuilders.standaloneSetup(new ModelController(new ModelStore(db), null))
+                MockMvcBuilders.standaloneSetup(new ModelController(new ModelStore(db), null, null))
                         .setControllerAdvice(new PlatformErrors())
                         .build();
     }

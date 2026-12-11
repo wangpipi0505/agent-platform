@@ -803,7 +803,9 @@ const demoBindings = [
 
 function demoReply(appCode: string, message: string): string {
   const text = message.trim()
-  if (!text) return '请描述你要查询的卫星或观测目标。'
+  if (!text) return '请输入要查询的问题。'
+  if (!['satellite-assistant', 'payload-advisor', 'space-visibility-agent', 'anomaly-triage'].includes(appCode))
+    return `已收到「${text}」。这是本机演示回答。`
   if (appCode === 'payload-advisor') {
     return `按当前载荷目录，${text} 建议优先 Ku 频段方案：兼容性检查通过，剩余带宽满足任务需求；如需更高分辨率可切换 Ka 频段。`
   }

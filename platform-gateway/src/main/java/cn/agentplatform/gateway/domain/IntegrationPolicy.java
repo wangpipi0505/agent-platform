@@ -42,6 +42,7 @@ public final class IntegrationPolicy {
     }
 
     public static boolean allowedPath(String path, String method, String app) {
+        if ("POST".equals(method) && path.equals("/v1/apps/" + app + "/host-reports")) return true;
         if ("GET".equals(method) && path.equals("/v1/apps/" + app + "/experience")) return true;
         if ("GET".equals(method) && path.equals("/v1/apps/" + app + "/input-schema")) return true;
         if ("POST".equals(method) && path.equals("/v1/apps/" + app + "/runs")) return true;
@@ -53,7 +54,8 @@ public final class IntegrationPolicy {
                 && path.matches("/v1/tasks/[A-Za-z0-9_-]+(?:/events|/result)?")) return true;
         // 应用名使用相等比较，禁止把凭据绑定值直接拼入正则；session主体仍由engine检查。
         String sessions = "/v1/apps/" + app + "/sessions";
-        if ("POST".equals(method) && path.equals(sessions)) return true;
+        // GET goes through ChatSessions.list(mine=true) with the verified tenant, principal and app.
+        if (("POST".equals(method) || "GET".equals(method)) && path.equals(sessions)) return true;
         if (path.startsWith(sessions + "/")) {
             String tail = path.substring(sessions.length() + 1);
             if ("GET".equals(method) && tail.matches("[A-Za-z0-9_-]+")) return true;

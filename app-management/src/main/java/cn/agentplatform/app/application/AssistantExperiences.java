@@ -130,7 +130,7 @@ public class AssistantExperiences {
       throw new PlatformException(400, "CONFIG_VERSION_UNKNOWN",
           "体验修订不存在: " + appCode + "@" + experienceRev);
     }
-    if (!"APPROVED".equals(state.status())) {
+    if ("DISABLED".equals(state.status()) || !(state.approved() || ("APPROVED".equals(state.status()) && state.currentRev()==experienceRev))) {
       throw new PlatformException(400, "CONFIG_STATE_TRANSITION_INVALID",
           "体验描述状态 " + state.status() + " 不能用于配置发布");
     }
@@ -187,6 +187,7 @@ public class AssistantExperiences {
     List<Map<String, Object>> prompts = prompts(body.get("promptRefs"));
     Map<String, Object> input = presentation(body.get("inputPresentation"), "inputPresentation");
     Map<String, Object> result = presentation(body.get("resultPresentation"), "resultPresentation");
+    if (result.containsKey("assistantBrand")) checkBrand(result.get("assistantBrand"));
     List<String> help = ConnectionProfiles.strings(body.get("helpRefs"), "helpRefs", 0, MAX_HELP,
         ConnectionProfiles.REF);
     Map<String, Object> declared = new LinkedHashMap<>();
@@ -216,7 +217,7 @@ public class AssistantExperiences {
       Map<String, Object> entry = ConnectionProfiles.object(item, "capabilityDescriptions", CAPABILITY_KEYS);
       String code = ConnectionProfiles.text(entry, "code", "能力说明", 64, ConnectionProfiles.OPERATION);
       ConnectionProfiles.text(entry, "label", "能力说明", 64);
-      if (entry.containsKey("description")) {
+      if (entry.containsKey("description") && !"".equals(entry.get("description"))) {
         ConnectionProfiles.text(entry, "description", "能力说明", 512);
       }
       Map<String, Object> normalized = new LinkedHashMap<>();
@@ -283,6 +284,28 @@ public class AssistantExperiences {
       throw ConnectionProfiles.invalid(label + " 必须是正整数");
     }
     return number.intValue();
+  }
+
+  private static void checkBrand(Object raw) {
+    if (!(raw instanceof Map<?,?> data) || !Integer.valueOf(1).equals(data.get("schemaVersion"))
+        || !("default".equals(data.get("style")) || "custom".equals(data.get("style"))))
+      throw ConnectionProfiles.invalid("品牌设置版本或样式不合法");
+    Set<String> allowed = "custom".equals(data.get("style"))
+        ? Set.of("schemaVersion","style","icon","allowHostOverrides","brandColor","mode","headerTitle","launcherLabel") : Set.of("schemaVersion","style");
+    if (!allowed.containsAll(data.keySet())) throw ConnectionProfiles.invalid("品牌设置含不支持的覆盖字段");
+    for (var key : List.of("headerTitle","launcherLabel","mode","icon","brandColor")) {
+      if (!data.containsKey(key)) continue;
+      if (!(data.get(key) instanceof String value)) throw ConnectionProfiles.invalid("品牌字段必须是文本: "+key);
+      boolean valid = switch(key) {
+        case "mode" -> List.of("dark","light","auto").contains(value);
+        case "icon" -> List.of("assistant","book","search","message").contains(value);
+        case "brandColor" -> value.matches("(?i)#(?:[0-9a-f]{3}|[0-9a-f]{6})");
+        default -> value.length()<=("headerTitle".equals(key)?64:16);
+      };
+      if (!valid) throw ConnectionProfiles.invalid("品牌设置无效: "+key);
+    }
+    if (data.containsKey("allowHostOverrides") && !(data.get("allowHostOverrides") instanceof Boolean))
+      throw ConnectionProfiles.invalid("宿主覆盖开关无效");
   }
 
   private static boolean bool(Object raw) {

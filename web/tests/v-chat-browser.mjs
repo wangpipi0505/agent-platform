@@ -10,10 +10,11 @@ try {
   await page.goto("http://127.0.0.1:15174/ap-build-assistant");
   await login.click();
   await create.click();
+  await page.getByRole("button", { name: "会话对话", exact: true }).click();
   const question = "如何接入业务 API？验证 " + Date.now();
   await page.getByLabel("对话内容").fill(question);
   await page.getByRole("button", { name: "发送", exact: true }).click();
-  const messages = page.locator(".transcript article p");
+  const messages = page.locator(".transcript article > :is(p,.answer)");
   await messages.nth(1).waitFor({ timeout: 45000 });
   const reply = await messages.nth(1).innerText();
   assert.ok(reply.trim());

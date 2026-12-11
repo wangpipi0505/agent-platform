@@ -47,7 +47,7 @@ IAM 集成短票由 authority-service 签发，绑定接入凭据的策略摘要
 
 1. **既有集成凭据路径**：`/embed/ticket` 保留。ApiKey 仅存于可信后端；后端从自身已验证会话构造声明；网关核凭据绑定、来源、声明上限与实时状态。该模式信任的是被授权签发者，**不等于**浏览器上报 `userId` 已获业务身份验证。
 2. **门户/原生身份路径**：复用 Authority 与 portal session 接线；新增身份源仅按已批准有限协议（可信身份查询、标准签名令牌）接入，协议实现归平台适配器，不按业务软件名称分支。会话映射、audience/issuer、租户/应用/环境上限、过期与撤权写入接入档案。
-3. 主体恒等 tenant+principal，来自已验 JWT（AGENTS.md 约束）；`ticket()` 只回短期运行票据，绑定 tenant+principal+app+integration+environment 上限及有效期；origin 精确匹配。
+3. 主体恒等 tenant+principal，来自已验 JWT（AGENTS.md 约束）；`ticket()` 只回短期运行票据，绑定 tenant+principal+app+integration+environment 上限及有效期；origin 精确匹配。 显式传入 `init({environment})` 时，SDK 的每次出票回调均收到 `{environment}`。宿主后端从自己的登录会话取主体并按其接入档案校验环境，再将环境填入 `POST /embed/ticket` 的请求。缺省时沿用无参数回调。
 4. **硬性拒绝**（各实现卡必须落地为确定错误码，见 §6）：
    - 浏览器接收集成 ApiKey、模型密钥、vault 内容、Authority 服务凭据；
    - 票据进 URL、页面日志、localStorage 或可导出配置；

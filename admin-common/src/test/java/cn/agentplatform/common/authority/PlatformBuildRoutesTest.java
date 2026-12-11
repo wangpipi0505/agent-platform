@@ -6,6 +6,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class PlatformBuildRoutesTest {
     @Test
+    void restoringADraftAndReadingAPublishReceiptAreSeparatePortalActions() {
+        var routes = new ServiceRoutePolicy();
+        var subject = new SubjectKey("tenant", "builder");
+        var restore = PlatformBuildRoutes.template("POST", "/admin/apps/example/versions/3/restore");
+        assertThat(restore).isEqualTo("/admin/apps/{code}/versions/{versionNo}/restore");
+        var lookup = PlatformBuildRoutes.template("GET", "/admin/apps/example/publish/operation");
+        assertThat(lookup).isEqualTo("/admin/apps/{code}/publish/operation");
+        assertThat(PlatformBuildRoutes.call(routes, "POST", restore, subject).action()).isEqualTo("proxy.app.post.AppController.restoreVersion");
+        assertThat(PlatformBuildRoutes.call(routes, "GET", lookup, subject).action()).isEqualTo("proxy.app.get.AppController.publicationOperation");
+        assertThat(routes.routes()).filteredOn(r -> restore.equals(r.template()) || lookup.equals(r.template()))
+            .hasSize(2).allMatch(r -> "delegated".equals(r.mode()) && !r.integrationAllowed());
+        assertThat(PlatformBuildRoutes.template("GET", "/admin/apps/example/versions/3/restore")).isNull();
+        assertThat(PlatformBuildRoutes.template("POST", "/admin/apps/example/versions/0/restore")).isNull();
+        assertThat(PlatformBuildRoutes.template("POST", "/admin/apps/example/publish/operation")).isNull();
+    }
+
+    @Test
     void workspaceReadsUseRegisteredApplicationRoutes() {
         var routes = new ServiceRoutePolicy();
         var subject = new SubjectKey("tenant", "editor");

@@ -3,12 +3,12 @@ import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 /**
  * 问答型智能体的运行界面：左侧对话、右侧说明。
  * 本机 mock 下由 /admin/apps/:code/demo-chat 生成固定回复并落一条运行记录，
- * 真实后端下同一路径应替换为正式对话接口。
+ * 工作区在真实后端使用 PortalConversation、DebugPanel 和 AppRunPanel。
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useApi } from '../../../../shared/api'
 import planningSeedText from '../../../../shared/satellite-planning.seed.json?raw'
-import {safeMarkdown} from '../../../../shared/content'
+import AssistantAnswer from '../../../../shared/components/AssistantAnswer.vue'
 import {dictValue} from '../../../../shared/dict'
 import {useAuth} from '../../../../shared/api'
 import {uploadArtifact} from '../../../../shared/artifact-upload'
@@ -163,7 +163,7 @@ async function send(example?: string, execution?: { tool: ToolOption; parameters
   if(published())conversationVersion.value=versionNo;
   const requestGeneration = generation
   turns.value.push({ role: 'user', text })
-  if (!execution) input.value = ''
+  const sentInput = input.value
   busy.value = true
   error.value = ''
   await nextTick()
@@ -175,8 +175,15 @@ async function send(example?: string, execution?: { tool: ToolOption; parameters
       { message: text, conversationId: conversationId.value, attachments: acceptsToolFile.value ? attachments.value.map(file=>({artifactId:file.artifactId,name:file.name})) : [], parameters, ...(execution ? { toolSelection: { code: execution.tool.code, version: execution.tool.version } } : {}), ...(published()?{versionNo}:{}) },
     )
     if (requestGeneration !== generation) return
-    turns.value.push({ role: 'assistant', text: result.reply, runId: result.runId, result });if(!execution)attachments.value=[];void businessContext.value?.load();void loadAvailableTools(true)
+    turns.value.push({ role: 'assistant', text: result.reply, runId: result.runId, result })
+    if (!execution) {
+      if (!example && input.value === sentInput) input.value = ''
+      attachments.value = []
+    }
+    void businessContext.value?.load(); void loadAvailableTools(true)
   } catch (e: any) {
+    if (requestGeneration !== generation) return
+    turns.value.pop()
     error.value = e?.message || '发送失败，请稍后重试。'
   } finally {
     if (requestGeneration === generation) busy.value = false
@@ -200,7 +207,7 @@ async function decide(approved: boolean) {
   finally { busy.value = false }
 }
 
-function welcome(){return `你好，我是${props.appName||'智能体'}。`+(props.appCode==='user-governance-assistant'?'可以查询用户、部门和角色，发起开户、停用或角色变更，并按业务权限完成审批。':/satellite|space/.test(props.appCode)?'可以从业务资源总览开始，选择对空或对地规划，再校验下传、人工确认并获取任务结果。':'请告诉我需要处理的问题，也可以附加文件和运行参数。')}
+function welcome(){return `你好，我是${props.appName||'智能体'}。`+(props.appCode==='user-governance-assistant'?'可以查询用户、部门和角色，发起开户、停用或角色变更，并按业务权限完成审批。':/satellite|space/.test(props.appCode)?'可以从业务资源总览开始，选择对空或对地规划，再校验下传、人工确认并获取任务结果。':'请告诉我需要处理的问题。')}
 async function uploadToolFile(file: File) {
   const key = selectedToolKey.value, conversation = conversationId.value
   uploading.value = true
@@ -218,7 +225,7 @@ async function templateFile(kind:string){
  const artifactRef=await registerArtifact(file);const blob=(artifactRef?await downloadStoredArtifact(artifactRef):undefined)??new Blob([file.content],{type:file.mediaType});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=file.name;link.click();URL.revokeObjectURL(url);
 }
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Enter' && !event.shiftKey) {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
     event.preventDefault()
     void send()
   }
@@ -229,11 +236,11 @@ function onKeydown(event: KeyboardEvent) {
   <div class="panel chat">
     <header class="chat-head">
       <div>
-        <h2>{{ published() ? '正式运行（助手对话）' : '对话（草稿）' }}</h2>
+        <h2>{{ published() ? '已发布版本演示' : '草稿对话演示' }}</h2>
         <p class="muted">
           {{ published()
-            ? '以所选发布版本提供问答服务，每次提问生成正式运行记录。切换运行版本会开始新对话。'
-            : '草稿态问答：回复来自当前草稿绑定的模型与技能；每次发送会留一条运行记录，不代表已发布版本。' }}
+            ? '本机演示按所选版本生成示例回答和模拟记录。切换版本会开始新对话。'
+            : '本机演示使用示例回答，可在当前标签页查看模拟记录。' }}
         </p>
       </div>
       <div class="row"><label v-if="published()" class="row">运行版本<el-select :model-value="selectedVersion" :disabled="busy||versionsLoading" :loading="versionsLoading" style="width:11rem" aria-label="运行版本" @update:model-value="selectVersion"><el-option v-for="version in runVersions" :key="version.versionNo" :value="version.versionNo" :label="`v${version.versionNo}${version.versionNo===currentVersionNo?'（默认）':''}`" /></el-select></label><el-button :disabled="busy" @click="newConversation">新对话</el-button><el-button v-if="scenarios" :disabled="busy" @click="resetDemo">重置示例</el-button><RouterLink class="muted" to="/runs">查看运行记录</RouterLink></div>
@@ -248,7 +255,7 @@ function onKeydown(event: KeyboardEvent) {
     <div class="conversation">
     <div ref="listRef" class="turns" role="log" aria-live="polite">
       <div v-for="(turn, index) in turns" :key="index" :class="['turn', turn.role]">
-        <div v-if="turn.role==='assistant'" class="bubble markdown" v-html="safeMarkdown(turn.text)" /><div v-else class="bubble">{{turn.text}}</div>
+        <div v-if="turn.role==='assistant'" class="bubble"><AssistantAnswer :text="turn.text" /></div><div v-else class="bubble">{{turn.text}}</div>
         <RouterLink v-if="turn.runId" class="meta" :to="`/runs/${turn.runId}`">运行 {{ turn.runId }} · {{ statusText(turn.result?.status) }}</RouterLink>
       </div>
     </div>
@@ -333,7 +340,7 @@ function onKeydown(event: KeyboardEvent) {
 .turn { display: grid; gap: 4px; max-width: 94%; min-width: 0; }
 .turn.user { justify-self: end; }
 .turn .bubble { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); white-space: pre-wrap; }
-.turn .markdown {white-space:normal;overflow-wrap:anywhere;overflow:auto;max-width:100%}.markdown :deep(table){border-collapse:collapse;display:block;overflow:auto;max-width:100%}.markdown :deep(td),.markdown :deep(th){padding:.5rem;border:1px solid var(--line)}.markdown :deep(pre){overflow:auto;white-space:pre;max-width:100%;padding:.6rem;background:var(--surface-1)}.markdown :deep(p){margin:.35rem 0}.attachment-composer{padding:.7rem;border:1px solid var(--line);border-radius:.5rem}.attachment-composer summary{cursor:pointer;margin-bottom:.5rem}.upload-label{font-size:.85rem}.upload-label input{max-width:15rem}.workflow-list{padding-left:1.2rem}.workflow-list li{margin-bottom:.6rem}
+.attachment-composer{padding:.7rem;border:1px solid var(--line);border-radius:.5rem}.attachment-composer summary{cursor:pointer;margin-bottom:.5rem}.upload-label{font-size:.85rem}.upload-label input{max-width:15rem}.workflow-list{padding-left:1.2rem}.workflow-list li{margin-bottom:.6rem}
 .turn.user .bubble { background: var(--nav-active-bg); border-color: var(--primary); }
 .turn .meta { font-size: var(--text-meta); color: var(--muted); }
 .composer { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }

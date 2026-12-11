@@ -81,6 +81,10 @@ class RunConfigReferenceTest {
                         .resolveConfig("demo", Json.read("{\"configReleaseId\":\"cr_1\"}"), ACTOR);
 
         assertNotNull(config);
+        var persisted = Json.tree(config).path("experience");
+        assertEquals("cr_1", persisted.path("configReleaseRef").path("configReleaseId").asText());
+        assertEquals(3, persisted.path("experienceRev").asInt());
+        assertFalse(persisted.has("integrationProfileRef"));
         assertEquals("cr_1", config.releaseId());
         assertEquals(DIGEST, config.digest());
         assertEquals("production", config.environment());

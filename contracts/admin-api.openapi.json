@@ -647,6 +647,93 @@
     }
    }
   },
+  "/admin/apps/{code}/version-impact": {
+   "get": {
+    "tags": [
+     "应用"
+    ],
+    "operationId": "engine_app_version_impact",
+    "summary": "读取当前应用的版本影响",
+    "description": "限该应用的构建者。每个有引擎版本来源的版本返回当前进行中会话数和已登记的待写操作数。未能核实的单项返回 null，无版本记录时省略该行。",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "当前租户、该应用的只读引擎统计",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "string"
+          },
+          "data": {
+           "type": "object",
+           "properties": {
+            "appCode": {
+             "type": "string"
+            },
+            "observedAt": {
+             "type": "string",
+             "format": "date-time"
+            },
+            "versions": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "versionNo": {
+                "type": "integer",
+                "minimum": 1
+               },
+               "activeSessions": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "nullable": true
+               },
+               "pendingWrites": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "nullable": true
+               }
+              },
+              "required": [
+               "versionNo",
+               "activeSessions",
+               "pendingWrites"
+              ]
+             }
+            }
+           },
+           "required": [
+            "appCode",
+            "observedAt",
+            "versions"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "当前主体缺少此应用的构建权限"
+     }
+    }
+   }
+  },
   "/admin/apps/{code}/pin-status": {
    "get": {
     "tags": [

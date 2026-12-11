@@ -1,3 +1,4 @@
+import { runtimeProxy } from "../shared/dev-stream-proxy";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { fileURLToPath } from "node:url";
@@ -37,7 +38,7 @@ export default defineConfig({
     proxy: {
       "/admin": { target: gatewayTarget },
       "/auth": { target: gatewayTarget },
-      "/v1": { target: gatewayTarget },
+      "/v1": runtimeProxy(gatewayTarget),
     },
   },
   build: { outDir: "dist", emptyOutDir: true },

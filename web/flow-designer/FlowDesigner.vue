@@ -22,11 +22,12 @@ const props = defineProps<{
   /** UIF-A2：运行节点明细（output 等），供边数据量标签；与 states 同源自状态接口。 */
   runNodes?: any[];
   readOnly?: boolean;
+  locked?: boolean;
   draftKey?: string;
   draftRev?: number;
   catalogs?: { models: any[]; skills: any[]; templates: any[] };
 }>();
-const emit = defineEmits<{ save: [value: any] }>();
+const emit = defineEmits<{ save: [value: any]; dirty:[dirty:boolean] }>();
 const host = ref<HTMLElement>();
 const graphHost = ref<HTMLElement>();
 const selected = ref<any>();
@@ -40,16 +41,21 @@ let draftTimer: ReturnType<typeof setTimeout>;
 let graph: Graph;
 let loading = false;
 let observer: ResizeObserver;
-function load() {
+let baseline = "";
+function load(definition = props.definition, layout = props.layout, asBaseline = true) {
   loading = true;
-  metadata.value = JSON.parse(JSON.stringify(props.definition));
+  metadata.value = JSON.parse(JSON.stringify(definition));
   selected.value = null;
   selectedData.value = null;
   if (graph) {
-    graph.fromJSON(mergeGraph(props.definition, props.layout));
+    graph.fromJSON(mergeGraph(definition, layout));
     applyAllTypeVisuals();
   }
   loading = false;
+  if (!graph) return;
+  const snapshot = JSON.stringify(splitGraph(graph.toJSON(), metadata.value));
+  if (asBaseline) baseline = snapshot;
+  emit("dirty", baseline !== snapshot);
 }
 function selectNode(node: any) {
   if (
@@ -121,7 +127,7 @@ function onPaletteDragStart(e: DragEvent, type: string) {
   e.dataTransfer?.setData("node-type", type);
   if (e.dataTransfer) e.dataTransfer.effectAllowed = "copy";
 }
-function save() {
+function currentDraft() {
   if (propertyPanel.value && !propertyPanel.value.flush()) {
     error.value = "请先修正当前节点参数";
     return;
@@ -129,7 +135,11 @@ function save() {
   const value = splitGraph(graph.toJSON(), metadata.value);
   issues.value = nodeIssues(value.definition);
   error.value = "";
-  if (!issues.value.length) emit("save", value);
+  if (!issues.value.length) return value;
+}
+function save() {
+  const draft = currentDraft();
+  if (draft) emit("save", draft);
 }
 function update(data: any) {
   if (!selected.value || data.id !== selected.value.id) return;
@@ -162,7 +172,9 @@ function persistDraft() {
   }
 }
 function remember() {
-  if (loading || props.readOnly || !props.draftKey || !graph) return;
+  if (loading || props.readOnly || !graph) return;
+  emit("dirty", JSON.stringify(splitGraph(graph.toJSON(),metadata.value)) !== baseline);
+  if (!props.draftKey) return;
   clearTimeout(draftTimer);
   draftTimer = setTimeout(persistDraft, 400);
 }
@@ -173,7 +185,7 @@ function recover() {
   recoverable.value = null;
 }
 function key(e: KeyboardEvent) {
-  if (props.readOnly) return;
+  if (props.readOnly || props.locked) return;
   const input =
     e.target instanceof HTMLInputElement ||
     e.target instanceof HTMLTextAreaElement;
@@ -339,7 +351,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("keydown", key);
   window.removeEventListener("beforeunload", persistDraft);
 });
-defineExpose({ focusNode });
+defineExpose({ focusNode, currentDraft, applyDraft: (draft:any) => load(draft.definition,draft.layout,false) });
 </script>
 <template>
   <!-- U09 画布 full-bleed 容器段（只包容器，不动 U06 拖拽/布局逻辑）：根容器吃满
@@ -409,7 +421,7 @@ defineExpose({ focusNode });
         @dragover.prevent
         @drop="onDrop"
       ><div ref="graphHost" /></div>
-      <div class="panel properties-panel">
+      <div class="panel properties-panel" @input.capture="emit('dirty',true)">
         <NodeProperties
           v-if="selectedData"
           ref="propertyPanel"

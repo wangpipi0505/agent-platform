@@ -5,6 +5,10 @@ import { readDraft, writeDraft } from "../../shared/drafts";
 import { createApi, useApi, useAuth } from "../../shared/api";
 import { dict, dictValue } from "../../shared/dict";
 import SchemaForm from "../../shared/components/SchemaForm.vue";
+import { checkReason, readSelfCheck } from "./model-self-check-receipt";
+import { roleImpact } from "./workspace-role-preview";
+import TemplateEstimate from "./pages/workspace/TemplateEstimate.vue";
+import { displayTime } from "./pages/resources/resource-format";
 import { CHAT_CONFIG_SCHEMA } from "./chat-config-schema";
 import {
   categoryCode,
@@ -22,7 +26,7 @@ const props = defineProps<{
   /** D4（U16-04）：宿主保存的服务端契约错误（主文案/错误码/追踪编号/原始报文），走错误折叠呈现 */
   saveError?: SaveContractError | null;
 }>();
-const emit = defineEmits<{ save: [config: any] }>();
+const emit = defineEmits<{ save: [config: any]; dirty:[dirty:boolean] }>();
 const auth = useAuth();
 const api = useApi();
 const value = ref(JSON.parse(JSON.stringify(props.config || {})));
@@ -75,15 +79,19 @@ const models = ref<any[]>([]);
 const templates = ref<any[]>([]);
 const skills = ref<any[]>([]);
 const showAdvanced = ref(false);
-function applyConfig(source: any) {
-  value.value = JSON.parse(JSON.stringify(source || {}));
-  value.value.modelBinding ||= {};
-  value.value.promptRefs ||= [];
-  value.value.skillRefs ||= [];
-  value.value.guard ||= { roles: [], attributes: {} };
-  value.value.requiredLabels ||= [];
+function normalized(source: any) {
+  const draft = JSON.parse(JSON.stringify(source || {}));
+  draft.modelBinding ||= {};
+  draft.promptRefs ||= [];
+  draft.skillRefs ||= [];
+  draft.guard ||= { roles: [], attributes: {} };
+  draft.requiredLabels ||= [];
+  return draft;
 }
+const baseline = computed(() => normalized(props.config));
+function applyConfig(source: any) { value.value = normalized(source); }
 applyConfig(props.config);
+watch(() => JSON.stringify(value.value) !== JSON.stringify(baseline.value), dirty => emit("dirty", dirty), {immediate:true,flush:"sync"});
 // 壳层先挂空的 app 详情、再异步载入配置；只初始化一次会让表单永远为空。
 // 以 draftRev 或配置对象变化为准重建，避免覆盖用户正在编辑但尚未保存的内容。
 watch(
@@ -137,6 +145,28 @@ const modelCapabilities = computed(() =>
     .filter((c: unknown) => typeof c === "string" && c !== "chat")
     .map((c: string) => ({ value: c, label: dictValue("model.capability", c) })),
 );
+const modelHealth = ref<{status?: string; checkedAt?: string; reason?: string}>();
+const healthIssue = ref("");
+const selfCheck = computed(() => readSelfCheck(auth, selectedModel.value?.id));
+const modelManagementLink = computed(() => {
+  if (auth.user?.pages && !auth.user.pages.includes("/model/management")) return "";
+  return "#/model/management?provider=" + encodeURIComponent(String(selectedModel.value?.providerId ?? ""));
+});
+const canReadHealth = computed(() => auth.user?.pages ? auth.user.pages.includes("/system") : auth.roles.includes("ADMIN"));
+const healthLabels: Record<string, string> = { HEALTHY: "健康", DEGRADED: "降级", UNHEALTHY: "不可用", UNKNOWN: "暂无有效检查" };
+watch(() => [selectedModel.value?.id, canReadHealth.value, auth.generation] as const, async ([id, admin], _, onCleanup) => {
+  let current = true;
+  onCleanup(() => { current = false; });
+  modelHealth.value = undefined;
+  healthIssue.value = "";
+  if (id == null || !admin) return;
+  try {
+    const result = await api<{status: string; checkedAt?: string; reason?:string}>(`/admin/model-health/${encodeURIComponent(id)}`);
+    if (current) modelHealth.value = result;
+  } catch {
+    if (current) healthIssue.value = "检查记录暂时无法读取";
+  }
+}, {immediate:true});
 function contextWindowLabel(entry: any): string {
   const n = Number(entry?.contextWindow);
   if (!Number.isFinite(n) || n <= 0) return "";
@@ -159,6 +189,7 @@ function templatePreviewHref(code: unknown) {
 // 精确版本：按所选模板拉取已登记版本（同 SkillReferencePicker 的按需拉取模式）；
 // 拉取失败或无版本时回退既有「版本数字输入」，能力不回归。
 const promptVersions = ref<Record<string, number[]>>({});
+const templateRows = ref<Record<string, any[]>>({});
 const promptVersionIssue = ref("");
 let promptVersionSeq = 0;
 watch(
@@ -170,6 +201,7 @@ watch(
       try {
         const rows = await api<any[]>(`/admin/prompt-templates/${encodeURIComponent(code)}/versions`);
         if (current !== promptVersionSeq) return;
+        templateRows.value = { ...templateRows.value, [code]: rows };
         promptVersions.value = {
           ...promptVersions.value,
           [code]: rows
@@ -185,6 +217,9 @@ watch(
   },
   { immediate: true },
 );
+function exactTemplate(reference: { code: string; version?: number }) {
+  return templateRows.value[reference.code]?.find(row => Number(row.versionNo ?? row.version) === Number(reference.version));
+}
 function versionEditable(code: unknown): boolean {
   return !(Array.isArray(promptVersions.value[String(code ?? "")]) && promptVersions.value[String(code ?? "")].length);
 }
@@ -233,6 +268,17 @@ function bindSkill(skill: any) {
 }
 // 已绑定技能的精确版本（同 SkillReferencePicker：按需拉取该技能的已发布版本）。
 const skillVersionMap = ref<Record<string, number[]>>({});
+const skillRows = ref<Record<string, any[]>>({});
+const previewRole = ref("");
+watch(() => [...auth.roles], roles => {
+  if (!roles.includes(previewRole.value)) previewRole.value = roles.find(role => role !== "ADMIN") ?? roles[0] ?? "";
+}, {immediate:true});
+const roleRows = computed(() => (value.value.skillRefs || []).map((reference: any) => {
+  const code = reference.code;
+  const version = reference.version ?? skillVersionMap.value[code]?.[0];
+  const skill = skillRows.value[code]?.find(row => Number(row.versionNo ?? row.version) === Number(version));
+  return {code, name: boundSkillOf(code)?.name || code, version, impact:roleImpact(previewRole.value, auth.roles, value.value.guard || {}, reference, skill, String(value.value.toolProfile || "").trim())};
+}));
 const skillVersionIssue = ref("");
 let skillVersionSeq = 0;
 watch(
@@ -244,6 +290,7 @@ watch(
       try {
         const skill = await api(`/admin/skills/${encodeURIComponent(code)}`);
         if (current !== skillVersionSeq) return;
+        skillRows.value = {...skillRows.value, [code]: Array.isArray(skill.versions) ? skill.versions : []};
         skillVersionMap.value = { ...skillVersionMap.value, [code]: publishedSkillVersions(skill) };
       } catch (e: any) {
         if (current !== skillVersionSeq) return;
@@ -266,6 +313,7 @@ function setSkillVersion(reference: any, version: number | undefined) {
 function skillContractHref(code: unknown) {
   return "#/skills/" + encodeURIComponent(String(code ?? ""));
 }
+defineExpose({ applyConfig, normalized, currentDraft: () => value.value });
 </script>
 <template>
   <div class="panel form">
@@ -297,7 +345,7 @@ function skillContractHref(code: unknown) {
       <section class="capability-card" aria-label="模型卡">
         <header class="card-head">
           <h3>推理模型</h3>
-          <span v-if="selectedModel" class="muted">{{ selectedModel.providerCode || "" }}</span>
+          <span v-if="selectedModel" class="muted">{{ selectedModel.provider?.name || selectedModel.provider?.code || selectedModel.providerCode || "" }}</span>
         </header>
         <el-select
           v-model="value.modelBinding.modelEntryId"
@@ -315,6 +363,22 @@ function skillContractHref(code: unknown) {
           <span v-for="cap in modelCapabilities" :key="cap.value" class="badge" :title="dict('model.capability.' + cap.value)">{{ cap.label }}</span>
         </div>
         <p v-else class="muted">选择模型条目后，这里显示它的上下文窗口与调用能力。</p>
+        <div v-if="selectedModel" class="muted" aria-label="模型检查记录" role="status">
+          <template v-if="canReadHealth">
+            模型深度检查 · {{ healthIssue || (modelHealth ? healthLabels[modelHealth.status || ''] || "状态未知" : "读取中") }}
+            <time v-if="modelHealth?.checkedAt" :datetime="modelHealth.checkedAt"> · 检查时间 {{ displayTime(modelHealth.checkedAt) }}</time>
+            <span v-else-if="modelHealth"> · 当前缓存没有该条目的检查时间</span>
+            <span v-if="modelHealth?.checkedAt && modelHealth.status !== 'HEALTHY' && checkReason(modelHealth)"> · {{ checkReason(modelHealth) }}</span>
+            <a v-if="modelManagementLink" class="preview-link" :href="modelManagementLink">查看模型条目</a>
+            <a v-else class="preview-link" href="#/system">查看模型检查</a>
+            <p v-if="selfCheck && selfCheck.checkedAt !== modelHealth?.checkedAt" aria-label="本次登录的模型自检回执">
+              最近手工自检 · {{ healthLabels[selfCheck.status] }}
+              <time :datetime="selfCheck.checkedAt">{{ displayTime(selfCheck.checkedAt) }}</time>
+              <span v-if="selfCheck.reason"> · {{ selfCheck.reason }}</span>
+            </p>
+          </template>
+          <template v-else>当前账号未获模型深度检查记录的查看权限。</template>
+        </div>
       </section>
       <section class="capability-card" aria-label="提示词卡">
         <header class="card-head">
@@ -352,11 +416,13 @@ function skillContractHref(code: unknown) {
             >
           </div>
           <p v-if="p.code" class="muted prompt-meta">
-            当前生效版本 v{{ p.version ?? "—" }}
-            <template v-if="templateVariables(templateOf(p.code)).length"
-              >· 变量 <span class="font-mono">{{ templateVariables(templateOf(p.code)).join("、") }}</span></template
+            草稿绑定版本 v{{ p.version ?? "—" }}
+            <template v-if="templateVariables(exactTemplate(p)).length"
+              >· 变量 <span class="font-mono">{{ templateVariables(exactTemplate(p)).join("、") }}</span></template
             ><a class="preview-link" :href="templatePreviewHref(p.code)">预览</a>
           </p>
+          <TemplateEstimate v-if="p.code && p.version" :key="p.code + ':' + p.version" :code="p.code" :version="p.version"
+            :row="exactTemplate(p)" />
         </div>
         <el-button v-if="value.promptSource !== 'TEMPLATE'" @click="value.promptRefs.push({ code: '', version: 1 })"
           >添加模板</el-button
@@ -474,8 +540,19 @@ function skillContractHref(code: unknown) {
           <span class="font-mono">SYS-EGRESS-4031</span>
           （{{ dict('errcode.SYS-EGRESS-4031') }}）
         </details>
-      </div></el-form
-    >
+      </div></el-form>
+      <section aria-label="角色能力预览">
+        <h4>角色能力预览</h4>
+        <p class="muted">按当前草稿和所选技能版本试算单个角色。实际运行还会核验账号授权、数据范围和审批。</p>
+        <el-select v-if="auth.roles.length" v-model="previewRole" aria-label="预览已授予角色">
+          <el-option v-for="role in auth.roles" :key="role" :value="role" :label="dictValue('role', role)" />
+        </el-select>
+        <p v-else class="muted">当前身份没有可供试算的角色。</p>
+        <ul v-if="previewRole && roleRows.length" aria-live="polite">
+          <li v-for="row in roleRows" :key="row.code">{{ row.name }} · {{ row.version ? 'v' + row.version : '版本待定' }} · {{ row.impact }}</li>
+        </ul>
+        <p v-else-if="previewRole" class="muted">草稿尚未绑定技能。</p>
+      </section>
     </section>
     <el-collapse
       ><el-collapse-item title="高级策略与完整配置"

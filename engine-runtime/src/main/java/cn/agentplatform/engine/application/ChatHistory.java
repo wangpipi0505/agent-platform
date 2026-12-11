@@ -71,7 +71,9 @@ public final class ChatHistory {
         var rows =
                 store.db()
                         .queryForList(
-                                "select t.inputs,r.status,r.output,r.error,r.guard_ctx,r.tenant_id,r.principal_id,r.app_code from"
+                                "select t.inputs,r.id,r.trigger_type,r.snapshot,r.status,r.output,r.error,r.guard_ctx,r.tenant_id,r.principal_id,r.app_code, "
+                                    + "(select count(*) from engine.tool_call c where c.run_id=r.id and c.status='SUCCEEDED' and c.is_mock=false) as tool_success,"
+                                    + "(select max(c.created_at) from engine.tool_call c where c.run_id=r.id and c.status='SUCCEEDED' and c.is_mock=false) as tool_time from"
                                     + " engine.chat_turn t join engine.chat_session s on"
                                     + " s.public_id=t.session_id join engine.run r on"
                                     + " r.public_id=t.run_public_id where s.public_id=? and"
@@ -108,6 +110,10 @@ public final class ChatHistory {
                                     + row.get("status")
                                     + "] "
                                     + Json.write(TraceStore.json(row.get("error")));
+            String scoped=FixedAccountCounts.forStored(store.db(),row);
+            if (scoped!=null) text=scoped;
+            if (row.get("tool_success") instanceof Number n && n.intValue()>0)
+                text += "\n[服务端记录：这一历史轮次有 "+n.intValue()+" 次真实工具成功返回，最后调用时间 "+row.get("tool_time")+"。这是当时的依据，不能代替本轮查询。]";
             history.add(Map.of("role", "assistant", "content", text));
         }
         return history;

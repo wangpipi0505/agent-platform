@@ -191,13 +191,14 @@ it("分区卡：七分区各自一张卡且受控字段编辑（禁裸 JSON text
   expect(panel).not.toContain('type="textarea"');
 });
 
-it("保存=CAS PUT：requestId+baseRevision，409 同屏提示重载，issues 表 path/code/message 逐条", () => {
+it("保存=CAS PUT：requestId+baseRevision，409 同屏比较三方值，issues 表 path/code/message 逐条", () => {
   const panel = read("admin/src/pages/workspace/ManifestPanel.vue");
   expect(panel).toContain("requestId: crypto.randomUUID()");
   expect(panel).toContain("baseRevision: head.value?.revision ?? 0");
   expect(panel).toContain('e?.code === "MANIFEST_REVISION_CONFLICT"');
-  expect(panel).toContain("409 MANIFEST_REVISION_CONFLICT");
-  expect(panel).toContain("重载最新修订（覆盖本地未保存修改）");
+  expect(panel).toContain("await readConflict()");
+  expect(panel).toContain("<DraftConflictPanel");
+  expect(panel).toContain("base:copyDraft(originalManifest.value)");
   expect(panel).toContain('e?.code === "MANIFEST_INVALID"');
   // issues 同屏（path/code/message 三列逐条）
   expect(panel).toContain('prop="path"');
@@ -228,7 +229,7 @@ it("checklist 联动：校验不过 → 智能体头提交发布 disabled+toolti
   expect(workspace).toContain(
     "manifestState.value.loaded && manifestState.value.exists && !manifestState.value.ok",
   );
-  expect(workspace).toContain(':disabled="manifestBlocked"');
+  expect(workspace).toMatch(/:disabled="manifestBlocked(?: \|\| awaitingReceipt)?"/);
   expect(workspace).toContain("el-tooltip");
   expect(workspace).toContain(':content="manifestBlockHint');
   expect(workspace).toContain('@validation-change="onManifestState"');

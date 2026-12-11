@@ -33,7 +33,7 @@ const PANELS = [
   { key: "bindings", label: "环境绑定", description: "连接档案钉到环境与物理端点" },
   { key: "profiles", label: "接入档案", description: "业务系统、等级与体验引用" },
   { key: "experience", label: "体验编辑", description: "欢迎语、能力说明与呈现" },
-  { key: "theme", label: "助手主题", description: "主题参数、风格图提色与实时预览" },
+  { key: "theme", label: "助手样式", description: "默认样式与可选品牌" },
   { key: "diagnostics", label: "诊断", description: "按环境只读投影逐阶段状态" },
 ] as const;
 type PanelKey = (typeof PANELS)[number]["key"];
@@ -56,6 +56,8 @@ function chooseApp(code: string) {
 
 /** 页头刷新：重挂当前面板（key 变化触发重新拉取），面板自身状态随之复位。 */
 const epoch = ref(0);
+const themePanel=ref<{leave:()=>Promise<boolean>}|null>(null);
+async function refreshPanel(){ if(!themePanel.value || await themePanel.value.leave())epoch.value++; }
 
 onMounted(async () => {
   await operation(async () => {
@@ -74,7 +76,7 @@ onMounted(async () => {
       title="集成控制台"
       subtitle="配置发布、连接档案、环境绑定、接入档案、体验编辑、助手主题与诊断共用一个智能体上下文；切换左导航不再逐页重选。"
       :busy="busy"
-      @refresh="epoch++"
+      @refresh="refreshPanel"
     />
     <PageError :error="error" :trace="trace" />
 
@@ -98,7 +100,7 @@ onMounted(async () => {
       <span class="ctx-hint">选一次全面板共享；上下文随地址持久，刷新与深链不丢失。</span>
     </section>
 
-    <div class="console-body">
+    <div class="console-body" :class="{ 'brand-active': active === 'theme' }">
       <nav class="console-nav" aria-label="集成控制台导航">
         <button
           v-for="panel in PANELS"
@@ -122,7 +124,7 @@ onMounted(async () => {
         <IntegrationProfilesPanel v-else-if="active === 'profiles'" :key="`profiles-${epoch}`" embedded :app-code="appCode" />
         <ExperienceEditor v-else-if="active === 'experience'" :key="`experience-${epoch}`" embedded :app-code="appCode" />
         <!-- U13 助手主题：九项参数（线 A）+ 风格图提色（线 B）+ 真组件实时换肤预览 + 复制 init 片段。 -->
-        <AssistantThemePanel v-else-if="active === 'theme'" :key="`theme-${epoch}`" :app-code="appCode" />
+        <AssistantThemePanel v-else-if="active === 'theme'" ref="themePanel" :key="`theme-${epoch}`" :app-code="appCode" :app-name="applications.find(a=>a.code===appCode)?.name" />
         <IntegrationDiagnosticsPanel v-else-if="active === 'diagnostics'" :key="`diagnostics-${epoch}`" embedded :app-code="appCode" />
       </div>
     </div>
@@ -172,6 +174,10 @@ onMounted(async () => {
 }
 .nav-label { font-size: var(--text-body); }
 .nav-desc { font-size: var(--text-meta); color: var(--muted); }
+@media (min-width:901px) and (max-width:1199px) {
+  .console-body.brand-active { grid-template-columns:104px minmax(0,1fr); }
+  .brand-active .nav-desc { display:none; }
+}
 @media (max-width: 900px) {
   .console-body { grid-template-columns: minmax(0, 1fr); }
   .console-nav { flex-direction: row; flex-wrap: wrap; }

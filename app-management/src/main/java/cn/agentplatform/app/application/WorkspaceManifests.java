@@ -66,6 +66,7 @@ public class WorkspaceManifests {
     // ---------- 写入 ----------
 
     @SuppressWarnings("unchecked")
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> put(Actor actor, String appCode, Map<String, Object> body) {
         if (body == null) {
             throw invalid("manifest 保存请求体不能为空");
@@ -76,6 +77,8 @@ public class WorkspaceManifests {
             }
         }
         String requestId = ConnectionProfiles.requestId(body);
+        if (!store.lockApplication(actor, appCode))
+            throw new PlatformException(404, "CONFIG_REF_NOT_FOUND", "应用不存在: " + appCode);
         if (!(body.get("manifest") instanceof Map<?, ?> raw) || raw.isEmpty()) {
             throw invalid("缺少或无效字段: manifest（必须是非空 JSON 对象）");
         }
@@ -99,7 +102,6 @@ public class WorkspaceManifests {
         if (Json.write(manifest).getBytes(StandardCharsets.UTF_8).length > MAX_MANIFEST_BYTES) {
             throw invalid("manifest 超过 1MB 存储预算（库稿 §4.6 octet_length<=1MB）");
         }
-        requireApp(actor, appCode);
         String digest = Digest.sha256(Json.canonical(manifest));
         int headRevision = store.head(actor, appCode).map(Head::revision).orElse(0);
         int baseRevision = baseRevision(body);

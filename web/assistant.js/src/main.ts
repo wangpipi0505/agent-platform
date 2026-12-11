@@ -1,5 +1,6 @@
 import type { AssistantHandle, AssistantOptions } from "./types";
 import { createRuntime } from "./runtime";
+import { experiencePath } from "./experience";
 import { createEventBus, createSdkHostEvents, readSessionId } from "./host-events";
 import { mountWidget } from "./widget";
 import { applyAssistantTheme, type AssistantThemeController } from "./theme";
@@ -21,6 +22,7 @@ export function init(options: AssistantOptions): AssistantHandle {
     throw Error("endpoint 仅允许 http/https");
   if (typeof options.ticket !== "function")
     throw Error("必须提供宿主后端出票函数");
+  const experienceUrl = experiencePath(options.appCode, options.environment);
   const mount = options.mount;
   if (mount !== undefined && !(mount instanceof HTMLElement))
     throw Error("mount 必须是 DOM 元素");
@@ -52,13 +54,12 @@ export function init(options: AssistantOptions): AssistantHandle {
     autoLauncher: options.autoLauncher !== false,
     mount,
   });
-  const themeController: AssistantThemeController | null = theme
-    ? applyAssistantTheme(widget, theme)
-    : null;
+  const themeController: AssistantThemeController | null = applyAssistantTheme(widget, theme ?? {});
   const runtime = createRuntime(
     options,
+    experienceUrl,
     widget,
-    readSessionId(location.search),
+    readSessionId(location.search,options.appCode,options.integrationId),
     bus.emit,
     hostEvents,
     themeController ?? undefined,

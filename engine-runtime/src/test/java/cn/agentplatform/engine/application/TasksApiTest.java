@@ -71,6 +71,28 @@ class TasksApiTest {
     }
 
     @Test
+    void chatOriginIsAnOwnedNavigationReferenceAndNeverAnExecutionSession() {
+        String id = "ti-" + UUID.randomUUID();
+        db.update("insert into engine.chat_session(public_id,tenant_id,principal_id,app_code,snapshot,config_release_id,config_environment,config_digest) values(?,?,?,?,?::jsonb,?,?,?)",
+                id,actor.tenantId(),actor.principalId(),"t2-app","{}","trial-release","training","a".repeat(64));
+        var request=(com.fasterxml.jackson.databind.node.ObjectNode)req("source-task","AGENT");
+        request.put("originSessionId",id);
+        var task=tasks.create("t2-app",request,actor);
+        long key=taskId(task);
+        assertEquals(id,task.get("originSessionId"));
+        assertNull(db.queryForObject("select session_id from engine.task where id=?",String.class,key));
+        assertEquals(id,tasks.create("t2-app",request,actor).get("originSessionId"));
+        var narrowed=new Actor(actor.tenantId(),actor.principalId(),actor.roles(),Map.of("environment",Set.of("staging")));
+        assertFalse(tasks.detail(key,narrowed).containsKey("originSessionId"));
+        assertThrows(PlatformException.class,()->tasks.create("t2-app",request.deepCopy().put("requestId","changed-env"),narrowed));
+        assertThrows(PlatformException.class,()->tasks.create("other",request.deepCopy().put("requestId","changed-app"),actor));
+        assertThrows(PlatformException.class,()->tasks.create("t2-app",request.deepCopy().put("requestId","changed-owner"),
+                new Actor(actor.tenantId(),"bob",actor.roles(),Map.of())));
+        assertThrows(PlatformException.class,()->tasks.create("t2-app",req("source-task","AGENT"),actor));
+        assertFalse(tasks.create("t2-app",req("plain-task","AGENT"),actor).containsKey("originSessionId"));
+    }
+
+    @Test
     void detailProjectsServerTimeForUsage() {
         long id = taskId(tasks.create("t2-app", req("r-clock", "AGENT"), actor));
         db.update("update engine.task set created_at='2026-12-10 23:59:58+08',"

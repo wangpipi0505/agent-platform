@@ -21,6 +21,7 @@ public final class Routes {
             return "app";
         if (path.matches("/v1/apps/[A-Za-z0-9_-]+/input-schema")) return "app";
         // 对外体验投影：只读、脱敏，且由 app 服务按激活发布裁剪，因此提前于会话/运行前缀匹配。
+        if (path.matches("/v1/apps/[A-Za-z0-9_-]+/host-reports")) return "app";
         if (path.matches("/v1/apps/[A-Za-z0-9_-]+/experience")) return "app";
         // 会话所有权与固定版本由运行时校验，不能被后面的应用CRUD前缀吞掉。
         // H1-9：会话事件/控制/SSE 子路径显式接线（events、events/stream、control）。
@@ -74,6 +75,7 @@ public final class Routes {
         if (path.matches("/(?:admin|v1)/apps/[^/]+/runs")) return "engine";
         // B4-1：计划导入草稿画布桥（接口稿 §6 plan-import 行）——BUILDER 角色门、digest 一致性
         // 与受限映射由 engine 承接；提前于 /admin/apps 配置面前缀，未登记子路径不入新方向。
+        if (path.matches("/admin/apps/[A-Za-z][A-Za-z0-9_-]{0,63}/version-impact")) return "engine";
         if (path.matches("/admin/apps/[A-Za-z0-9_-]+/draft/plan-import")) return "engine";
         if (path.equals("/admin/release-gate") || path.equals("/admin/release-gate/decisions")) return "app";
         if (path.startsWith("/admin/apps")

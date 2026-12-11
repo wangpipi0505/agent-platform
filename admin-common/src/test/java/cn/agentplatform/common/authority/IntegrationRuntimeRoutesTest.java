@@ -11,6 +11,18 @@ class IntegrationRuntimeRoutesTest {
     private final ServiceRoutePolicy routes = new ServiceRoutePolicy();
 
     @Test
+    void hostAcknowledgementsAreExactCredentialScopedWrites() {
+        String path = "/v1/apps/example/host-reports";
+        assertThat(IntegrationRuntimeRoutes.hostReport("POST", path)).isTrue();
+        assertThat(IntegrationRuntimeRoutes.read("POST", path)).isFalse();
+        assertThat(IntegrationRuntimeRoutes.supported("GET", path)).isFalse();
+        assertThat(IntegrationRuntimeRoutes.supported("POST", path + "/extra")).isFalse();
+        var call = IntegrationRuntimeRoutes.call(routes, "POST", path);
+        assertThat(IntegrationRuntimeRoutes.permits(call, "example")).isTrue();
+        assertThat(IntegrationRuntimeRoutes.permits(call, "elsewhere")).isFalse();
+    }
+
+    @Test
     void readActionsBindTheCredentialApplicationAndExactPublicTask() {
         for (String suffix : new String[]{"", "/events", "/result"}) {
             String path = "/v1/tasks/" + TASK + suffix;

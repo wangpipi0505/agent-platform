@@ -161,7 +161,7 @@ public final class PortalRuntimeRoutes {
     }
 
     public static boolean permitsPublishedRead(String action) {
-        return Set.of("proxy.engine.post.ChatSessionController.create",
+        return Set.of("proxy.engine.post.ChatSessionController.create", "proxy.engine.get.ChatSessionController.list",
                 "proxy.engine.post.TaskController.create", "proxy.engine.get.MemoryController.list",
                 "proxy.engine.post.MemoryController.create").contains(action);
     }

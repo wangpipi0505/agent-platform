@@ -4,7 +4,7 @@ import AppChatPanel from '../admin/src/pages/workspace/AppChatPanel.vue'
 
 const fixture = vi.hoisted(() => ({ api: vi.fn() }))
 vi.mock('../shared/api', () => ({ useAuth: () => ({ token: 'demo' }), useApi: () => fixture.api }))
-vi.mock('../shared/content', () => ({ safeMarkdown: (value: string) => value }))
+vi.mock('../shared/components/AssistantAnswer.vue', () => ({ default:{props:['text'], render(this:{text:string}) { return h('div', this.text) }} }))
 interface Node { type: string; text: string; props: Record<string, any>; children: Node[]; parent: Node | null; scrollTo: () => void }
 const node = (type: string, text = ''): Node => ({ type, text, props: {}, children: [], parent: null, scrollTo: () => {} })
 const renderer = createRenderer<Node, Node>({
@@ -43,6 +43,19 @@ function mount(mode: 'draft' | 'published' = 'draft') {
 const field = (root: Node, label: string) => all(root).find(item => item.props['aria-label'] === label)!
 const click = (root: Node, label: string) => all(root).find(item => item.type === 'el-button' && text(item) === label)!.props.onClick()
 const sent = () => fixture.api.mock.calls.filter(call => String(call[0]).endsWith('/demo-chat'))
+
+it('普通问答发送失败保留输入，重试后只显示一条原问题', async () => {
+  const root = mount(); await settle();
+  const question = '读取资料目录';
+  field(root, '输入问题').props['onUpdate:modelValue'](question); await settle();
+  fixture.api.mockRejectedValueOnce(Error('服务暂不可用'));
+  click(root, '发送'); await settle();
+  expect(field(root, '输入问题').props.modelValue).toBe(question);
+  expect(all(root).filter(item => item.props.class === 'turn user')).toHaveLength(0);
+  click(root, '发送'); await settle();
+  expect(field(root, '输入问题').props.modelValue).toBe('');
+  expect(all(root).filter(item => item.props.class === 'turn user')).toHaveLength(1);
+});
 
 it('按技能精确版本加载模板，直接执行提交类型化参数，切换后校验必填且不影响自然语言参数', async () => {
   const root = mount(); await settle()

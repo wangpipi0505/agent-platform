@@ -99,7 +99,7 @@ public class GatewayController {
     @RequestMapping({"/admin/**", "/v1/**"})
     public void proxy(HttpServletRequest req, HttpServletResponse res) throws IOException {
         if ("iam".equals(deployment.mode())) {
-            if (IntegrationRuntimeRoutes.metadata(req.getMethod(), req.getRequestURI())) {
+            if (IntegrationRuntimeRoutes.appCall(req.getMethod(), req.getRequestURI())) {
                 var call = IntegrationRuntimeRoutes.call(serviceRoutes, req.getMethod(), req.getRequestURI());
                 var ticket = integration.exchangeRuntime(req, call);
                 forward(req, res, call.target(), ticket.value());
@@ -245,6 +245,15 @@ public class GatewayController {
         }
         Actor actor = Actor.current();
         integration.check(req, actor);
+        if (IntegrationRuntimeRoutes.hostReport(req.getMethod(), req.getRequestURI())) {
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (!(auth.getPrincipal() instanceof org.springframework.security.oauth2.jwt.Jwt jwt)
+                    || !"integration".equals(jwt.getClaimAsString("token_use"))
+                    || !(jwt.getClaim("credential_id") instanceof Number id) || req.getQueryString() != null)
+                throw new PlatformException(403, "HOST_SCOPE_REQUIRED", "宿主回报需要集成票");
+            forward(req, res, service, ServiceTokens.hostReport(actor, jwt.getClaimAsString("app_code"), id.longValue()));
+            return;
+        }
         forward(req, res, service, ServiceTokens.issue(actor));
     }
 
