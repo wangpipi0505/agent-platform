@@ -59,6 +59,25 @@ class DevAuthenticationLanTest {
         }
     }
 
+    @Test
+    void aSubnetAcceptsDifferentWorkstationsButRejectsExternalAndMalformedAddresses() throws Exception {
+        var subnet = new DevAuthentication("http://192.0.2.10:15173", "192.0.2.0/24");
+        var mvc = MockMvcBuilders.standaloneSetup(subnet).setControllerAdvice(new PlatformErrors()).build();
+        try (var tokens = mockStatic(ServiceTokens.class)) {
+            tokens.when(() -> ServiceTokens.devUserToken(any(), eq(3600))).thenReturn("fixture-token");
+            for (String workstation : new String[]{"192.0.2.10", "192.0.2.20", "192.0.2.119"}) {
+                mvc.perform(lan("127.0.0.1", workstation, "http://192.0.2.10:15173"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.data.user.principalId").value("developer-v12"));
+            }
+            for (String source : new String[]{"192.0.3.20", "192.0.2.300", "192.0.2.20, 192.0.2.119"}) {
+                mvc.perform(lan("127.0.0.1", source, "http://192.0.2.10:15173"))
+                        .andExpect(status().isForbidden())
+                        .andExpect(jsonPath("$.data.accessToken").doesNotExist());
+            }
+        }
+    }
+
     private MockHttpServletRequestBuilder lan(String peer, String client, String origin) {
         // The remote peer is the immediate TCP connection, while the configured proxy overwrites its client header.
         return post("/auth/dev-token")

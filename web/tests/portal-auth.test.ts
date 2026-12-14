@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {createPinia, setActivePinia} from 'pinia';
-import {useAuth, createApi} from '../shared/api';
+import {useAuth, createApi, combinedSignal} from '../shared/api';
 import {createPortalSession, portalMode, trustedPortal} from '../shared/portal-auth';
 import {downloadArtifact} from '../shared/artifact';
 import {navigationDecision, pageByKey} from '../admin/src/page-access';
@@ -9,6 +9,28 @@ const reply=(data:any,status=200,code='OK')=>new Response(JSON.stringify({code,d
 const deferred=<T>()=>{let resolve!:(value:T)=>void;const promise=new Promise<T>(r=>resolve=r);return {promise,resolve};};
 beforeEach(()=>setActivePinia(createPinia()));
 afterEach(()=>{vi.restoreAllMocks();vi.useRealTimers();vi.unstubAllGlobals();});
+it('keeps request and session cancellation on browsers without AbortSignal.any', () => {
+ const nativeAny = Object.getOwnPropertyDescriptor(AbortSignal, 'any')!;
+ Object.defineProperty(AbortSignal, 'any', { ...nativeAny, value: undefined });
+ try {
+   const request = new AbortController();
+   const session = new AbortController();
+   const signal = combinedSignal(request.signal, session.signal)!;
+   expect(signal.aborted).toBe(false);
+   session.abort('session ended');
+   expect(signal.reason).toBe('session ended');
+   expect(combinedSignal(request.signal, session.signal)?.aborted).toBe(true);
+
+   const nextRequest = new AbortController();
+   const nextSession = new AbortController();
+   const nextSignal = combinedSignal(nextRequest.signal, nextSession.signal)!;
+   nextRequest.abort('view closed');
+   expect(nextSignal.reason).toBe('view closed');
+   expect(nextSession.signal.aborted).toBe(false);
+ } finally {
+   Object.defineProperty(AbortSignal, 'any', nativeAny);
+ }
+});
 it('uses the server capability and current page mapping for a scoped builder', async () => {
  const auth = useAuth();
  const portal = createPortalSession(auth, {

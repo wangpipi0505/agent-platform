@@ -9,7 +9,7 @@ import { publicAnswerText } from "./public-answer";
 import { previousQueryLabel } from "./previous-query-source";
 import ErrorMessage from "./components/ErrorMessage.vue";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { useApi, useAuth } from './api';
+import { combinedSignal, useApi, useAuth } from './api';
 import { streamEvents } from '../debug-panel/events';
 import { readTranscript, followTranscript, applySourceEvent, portalTurnBody } from './portal-conversation';
 
@@ -158,7 +158,7 @@ function select(id: string, resetDraft = true) {
   sending.value = false;
   error.value = '';
   if (!id && props.visible !== false) void nextTick(() => composer.value?.focus());
-  if (id && props.visible !== false) void observe(id, AbortSignal.any([selection.signal, auth.snapshot().signal]));
+  if (id && props.visible !== false) void observe(id, combinedSignal(selection.signal, auth.snapshot().signal));
 }
 
 watch(() => [props.appCode, props.sessionId] as const, ([, id], old) => {
@@ -173,7 +173,7 @@ onBeforeUnmount(() => selection.abort());
 async function send(replayOf?: string, historicalText?: string) {
   const text = (historicalText ?? draft.value).trim();
   if (!text || sending.value || disconnected.value || loadingHistory.value || transcript.value.active) return;
-  const signal = AbortSignal.any([selection.signal, auth.snapshot().signal]);
+  const signal = combinedSignal(selection.signal, auth.snapshot().signal);
   const api = useApi();
   sending.value = true;
   error.value = '';

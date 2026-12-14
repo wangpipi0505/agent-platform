@@ -14,8 +14,20 @@ export function checkScope(scope?: SessionScope) {
   if (scope && (scope.signal.aborted || !scope.current()))
     throw new DOMException('会话已停止，请重新连接', 'AbortError');
 }
-export function combinedSignal(a?: AbortSignal, b?: AbortSignal) {
-  return a && b && a !== b ? AbortSignal.any([a,b]) : a || b;
+export function combinedSignal(a: AbortSignal, b: AbortSignal): AbortSignal;
+export function combinedSignal(a?: AbortSignal, b?: AbortSignal): AbortSignal | undefined;
+export function combinedSignal(a?: AbortSignal, b?: AbortSignal): AbortSignal | undefined {
+  if (!a || !b || a === b) return a || b;
+  if (typeof AbortSignal.any === "function") return AbortSignal.any([a, b]);
+  if (a.aborted) return a;
+  if (b.aborted) return b;
+
+  // 任一来源取消时一起移除监听，老浏览器也保留会话和页面取消语义。
+  const combined = new AbortController();
+  const options = { once: true, signal: combined.signal };
+  a.addEventListener("abort", () => combined.abort(a.reason), options);
+  b.addEventListener("abort", () => combined.abort(b.reason), options);
+  return combined.signal;
 }
 export const useAuth = defineStore("auth", () => {
   const token = ref("");

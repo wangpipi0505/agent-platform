@@ -27,7 +27,7 @@ agent:
     published-run:
       enabled: ${AGENT_PUBLISHED_RUN_ENABLED:false}
   dev-auth: ${AGENT_DEV_AUTH:false}
-  # E2 测试现场按显式来源和工作站启用。空值保留开发环境的回环访问规则。
+  # E2 测试现场按显式来源及客户端 IPv4 地址或网段启用。空值保留回环访问规则。
   dev-lan-origin: ${AGENT_DEV_LAN_ORIGIN:}
   dev-lan-client: ${AGENT_DEV_LAN_CLIENT:}
   security:

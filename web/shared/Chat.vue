@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ErrorMessage from "./components/ErrorMessage.vue";
 import { ref, watch, onBeforeUnmount, onMounted } from "vue";
-import { useAuth, useApi } from "./api";
+import { combinedSignal, useAuth, useApi } from "./api";
 import { safeMarkdown, finalAnswer } from "./content";
 import { streamEvents, terminal } from "../debug-panel/events";
 import { decodeRunStatus, record, eventText } from './run-protocol';
@@ -215,7 +215,7 @@ async function followRun(api: ReturnType<typeof useApi>, base: string, observedI
       Object.assign(messages.value[messages.value.length - 1], finalAnswer(output));
     };
     controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, auth.snapshot().signal]);
+    const signal = combinedSignal(controller.signal, auth.snapshot().signal);
     const refreshTicket = async () => {
       if (props.ticket) {
         const token = await props.ticket();

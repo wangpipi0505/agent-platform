@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {onMounted, onBeforeUnmount, ref, watchEffect} from "vue";
-import {useApi, useAuth} from "../api";
+import {combinedSignal, useApi, useAuth} from "../api";
 import {mountTokenMeter} from "../session-token-meter";
 import "../session-token-meter.css";
 
@@ -12,7 +12,7 @@ let dispose: (() => void) | undefined;
 
 onMounted(() => {
   const meter = mountTokenMeter(host.value!, (path, signal) =>
-    api(path, "GET", undefined, AbortSignal.any([signal, auth.snapshot().signal])));
+    api(path, "GET", undefined, combinedSignal(signal, auth.snapshot().signal)));
   let generation = auth.generation;
   const stop = watchEffect(() => {
     if (generation !== auth.generation) {
