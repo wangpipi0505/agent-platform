@@ -29,11 +29,11 @@ docker run -d --name ap26-stage-redis --network "$net" -v "$base/stage/redis.con
 for pair in authority-service:authority skill-registry:skill model-gateway:model app-management:app engine-runtime:engine monitor:monitor platform-gateway:gateway; do
   module=${pair%:*}
   sid=${pair#*:}
-  profile=()
+  profile=
   # 本隔离网络使用既有 E2 开发身份，不连接外部身份目录。
-  if [[ $sid == authority ]]; then profile=(-e SPRING_PROFILES_ACTIVE=dev); fi
+  if [[ $sid == authority ]]; then profile=dev; fi
   docker run -d --name "ap26-stage-$module" --network "$net" \
-    "${profile[@]}" \
+    -e SPRING_PROFILES_ACTIVE="$profile" \
     --env-file /home/agent-platform/ubatch/ubatch.env --env-file stage/client.env -e AGENT_SECURITY_SERVICEID="$sid" \
     -e AGENT_DB_URL=jdbc:postgresql://127.0.0.1:5432/ap26_stage -e AGENT_SECRET_DIR=/secrets \
     -e AGENT_BIND_ADDRESS=127.0.0.1 -v "$base/stage/vault:/secrets" -v "$base/jars:/jars:ro" \
