@@ -89,7 +89,7 @@ class GatewayPublishedRunProxyTest {
 
         @Bean
         cn.agentplatform.gateway.api.DevAuthentication explicitDisabledDevHandler() {
-            return new cn.agentplatform.gateway.api.DevAuthentication();
+            return new cn.agentplatform.gateway.api.DevAuthentication("", "");
         }
 
         @Bean

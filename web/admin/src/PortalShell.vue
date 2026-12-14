@@ -29,8 +29,9 @@ if (browserLogin) provide('platform-browser-logout', logoutBrowser);
 onMounted(()=>{
   if (props.configurationError) return;
   if (secureUrl) { location.replace(secureUrl.href); return; }
-  // A28/Mock：演示模式免手动确认，打开即进入工作台；真实 portal/dev 模式行为不变。
-  if(mock||props.mode==='portal')void portal.connect();
+  // 只有显式指定的 E2 开发入口自动发起连接，权限仍由网关按工作站来源签发。
+  const devAutoLogin = props.mode === 'dev' && location.origin === import.meta.env.VITE_DEV_AUTO_LOGIN_ORIGIN;
+  if (mock || props.mode === 'portal' || devAutoLogin) void portal.connect();
 });
 onBeforeUnmount(portal.dispose);
 </script>
