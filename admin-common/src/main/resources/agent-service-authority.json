@@ -4641,5 +4641,77 @@
     "source": "contracts/document-toolkit/openapi.json",
     "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/SkillAdapters.java",
     "reason": "以原文档写入绑定取回已核验产物"
+  },
+  {
+    "method": "POST",
+    "template": "/admin/apps/{code}/draft/builtin-skill-refs",
+    "caller": "gateway",
+    "target": "app",
+    "action": "proxy.app.post.AppController.builtinSkillRefs",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "app-management/src/main/java/cn/agentplatform/app/api/AppController.java::builtinSkillRefs",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "已授权编辑者调整本应用草稿中的内置技能来源"
+  },
+  {
+    "method": "GET",
+    "template": "/admin/builtin-skills",
+    "caller": "gateway",
+    "target": "skill",
+    "action": "proxy.skill.get.BuiltinSkillController.list",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/BuiltinSkillController.java::list",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "全租户管理员核对内置目录及试点范围"
+  },
+  {
+    "method": "PUT",
+    "template": "/admin/builtin-skills/pilot",
+    "caller": "gateway",
+    "target": "skill",
+    "action": "proxy.skill.put.BuiltinSkillController.enroll",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/BuiltinSkillController.java::enroll",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "全租户管理员限一个试点应用登记"
+  },
+  {
+    "method": "PUT",
+    "template": "/admin/builtin-skills/{skillCode}",
+    "caller": "gateway",
+    "target": "skill",
+    "action": "proxy.skill.put.BuiltinSkillController.replace",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/BuiltinSkillController.java::replace",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "全租户管理员替换内置技能的固定版本"
+  },
+  {
+    "method": "POST",
+    "template": "/admin/builtin-skills/{skillCode}/emergency",
+    "caller": "gateway",
+    "target": "skill",
+    "action": "proxy.skill.post.BuiltinSkillController.emergency",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/BuiltinSkillController.java::emergency",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "全租户管理员登记紧急启停及原因"
+  },
+  {
+    "method": "GET",
+    "template": "/internal/skills/builtin",
+    "caller": "app",
+    "target": "skill",
+    "action": "skill.builtin.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/BuiltinSkillController.java::internal",
+    "callerSource": "app-management/src/main/java/cn/agentplatform/app/infra/AppAuthorityTransport.java",
+    "reason": "保存已授权草稿时核对唯一试点的内置技能目录"
   }
 ]

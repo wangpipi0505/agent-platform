@@ -304,6 +304,13 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
                 AuthorityProtocol.same("monitor", jwt.getClaimAsString("caller"));
                 AuthorityProtocol.same(PlatformBuildRoutes.RUN_AUDIT, request.getRequestURI());
                 AuthorityProtocol.same(PlatformBuildRoutes.runAudit(routes, subject), call);
+            } else if ("skill".equals(serviceId) && PlatformBuildRoutes.BUILTIN_SKILLS.equals(template)) {
+                // App has already checked edit scope. Admit its exact directory read only.
+                AuthorityProtocol.same("app", jwt.getClaimAsString("caller"));
+                AuthorityProtocol.same("GET", request.getMethod());
+                AuthorityProtocol.same(template, request.getRequestURI());
+                AuthorityProtocol.same(PlatformBuildRoutes.BUILTIN_SKILL_READ, call.action());
+                AuthorityProtocol.same(PlatformBuildRoutes.resource(subject), call.resource());
             } else if (PlatformBuildRoutes.SESSION.equals(template)) {
                 AuthorityProtocol.same(PlatformBuildRoutes.SESSION, request.getRequestURI());
                 AuthorityProtocol.same(PlatformBuildRoutes.sessionCall(routes, jwt.getClaimAsString("caller"), subject), call);

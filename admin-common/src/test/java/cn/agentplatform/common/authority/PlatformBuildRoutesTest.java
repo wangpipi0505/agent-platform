@@ -121,4 +121,20 @@ class PlatformBuildRoutesTest {
         var call = PlatformBuildRoutes.call(new ServiceRoutePolicy(), method, template, new SubjectKey("a", "user"));
         assertThat(call.target()).isEqualTo("skill");
     }
+
+    @Test
+    void builtinDirectoryWritesAndApplicationOverrideUseTheirOwningServices() {
+        assertRoute("GET", "/admin/builtin-skills", "/admin/builtin-skills", "auth.grant");
+        assertRoute("PUT", "/admin/builtin-skills/pilot", "/admin/builtin-skills/pilot", "auth.grant");
+        assertRoute("PUT", "/admin/builtin-skills/doc_docx_read", "/admin/builtin-skills/{skillCode}", "auth.grant");
+        assertRoute("POST", "/admin/builtin-skills/doc_docx_read/emergency",
+                "/admin/builtin-skills/{skillCode}/emergency", "auth.grant");
+        assertThat(PlatformBuildRoutes.template("DELETE", "/admin/builtin-skills/pilot")).isNull();
+        assertThat(PlatformBuildRoutes.template("GET", "/internal/skills/builtin")).isNull();
+        var path = PlatformBuildRoutes.template("POST", "/admin/apps/pilot/draft/builtin-skill-refs");
+        var call = PlatformBuildRoutes.call(new ServiceRoutePolicy(), "POST", path, new SubjectKey("test", "editor"));
+        assertThat(call.target()).isEqualTo("app");
+        assertThat(call.action()).isEqualTo("proxy.app.post.AppController.builtinSkillRefs");
+        assertThat(PlatformBuildRoutes.template("GET", "/admin/apps/pilot/draft/builtin-skill-refs")).isNull();
+    }
 }

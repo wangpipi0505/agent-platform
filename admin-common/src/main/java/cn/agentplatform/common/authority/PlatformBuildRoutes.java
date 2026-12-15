@@ -13,6 +13,8 @@ public final class PlatformBuildRoutes {
     public static final String BUILD_WRITE = "/internal/platform-authorization/build-write";
     public static final String RUN_AUDIT = "/internal/audit";
     public static final String AUDIT_TEMPLATE = "/admin/{kind:approvals|audit}";
+    public static final String BUILTIN_SKILLS = "/internal/skills/builtin";
+    public static final String BUILTIN_SKILL_READ = "skill.builtin.read";
     private static final String CODE = "[A-Za-z][A-Za-z0-9_-]{0,63}";
     private static final String SKILL_CODE = "(?!(?:fixture|semantic-catalog|import-openapi|import-ontology-manifests)(?:/|$))" + CODE;
     private static final String NUMBER = "[1-9][0-9]*";
@@ -25,6 +27,8 @@ public final class PlatformBuildRoutes {
             rule("GET,POST", "/admin/apps", "/admin/apps"),
             rule("GET,PUT,DELETE", "/admin/apps/" + CODE, "/admin/apps/{code}"),
             rule("PUT", "/admin/apps/" + CODE + "/config", "/admin/apps/{code}/config"),
+            rule("POST", "/admin/apps/" + CODE + "/draft/builtin-skill-refs",
+                    "/admin/apps/{code}/draft/builtin-skill-refs"),
             rule("GET,PUT", "/admin/apps/" + CODE + "/manifest", "/admin/apps/{code}/manifest"),
             rule("GET", "/admin/apps/" + CODE + "/manifests", "/admin/apps/{code}/manifests"),
             rule("GET", "/admin/apps/" + CODE + "/rules", "/admin/apps/{code}/rules"),
@@ -116,6 +120,11 @@ public final class PlatformBuildRoutes {
             skill("POST", "/admin/skills/" + SKILL_CODE + "/disable", "/admin/skills/{code}/disable"),
             skill("GET", "/admin/skills/" + SKILL_CODE + "/referenced-by", "/admin/skills/{code}/referenced-by"),
             skill("GET", "/admin/skills/" + SKILL_CODE + "/stats", "/admin/skills/{code}/stats"),
+            builtinSkill("GET", "/admin/builtin-skills", "/admin/builtin-skills"),
+            builtinSkill("PUT", "/admin/builtin-skills/pilot", "/admin/builtin-skills/pilot"),
+            builtinSkill("PUT", "/admin/builtin-skills/" + CODE, "/admin/builtin-skills/{skillCode}"),
+            builtinSkill("POST", "/admin/builtin-skills/" + CODE + "/emergency",
+                    "/admin/builtin-skills/{skillCode}/emergency"),
             plugin("GET,POST", "/admin/plugin-sources", "/admin/plugin-sources"),
             plugin("POST", "/admin/plugin-sources/" + NUMBER + "/discover", "/admin/plugin-sources/{id}/discover"),
             plugin("GET", "/admin/plugin-sources/" + NUMBER + "/discoveries/disc_[0-9a-f]{32}",
@@ -150,6 +159,10 @@ public final class PlatformBuildRoutes {
 
     private static Rule skill(String methods, String path, String template) {
         return new Rule(Set.of(methods.split(",")), Pattern.compile(path), template, "skill", "skill.manage");
+    }
+
+    private static Rule builtinSkill(String method, String path, String template) {
+        return new Rule(Set.of(method), Pattern.compile(path), template, "skill", "auth.grant");
     }
 
     private static Rule plugin(String methods, String path, String template) {
