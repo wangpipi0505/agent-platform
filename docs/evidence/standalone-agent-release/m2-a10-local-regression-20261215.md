@@ -7,7 +7,7 @@
 - 平台对照基线 `79f02f09` 已包含 U 批签认提交 `6f787bbc`。候选平台快照为 `ea3618df`，附本轮 `BundleVerifier.java` 的工作区版本，文件 SHA-256 为 `0154d884f5a09c7f9b2a2ca8cfc4cdae3092f7eb1977c5614bc15b3003496946`。该快照覆盖平台适配入口和已提取的内核。独立运行时剩余功能以各自的 M2 回执和最终候选提交验证。
 - 后端两侧由归档分别生成临时源码。每次启动新的 WSL 私有网络命名空间和专用数据目录，使用本地回环上的 PostgreSQL 16.16、Redis 8.8.0 和 MinIO `RELEASE.2025-10-15T17-29-55Z`，JDK 21.0.13.1。平台两侧均实际执行模型服务和运行时迁移。Windows 网关复跑用本机 JDK 21.0.12.8 和回环 HTTP 夹具。各组测试模型和工具均使用夹具，E2 访问次数为 0。
 - `6f787bbc`、`79f02f09`、`ea3618df` 的 `web` Git 树均为 `873d0827a42f3b10959369056e5bfc564c143729`。候选 Vitest 实际重跑，旧侧复用相同命令的原始 [质量基线](quality-execution-20261215.md#34-实际回执)。
-- 平台生产入口 `FlowDriver` 和 `RunService` 经 `AgentDriver` 调用。`AgentEngine.runTurn` 在生产源码中的调用点为 0，黄金轨迹由影子测试直接调用。平台候选路由的启用开关及运行时退回演练留给试点评审。
+- 平台生产入口 `FlowDriver` 和 `RunService` 经 `AgentDriver` 调用。`AgentEngine.runTurn` 在生产源码中的调用点为 0，黄金轨迹由影子测试直接调用。独立的 `NEXT_TURN` 入队和认领依旧属于该影子验证，正式聊天由 `ChatSessions` 的事务管理 turn 边界。
 
 ## 复验结果
 
@@ -32,6 +32,16 @@
 | 完成 | `inbox/enqueue → turn/start → request/header → request/context → tool/call → tool/result → request/header → request/context → turn/end → inbox/consume` | 模型 2 次，`lookup` 1 次，调用与回执编号一致，回执值 `42`，终态 `completed`，回复 `shadow-done`，输入已消费。 |
 | 取消 | `inbox/enqueue → turn/end` | 模型和工具均 0 次，终态 `aborted`，保留输入。 |
 | 中断 | `inbox/enqueue → turn/start → request/header → request/context → turn/end` | 模型尝试 1 次并失败，工具 0 次，终态 `interrupted`，保留输入。 |
+
+### 平台共用工具轮次规则开关与本机退回
+
+平台配置 `agent.engine.shared-tool-round-progress-enabled` 通过启动环境变量 `AGENT_ENGINE_SHARED_TOOL_ROUND_PROGRESS_ENABLED` 设置，默认 `false`。当前试点切换的范围是 `AgentDriver` 的连续工具调用无进展判定。`true` 使用 `agent-execution-core` 的规则，`false` 或省略使用提取前的平台判定。`AgentDriver` 在每次调用开始选择一条判定路径。模型、工具、授权、租约、输出事件和结果提交都通过平台现有适配器执行一次，异常沿同一次执行的既有错误路径收口。完整 `AgentEngine` 的启用仍需独立评审。
+
+在本机受控候选节点设置 `true` 后重启，查启动日志 `Platform tool-round progress rule=shared`。退回时将设置改为 `false` 后重启，查 `Platform tool-round progress rule=legacy`。重启前按平台现有调度器排空流程收口在途工作。需要恢复上一平台制品时，按平台发布记录复位制品和配置，随后检查服务健康、数据库迁移和运行受理。本次规则切换无需数据库迁移。
+
+行为复验使用同一组固定桩和本机 PostgreSQL，分别新建未设置、`true` 和显式 `false` 的 Spring 装配。三种配置的完成轨迹均与上表一致，工具只受理一次，重查命中原先的权威回执。另一组验证三个模型应答使用不同调用 ID、相同工具和参数，在第三轮抛出 `NO_PROGRESS`，每种配置均为 3 次模型调用及 2 次工具派发。Red 轮只载入新断言时 10 项中 3 项因开关未装配而失败。Green 轮共 44 项通过，含租约调度、SSE、快照和跨次副作用幂等，零失败、异常或跳过。补充执行记录位于 `.local/m2/a10-switch-{red,green}.log`。
+
+在同一个本机隔离的 PostgreSQL 和 Redis 上顺序启动四次真实 `engine-runtime` 进程，分别是候选默认、候选开启、候选关闭及恢复上一平台制品 `79f02f09`。四次 `/actuator/health` 均返回 `UP`，`V243` 均保留 `success=t`。候选三次启动分别报告 `legacy`、`shared`、`legacy`。上一制品归档 SHA-256 为 `3ba1382b0c7f3a10be38de433fa6ad7c698aa553faeec67ff26455d580ff1b4a`，候选归档为 `7f89f3679a6df33b0942232afb82ade776b838137a6bbd1619e6627725361c05`。测试归档由 `mvn -o -B -ntp -pl engine-runtime -am -DskipTests package` 在本机源码快照各自构建，候选包含本节开关及已列出的 Bundle 校验改动。启动记录位于 `.local/m2/a10-switch-artifacts.log` 和 `a10-switch-boot-*.log`。实际模型及工具派发数量由上述固定桩行为回执核对。
 
 ### 逐项登记的基线问题
 
@@ -58,6 +68,7 @@ U02 三个判据已在本机按原卡口径复验。真实 Flyway 空库初始�
 ```text
 mvn -o -B -ntp -fae -pl app-management,engine-runtime,monitor -am -Dtest=RunSchedulerTimingTest,RunSchedulerPostgresTest,RunSchedulerReviewPostgresTest,BusinessIdempotencyAcrossCallsTest,RunAdmissionBoundaryPostgresTest,RuntimeStreamTest,CapabilityRunSnapshotTest,FreshReadTest,FixedAccountCountsTest,ChunkBusRedisTest,AgentReceiptLostRecoveryGateTest,PlanModeTest,AgentEngineShadowTest,AgentLoopBudgetPostgresTest,ActionPlanPostgresTest,SubagentPlanningTest,PlansApiTest,BundleExportControllerTest,FrozenBundleSourceTest,ReleasePinsTest,PublishPinTest,PublishTransactionTest,EvaluationSemanticDigestTest -Dsurefire.failIfNoSpecifiedTests=false -Dsurefire.runOrder=reversealphabetical -DargLine=-Xmx1024m -Dsurefire.timeout=180 test
 mvn -o -B -ntp -fae -pl engine-runtime -am -Dtest=TracePostgresTest,CrossServiceTraceTest,CompactionStoreTest,SessionStoreContractTest -Dsurefire.failIfNoSpecifiedTests=false -Dsurefire.runOrder=reversealphabetical -DargLine=-Xmx1024m -Dsurefire.timeout=180 test
+mvn -o -B -ntp -fae -pl engine-runtime -am -Dtest=AgentEngineShadowTest,AgentLoopBudgetPostgresTest,RunSchedulerPostgresTest,RuntimeStreamTest,CapabilityRunSnapshotTest,BusinessIdempotencyAcrossCallsTest -Dsurefire.failIfNoSpecifiedTests=false -Dsurefire.runOrder=reversealphabetical -DargLine=-Xmx1024m -Dsurefire.timeout=180 test
 mvn -o -B -ntp -fae -pl skill-registry -am -Dtest=ServiceTicketsTest,ArtifactHandoverDeclarationTest,ArtifactPersistenceTest,ReconciliationProofTest,AlgorithmExecutionPostgresTest -Dsurefire.failIfNoSpecifiedTests=false -Dsurefire.runOrder=reversealphabetical -DargLine=-Xmx1024m -Dsurefire.timeout=180 test
 mvn -o -B -ntp -pl platform-gateway -am -Dtest=GatewayPublishedRunProxyTest,PortalRunEventsSseLifecycleTest -Dsurefire.failIfNoSpecifiedTests=false -Dsurefire.timeout=600 test
 mvn -o -B -ntp -fae -pl platform-gateway -am -Dtest=LocalAuthenticationTest,PortalSessionDegradeTest,PortalSessionHttpTest,GatewayIamPortalHttpTest -Dsurefire.failIfNoSpecifiedTests=false -Dsurefire.runOrder=reversealphabetical -DargLine=-Xmx1024m -Dsurefire.timeout=180 test

@@ -12,6 +12,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -211,14 +214,20 @@ class AgentEngineShadowTest {
     }
 
     /** 影子主链：turn 信封完整（B4）、调用-结果成对（B2）、采纳集=实际执行（B1）、inbox 消费一次。 */
-    @Test
-    void shadowTurnProducesCompleteEnvelopeWithPairedToolCalls() {
+    @ParameterizedTest(name = "shared tool progress={0}")
+    @NullSource
+    @ValueSource(booleans = {true, false})
+    void shadowTurnProducesCompleteEnvelopeWithPairedToolCalls(Boolean enabled) {
+        var clients = stubClients(new AtomicBoolean(false));
+        AgentLoopBudgetPostgresTest.toolProgressContext(store, clients, enabled).run(context ->
+                assertShadowTurnCompletesWithPairedToolCalls(context.getBean(AgentDriver.class)));
+    }
+
+    private void assertShadowTurnCompletesWithPairedToolCalls(AgentDriver driver) {
         String sid = session();
         long r = run(sid);
         var claim = store.claim(node(r), "worker");
         var runRow = db.queryForMap("select * from engine.run where id=?", r);
-        var clients = stubClients(new AtomicBoolean(false));
-        var driver = new AgentDriver(store, clients, new ContextAssembler());
         var inbox = new Inbox(store);
         var engine = new AgentEngine(store, driver, inbox, new SessionStore(store));
 
@@ -227,6 +236,9 @@ class AgentEngineShadowTest {
         assertEquals("shadow-done", result.path("text").asText());
 
         var events = new SessionStore(store).read(sid, 0, 0);
+        assertEquals(List.of("inbox/enqueue", "turn/start", "request/header", "request/context",
+                        "tool/call", "tool/result", "request/header", "request/context", "turn/end", "inbox/consume"),
+                events.stream().map(SessionStore.SessionEvent::type).toList());
         // B4：turn 信封完整且有序（inbox/enqueue 事件先于信封——入队持久事实，按粒度差异记录映射）
         var lifecycle = events.stream().filter(e -> !"inbox/enqueue".equals(e.type()) && !"inbox/consume".equals(e.type())).toList();
         assertEquals("turn/start", lifecycle.get(0).type());

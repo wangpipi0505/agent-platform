@@ -9,8 +9,16 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * R-A8 台账项回归：Agent 循环的"无进展指纹"与"深度预算"两个契约口径。
@@ -20,6 +28,7 @@ import java.util.*;
  * "一次重复即熔断"且 depth 无消费点，均与契约不符。
  */
 @EnabledIfEnvironmentVariable(named = "ENGINE_PG_TEST", matches = "true")
+@ExtendWith(OutputCaptureExtension.class)
 class AgentLoopBudgetPostgresTest {
     final TracePostgresTest fixture = new TracePostgresTest();
 
@@ -85,8 +94,19 @@ class AgentLoopBudgetPostgresTest {
 
     record DrivenRun(Map<String, Object> run, Map<String, Object> node, JsonNode config) {}
 
+    static ApplicationContextRunner toolProgressContext(TraceStore store, RuntimeClients clients, Boolean enabled) {
+        var runner = new ApplicationContextRunner()
+                .withUserConfiguration(AgentDriver.class)
+                .withBean(TraceStore.class, () -> store)
+                .withBean(RuntimeClients.class, () -> clients)
+                .withBean(ContextAssembler.class, ContextAssembler::new)
+                .withBean(ChunkBus.class, ChunkBus::new);
+        return enabled == null ? runner
+                : runner.withPropertyValues("agent.engine.shared-tool-round-progress-enabled=" + enabled);
+    }
+
     /** 按脚本逐轮返回模型应答；技能执行恒定成功，度量按固定小值放行。 */
-    RuntimeClients scripted(java.util.List<String> answers, java.util.concurrent.atomic.AtomicInteger used) {
+    RuntimeClients scripted(List<String> answers, AtomicInteger modelCalls, AtomicInteger toolCalls) {
         return new RuntimeClients() {
             @Override
             public JsonNode post(String service, String path, Object body, Actor actor) {
@@ -94,19 +114,22 @@ class AgentLoopBudgetPostgresTest {
                     return Json.read(
                             "{\"inputTokens\":10,\"contextWindow\":100000,\"maxOutputTokens\":4096"
                                     + ",\"tokenizer\":\"fixture\",\"exact\":true}");
+                if (path.endsWith("/execute")) toolCalls.incrementAndGet();
                 return Json.read("{\"status\":\"SUCCEEDED\",\"result\":{\"value\":1}}");
             }
 
             @Override
             public JsonNode chatStream(
                     Object body, Actor actor, java.util.function.Consumer<String> chunk) {
-                return Json.read(answers.get(used.getAndIncrement()));
+                return Json.read(answers.get(modelCalls.getAndIncrement()));
             }
         };
     }
 
-    @Test
-    void noProgressMeltsOnlyOnThirdConsecutiveIdenticalRound() {
+    @ParameterizedTest(name = "shared tool progress={0}")
+    @NullSource
+    @ValueSource(booleans = {true, false})
+    void noProgressMeltsOnlyOnThirdConsecutiveIdenticalRound(Boolean enabled, CapturedOutput log) {
         var driven = agentRun();
         // 三轮同技能同参数但调用 id 不同：指纹必须忽略 id，第三轮才熔断。
         var answers =
@@ -114,23 +137,20 @@ class AgentLoopBudgetPostgresTest {
                         "{\"text\":\"\",\"toolCalls\":[{\"id\":\"tc1\",\"name\":\"lookup\",\"arguments\":{\"x\":1}}],\"usage\":{}}",
                         "{\"text\":\"\",\"toolCalls\":[{\"id\":\"tc2\",\"name\":\"lookup\",\"arguments\":{\"x\":1}}],\"usage\":{}}",
                         "{\"text\":\"\",\"toolCalls\":[{\"id\":\"tc3\",\"name\":\"lookup\",\"arguments\":{\"x\":1}}],\"usage\":{}}");
-        var clients = scripted(answers, new java.util.concurrent.atomic.AtomicInteger());
-        var error =
-                assertThrows(
-                        IllegalArgumentException.class,
-                        () ->
-                                new AgentDriver(
-                                                TracePostgresTest.store,
-                                                clients,
-                                                new ContextAssembler())
-                                        .drive(
-                                                driven.run(),
-                                                driven.node(),
-                                                driven.config(),
-                                                Json.read("{}"),
-                                                TracePostgresTest.actor,
-                                                false));
-        assertEquals("NO_PROGRESS", error.getMessage());
+        var modelCalls = new AtomicInteger();
+        var toolCalls = new AtomicInteger();
+        var clients = scripted(answers, modelCalls, toolCalls);
+        toolProgressContext(TracePostgresTest.store, clients, enabled).run(context -> {
+            var driver = context.getBean(AgentDriver.class);
+            assertTrue(log.getOut().contains("Platform tool-round progress rule="
+                    + (Boolean.TRUE.equals(enabled) ? "shared" : "legacy")));
+            var error = assertThrows(IllegalArgumentException.class,
+                    () -> driver.drive(driven.run(), driven.node(), driven.config(), Json.read("{}"),
+                            TracePostgresTest.actor, false));
+            assertEquals("NO_PROGRESS", error.getMessage());
+        });
+        assertEquals(3, modelCalls.get());
+        assertEquals(2, toolCalls.get());
         // 前两轮已真实执行并被记账，熔断发生在第三轮指纹比对处。
         assertEquals(
                 3,
@@ -151,7 +171,7 @@ class AgentLoopBudgetPostgresTest {
                         "{\"text\":\"\",\"toolCalls\":[{\"id\":\"tc2\",\"name\":\"lookup\",\"arguments\":{\"x\":1}}],\"usage\":{}}",
                         "{\"text\":\"\",\"toolCalls\":[{\"id\":\"tc3\",\"name\":\"lookup\",\"arguments\":{\"x\":2}}],\"usage\":{}}",
                         "{\"text\":\"done\",\"usage\":{}}");
-        var clients = scripted(answers, new java.util.concurrent.atomic.AtomicInteger());
+        var clients = scripted(answers, new AtomicInteger(), new AtomicInteger());
         var terminal =
                 new AgentDriver(TracePostgresTest.store, clients, new ContextAssembler())
                         .drive(

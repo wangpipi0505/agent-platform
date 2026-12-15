@@ -7,9 +7,12 @@ import cn.agentplatform.execution.ToolCallRounds;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.StreamSupport;
 
 @Component
@@ -18,18 +21,27 @@ public class AgentDriver {
     private final RuntimeClients clients;
     private final ContextAssembler assembler;
     private final ChunkBus chunks;
+    private final boolean sharedToolRoundProgress;
 
     public AgentDriver(TraceStore s, RuntimeClients c, ContextAssembler a) {
         this(s, c, a, new ChunkBus());
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public AgentDriver(TraceStore s, RuntimeClients c, ContextAssembler a, ChunkBus chunks) {
+        this(s, c, a, chunks, false);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AgentDriver(TraceStore s, RuntimeClients c, ContextAssembler a, ChunkBus chunks,
+            @Value("${agent.engine.shared-tool-round-progress-enabled:false}") boolean sharedToolRoundProgress) {
         store = s;
         clients = c;
         assembler = a;
         this.chunks = chunks;
+        this.sharedToolRoundProgress = sharedToolRoundProgress;
         this.d2 = new cn.agentplatform.engine.harness.session.SessionStore(s);
+        LoggerFactory.getLogger(AgentDriver.class).info("Platform tool-round progress rule={}",
+                sharedToolRoundProgress ? "shared" : "legacy");
     }
 
     /**
@@ -144,7 +156,10 @@ public class AgentDriver {
                 && java.util.stream.StreamSupport.stream(config.path("tools").spliterator(),false).anyMatch(FreshRead::readOnly));
         config.path("tools").forEach(t -> {if (!refresh || FreshRead.readOnly(t)) tools.add(t.path("definition"));});
         boolean checkedRead = false, reminded = false;
-        var toolRounds = new ToolCallRounds();
+        // Choose the pure rule once per invocation. Errors follow the existing execution path and
+        // never retry the turn through the other rule after a model or tool has already run.
+        Predicate<JsonNode> noToolProgress = sharedToolRoundProgress
+                ? new ToolCallRounds()::record : new PlatformToolRoundProgress()::record;
         int corrections = 0;
         int seq = 0, max = single ? 1 : config.path("maxSteps").asInt(25);
         long deadline = System.currentTimeMillis() + config.path("totalDurationMs").asLong(600000);
@@ -285,7 +300,7 @@ public class AgentDriver {
                 return terminal;
             }
             if (single) throw new IllegalArgumentException("LLM_NODE_TOOL_CALL_NOT_ALLOWED");
-            if (toolRounds.record(calls)) throw new IllegalArgumentException("NO_PROGRESS");
+            if (noToolProgress.test(calls)) throw new IllegalArgumentException("NO_PROGRESS");
             history.add(ToolCallRounds.assistantMessage(answer.path("text").asText(), calls));
             for (JsonNode call : calls) {
                 String name = call.path("name").asText();
@@ -468,6 +483,24 @@ public class AgentDriver {
             }
         }
         throw new IllegalArgumentException("BUDGET_STEPS");
+    }
+
+    /** Keeps the platform's pre-extraction fingerprint available for an operational rollback. */
+    private static final class PlatformToolRoundProgress {
+        private String lastFingerprint;
+        private int repeatedRounds;
+
+        boolean record(JsonNode calls) {
+            var source = new StringBuilder();
+            for (JsonNode call : calls) {
+                source.append(call.path("name").asText()).append('\n')
+                        .append(call.path("arguments").toString()).append('\n');
+            }
+            String fingerprint = Digest.sha256(source.toString());
+            repeatedRounds = fingerprint.equals(lastFingerprint) ? repeatedRounds + 1 : 1;
+            lastFingerprint = fingerprint;
+            return repeatedRounds >= 3;
+        }
     }
 
     private static JsonNode effectiveConfig(JsonNode config, Map<String, Object> node) {
