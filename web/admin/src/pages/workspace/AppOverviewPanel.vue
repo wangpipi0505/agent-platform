@@ -2,9 +2,11 @@
 import HostVersionPanel from "../integration/HostVersionPanel.vue";
 import ErrorMessage from "../../../../shared/components/ErrorMessage.vue";
 import BusinessCategorySelect from "../../BusinessCategorySelect.vue";
+import VersionBundleExportDialog from "./VersionBundleExportDialog.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import ApplicationHistory from "../../ApplicationHistory.vue";
 import { integrationClient, useApi, useAuth } from "../../../../shared/api";
+import { isBundleVersion, type BundleSource } from "../../../../shared/api-bundles";
 import { displayTime, statusLabel } from "../resources/resource-format";
 
 import { confirmDanger } from "../../../../shared/components/DangerConfirm";
@@ -111,6 +113,15 @@ const changes = computed(() => {
   return changed;
 });
 const mockMode = import.meta.env.VITE_MOCK === "true";
+const bundleSource = ref<BundleSource>();
+const canExportBundle = computed(() => !mockMode && Boolean(auth.token) &&
+  auth.user?.capabilities?.includes("agent.publish") === true);
+watch(() => [props.code, auth.generation, canExportBundle.value], () => { bundleSource.value = undefined; }, { flush: "sync" });
+function selectBundleVersion(row: unknown) {
+  if (canExportBundle.value && isBundleVersion(row)) {
+    bundleSource.value = { appCode: props.code, versionNo: row.versionNo, candidateSha256: row.candidateSha256 };
+  }
+}
 type VersionCount = {versionNo: number; activeSessions: number | null; pendingWrites: number | null};
 type VersionImpact = {appCode: string; observedAt: string; versions: VersionCount[]};
 const impact = ref<VersionImpact | null>(null);
@@ -297,7 +308,16 @@ async function versionAction(versionNo: number, action: "restore" | "activate") 
         <el-table-column label="发布时间">
           <template #default="{ row }">{{ displayTime(row.publishedAt ?? row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column label="版本操作" min-width="240"><template #default="{row}"><el-button v-permission="'edit'" text :disabled="busy||versionBusy" @click="versionAction(row.versionNo,'restore')">恢复为草稿</el-button><el-button v-permission="'edit'" text :disabled="busy||versionBusy||row.versionNo===app.currentVersionNo" @click="versionAction(row.versionNo,'activate')">{{row.versionNo===app.currentVersionNo?'当前在线版本':'切换至此版'}}</el-button></template></el-table-column>
+        <el-table-column label="版本操作" :min-width="canExportBundle ? 330 : 240">
+          <template #default="{ row }">
+            <el-button v-permission="'edit'" text :disabled="busy || versionBusy"
+              @click="versionAction(row.versionNo, 'restore')">恢复为草稿</el-button>
+            <el-button v-permission="'edit'" text :disabled="busy || versionBusy || row.versionNo === app.currentVersionNo"
+              @click="versionAction(row.versionNo, 'activate')">{{ row.versionNo === app.currentVersionNo ? '当前在线版本' : '切换至此版' }}</el-button>
+            <el-button v-if="canExportBundle" text :disabled="!isBundleVersion(row)"
+              @click="selectBundleVersion(row)">导出离线包</el-button>
+          </template>
+        </el-table-column>
         <template #empty>尚无发布版本，请先完成配置、调试与评测。</template>
       </el-table>
     </div>
@@ -306,5 +326,7 @@ async function versionAction(versionNo: number, action: "restore" | "activate") 
       :versions="versions"
       :revision="refreshKey"
     />
+    <VersionBundleExportDialog v-if="bundleSource && canExportBundle" :source="bundleSource"
+      @close="bundleSource = undefined" />
   </div>
 </template>
