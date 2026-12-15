@@ -29,7 +29,7 @@ final class RuntimeInstaller {
     private static final String SIDECARS = "delivery";
     private static final String RECEIPT = "installation.json";
     private static final String DB = "state.sqlite";
-    private static final String RUNTIME_VERSION = "1.0.0";
+    static final String RUNTIME_VERSION = "1.0.0";
     private static final int MAX_RECEIPT_BYTES = 8192;
     private static final ObjectMapper JSON = new ObjectMapper();
 

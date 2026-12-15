@@ -1,0 +1,90 @@
+{
+  "reportBase": {
+    "schemaVersion": 1,
+    "source": "standalone",
+    "reportId": "local-diagnostic-fixture",
+    "createdAt": "2026-12-15T00:00:00Z",
+    "app": {
+      "appCode": "proof-app",
+      "releaseId": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "contentDigest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "runtime": {
+      "profile": "lite",
+      "version": "1.0.0"
+    },
+    "environment": {
+      "fingerprint": {
+        "os": "test",
+        "offline": true
+      }
+    },
+    "run": {
+      "runId": "run-fixture",
+      "status": "FAILED"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "model-401",
+      "error": {
+        "category": "AUTH",
+        "code": "AUTH_CREDENTIAL_INVALID",
+        "location": {
+          "modelId": "primary",
+          "httpStatus": 401
+        }
+      },
+      "expectedTop1": "AUTH_CREDENTIAL_INVALID"
+    },
+    {
+      "name": "tool-404",
+      "error": {
+        "category": "ENV",
+        "code": "ENV_TOOL_NOT_FOUND",
+        "location": {
+          "toolCode": "lookup",
+          "httpStatus": 404
+        }
+      },
+      "expectedTop1": "ENV_TOOL_NOT_FOUND"
+    },
+    {
+      "name": "schema-mismatch",
+      "error": {
+        "category": "CONTRACT",
+        "code": "CONTRACT_SCHEMA_VIOLATION",
+        "location": {
+          "toolCode": "lookup",
+          "fieldPath": "/rows/0/id"
+        }
+      },
+      "expectedTop1": "CONTRACT_SCHEMA_VIOLATION"
+    },
+    {
+      "name": "config-drift",
+      "error": {
+        "category": "CONFIG",
+        "code": "CONFIG_BUNDLE_MISMATCH",
+        "location": {
+          "expectedDigest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "actualDigest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        }
+      },
+      "expectedTop1": "CONFIG_BUNDLE_MISMATCH"
+    },
+    {
+      "name": "tool-timeout",
+      "error": {
+        "category": "ENV",
+        "code": "ENV_TOOL_TIMEOUT",
+        "location": {
+          "stepId": "lookup",
+          "toolCode": "lookup",
+          "durationMs": 10000
+        }
+      },
+      "expectedTop1": "ENV_TOOL_TIMEOUT"
+    }
+  ]
+}

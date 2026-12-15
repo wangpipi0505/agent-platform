@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -17,6 +18,7 @@ public final class RuntimeCli {
             "install", Set.of("config", "bundle", "delivery-root", "profile", "release-id", "archive-sha256"),
             "check", Set.of("config"),
             "backup", Set.of("config", "output"),
+            "diagnose-export", Set.of("config", "run", "profile", "out"),
             "start", Set.of("config", "bundle"),
             "models", Set.of("config"),
             "model-apply", Set.of("config", "settings"),
@@ -42,6 +44,10 @@ public final class RuntimeCli {
     }
 
     private static Map<String, Object> execute(String[] args) throws IOException, SQLException {
+        if (args.length >= 2 && "diagnose".equals(args[0]) && "export".equals(args[1])) {
+            args = Arrays.copyOfRange(args, 1, args.length);
+            args[0] = "diagnose-export";
+        }
         if (args.length == 0 || args.length % 2 != 1 || !OPTIONS.containsKey(args[0])) throw usage();
         var options = new HashMap<String, String>();
         for (int index = 1; index < args.length; index += 2) {
@@ -75,6 +81,15 @@ public final class RuntimeCli {
                 yield Map.of("status", "BACKED_UP", "releaseId", state.installation().releaseId(),
                         "snapshot", snapshot);
             }
+            case "diagnose-export" -> {
+                if (!"redacted".equals(options.getOrDefault("profile", "redacted"))) {
+                    throw new InstallRejected("DIAGNOSTIC_PROFILE_UNAVAILABLE", "This exporter supports the redacted profile");
+                }
+                if (!options.containsKey("run")) throw usage();
+                var exported = new RedactedDiagnostics(Clock.systemUTC()).export(runtime.maintenanceState(),
+                        options.get("run"), path(options, "out"));
+                yield Map.of("status", "EXPORTED", "diagnostic", exported);
+            }
             case "models" -> Map.of("connections", models(options, runtime).list());
             case "model-apply" -> Map.of("connections", models(options, runtime).apply(path(options, "settings")));
             case "model-check" -> {
@@ -99,7 +114,8 @@ public final class RuntimeCli {
 
     private static InstallRejected usage() {
         return new InstallRejected("RUNTIME_CLI_USAGE", "Use install --config PATH --bundle PATH, check --config PATH, "
-                + "trust-update --config PATH --trust-list PATH --trust-signature PATH, or start/backup/models/model-apply/model-check");
+                + "trust-update --config PATH --trust-list PATH --trust-signature PATH, "
+                + "diagnose export --config PATH --run ID --profile redacted --out PATH, or start/backup/models/model-apply/model-check");
     }
 
     private static void report(String code, String message) throws IOException {
