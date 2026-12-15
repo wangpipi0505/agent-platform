@@ -59,7 +59,7 @@ public class RunScheduleRepository {
                                                 + " left join engine.run_authority a on"
                                                 + " a.run_id=r.id left join engine.evaluation_grant_generation g on"
                                                 + " g.run_id=a.run_id and g.generation=a.active_generation where r.status in"
-                                                + " ('PENDING','RUNNING') and "
+                                                + " ('PENDING','RUNNING','WAITING_APPROVAL') and "
                                                     + kind
                                                     + " and "
                                                     + specific
@@ -82,7 +82,7 @@ public class RunScheduleRepository {
                                                     + " and a.retry_not_before<=?)))) and"
                                                     + " (r.dispatch_until is null or"
                                                     + " r.dispatch_until<=clock_timestamp()) and"
-                                                    + " (exists(select 1 from engine.node_instance"
+                                                    + " ((r.status in ('PENDING','RUNNING') and (exists(select 1 from engine.node_instance"
                                                     + " n where n.run_id=r.id and (n.status='READY'"
                                                     + " or (n.status='RUNNING' and (n.lease_until"
                                                     + " is null or"
@@ -101,7 +101,9 @@ public class RunScheduleRepository {
                                                     + " and not exists(select 1 from"
                                                     + " engine.node_instance n where n.run_id=r.id"
                                                     + " and n.status not in"
-                                                    + " ('SUCCEEDED','FAILED','SKIPPED','ABANDONED','CANCELLED'))))"
+                                                    + " ('SUCCEEDED','FAILED','SKIPPED','ABANDONED','CANCELLED')))))"
+                                                    + " or (a.run_id is not null and r.status in ('RUNNING','WAITING_APPROVAL') and "
+                                                    + DocumentWriteApprovals.READY + "))"
                                                     + " order by r.dispatch_next_at,r.id limit 1"
                                                     + " for update of r skip locked",
                                             args.toArray());

@@ -229,7 +229,8 @@ public class ToolCalls {
      * 一律由引擎决定。STANDARD 保留原盖章行为；新 HIGH 的同键重复 PREPARE 只复用原冻结行，
      * 不刷新正文、有效期或投票。内容变化产生新行，旧行保留审计；确认人与结果经 approve/fact 回写。
      */
-    private void stampActionPlan(
+    static void stampActionPlan(
+            TraceStore store,
             long callId,
             long runId,
             long nodeId,
@@ -366,7 +367,9 @@ public class ToolCalls {
                             TraceStore.number(call, "run_id"),
                             attempt,
                             owner);
-                    if (TraceStore.json(call.get("approval_context")).has("roles")
+                    boolean protectedWrite = DocumentWriteApprovals.isWrite(call.get("skill_code"))
+                            && store.protectedRun(TraceStore.number(call, "run_id"));
+                    if ((protectedWrite || TraceStore.json(call.get("approval_context")).has("roles"))
                             && !Boolean.TRUE.equals(approval(id, actor).get("approved")))
                         throw new PlatformException(403, "APPROVAL_REQUIRED", "调用尚未取得有效参数确认");
                     requireExecutablePlan(call, req, checked);
@@ -642,6 +645,9 @@ public class ToolCalls {
                                             .equals(call.get("args_digest"))
                                     && java.time.Instant.parse(context.path("expiresAt").asText())
                                             .isAfter(java.time.Instant.now());
+                    if (approved && DocumentWriteApprovals.isWrite(call.get("skill_code"))
+                            && store.protectedRun(TraceStore.number(call, "run_id")))
+                        approved = new DocumentWriteApprovals(store.db()).permits(call);
                     // PLAT-15：批准后的调用授权随行动计划下发——EXECUTE 幂等键与 digest 门槛的
                     // 唯一权威是 engine.action_plan（契约 §14.3），技能据此出站并回传 executeKey。
                     Map<String, Object> result = new LinkedHashMap<>();
@@ -774,7 +780,7 @@ public class ToolCalls {
                     } else if (businessIntentInput != null && (!plan.isObject() || plan.isEmpty())) {
                         throw new PlatformException(409, "ACTION_PLAN_REQUIRED", "两段意图审批缺少预演计划");
                     }
-                    stampActionPlan(id, rid, TraceStore.number(call, "node_instance_id"),
+                    stampActionPlan(store, id, rid, TraceStore.number(call, "node_instance_id"),
                             plan, expiry, context, declaredRisk, businessIntentInput);
                     store.db()
                             .update(

@@ -1943,6 +1943,156 @@ public class TraceStore {
         });
     }
 
+    public void waitForDocumentWrite(RunDispatch dispatch, long nodeId, long attempt, String owner,
+            Map<String, Object> call, JsonNode offer, RetainedAuthorization proof) {
+        protectedAtomic(proof, () -> {
+            long runId = dispatch.runId();
+            var view = writable(runId, proof, nodeId, attempt, dispatch);
+            pureFlow(view);
+            long callId = number(call, "callId");
+            var registered = db.queryForList("""
+                    select c.args_digest,c.skill_contract_sha256,c.skill_version_id,c.skill_code
+                    from engine.tool_call c
+                    join engine.node_instance n on n.id=c.node_instance_id and n.run_id=c.run_id
+                    join engine.attempt a on a.id=c.attempt_id and a.node_instance_id=n.id
+                    where c.id=? and c.run_id=? and n.id=? and a.id=? and c.status='REGISTERED'
+                      and c.claimed_by is null and c.claimed_at is null and c.claimed_lease is null
+                      and n.node_type='SKILL' and n.node_def_id='invoke'
+                      and n.status='RUNNING' and n.lease_owner=? and n.lease_until>clock_timestamp()
+                      and a.status='RUNNING' and a.attempt_no=(select max(latest.attempt_no)
+                        from engine.attempt latest where latest.node_instance_id=n.id)
+                    for update of c
+                    """, callId, runId, nodeId, attempt, owner);
+            if (registered.size() != 1) throw DocumentWriteApprovals.changed();
+            var facts = registered.getFirst();
+            if (!DocumentWriteApprovals.isWrite(facts.get("skill_code"))
+                    || !Objects.equals(facts.get("args_digest"), call.get("argsDigest"))
+                    || !Objects.equals(facts.get("skill_contract_sha256"), call.get("skillContractSha256"))
+                    || number(facts, "skill_version_id") != number(call, "skillVersionId")
+                    || !view.binding().publicId().equals(call.get("runId"))
+                    || number(call, "nodeInstanceId") != nodeId || number(call, "attemptId") != attempt)
+                throw DocumentWriteApprovals.changed();
+
+            var decisions = new DocumentWriteApprovals(db);
+            var previous = decisions.find(runId, nodeId);
+            if (previous != null) {
+                if (previous.get("consumed_at") == null || !"APPROVED".equals(previous.get("decision")))
+                    throw DocumentWriteApprovals.changed();
+                // A worker may resume near the deadline. A fresh offer here can only close this
+                // call. It must never regenerate an approval or lift the existing deadline.
+                String reason = Boolean.TRUE.equals(previous.get("live")) ? "APPROVAL_SNAPSHOT_CHANGED" : "APPROVAL_TIMEOUT";
+                var existing = json(previous.get("snapshot"));
+                db.update("""
+                        update engine.action_plan set status='REJECTED' where id=? and call_id=?
+                          and status='APPROVED' and execute_granted_at is null
+                        """, existing.path("actionPlanId").asLong(), callId);
+                db.update("update engine.tool_call set status='FAILED',error_semantic=? where id=? and status='REGISTERED'",
+                        reason, callId);
+                fail(view, nodeId, attempt, owner, Map.of("semantic", reason, "message", "文档写入确认已失效"),
+                        dispatch, proof);
+                requireDispatch(dispatch);
+                return null;
+            }
+
+            // Leave time for the owning worker to close an expired review under its original grant.
+            var nowAndExpiry = db.queryForMap("""
+                    with clock as (select clock_timestamp() as observed)
+                    select observed,least(observed+interval '15 minutes',?::timestamptz-interval '10 seconds') as deadline
+                    from clock
+                    """, java.sql.Timestamp.from(view.binding().delegation().expiresAt()));
+            var deadline = ((java.sql.Timestamp) nowAndExpiry.get("deadline")).toInstant();
+            if (!deadline.isAfter(((java.sql.Timestamp) nowAndExpiry.get("observed")).toInstant()))
+                throw denied();
+            var snapshot = DocumentWriteApprovals.freeze(call, offer, deadline);
+            var declaredPlan = Json.object().put("approvalMode", "SINGLE_STEP")
+                    .put("summary", "确认后按已登记参数生成文档").put("target", call.get("skillCode").toString());
+            declaredPlan.set("diff", json(call.get("arguments")));
+            ToolCalls.stampActionPlan(this, callId, runId, nodeId, declaredPlan, deadline, snapshot, "STANDARD",
+                    snapshot.path("businessIntentInput").textValue());
+            // The checkpoint binds the plan digest. Its private payload and keys remain in action_plan.
+            snapshot.remove("actionPlan");
+            if (!deadline.toString().equals(snapshot.path("expiresAt").textValue())) throw DocumentWriteApprovals.changed();
+            String context = Json.write(snapshot.deepCopy().put("status", "PENDING"));
+            requireDispatch(dispatch);
+            if (db.update("""
+                    update engine.tool_call set approval_context=?::jsonb
+                    where id=? and status='REGISTERED' and approval_context is null
+                    """, context, callId) != 1
+                    || db.update("""
+                    update engine.attempt set status='WAITING_APPROVAL',checkpoint=?::jsonb,ended_at=clock_timestamp()
+                    where id=? and status='RUNNING'
+                    """, Json.write(snapshot), attempt) != 1
+                    || db.update("""
+                    update engine.node_instance set status='WAITING_APPROVAL',approval_context=?::jsonb,
+                      lease_owner=null,lease_until=null
+                    where id=? and status='RUNNING' and lease_owner=? and lease_until>clock_timestamp()
+                    """, context, nodeId, owner) != 1) throw DocumentWriteApprovals.changed();
+            decisions.open(runId, callId, nodeId, attempt, snapshot, deadline);
+            append(view, "node-state", Long.toString(nodeId), proof);
+            append(view, "attempt-state", Long.toString(attempt), proof);
+            append(view, "attempt-checkpoint", Long.toString(attempt), proof);
+            var event = snapshot.deepCopy()
+                    .put("snapshotDigest", DocumentWriteApprovals.digest(snapshot));
+            event.remove(List.of("kind", "runId", "roles"));
+            event.set("confirmRoles", snapshot.path("roles"));
+            appendEvent(view, "WAITING_APPROVAL", event, proof);
+            requireDispatch(dispatch);
+            return null;
+        });
+    }
+
+    private boolean applyDocumentWriteDecisions(WriteView view, RunDispatch dispatch, RetainedAuthorization proof) {
+        var decisions = new DocumentWriteApprovals(db);
+        var ready = decisions.ready(dispatch.runId());
+        for (var row : ready) {
+            long call = number(row, "call_id"), node = number(row, "node_id"), attempt = number(row, "waiting_attempt_id");
+            var snapshot = DocumentWriteApprovals.boundPending(row);
+            var material = view.values().get(key("attempt-checkpoint", Long.toString(attempt)));
+            if (!DocumentWriteApprovals.digest(snapshot).equals(DocumentWriteApprovals.digest(material))
+                    || !"WAITING_APPROVAL".equals(node(view, node).get("status")))
+                throw DocumentWriteApprovals.changed();
+            // The DB supplied time also bounds any recorded human approval that waited in the queue.
+            boolean live = Boolean.TRUE.equals(row.get("live"));
+            boolean approved = live && "APPROVED".equals(row.get("decision"));
+            if (row.get("reviewed_by") != null && row.get("reviewed_by").equals(row.get("principal_id")))
+                throw DocumentWriteApprovals.changed();
+            String decision = approved ? "APPROVED" : live ? "REJECTED" : "EXPIRED";
+            String reason = approved ? "" : live ? "APPROVAL_REJECTED" : "APPROVAL_TIMEOUT";
+            var applied = DocumentWriteApprovals.appliedContext(snapshot, row, decision);
+            String context = Json.write(applied);
+            String error = approved ? null : Json.write(Map.of("semantic", reason, "message",
+                    live ? "确认人拒绝文档写入" : "文档写入确认超时"));
+            if (db.update("""
+                    update engine.action_plan set status=?,confirmed_by=?,confirmed_at=?
+                    where id=? and run_id=? and call_id=? and node_instance_id=? and digest=?
+                      and status='PREPARED' and execute_granted_at is null and business_payload_sha=?
+                    """, approved ? "APPROVED" : "REJECTED", row.get("reviewed_by"), row.get("reviewed_at"),
+                    snapshot.path("actionPlanId").asLong(), dispatch.runId(), call, node,
+                    snapshot.path("actionPlanDigest").textValue(), snapshot.path("parametersDigest").textValue()) != 1
+                    || db.update("""
+                    update engine.tool_call set approval_context=?::jsonb,status=?,error_semantic=?
+                    where id=? and status='REGISTERED' and attempt_id=? and claimed_at is null
+                    """, context, approved ? "REGISTERED" : "FAILED", approved ? null : reason, call, attempt) != 1
+                    || db.update("""
+                    update engine.node_instance set status=?,released=true,approval_context=?::jsonb,
+                      error=?::jsonb,ended_at=case when ? then null else clock_timestamp() end
+                    where id=? and status='WAITING_APPROVAL'
+                    """, approved ? "READY" : "FAILED", context, error, approved, node) != 1)
+                throw DocumentWriteApprovals.changed();
+            decisions.consume(call);
+            append(view, "node-state", Long.toString(node), proof);
+            if (!approved) append(view, "node-error", Long.toString(node), proof);
+            var event = applied.deepCopy();
+            event.remove(List.of("kind", "runId", "roles", "status", "reviewerDecisionId"));
+            event.put("snapshotDigest", DocumentWriteApprovals.digest(snapshot));
+            event.put("approved", approved);
+            if (!approved) event.put("reason", reason);
+            appendEvent(view, "APPROVAL_DONE", event, proof);
+        }
+        requireDispatch(dispatch);
+        return !ready.isEmpty();
+    }
+
     void lockSkillCallback(long run, long callId, Actor actor) {
         db.queryForObject("select id from engine.run where id=? for update", Long.class, run);
         db.queryForObject("select run_id from engine.run_authority where run_id=? for update", Long.class, run);
@@ -1984,7 +2134,16 @@ public class TraceStore {
                     var view = writable(dispatch.runId(), proof, 0, 0, dispatch);
                     pureFlow(view);
                     var run = flowRun(view);
-                    if (!Set.of("PENDING", "RUNNING").contains(run.get("status"))) return List.of();
+                    if (!Set.of("PENDING", "RUNNING", "WAITING_APPROVAL").contains(run.get("status"))) return List.of();
+                    if (!"PENDING".equals(run.get("status"))) {
+                        boolean changed = applyDocumentWriteDecisions(view, dispatch, proof);
+                        if ("WAITING_APPROVAL".equals(run.get("status"))) {
+                            if (!changed) return List.of();
+                            if (db.update("update engine.run set status='RUNNING' where id=? and status='WAITING_APPROVAL'",
+                                    dispatch.runId()) != 1) throw new DispatchLost();
+                            append(view, "run-state", view.binding().publicId(), proof);
+                        }
+                    }
                     if ("PENDING".equals(run.get("status"))) {
                         int changed =
                                 db.update(

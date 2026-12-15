@@ -100,10 +100,12 @@ async function decidePublish(row: DemoPublishRequest, decision: "APPROVE" | "REJ
 
 // —— ② 操作确认 ——
 async function decideHighRisk(row: DemoHighRiskApproval, decision: "APPROVE" | "REJECT") {
+  const target = row.kind === "DOCUMENT_WRITE" ? `${row.appCode} 的文档写入`
+    : row.parameterSnapshot?.actionPlan?.target || row.nodeDefId || row.nodeId;
   if (!(await confirmDanger({
     title: decision === "APPROVE" ? "批准执行" : "拒绝执行",
     message: decision === "APPROVE"
-      ? `确认执行 ${row.parameterSnapshot?.actionPlan?.target || row.nodeDefId || row.nodeId}？请核对展开的参数。快照摘要 ${row.snapshotDigest}`
+      ? `确认执行 ${target}？请核对展开的参数。快照摘要 ${row.snapshotDigest}`
       : `确认拒绝 ${row.runId} / ${row.nodeId} 的操作？`,
     confirmText: decision === "APPROVE" ? "允许执行" : "拒绝",
   })))

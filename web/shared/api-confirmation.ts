@@ -67,6 +67,8 @@ export interface DemoPublishRequest {
 export interface DemoHighRiskApproval {
   runId: string;
   nodeId: string;
+  kind?: "DOCUMENT_WRITE";
+  appCode?: string;
   nodeName?: string;
   nodeDefId?: string;
   statusLabel?: string;
@@ -134,8 +136,23 @@ export async function listPendingPublishRequests(): Promise<DemoPublishRequest[]
 
 /** 确认列表已由引擎按当前主体和应用授权过滤。 */
 export async function listPendingHighRiskApprovals(): Promise<DemoHighRiskApproval[]> {
-  const rows = await useApi()<(DemoHighRiskApproval & { nodeInstanceId?: number; status?: string })[]>("/admin/approvals");
-  return rows.filter(row => ["PENDING", "WAITING_APPROVAL"].includes(row.status ?? "WAITING_APPROVAL"))
+  type Row = DemoHighRiskApproval & { nodeInstanceId?: number; status?: string; createdAt?: string };
+  const api = useApi();
+  const legacyList = api<Row[]>("/admin/approvals").catch((error: unknown) => {
+    if ((error as { status?: number })?.status === 403) return [];
+    throw error;
+  });
+  const [legacy, codes] = await Promise.all([legacyList, appCodes(api)]);
+  const documents = await Promise.all([...new Set(codes)].map(async (appCode) => {
+    try {
+      return await api<Row[]>(`/admin/confirmation-center/document-writes?appCode=${encodeURIComponent(appCode)}`);
+    } catch (error: unknown) {
+      if ((error as { status?: number })?.status === 403) return [];
+      throw error;
+    }
+  }));
+  return [...legacy, ...documents.flat()].filter(row => ["PENDING", "WAITING_APPROVAL"].includes(row.status ?? "WAITING_APPROVAL"))
+    .map(row => row.kind === "DOCUMENT_WRITE" ? { ...row, nodeName: "文档写入", requestedAt: row.createdAt } : row)
     .map(row => ({ ...row, nodeId: String(row.nodeInstanceId ?? row.nodeId), statusLabel: "等待确认" }));
 }
 
@@ -191,8 +208,13 @@ export async function decideHighRiskApproval(
   row: DemoHighRiskApproval,
 ): Promise<Record<string, unknown> | ApiFailure> {
   const api = useApi();
+  const run = encodeURIComponent(runId);
+  const node = encodeURIComponent(nodeId);
+  const path = row.kind === "DOCUMENT_WRITE"
+    ? `/admin/confirmation-center/document-writes/${run}/${node}?appCode=${encodeURIComponent(row.appCode ?? "")}`
+    : `/admin/approvals/${run}/${node}`;
   return guard(() => api<Record<string, unknown>>(
-    `/admin/approvals/${encodeURIComponent(runId)}/${encodeURIComponent(nodeId)}`,
+    path,
     "POST", approvePayload(row, decision === "APPROVE", crypto.randomUUID()),
   ));
 }

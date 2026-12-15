@@ -9,6 +9,7 @@ import cn.agentplatform.common.authority.AuthorityContext;
 import cn.agentplatform.common.authority.SubjectKey;
 import cn.agentplatform.common.authority.ConsoleReadRoutes;
 import cn.agentplatform.common.authority.PortalTaskRoutes;
+import cn.agentplatform.common.authority.PortalRuntimeRoutes;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -63,7 +64,19 @@ public class PlatformAccessService {
         var byRole = new java.util.TreeMap<String, ApplicationScope>();
         var rows = access(identity);
         for (var role : rows.stream().map(AccessRow::role).distinct().toList()) {
-            var permitted = scope(rows.stream().filter(row -> role.equals(row.role())).toList(), VIEW);
+            var roleRows = rows.stream().filter(row -> role.equals(row.role())).toList();
+            var permitted = scope(roleRows, VIEW);
+            if ("APPROVER".equals(role)) {
+                // The application grant exposes a document approval scope. Legacy token roles
+                // keep their existing plan and operational meanings in Engine.
+                var review = scope(roleRows, PortalRuntimeRoutes.DOCUMENT_WRITE_APPROVAL);
+                var appCodes = new TreeSet<>(permitted.codes());
+                appCodes.retainAll(review.codes());
+                if (!appCodes.isEmpty())
+                    byRole.put(PortalRuntimeRoutes.DOCUMENT_WRITE_APPROVAL,
+                            new ApplicationScope(false, appCodes));
+                continue;
+            }
             if (permitted.all() || !permitted.codes().isEmpty()) byRole.put(role, permitted);
         }
         return java.util.Map.copyOf(byRole);

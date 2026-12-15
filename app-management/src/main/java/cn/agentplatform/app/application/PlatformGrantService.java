@@ -19,7 +19,7 @@ import java.util.TreeSet;
 
 @Service
 public class PlatformGrantService {
-    private static final Set<String> ROLES = Set.of("ADMIN", "BUILDER", "OPERATOR", "USER");
+    private static final Set<String> ROLES = Set.of("ADMIN", "BUILDER", "OPERATOR", "USER", "APPROVER");
     private final JdbcTemplate db;
     private final PlatformAccessService access;
 
@@ -77,6 +77,7 @@ public class PlatformGrantService {
         if (expiresAt != null && !expiresAt.isAfter(Instant.now()))
             throw invalid("授权有效期必须晚于当前时间");
         var codes = requireApplications(actor.tenantId(), applicationCodes);
+        if ("APPROVER".equals(role) && codes.isEmpty()) throw invalid("文档审核授权必须明确指定至少一个应用");
         var expiry = expiresAt == null ? null : expiresAt.atOffset(ZoneOffset.UTC);
         int changed = db.update("""
                 insert into app.platform_user_role(tenant_id,subject,platform_role,app_scope,granted_by,expires_at)

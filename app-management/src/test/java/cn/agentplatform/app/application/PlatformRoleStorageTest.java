@@ -4,6 +4,7 @@ import cn.agentplatform.app.api.AppController;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.authority.AuthorityProperties;
+import cn.agentplatform.common.authority.PortalRuntimeRoutes;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -146,6 +147,55 @@ class PlatformRoleStorageTest {
     }
 
     @Test
+    void documentApproverIsAppScopedAndDoesNotInheritLegacyOperations() {
+        var source = new DriverManagerDataSource(TestDatabase.url("AGENT_DB_URL_ROLE_STORAGE"),
+                TestDatabase.user(), TestDatabase.password());
+        Flyway.configure().dataSource(source).schemas("app").defaultSchema("app")
+                .locations("classpath:db/migration").outOfOrder(true).load().migrate();
+        var db = new JdbcTemplate(source);
+        assertThat(db.queryForObject("select current_database()", String.class)).isEqualTo("agent_platform_role_storage_test");
+        var access = new PlatformAccessService(db);
+        var grants = new PlatformGrantService(db, access);
+        var tx = new TransactionTemplate(new DataSourceTransactionManager(source));
+        String tenant = "docx-" + UUID.randomUUID();
+        var admin = new Actor(tenant, "admin", Set.of(), Map.of());
+        var reviewer = new Actor(tenant, "reviewer", Set.of(), Map.of());
+        var operator = new Actor(tenant, "operator", Set.of(), Map.of());
+        db.update("""
+                insert into app.platform_user_role(tenant_id,subject,platform_role,granted_by)
+                values (?,'admin','ADMIN','fixture'),(?,'operator','OPERATOR','fixture')
+                """, tenant, tenant);
+        db.update("""
+                insert into app.application(tenant_id,code,name,type,status,created_by)
+                values (?,'local-app','Fixture','CHAT','DRAFT','fixture')
+                """, tenant);
+        assertThatThrownBy(() -> tx.executeWithoutResult(s ->
+                grants.save(admin, "reviewer", "APPROVER", List.of(), null)))
+                .isInstanceOfSatisfying(PlatformException.class, error -> assertThat(error.status()).isEqualTo(400));
+        assertThatThrownBy(() -> tx.executeWithoutResult(s ->
+                grants.save(operator, "reviewer", "APPROVER", List.of("local-app"), null)))
+                .isInstanceOfSatisfying(PlatformException.class, error -> assertThat(error.status()).isEqualTo(403));
+        assertThat(access.runtime(admin)).doesNotContainKey(PortalRuntimeRoutes.DOCUMENT_WRITE_APPROVAL);
+        assertThat(access.runtime(operator)).doesNotContainKey(PortalRuntimeRoutes.DOCUMENT_WRITE_APPROVAL);
+        assertThatThrownBy(() -> db.update("""
+                insert into app.platform_user_role(tenant_id,subject,platform_role,granted_by)
+                values (?,'invalid-reviewer','APPROVER','fixture')
+                """, tenant)).isInstanceOf(DataIntegrityViolationException.class);
+        tx.executeWithoutResult(s -> grants.save(admin, "reviewer", "APPROVER", List.of("local-app"), null));
+        assertThat(access.runtime(reviewer)).containsExactlyEntriesOf(Map.of(PortalRuntimeRoutes.DOCUMENT_WRITE_APPROVAL,
+                new PlatformAccessService.ApplicationScope(false, Set.of("local-app"))));
+        var session = access.session(reviewer);
+        assertThat(session.capabilities()).containsExactlyInAnyOrder("agent.view", PortalRuntimeRoutes.DOCUMENT_WRITE_APPROVAL);
+        assertThat(session.pages()).contains("/apps", "/approvals");
+        assertThat(session.viewScope().codes()).containsExactly("local-app");
+        assertThat(access.runtime(new Actor("foreign", "reviewer", Set.of(), Map.of()))).isEmpty();
+        tx.executeWithoutResult(s -> grants.revoke(admin, "reviewer", "APPROVER"));
+        assertThat(access.runtime(reviewer)).isEmpty();
+        assertThat(grants.audit(admin, "reviewer")).extracting(row -> row.get("event_type"))
+                .containsExactly("PLATFORM_GRANT_REVOKED", "PLATFORM_GRANT_SAVED");
+    }
+
+    @Test
     void managementChangesAreTenantBoundAuditedAndIdempotent() {
         var source = new DriverManagerDataSource(TestDatabase.url("AGENT_DB_URL_ROLE_STORAGE"),
                 TestDatabase.user(), TestDatabase.password());
@@ -179,7 +229,8 @@ class PlatformRoleStorageTest {
         });
         assertThat(access.session(user).pages()).contains("/apps");
         String page = "/platform-test-" + UUID.randomUUID();
-        db.update("insert into app.capability_page(capability,page_route,updated_by) values('agent.build',?,'fixture')",
+        db.update("insert into app.capability_page(capability,page_route,page_roles,updated_by)"
+                + " values('agent.build',?,ARRAY['BUILDER'],'fixture')",
                 page);
         try {
             assertThat(access.session(user).pages()).contains(page);

@@ -13,6 +13,7 @@ const roles = [
   { value: "ADMIN", label: "管理员" },
   { value: "BUILDER", label: "构建者" },
   { value: "OPERATOR", label: "运维人员" },
+  { value: "APPROVER", label: "文档写入审核人" },
   { value: "USER", label: "普通用户" },
 ];
 const api = useApi();
@@ -30,7 +31,9 @@ const error = ref("");
 const status = ref("");
 const base = "/admin/platform-authorization";
 
-const scopeLabel = computed(() => scope.value.length ? `已选择 ${scope.value.length} 个应用` : "空范围授予本租户内全部应用");
+const needsApp = computed(() => role.value === "APPROVER");
+const scopeLabel = computed(() => scope.value.length ? `已选择 ${scope.value.length} 个应用`
+  : needsApp.value ? "请为文档写入审核选择至少一个应用" : "空范围授予本租户内全部应用");
 
 async function run(action: () => Promise<void>) {
   if (busy.value) return;
@@ -81,7 +84,7 @@ function selectRole(value: string) {
 
 async function save() {
   const user = selected.value;
-  if (!user?.active) return;
+  if (!user?.active || (needsApp.value && !scope.value.length)) return;
   await run(async () => {
     await api(`${base}/grants`, "PUT", {
       subject: user.subject, role: role.value, appScope: scope.value,
@@ -161,7 +164,7 @@ onMounted(() => run(async () => {
         <el-form-item label="到期时间（选填）" for="grant-expiry">
           <el-date-picker id="grant-expiry" v-model="expiry" type="datetime" placeholder="长期有效" />
         </el-form-item>
-        <el-button type="primary" native-type="submit" :disabled="!selected.active">保存授权</el-button>
+        <el-button type="primary" native-type="submit" :disabled="!selected.active || (needsApp && !scope.length)">保存授权</el-button>
       </el-form>
 
       <el-table v-if="grants.length" :data="grants" row-key="role">

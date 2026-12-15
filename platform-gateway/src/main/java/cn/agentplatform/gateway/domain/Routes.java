@@ -59,6 +59,8 @@ public final class Routes {
         // B4-1：确认中心待办角标（接口稿 §5.7）——读取角色（ADMIN/APPROVER/BUILDER）与四类
         // 口径由 engine 核验，其余未登记子路径仍拒绝。
         if (path.equals("/admin/confirmation-center/counts")) return "engine";
+        if (path.matches("/admin/confirmation-center/document-writes(?:/r_[a-f0-9]{32}/[1-9][0-9]{0,18})?"))
+            return "engine";
         if (path.matches("/admin/confirmation-center(?:/.*)?"))
             throw new IllegalArgumentException("此确认中心入口不存在");
         if (path.matches("/v1/tasks")) return "engine";

@@ -1115,6 +1115,30 @@
     "reason": ""
   },
   {
+    "method": "GET",
+    "template": "/admin/confirmation-center/document-writes",
+    "caller": "gateway",
+    "target": "engine",
+    "action": "proxy.engine.get.ConfirmationCenterController.documentWrites",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/ConfirmationCenterController.java::documentWrites",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "仅查看当前有审批角色的工作区文档写确认"
+  },
+  {
+    "method": "POST",
+    "template": "/admin/confirmation-center/document-writes/{runId}/{nodeId}",
+    "caller": "gateway",
+    "target": "engine",
+    "action": "proxy.engine.post.ConfirmationCenterController.decideDocumentWrite",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "engine-runtime/src/main/java/cn/agentplatform/engine/api/ConfirmationCenterController.java::decideDocumentWrite",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "审批票据绑定当前工作区、运行及节点，后续物料由原运行授权推进"
+  },
+  {
     "method": "POST",
     "template": "/v1/apps/{code}/memories",
     "caller": "gateway",

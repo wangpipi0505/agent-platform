@@ -1,6 +1,9 @@
 package cn.agentplatform.engine.application;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.authority.HttpCurrentAuthorityClient.RetainedAuthorization;
+import cn.agentplatform.engine.infra.DocumentWriteApprovals;
+import cn.agentplatform.engine.infra.PortalRuntimeAccess.Grant;
 import cn.agentplatform.engine.infra.TraceStore;
 import cn.agentplatform.engine.infra.HighRiskApprovals;
 
@@ -55,6 +58,50 @@ public class ApprovalService {
         return list(actor, appCode -> actor.roles());
     }
 
+    public List<Map<String, Object>> documentWrites(String appCode, Actor reviewer, Grant grant) {
+        requireDocumentReviewer(appCode, grant);
+        var results = new ArrayList<Map<String, Object>>();
+        for (var row : new DocumentWriteApprovals(store.db()).pending(appCode, reviewer)) {
+            var snapshot = DocumentWriteApprovals.boundPending(row);
+            var display = snapshot.deepCopy();
+            display.set("args", TraceStore.json(row.get("args")));
+            results.add(Map.ofEntries(
+                    Map.entry("kind", "DOCUMENT_WRITE"), Map.entry("status", "PENDING"),
+                    Map.entry("runId", row.get("public_id")), Map.entry("appCode", appCode),
+                    Map.entry("nodeInstanceId", row.get("node_id")), Map.entry("nodeDefId", row.get("node_def_id")),
+                    Map.entry("callId", row.get("call_id")), Map.entry("createdAt", row.get("created_at")),
+                    Map.entry("expiresAt", snapshot.path("expiresAt").textValue()),
+                    Map.entry("confirmRoles", snapshot.path("roles")),
+                    Map.entry("snapshotDigest", row.get("snapshot_sha256")),
+                    Map.entry("parameterSnapshot", reviewSnapshot(display))));
+        }
+        return results;
+    }
+
+    public Map<String, Object> decideDocumentWrite(String appCode, String publicId, long node, JsonNode request,
+            Grant grant, RetainedAuthorization reviewer) {
+        if (!request.isObject() || request.size() != 3 || !request.path("approved").isBoolean()
+                || !request.path("requestId").isTextual() || !request.path("snapshotDigest").isTextual()
+                || !request.path("snapshotDigest").asText().matches("[a-f0-9]{64}")
+                || !request.path("requestId").asText().matches("[a-zA-Z0-9_-]{1,128}"))
+            throw new PlatformException(400, "APPROVAL_INVALID", "确认需要有效的 requestId、snapshotDigest 与 approved");
+        requireDocumentReviewer(appCode, grant);
+        reviewer.requireVerified();
+        var current = reviewer.current();
+        return store.atomic(() -> {
+            reviewer.requireVerified();
+            var result = new DocumentWriteApprovals(store.db()).decide(appCode, publicId, node, request,
+                    current.actor(), current.decisionId());
+            reviewer.requireVerified();
+            return result;
+        });
+    }
+
+    private static void requireDocumentReviewer(String appCode, Grant grant) {
+        if (grant == null || !grant.documentWrites().allows(appCode))
+            throw new PlatformException(403, "APPROVAL_ROLE_REQUIRED", "当前审批人未获此应用的 APPROVER 授权");
+    }
+
     public List<Map<String, Object>> list(Actor actor, java.util.function.Function<String, Set<String>> rolesForApp) {
         List<Map<String, Object>> result = new ArrayList<>();
         for (var row :
@@ -68,7 +115,8 @@ public class ApprovalService {
                                     + " engine.attempt a where a.node_instance_id=n.id order by"
                                     + " a.attempt_no desc limit 1) as snapshot from"
                                     + " engine.node_instance n join engine.run r on r.id=n.run_id"
-                                    + " where r.tenant_id=? and n.status='WAITING_APPROVAL' order"
+                                    + " where r.tenant_id=? and n.status='WAITING_APPROVAL'"
+                                    + " and n.approval_context->>'kind' is distinct from 'DOCUMENT_WRITE' order"
                                     + " by n.id",
                                 actor.tenantId())) {
             JsonNode definition = TraceStore.json(row.remove("definition")),
@@ -139,6 +187,8 @@ public class ApprovalService {
                     var node = rows.getFirst();
                     JsonNode definition = TraceStore.json(node.get("definition")),
                             context = TraceStore.json(node.get("approval_context"));
+                    if ("DOCUMENT_WRITE".equals(context.path("kind").asText()))
+                        throw new PlatformException(403, "DOCUMENT_WRITE_REVIEW_ROUTE_REQUIRED", "文档写入须在对应应用的操作确认入口审核");
                     boolean tool = context.has("callId");
                     if (!permitted(
                             tool ? context.path("roles") : definition.path("confirmRoles"), actor))
@@ -319,6 +369,7 @@ public class ApprovalService {
     // The same predicate is re-evaluated under the run/node locks. A refreshed or approved
     // request cannot expire on the basis of the preceding unlocked scan.
     private static final String EXPIRING = """
+        n.approval_context->>'kind' is distinct from 'DOCUMENT_WRITE' and
         ((n.status='WAITING_APPROVAL' and r.status not in ('SUCCEEDED','FAILED','CANCELLED')
           and coalesce((n.approval_context->>'expiresAt')::timestamptz,
               n.started_at+make_interval(mins=>coalesce((n.definition->>'timeoutMin')::int,60)))<=clock_timestamp())

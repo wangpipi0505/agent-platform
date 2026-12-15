@@ -49,7 +49,9 @@ public final class PortalRuntimeAccess {
             }
             scopes.put(field.getKey(), new Scope(value.path("all").booleanValue(), codes));
         });
-        return new Grant(scopes);
+        var documentWrites = scopes.remove(PortalRuntimeRoutes.DOCUMENT_WRITE_APPROVAL);
+        if (documentWrites != null && documentWrites.all()) throw unavailable();
+        return new Grant(scopes, documentWrites == null ? Scope.NONE : documentWrites);
     }
 
     public record Scope(boolean all, Set<String> codes) {
@@ -70,7 +72,9 @@ public final class PortalRuntimeAccess {
         }
     }
 
-    public record Grant(Map<String, Scope> roles) {
+    public record Grant(Map<String, Scope> roles, Scope documentWrites) {
+        public Grant(Map<String, Scope> roles) { this(roles, Scope.NONE); }
+
         public Grant { roles = Map.copyOf(roles); }
 
         public Scope view() { return scope(roles.keySet()); }

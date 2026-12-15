@@ -840,6 +840,9 @@ public class RunService {
                                             ? clients.published(code, opening)
                                             : clients.get("app", path, actor);
             if (published.has("planSkillTarget")) throw RunAuthorityStore.denied();
+            if (protectedAdmission && !candidateAdmission && !portalTurn) {
+                RuntimeReleaseSkills.requireAdmission(clients, opening, code, published);
+            }
             JsonNode source = taskEntry != null && taskEntry.skillTarget() != null
                     ? PlanSkill.project(published, taskEntry.skillTarget()) : published;
             if (taskEntry != null && !taskEntry.applicationType().equals(source.path("type").asText()))
@@ -2723,15 +2726,26 @@ public class RunService {
         }
     }
 
-    private JsonNode executePlannedSkill(RunDispatch dispatch, long node, long attempt, String leaseOwner) {
+    private record PlannedSkillResult(JsonNode receipt, Map<String, Object> call, JsonNode approvalOffer) {}
+
+    private PlannedSkillResult executePlannedSkill(RunDispatch dispatch, long node, long attempt, String leaseOwner,
+            Map<String, Object> runRow) {
         long run = dispatch.runId();
         var call = store.registerPlanSkill(dispatch, node, attempt, leaseOwner, runAuthority.currentRetained(run));
         long callId = TraceStore.number(call, "callId");
         String code = call.get("skillCode").toString();
         try {
             if ("REGISTERED".equals(call.get("status"))) {
+                var proof = runAuthority.currentRetained(run);
+                RuntimeReleaseSkills.requireTool(clients, proof, runRow.get("app_code").toString(),
+                        TraceStore.json(runRow.get("snapshot")), code, TraceStore.number(call, "skillVersionId"));
                 try {
-                    clients.planSkill(runAuthority.currentRetained(run), code, callId, call);
+                    var response = clients.planSkill(proof, code, callId, call);
+                    if ("WAITING_APPROVAL".equals(response.path("status").asText())) {
+                        if (!cn.agentplatform.common.authority.DocumentToolkitInvocation.DOCX_WRITE.equals(code))
+                            throw new RuntimeFault("PLAN_SKILL_APPROVAL_UNSUPPORTED", "plan", "此计划技能无法办理独立写入确认");
+                        return new PlannedSkillResult(null, call, response.path("confirmation"));
+                    }
                 } catch (PlatformException failure) {
                     // An interrupted response can follow a committed external action.
                     // Only read its registered fact. Never replay the external request here.
@@ -2750,7 +2764,7 @@ public class RunService {
             }
             if (!"SUCCEEDED".equals(receipt.path("status").asText()))
                 throw new RuntimeFault("SKILL_EXECUTION_FAILED", "plan", "技能事实未报告成功");
-            return receipt;
+            return new PlannedSkillResult(receipt, call, null);
         } catch (PlatformException error) {
             throw new RuntimeFault(error.status()==403 ? "AUTHORITY_DENIED" : "SKILL_FACT_UNAVAILABLE",
                     "plan", "技能执行或回读失败：" + error.code());
@@ -2791,6 +2805,7 @@ public class RunService {
                 long attempt = TraceStore.number(node, "attemptId");
                 String leaseOwner = node.get("lease_owner").toString();
                 JsonNode output = null;
+                PlannedSkillResult planned = null;
                 Map<String, Object> error = null;
                 activeNodes.add(pending);
                 try {
@@ -2799,7 +2814,8 @@ public class RunService {
                     // proof/dispatch checks and infrastructure failures remain outside this catch.
                     try {
                         if ("SKILL".equals(node.get("node_type"))) {
-                            output = executePlannedSkill(dispatch, pending, attempt, leaseOwner);
+                            planned = executePlannedSkill(dispatch, pending, attempt, leaseOwner, work.run());
+                            output = planned.receipt();
                         } else {
                             output = flow.executeFlow(work, dispatch, proof);
                         }
@@ -2817,6 +2833,11 @@ public class RunService {
                     // Commit with the last durable observation after the network boundary.
                     if ("SKILL".equals(node.get("node_type"))) proof = runAuthority.currentRetained(id);
                     proof.requireVerified();
+                    if (planned != null && planned.approvalOffer() != null) {
+                        store.waitForDocumentWrite(dispatch, pending, attempt, leaseOwner,
+                                planned.call(), planned.approvalOffer(), proof);
+                        continue;
+                    }
                     if (error == null)
                         store.commitFlow(pending, attempt, leaseOwner, output, dispatch, proof);
                     else {

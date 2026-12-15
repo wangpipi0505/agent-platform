@@ -67,10 +67,13 @@ public class ConfirmationCenterService {
   public Map<String, Object> counts(String appCode, Actor actor, Grant grant) {
     String code = normalizedWorkspace(appCode);
     Scope eligible = grant == null ? Scope.ALL : grant.scope(ENTRY_ROLES);
+    boolean legacyAllowed = !eligible.empty() && (code == null || eligible.allows(code));
+    boolean documentReview = grant != null && !grant.documentWrites().empty()
+            && (code == null || grant.documentWrites().allows(code));
     if (grant == null) {
       if (!Roles.hasAny(actor, Roles.ADMIN, Roles.APPROVER, Roles.BUILDER, Roles.EDITOR))
         reject(actor, code);
-    } else if (eligible.empty() || code != null && !eligible.allows(code)) {
+    } else if (!legacyAllowed && !documentReview) {
       reject(actor, code);
     }
     Scope wide = grant == null
@@ -78,11 +81,12 @@ public class ConfirmationCenterService {
             : grant.scope(TENANT_ROLES);
     Scope admin = grant == null
             ? (Roles.has(actor, Roles.ADMIN) ? Scope.ALL : Scope.NONE) : grant.scope(Set.of("ADMIN"));
-    int publishReview = countPublishReview(code, actor, eligible, wide);
-    int highRisk = countHighRisk(code, actor, grant, eligible);
-    int planConfirmation = grant == null ? tasks.confirmableRevisions(code, actor).size()
+    int publishReview = legacyAllowed ? countPublishReview(code, actor, eligible, wide) : 0;
+    int highRisk = (legacyAllowed ? countHighRisk(code, actor, grant, eligible) : 0)
+            + (documentReview ? countDocumentWrites(code, actor, grant.documentWrites()) : 0);
+    int planConfirmation = !legacyAllowed ? 0 : grant == null ? tasks.confirmableRevisions(code, actor).size()
             : tasks.confirmableRevisions(code, actor, eligible, wide).size();
-    int draftMemory = countDraftMemory(code, actor, eligible, admin);
+    int draftMemory = legacyAllowed ? countDraftMemory(code, actor, eligible, admin) : 0;
     var out = new LinkedHashMap<String, Object>();
     out.put("publishReview", publishReview);
     out.put("highRisk", highRisk);
@@ -147,8 +151,20 @@ public class ConfirmationCenterService {
   private int countHighRisk(String code, Actor actor, Grant grant, Scope eligible) {
     var items = grant == null ? approvals.list(actor)
             : approvals.list(actor, app -> eligible.allows(app) ? grant.rolesFor(app) : Set.of());
-    if (code == null) return items.size();
-    return (int) items.stream().filter(item -> code.equals(item.get("appCode"))).count();
+    return code == null ? items.size() : (int) items.stream().filter(item -> code.equals(item.get("appCode"))).count();
+  }
+
+  private int countDocumentWrites(String code, Actor actor, Scope reviewers) {
+    var args = new ArrayList<Object>(List.of(actor.tenantId(), actor.principalId()));
+    String scope = reviewers.predicate("r.app_code", args);
+    if (code != null) args.add(code);
+    return store.db().queryForObject("""
+            select count(*) from engine.document_write_approval p join engine.run r on r.id=p.run_id
+            join engine.node_instance n on n.id=p.node_id and n.run_id=r.id
+            where r.tenant_id=? and r.principal_id<>? and r.status in ('RUNNING','WAITING_APPROVAL')
+              and n.status='WAITING_APPROVAL' and p.consumed_at is null and p.decision is null
+              and p.expires_at>clock_timestamp() and
+            """ + scope + (code == null ? "" : " and r.app_code=?"), Integer.class, args.toArray());
   }
 
   /** DRAFT 记忆计数：共享层=ADMIN（+本人条目），私有层=来源用户（owner_id）。 */

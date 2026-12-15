@@ -30,7 +30,8 @@ final class RunAuthorityFixture implements AutoCloseable {
  static final ServiceCall LOCAL=new ServiceCall("engine","run.advance",ROOT);
  RunAuthorityFixture()throws Exception{this("agent_platform_iam_engine_v12");}
  RunAuthorityFixture(String database)throws Exception{
-  if(!Set.of("agent_platform_iam_engine_v12","agent_platform_iam_flow_material_v12","agent_platform_iam_owned_flow_v12").contains(database))throw new IllegalArgumentException("ISOLATED_DATABASE_REQUIRED");
+  if(!Set.of("agent_platform_iam_engine_v12","agent_platform_iam_flow_material_v12","agent_platform_iam_owned_flow_v12",
+      "agent_platform_iam_docx_approval_v12").contains(database))throw new IllegalArgumentException("ISOLATED_DATABASE_REQUIRED");
   iam.portalActor(actor(Set.of("A","B")));
   gateway=iam.client("gateway");engine=iam.client("engine");
   ds=new CountingDataSource(new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:25432/"+database,"agent_v12",System.getenv("AGENT_DB_PASSWORD")));
