@@ -10,6 +10,8 @@
 
 `contentDigest` 对 `{schemaVersion,appCode,files,artifacts}` 做 JCS，再计算带 `sha256:` 前缀的 SHA-256。`files` 选取 `app/`、`prompts/`、`skills/`、`models/`、`policies/`、`ui/`、`diagnostics/`、`smoke/` 和 `evals/baseline/`，保留 `path`、`size`、`sha256`，按路径 UTF-8 字节序排列。`artifacts` 保留 `artifactId`、`type`、`contentDigest`，按 `artifactId` 的 UTF-8 字节序排列。`evals/reports/`、`sbom/` 和归档交付位置通过最终签名保护。`releaseId` 在删除顶层 `releaseId` 字段后重新做 JCS 并计算 SHA-256，签名覆盖含 `releaseId` 的最终字节。
 
+lite 的 `tool.document.docx` 要求与启用的 DOCX 技能一致。验包检查注册版本与契约摘要、multipart 文件映射及定向相对路径。部署服务源和私钥引用由本机运行时配置提供。[离线 DOCX 契约](../agent-runtime/offline-docx.md)
+
 `BundleVerifier` 在解析前约束 UTF-8 和重复键，验签后逐项核对清单路径和现场字节，绑定历史评测候选和本次 smoke 的内容摘要。归档和随附文件按交付根校验。当前通用验包支持 `file`、`binary`、`flow`、`algorithm` 的实际字节摘要，OCI 镜像交付需要对应制品适配器。
 
 用 `node scripts/verify-contracts.mjs` 和 `mvn -pl agent-bundle -am test` 复算[附录 D 标识向量](release-id-vectors.json)及[内容摘要向量](content-digest-vector.json)。JCS 的规范化约束见 [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785.html)。

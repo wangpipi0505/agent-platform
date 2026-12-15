@@ -36,7 +36,8 @@ public final class BundleRuntime {
         Set<String> missing = new TreeSet<>();
         for (var required : requiredCapabilities) {
             String name = required.asText();
-            if (!COMMON.contains(name) && !("full".equals(profile) && FULL.contains(name))) missing.add(name);
+            if (!COMMON.contains(name) && !("full".equals(profile) && FULL.contains(name))
+                    && !("lite".equals(profile) && PortableDocumentTool.CAPABILITY.equals(name))) missing.add(name);
         }
         if (!missing.isEmpty()) {
             throw new BundleRejectedException("BUNDLE_CAPABILITY_UNSUPPORTED", "Missing runtime capabilities: " + missing);

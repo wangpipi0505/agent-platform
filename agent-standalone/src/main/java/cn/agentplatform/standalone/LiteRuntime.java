@@ -55,11 +55,14 @@ final class LiteRuntime implements AutoCloseable {
             var approval = WriteApproval.read(wiring.settings().path("writeConfirmation"),
                     configFile.toAbsolutePath().getParent(), confirmationSpool, clock);
             var confirmations = new ConfirmedWrites(writes, clock, approval);
+            var documentService = wiring.tools().documents();
+            if (documentService != null) checkDocumentService(documentService);
             wiring.model().client().probe();
             var sessions = new SessionState(active.database(), installed.tenant(), active.bundle().app(), installed.releaseId(),
                     installed.contentDigest(), clock);
             sessions.recoverInterrupted();
-            var assets = new LocalSessionAssets(active.database(), installed.tenant(), installed.appCode(), clock);
+            var documents = new LocalDocumentAssets(active.database(), installed.tenant(), installed.appCode(), clock, documentService != null);
+            var assets = new LocalSessionAssets(active.database(), installed.tenant(), installed.appCode(), clock, documents, documentService != null);
             diagnostics = DiagnosticCollector.open(configFile, config,
                     new RuntimeInstaller.MaintenanceState(installed, active.database()), clock,
                     active.bundle().diagnosticSettings());
@@ -68,7 +71,8 @@ final class LiteRuntime implements AutoCloseable {
             var engine = new RuntimeExecution(active.bundle().app().systemPrompt(), wiring.slot(), wiring.requirements(),
                     wiring.tools(), active.bundle().skillIdentities(), wiring.model().client(), clock,
                     (context, tool, request, callId) -> invokeWrite(context, tool, request, callId,
-                            active.bundle().skillIdentities().get(tool.code()).version(), confirmations, maintenance, clock),
+                            active.bundle().skillIdentities().get(tool.code()).version(), confirmations, maintenance, clock,
+                            documentService, documents, writes),
                     new RuntimeExecution.Signals() {
                         @Override public void event(RuntimeExecution.Context context, String type, Map<String, Object> fields) {
                             try {
@@ -105,7 +109,25 @@ final class LiteRuntime implements AutoCloseable {
 
     static void checkCandidate(Path configFile, RuntimeInstaller.VerifiedInstall candidate, Clock clock)
             throws IOException, SQLException {
-        bindRelease(configFile, candidate.bundle(), clock).model().client().probe();
+        var wiring = bindRelease(configFile, candidate.bundle(), clock);
+        if (wiring.tools().documents() != null) checkDocumentService(wiring.tools().documents());
+        wiring.model().client().probe();
+    }
+
+    static void checkDocumentCandidate(Path configFile, RuntimeInstaller.VerifiedInstall candidate, Clock clock) throws IOException {
+        var settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
+        var directory = configFile.toAbsolutePath().getParent();
+        requireDocumentIngress(HostAccess.read(settings.path("access"), directory));
+        checkDocumentService(documentService(settings, directory, candidate.bundle(), clock));
+    }
+
+    private static void checkDocumentService(LocalDocumentService service) throws IOException {
+        try {
+            service.probe();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new InstallRejected("DOCUMENT_SERVICE_UNAVAILABLE", "The local document endpoint check was interrupted");
+        }
     }
 
     record Wiring(JsonNode settings, HostAccess guard, LocalTools tools, RuntimeModels.ActiveModel model,
@@ -130,12 +152,25 @@ final class LiteRuntime implements AutoCloseable {
         var settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
         Path directory = configFile.toAbsolutePath().getParent();
         var guard = HostAccess.read(settings.path("access"), directory);
-        var tools = LocalTools.read(bundle.enabledSkills(), settings.path("tools"), directory);
+        boolean documentEnabled = bundle.enabledSkills().keySet().stream().anyMatch(cn.agentplatform.bundle.PortableDocumentTool::supports);
+        if (documentEnabled) requireDocumentIngress(guard);
+        var tools = LocalTools.read(bundle.enabledSkills(), settings.path("tools"), directory,
+                documentEnabled ? documentService(settings, directory, bundle, clock) : null);
         var model = new RuntimeModels(configFile, bundle.models(), clock).active();
         var slots = bundle.models().slots();
         String slot = slots.containsKey("primary") ? "primary" : slots.keySet().stream().sorted().findFirst().orElseThrow();
         var nodeOnly = flow == null ? Set.<String>of() : nodeOnlyTools(bundle.frozenDefinition());
         return new Wiring(settings, guard, tools, model, slot, slots.get(slot).requiredCapabilities(), flow, nodeOnly);
+    }
+
+    private static LocalDocumentService documentService(JsonNode settings, Path directory, BundleVerifier.VerifiedDelivery bundle, Clock clock) {
+        return LocalDocumentService.read(settings.path("documentToolkit"), directory, settings.path("tenant").asText(), bundle.appCode(), clock);
+    }
+
+    private static void requireDocumentIngress(HostAccess access) {
+        if (!access.protectedChannel()) {
+            throw new InstallRejected("DOCUMENT_HOST_ACCESS_UNPROTECTED", "DOCX requires the existing protected host channel");
+        }
     }
 
     private static Set<String> nodeOnlyTools(JsonNode definition) {
@@ -168,7 +203,8 @@ final class LiteRuntime implements AutoCloseable {
     }
 
     private static JsonNode invokeWrite(RuntimeExecution.Context context, LocalTools.Tool tool, LocalTools.Prepared request,
-            String callId, int version, ConfirmedWrites confirmations, RuntimeMaintenance maintenance, Clock clock) {
+            String callId, int version, ConfirmedWrites confirmations, RuntimeMaintenance maintenance, Clock clock,
+            LocalDocumentService docs, LocalDocumentAssets files, WriteLedger ledger) {
         var intent = context.grant().intents().get(tool.code());
         boolean supportsIntent = !tool.businessIntentField().isEmpty();
         if (supportsIntent && intent == null) {
@@ -179,7 +215,9 @@ final class LiteRuntime implements AutoCloseable {
                 supportsIntent ? intent.id() : null, supportsIntent ? intent.expiresAt() : null);
         try {
             return confirmations.execute(action, request.arguments(), () -> context.grant().require(tool.code(), clock),
-                    () -> maintenance.admit()::close, (dispatchKey, arguments) -> tool.send(request, dispatchKey));
+                    () -> maintenance.admit()::close, (dispatchKey, arguments) -> tool.document()
+                        ? docs.write(context, request, files, dispatchKey, binding -> ledger.persistDocumentBinding(dispatchKey, binding))
+                        : tool.send(request, dispatchKey));
         } catch (SQLException failure) {
             throw new InstallRejected("STATE_UNAVAILABLE", "Cannot persist the local write state");
         }

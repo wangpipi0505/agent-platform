@@ -60,6 +60,8 @@ final class LocalSessionAssets {
     private final String tenant;
     private final String application;
     private final Clock clock;
+    private final LocalDocumentAssets documents;
+    private final boolean documentUploads;
 
     record ArtifactInfo(String artifactId, String runId, String downloadPath, String mediaType,
                         int bytes, String digest, String publishedDigest) {}
@@ -75,27 +77,39 @@ final class LocalSessionAssets {
         }
 
         String fileName() {
-            return info.artifactId() + ".json";
+            return info.artifactId() + (cn.agentplatform.bundle.PortableDocumentTool.MIME.equals(info.mediaType()) ? ".docx" : ".json");
         }
     }
 
     private record Run(String session, int turn, String state, String publishedDigest) {}
 
     LocalSessionAssets(Path database, String tenant, String application, Clock clock) {
-        this(database, null, tenant, application, clock);
+        this(database, null, tenant, application, clock, null, false);
     }
 
     LocalSessionAssets(FullPostgres postgres, RuntimeInstaller.Installation candidate, Clock clock) {
-        this(null, postgres, candidate.tenant(), candidate.appCode(), clock);
+        this(null, postgres, candidate.tenant(), candidate.appCode(), clock, null, false);
     }
 
-    private LocalSessionAssets(Path database, FullPostgres postgres, String tenant, String application, Clock clock) {
+    LocalSessionAssets(Path database, String tenant, String application, Clock clock, LocalDocumentAssets documents,
+                       boolean documentUploads) {
+        this(database, null, tenant, application, clock, documents, documentUploads);
+    }
+
+    private LocalSessionAssets(Path database, FullPostgres postgres, String tenant, String application, Clock clock,
+                               LocalDocumentAssets documents, boolean documentUploads) {
         this.database = database;
         this.postgres = postgres;
         this.tenant = tenant;
         this.application = application;
         this.clock = clock;
+        this.documents = documents;
+        this.documentUploads = documentUploads;
     }
+
+    LocalDocumentAssets documents() { return documents; }
+
+    boolean documentUploads() { return documentUploads; }
 
     ObjectNode retrieve(String user, String session, String run, String text, int limit) throws SQLException {
         if (text == null || text.isBlank() || text.length() > 256 || limit < 1 || limit > 20) {
@@ -136,14 +150,26 @@ final class LocalSessionAssets {
     }
 
     List<ArtifactInfo> artifacts(String user, String runId) throws SQLException {
+        return artifacts(user, runId, true);
+    }
+
+    List<ArtifactInfo> artifacts(String user, String runId, boolean includeDocuments) throws SQLException {
         try (var connection = readOnly()) {
             var run = requireRun(connection, user, runId, NOT_FOUND);
             var attachment = result(connection, runId, run);
-            return attachment == null ? List.of() : List.of(attachment.info());
+            var result = new java.util.ArrayList<ArtifactInfo>();
+            if (attachment != null) result.add(attachment.info());
+            if (includeDocuments) result.addAll(documentArtifacts(user, runId));
+            return List.copyOf(result);
         }
     }
 
+    List<ArtifactInfo> documentArtifacts(String user, String run) throws SQLException {
+        return documents == null ? List.of() : documents.list(user, run);
+    }
+
     Attachment download(String user, String runId, String artifactId) throws SQLException {
+        if (documents != null && artifactId.matches("art_[a-f0-9]{32}")) return documents.download(user, runId, artifactId);
         if (!validRun(runId) || !artifactId(runId).equals(artifactId)) throw notFound("ARTIFACT_NOT_FOUND");
         try (var connection = readOnly()) {
             var run = requireRun(connection, user, runId, "ARTIFACT_NOT_FOUND");

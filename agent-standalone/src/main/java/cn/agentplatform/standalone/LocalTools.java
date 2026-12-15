@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import cn.agentplatform.bundle.PortableDocumentTool;
 import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.SpecVersion.VersionFlag;
@@ -48,23 +49,32 @@ final class LocalTools {
             })));
     private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([A-Za-z_][A-Za-z0-9_-]{0,63})}");
     private final Map<String, Tool> tools;
+    private final LocalDocumentService documents;
 
-    private LocalTools(Map<String, Tool> tools) {
+    private LocalTools(Map<String, Tool> tools, LocalDocumentService documents) {
         this.tools = Map.copyOf(tools);
+        this.documents = documents;
     }
 
     static LocalTools read(Map<String, JsonNode> frozen, JsonNode deployed, Path configDirectory) {
-        if (frozen.isEmpty()) return new LocalTools(Map.of());
-        if (!deployed.isObject() || !fieldNames(deployed).containsAll(frozen.keySet())) {
+        return read(frozen, deployed, configDirectory, null);
+    }
+
+    static LocalTools read(Map<String, JsonNode> frozen, JsonNode deployed, Path configDirectory, LocalDocumentService documents) {
+        if (frozen.isEmpty()) return new LocalTools(Map.of(), null);
+        var ordinary = frozen.keySet().stream().filter(code -> !PortableDocumentTool.supports(code)).toList();
+        if (!ordinary.isEmpty() && (!deployed.isObject() || !fieldNames(deployed).containsAll(ordinary))) {
             throw rejected("TOOL_BINDINGS_REQUIRED", "Configure one local binding for each enabled frozen tool");
         }
         var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
                 .proxy(ProxySelector.of(null)).followRedirects(HttpClient.Redirect.NEVER).build();
         var bindings = new LinkedHashMap<String, Tool>();
         // The deployment can keep bindings for rollback. Only this signed release can make a binding executable.
-        frozen.forEach((code, contract) -> bindings.put(code, new Tool(code, contract, deployed.path(code), configDirectory, client)));
-        return new LocalTools(bindings);
+        frozen.forEach((code, contract) -> bindings.put(code, new Tool(code, contract, deployed.path(code), configDirectory, client, documents)));
+        return new LocalTools(bindings, documents);
     }
+
+    LocalDocumentService documents() { return documents; }
 
     Set<String> codes() {
         return tools.keySet();
@@ -104,8 +114,11 @@ final class LocalTools {
         private final JsonSchema inputSchema;
         private final JsonSchema outputSchema;
         private final Mapping mapping;
+        private final JsonNode documentSource;
+        private final String documentFilename;
 
-        private Tool(String code, JsonNode contract, JsonNode deployed, Path directory, HttpClient client) {
+        private Tool(String code, JsonNode contract, JsonNode deployed, Path directory, HttpClient client,
+                     LocalDocumentService documents) {
             this.code = code;
             this.configDirectory = directory;
             this.client = client;
@@ -119,15 +132,22 @@ final class LocalTools {
                     || !"HTTP".equals(contract.path("type").textValue()) || !"SYNC".equals(contract.path("invocationKind").textValue())
                     || !execution.path("sideEffect").isBoolean() || !execution.path("readonly").isBoolean()
                     || execution.path("readonly").asBoolean() == sideEffect || !HTTP_METHODS.contains(method)
-                    || !Set.of("NONE", "API_KEY", "BEARER").contains(scheme)) {
+                    || !Set.of("NONE", "API_KEY", "BEARER", PortableDocumentTool.AUTH).contains(scheme)) {
                 throw rejected("TOOL_CONTRACT_UNSUPPORTED", "An enabled tool requires a supported frozen HTTP contract");
             }
-            if (!deployed.isObject() || !Set.of("origin", "secretRef").containsAll(fieldNames(deployed))) {
+            this.documentSource = contract.path("documentSource").deepCopy();
+            this.documentFilename = contract.path("httpMapping").path("multipart").path("files").path(0).path("filename").asText();
+            if (document()) {
+                if (documents == null || !PortableDocumentTool.supports(code) || !deployed.isMissingNode()) {
+                    throw rejected("DOCUMENT_BINDING_INVALID", "Use the single local DOCX service configuration");
+                }
+                PortableDocumentTool.validate(code, contract, JSON.createObjectNode());
+            } else if (!deployed.isObject() || !Set.of("origin", "secretRef").containsAll(fieldNames(deployed))) {
                 throw rejected("TOOL_BINDING_INVALID", "Invalid local tool binding");
             }
-            this.origin = origin(deployed.path("origin"));
+            this.origin = document() ? documents.origin() : origin(deployed.path("origin"));
             this.secretRef = deployed.path("secretRef").asText("");
-            if ("NONE".equals(scheme)) {
+            if ("NONE".equals(scheme) || document()) {
                 if (deployed.has("secretRef") || contract.has("secretRef")) {
                     throw rejected("TOOL_BINDING_INVALID", "This tool does not declare a credential");
                 }
@@ -144,7 +164,7 @@ final class LocalTools {
                     || (!businessIntentField.isEmpty() && (!sideEffect || !inputs.path("properties").has(businessIntentField)))) {
                 throw rejected("TOOL_CONTRACT_UNSUPPORTED", "The tool inputs require a supported frozen object schema");
             }
-            this.mapping = mapping(contract.path("httpMapping"), path, method);
+            this.mapping = document() ? null : mapping(contract.path("httpMapping"), path, method);
             this.inputSchema = schema(inputs);
             this.outputSchema = schema(contract.path("outputSchema"));
             var exposed = (ObjectNode) inputs.deepCopy();
@@ -176,10 +196,19 @@ final class LocalTools {
             return businessIntentField;
         }
 
+        boolean document() { return PortableDocumentTool.AUTH.equals(scheme); }
+
+        JsonNode documentSource() { return documentSource; }
+
+        String documentFilename() { return documentFilename; }
+
+        int outputMaxBytes() { return maxBytes; }
+
         Prepared prepare(JsonNode arguments) {
             if (arguments == null || !arguments.isObject() || !inputSchema.validate(arguments).isEmpty()) {
                 throw rejected("TOOL_INPUT_SCHEMA_INVALID", "Tool inputs do not satisfy the frozen schema");
             }
+            if (document()) return new Prepared(this, URI.create(origin + path), null, arguments.deepCopy());
             String requestPath = path;
             var query = new StringJoiner("&");
             JsonNode body = null;
@@ -208,7 +237,7 @@ final class LocalTools {
         }
 
         JsonNode send(Prepared request, String dispatchKey) throws IOException, InterruptedException {
-            if (request.owner() != this || sideEffect && (dispatchKey == null || dispatchKey.isBlank())) {
+            if (document() || request.owner() != this || sideEffect && (dispatchKey == null || dispatchKey.isBlank())) {
                 throw rejected("TOOL_DISPATCH_DENIED", "Tool dispatch requires the matching approved invocation");
             }
             var http = HttpRequest.newBuilder(request.destination()).timeout(timeout).header("Accept", "application/json");
@@ -246,8 +275,12 @@ final class LocalTools {
             if (status == 401 || status == 403) throw rejected("TOOL_AUTH_FAILED", "The tool rejected its local credential");
             if (status == 404) throw rejected("TOOL_NOT_FOUND", "The configured tool route was not found");
             if (status < 200 || status >= 300) throw rejected("TOOL_HTTP_FAILED", "The configured tool returned an unsuccessful status");
+            return validatedResult(response.body());
+        }
+
+        JsonNode validatedResult(byte[] bytes) {
             try {
-                var result = JSON.readTree(response.body());
+                var result = JSON.readTree(bytes);
                 if (result == null || !outputSchema.validate(result).isEmpty()) {
                     throw rejected("TOOL_OUTPUT_SCHEMA_INVALID", "Tool output does not satisfy the frozen schema");
                 }
@@ -320,7 +353,7 @@ final class LocalTools {
         node.forEach(LocalTools::requireLocalReferences);
     }
 
-    private static URI origin(JsonNode value) {
+    static URI origin(JsonNode value) {
         try {
             var origin = URI.create(value.textValue());
             if (!Set.of("http", "https").contains(origin.getScheme()) || origin.getHost() == null
@@ -369,7 +402,7 @@ final class LocalTools {
     }
 
     /** Abort a response before allocating more than the frozen output budget. */
-    private static final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
+    static final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
         private final int limit;
         private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         private final CompletableFuture<byte[]> body = new CompletableFuture<>();

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.Closeable;
@@ -49,6 +50,7 @@ final class RuntimeHttp implements AutoCloseable {
     private final Consumer<String> completeRun;
     private final FullTaskScheduler fullTasks;
     private final FullWriteDispatch fullWrites;
+    private final Semaphore documentUploads = new Semaphore(2);
 
     @FunctionalInterface
     interface Answer {
@@ -144,7 +146,13 @@ final class RuntimeHttp implements AutoCloseable {
             return;
         }
         if ("GET".equals(operation) && path.matches("/v1/runs/r_[a-f0-9]{32}")) {
-            success(exchange, sessions.run(path.substring("/v1/runs/".length()), user).get("run"));
+            String run = path.substring("/v1/runs/".length());
+            var record = sessions.run(run, user).get("run");
+            if (assets != null && guard.protectedChannel()) {
+                var documents = assets.documentArtifacts(user, run);
+                if (!documents.isEmpty()) ((ObjectNode) record).set("artifacts", JSON.valueToTree(documents));
+            }
+            success(exchange, record);
             return;
         }
         if (assets != null && "GET".equals(operation)
@@ -210,8 +218,37 @@ final class RuntimeHttp implements AutoCloseable {
             }
         } else if ("POST".equals(operation) && leaf.equals("turns")) {
             submit(exchange, id, user);
+        } else if ("POST".equals(operation) && leaf.equals("artifacts") && assets != null && assets.documentUploads()) {
+            uploadDocument(exchange, id, user);
         } else {
             throw notFound();
+        }
+    }
+
+    private void uploadDocument(HttpExchange exchange, String session, String user) throws IOException, SQLException {
+        if (!guard.protectedChannel()) throw notFound();
+        var documents = assets.documents();
+        documents.requireUploadSession(user, session);
+        var contentType = exchange.getRequestHeaders().get("Content-Type");
+        if (contentType == null || contentType.size() != 1
+                || !cn.agentplatform.bundle.PortableDocumentTool.MIME.equals(contentType.getFirst())
+                || exchange.getRequestHeaders().containsKey("Content-Encoding")) {
+            throw new RequestRejected(415, "ARTIFACT_FORMAT_UNSUPPORTED", "Upload a raw DOCX document");
+        }
+        if (!documentUploads.tryAcquire()) {
+            throw new RequestRejected(429, "ARTIFACT_UPLOAD_BUSY", "The document upload limit has been reached");
+        }
+        try {
+            int limit = cn.agentplatform.bundle.PortableDocumentTool.MAX_FILE_BYTES;
+            byte[] bytes = exchange.getRequestBody().readNBytes(limit + 1);
+            LocalDocumentAssets.requireDocumentBytes(bytes);
+            LocalSessionAssets.ArtifactInfo uploaded;
+            try (var admitted = admit()) {
+                uploaded = documents.upload(user, session, bytes);
+            }
+            success(exchange, JSON.valueToTree(uploaded));
+        } finally {
+            documentUploads.release();
         }
     }
 
@@ -243,7 +280,7 @@ final class RuntimeHttp implements AutoCloseable {
             case "result" -> {
                 var result = sessions.taskResult(id, user);
                 if (assets != null && "SUCCEEDED".equals(result.get("state"))) {
-                    result.put("artifacts", assets.artifacts(user, sessions.task(id, user).turn().runId()));
+                    result.put("artifacts", assets.artifacts(user, sessions.task(id, user).turn().runId(), guard.protectedChannel()));
                 }
                 success(exchange, result);
             }
@@ -259,6 +296,7 @@ final class RuntimeHttp implements AutoCloseable {
     }
 
     private void download(HttpExchange exchange, String user, String run, String id) throws IOException, SQLException {
+        if (id.matches("art_[a-f0-9]{32}") && !guard.protectedChannel()) throw notFound();
         var attachment = assets.download(user, run, id);
         var info = attachment.info();
         var content = attachment.content();

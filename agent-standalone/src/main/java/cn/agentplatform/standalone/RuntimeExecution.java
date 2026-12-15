@@ -357,16 +357,20 @@ final class RuntimeExecution {
 
     private LocalTools.Prepared prepare(Context context, LocalTools.Tool tool, JsonNode arguments) {
         context.grant().require(tool.code(), clock);
-        if (tool.businessIntentField().isEmpty() || !arguments.isObject()) return tool.prepare(arguments);
-        var intent = context.grant().intents().get(tool.code());
-        if (intent == null || !intent.expiresAt().isAfter(clock.instant())) {
-            throw rejected("WRITE_INTENT_REQUIRED", "A supported write requires a current host business intent");
-        }
         String field = tool.businessIntentField();
-        if (arguments.has(field) && !intent.id().equals(arguments.path(field).textValue())) {
-            throw rejected("PLAN_INTENT_CHANGED", "The model cannot override a host business intent");
+        if (!field.isEmpty() && arguments.isObject()) {
+            var intent = context.grant().intents().get(tool.code());
+            if (intent == null || !intent.expiresAt().isAfter(clock.instant())) {
+                throw rejected("WRITE_INTENT_REQUIRED", "A supported write requires a current host business intent");
+            }
+            if (arguments.has(field) && !intent.id().equals(arguments.path(field).textValue())) {
+                throw rejected("PLAN_INTENT_CHANGED", "The model cannot override a host business intent");
+            }
+            arguments = ((ObjectNode) arguments.deepCopy()).put(field, intent.id());
         }
-        return tool.prepare(((ObjectNode) arguments.deepCopy()).put(field, intent.id()));
+        var prepared = tool.prepare(arguments);
+        if (tool.document()) tools.documents().preflight(context, prepared, assets.documents());
+        return prepared;
     }
 
     private JsonNode invoke(Context context, LocalTools.Tool tool, LocalTools.Prepared prepared, String callId) {
@@ -400,6 +404,7 @@ final class RuntimeExecution {
             }
             return writes.invoke(context, tool, prepared, callId);
         }
+        if (tool.document()) return tools.documents().read(context, prepared, assets.documents());
         if (checkpoints == null) return tool.send(prepared, null);
         return checkpoints.readTool(context, identities.get(tool.code()), prepared, callId,
                 () -> context.grant().require(tool.code(), clock), () -> tool.send(prepared, null));

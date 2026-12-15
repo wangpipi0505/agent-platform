@@ -48,6 +48,7 @@ public final class RuntimeCli {
             Map.entry("write-pending", Set.of("config", "confirmation-spool")),
             Map.entry("write-confirm", Set.of("config", "id", "confirmation-spool")),
             Map.entry("write-reconcile", Set.of("config", "id", "evidence-sha256", "confirmation-spool")),
+            Map.entry("write-document-receipt", Set.of("config", "id", "confirmation-spool")),
             Map.entry("write-submit", Set.of("config", "receipt", "confirmation-spool")),
             Map.entry("diagnose-export", fullOptions("run", "last", "profile", "policy", "fields", "out", "ack-sensitive-data")),
             Map.entry("diagnose-list", fullOptions("status", "since")),
@@ -124,7 +125,8 @@ public final class RuntimeCli {
                 var bundle = path(options, "bundle").toAbsolutePath().normalize();
                 var delivery = options.containsKey("delivery-root") ? path(options, "delivery-root") : bundle.getParent();
                 var installed = runtime.install(bundle, delivery, options.getOrDefault("profile", config.profile()),
-                        options.get("release-id"), options.get("archive-sha256"));
+                        options.get("release-id"), options.get("archive-sha256"),
+                        candidate -> LiteRuntime.checkDocumentCandidate(configFile, candidate, clock));
                 yield Map.of("status", "ACTIVE", "installation", installed);
             }
             case "check" -> Map.of("status", "ACTIVE", "installation", runtime.installed());
@@ -184,7 +186,7 @@ public final class RuntimeCli {
                 yield Map.of("releaseId", installed.releaseId(), "dispatched", status.dispatched(),
                         "outcomeUnknown", status.unknown());
             }
-            case "write-pending", "write-confirm", "write-reconcile", "write-submit" ->
+            case "write-pending", "write-confirm", "write-reconcile", "write-submit", "write-document-receipt" ->
                 writeApproval(args[0], configFile, config, runtime, options, clock);
             case "diagnose-export", "diagnose-list", "diagnose-show", "diagnose-import-conclusion", "logs-purge" ->
                 fullProfile ? fullDiagnostic(args[0], configFile, settings, config, runtime, options, clock)
@@ -325,13 +327,29 @@ public final class RuntimeCli {
         var settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
         var approval = WriteApproval.read(settings.path("writeConfirmation"), configFile.toAbsolutePath().getParent(),
                 optionalPath(options, "confirmation-spool"), clock);
-        var installed = runtime.maintenanceState().installation();
+        var current = runtime.maintenanceState();
+        var installed = current.installation();
         var ledger = WriteLedger.initialize(config.runtimeRoot(), installed.tenant(), installed.appCode(), clock);
         return switch (command) {
             case "write-pending" -> Map.of("pending", approval.list(ledger));
             case "write-confirm" -> Map.of("decision", approval.interactiveConfirm(ledger, required(options, "id"), System.console()));
             case "write-reconcile" -> Map.of("decision", approval.interactiveReconcile(ledger, required(options, "id"),
                     required(options, "evidence-sha256"), System.console()));
+            case "write-document-receipt" -> {
+                approval.authenticate(System.console());
+                var binding = ledger.documentBinding(required(options, "id"));
+                if (binding == null) yield Map.of("observation", Map.of("state", "UNKNOWN"));
+                var service = LocalDocumentService.read(settings.path("documentToolkit"), configFile.getParent(),
+                        installed.tenant(), installed.appCode(), clock);
+                var assets = new LocalDocumentAssets(current.database(), installed.tenant(), installed.appCode(), clock, false);
+                try {
+                    var observation = service.recover(binding, assets);
+                    yield Map.of("observation", observation, "evidenceSha256", ConfirmedWrites.argumentsDigest(observation));
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new InstallRejected("TOOL_INTERRUPTED", "The runtime stopped waiting for the document receipt");
+                }
+            }
             case "write-submit" -> Map.of("decision", approval.applyReceipt(ledger, path(options, "receipt")));
             default -> throw usage();
         };

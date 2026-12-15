@@ -94,6 +94,7 @@ public final class BundleVerifier {
         var result = new Result(releaseId, digest, inventory.archiveDigest(), profile, trust.version());
         var session = manifest.path("runtimePolicy").path("session");
         var definition = BundleJson.parse(inventory.file(DEFINITION).document());
+        verifyDocumentTools(manifest, inventory, definition);
         var promptFile = inventory.files().get(SYSTEM_PROMPT);
         String prompt = !runtimeMaterials || promptFile == null ? ""
                 : BundleJson.parse(promptFile.document()).path("body").asText("");
@@ -121,6 +122,23 @@ public final class BundleVerifier {
         return new VerifiedDelivery(result, app, sidecars, models, skills,
                 manifest.path("runtimePolicy").path("planMode").asText(), manifest.path("diagnostics"),
                 skillIdentities, definition);
+    }
+
+    private static void verifyDocumentTools(JsonNode manifest, Inventory inventory, JsonNode definition) {
+        boolean enabled = false;
+        for (var ref : definition.path("config").path("skillRefs")) {
+            String code = ref.path("code").asText();
+            if (!PortableDocumentTool.supports(code)) continue;
+            var contract = BundleJson.parse(inventory.file("skills/" + code + ".json").document());
+            PortableDocumentTool.validate(code, contract, ref);
+            enabled |= ref.path("enabled").asBoolean(true);
+        }
+        boolean declared = false;
+        for (var capability : manifest.path("runtime").path("requiredCapabilities")) {
+            declared |= PortableDocumentTool.CAPABILITY.equals(capability.asText());
+        }
+        if (enabled != declared) throw new BundleRejectedException("BUNDLE_DOCUMENT_CONTRACT_INVALID",
+                "The signed document capability and enabled DOCX tools must agree");
     }
 
     private static void verifyFiles(JsonNode files, Inventory inventory) {

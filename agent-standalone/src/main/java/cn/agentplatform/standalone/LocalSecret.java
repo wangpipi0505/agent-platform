@@ -15,6 +15,12 @@ final class LocalSecret {
     }
 
     static String read(String reference, Path directory, String errorCode) {
+        String value = readMaterial(reference, directory, errorCode);
+        if (value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) throw unavailable(errorCode);
+        return value;
+    }
+
+    static String readMaterial(String reference, Path directory, String errorCode) {
         if (!reference(reference)) throw unavailable(errorCode);
         String value;
         if (reference.startsWith("env:")) {
@@ -29,8 +35,7 @@ final class LocalSecret {
                 throw unavailable(errorCode);
             }
         }
-        if (value == null || value.isBlank() || value.length() > 8192
-                || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
+        if (value == null || value.isBlank() || value.length() > 8192) {
             throw unavailable(errorCode);
         }
         return value;

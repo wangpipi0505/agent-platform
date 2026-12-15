@@ -137,7 +137,8 @@ final class BundleFiles {
     }
 
     private static boolean capture(String name, boolean runtimeMaterials) {
-        return DOCUMENTS.contains(name) || runtimeMaterials && (name.equals(SYSTEM_PROMPT)
+        return DOCUMENTS.contains(name) || Set.of("skills/doc_docx_read.json", "skills/doc_docx_write.json").contains(name)
+                || runtimeMaterials && (name.equals(SYSTEM_PROMPT)
                 || name.matches("skills/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\\.json"));
     }
 

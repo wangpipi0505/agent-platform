@@ -2,6 +2,7 @@ package cn.agentplatform.standalone;
 
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -20,6 +21,7 @@ import java.util.Properties;
 import java.util.UUID;
 
 final class WriteLedger {
+    private static final ObjectMapper DOCUMENT_BINDINGS = new ObjectMapper();
     private static final Duration CONFIRMATION_VALIDITY = Duration.ofMinutes(15);
     private static final Duration MAX_INTENT_VALIDITY = Duration.ofHours(24);
     private static final String FILE_NAME = "write-control.sqlite";
@@ -211,6 +213,57 @@ final class WriteLedger {
     void applied(Permit permit, String verifiedOutcome) throws SQLException {
         requireDigest(verifiedOutcome);
         closeDispatch(permit, "APPLIED", verifiedOutcome);
+    }
+
+    void persistDocumentBinding(String dispatchKey, LocalDocumentService.Binding binding) throws SQLException {
+        write(connection -> {
+            var attempt = find(connection, "SELECT * FROM write_attempt WHERE dispatch_key=? AND state='DISPATCHED'", dispatchKey);
+            if (attempt == null || !documentMatches(attempt.action(), binding)) throw mismatch();
+            try (var schema = connection.createStatement()) {
+                schema.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS write_document_request (
+                          attempt_id TEXT PRIMARY KEY REFERENCES write_attempt(id), invocation TEXT NOT NULL
+                        )
+                        """);
+            }
+            try (var insert = statement(connection, "INSERT INTO write_document_request(attempt_id,invocation) VALUES(?,?)",
+                    attempt.decision().id(), DOCUMENT_BINDINGS.valueToTree(binding).toString())) {
+                insert.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    LocalDocumentService.Binding documentBinding(String id) throws SQLException {
+        try (var connection = open("ro")) {
+            checkScope(connection);
+            var attempt = requireEntry(connection, id);
+            if (attempt.decision().state() != State.UNKNOWN || !"doc_docx_write".equals(attempt.action().tool())) {
+                throw rejected("WRITE_NOT_UNKNOWN", "No unresolved document write matches this review");
+            }
+            try (var schema = connection.createStatement(); var table = schema.executeQuery("""
+                    SELECT 1 FROM sqlite_master WHERE type='table' AND name='write_document_request'
+                    """)) {
+                if (!table.next()) return null;
+            }
+            try (var select = statement(connection, "SELECT invocation FROM write_document_request WHERE attempt_id=?", id);
+                    var row = select.executeQuery()) {
+                if (!row.next()) return null;
+                try {
+                    var binding = DOCUMENT_BINDINGS.readValue(row.getString(1), LocalDocumentService.Binding.class);
+                    if (!documentMatches(attempt.action(), binding)) throw mismatch();
+                    return binding;
+                } catch (IOException malformed) {
+                    throw mismatch();
+                }
+            }
+        }
+    }
+
+    private static boolean documentMatches(Action action, LocalDocumentService.Binding binding) {
+        return "doc_docx_write".equals(action.tool()) && action.tool().equals(binding.skill())
+                && action.releaseId().equals(binding.release()) && action.user().equals(binding.user())
+                && action.session().equals(binding.session()) && action.run().equals(binding.run());
     }
 
     void outcomeUnknown(Permit permit) throws SQLException {

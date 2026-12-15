@@ -97,12 +97,24 @@ final class RuntimeInstaller {
 
     Installation install(Path source, Path deliveryRoot, String targetProfile, String expectedRelease,
             String expectedArchive) throws IOException, SQLException {
+        return install(source, deliveryRoot, targetProfile, expectedRelease, expectedArchive, candidate -> {
+            throw new InstallRejected("DOCUMENT_BINDING_INVALID", "Installation of DOCX requires a verified local service configuration");
+        });
+    }
+
+    Installation install(Path source, Path deliveryRoot, String targetProfile, String expectedRelease,
+            String expectedArchive, Smoke documentCheck) throws IOException, SQLException {
         if (!"lite".equals(targetProfile)) {
             throw new InstallRejected("RUNTIME_PROFILE_UNSUPPORTED", "This installation supports the lite profile");
         }
         Path bundle = source.toAbsolutePath().normalize();
         Path sidecarRoot = deliveryRoot.toAbsolutePath().normalize();
         var verified = verify(bundle, sidecarRoot, targetProfile, expectedArchive);
+        boolean needsDocumentCheck = false;
+        for (var ref : verified.frozenDefinition().path("config").path("skillRefs")) {
+            needsDocumentCheck |= ref.path("enabled").asBoolean(true)
+                    && cn.agentplatform.bundle.PortableDocumentTool.supports(ref.path("code").asText());
+        }
         if (expectedRelease != null && !expectedRelease.equals(verified.result().releaseId())) {
             throw new InstallRejected("BUNDLE_RELEASE_ID_MISMATCH", "Bundle releaseId differs from the handoff receipt");
         }
@@ -121,7 +133,9 @@ final class RuntimeInstaller {
                     throw new InstallRejected("UPGRADE_REQUIRED", "A different release requires the upgrade workflow");
                 }
                 requireSameContent(active, wanted);
-                return inspect(releases.resolve(key(active.releaseId())), active).installation();
+                var saved = inspect(releases.resolve(key(active.releaseId())), active);
+                if (needsDocumentCheck) documentCheck.verify(saved);
+                return saved.installation();
             }
 
             Path releaseDir = releases.resolve(key(wanted.releaseId()));
@@ -129,7 +143,9 @@ final class RuntimeInstaller {
                 // An earlier process may have published staging before writing its active pointer.
                 var staged = readInstallation(releaseDir.resolve(RECEIPT));
                 requireSameContent(staged, wanted);
-                var resumed = inspect(releaseDir, staged).installation();
+                var saved = inspect(releaseDir, staged);
+                if (needsDocumentCheck) documentCheck.verify(saved);
+                var resumed = saved.installation();
                 activate(pointer, resumed);
                 return resumed;
             }
@@ -138,7 +154,9 @@ final class RuntimeInstaller {
             try {
                 stageMaterials(staging, bundle, sidecarRoot, verified, wanted.archive());
                 createDatabase(staging.resolve(DB), wanted);
-                var reverified = inspect(staging, wanted).installation();
+                var saved = inspect(staging, wanted);
+                if (needsDocumentCheck) documentCheck.verify(saved);
+                var reverified = saved.installation();
                 writeReceipt(staging.resolve(RECEIPT), reverified);
                 Files.move(staging, releaseDir, ATOMIC_MOVE);
                 activate(pointer, reverified);
