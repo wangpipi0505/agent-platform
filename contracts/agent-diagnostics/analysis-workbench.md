@@ -1,5 +1,7 @@
 # 平台诊断归因
 
+部署方将管理台深链 `#/diagnostics` 提供给已登记的诊断来源管理员和操作员。页面要求已验证的平台会话，导入、读取、标注及导出均由 Monitor 按所选租户和来源逐次授权。
+
 `GET /admin/diagnostics/sources/{sourceId}/imports/{importId}/analysis` 返回[归因结果](attribution.schema.json)。请求使用门户委托，动作 `diagnostic.import.analyze` 绑定同一来源及导入编号。监控服务按正式 IAM 票据的租户和主体，以及来源管理员、操作员名单查询已验证报告。未登记的主体返回 403，跨租户或跨来源记录返回 404。响应使用 `Cache-Control: no-store`。
 
 固定规则版本 `1.0.0` 用同一算法读取独立运行时报告和同形平台报告。规则取已核验报告的结构化错误码、组件及 HTTP 状态、契约字段路径、配置摘要和时长。证据返回指向报告的 JSON Pointer 与对应校验后标量。置信度由匹配条件和出现位置决定，同分使用固定规则顺序。缺乏结构化依据时返回 `top1: null` 和空 `candidates`。部署方自定义规则仅在本地生效，导入报告中的建议与任何材料均无法改变平台规则。

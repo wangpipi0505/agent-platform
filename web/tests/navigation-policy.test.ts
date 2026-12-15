@@ -40,8 +40,9 @@ it("单一来源：20 个菜单入口与全部页面登记齐全且字段完整"
     expect(entry.area.length, entry.key).toBeGreaterThan(0);
     const roles = typeof entry.read === "string" ? [entry.read] : entry.read;
     expect(roles, entry.key).not.toHaveLength(0);
+    const allowed = entry.key === "diagnostics-workbench" ? ["session"] : ["builder", "approve", "operator", "admin", "user"];
     for (const role of roles) {
-      expect(["builder", "approve", "operator", "admin", "user"], entry.key).toContain(role);
+      expect(allowed, entry.key).toContain(role);
     }
   }
   expect(pageByKey["apps"].menu).toBe(true);
@@ -66,9 +67,8 @@ it("C0-1 挂起线：Semantic*/onboarding 移出菜单但代码保留、深链�
 
 it("保留旧页面的开发会话读门，授权管理仅对管理员开放", () => {
   expect(PAGE_ACCESS_VERSION).toBe(2);
-  for (const entry of pageAccess) {
-    expect(entry.read, entry.key).not.toBe("session");
-  }
+  expect(pageAccess.filter(entry => entry.read === "session").map(entry => entry.key))
+    .toEqual(["diagnostics-workbench"]);
   const grants = pageByKey["platform-authorizations"];
   expect(navigationDecision(grants, { hasToken: true, roles: ["ADMIN"], pages: [] }).allow).toBe(false);
   expect(navigationDecision(grants, { hasToken: true, roles: [], pages: [grants.path] }).allow).toBe(true);

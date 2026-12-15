@@ -42,7 +42,7 @@ export const pageAccess: PageAccessEntry[] = [
   // ② 任务与运行
   { key: "operations", path: "/operations", title: "运行中心", area: "任务与运行", read: "operator", write: "admin", menu: true },
   { key: "runs", path: "/runs", title: "运行监控", area: "任务与运行", read: ["builder", "operator"], write: "", menu: true },
-  { key: "diagnostics-workbench", path: "/diagnostics", title: "离线诊断", area: "任务与运行", read: "session", write: "", menu: true },
+  { key: "diagnostics-workbench", path: "/diagnostics", title: "离线诊断", area: "任务与运行", read: "session", write: "", menu: false },
   { key: "run-detail", path: "/runs", route: "/runs/:runId", title: "运行详情", area: "任务与运行", read: ["builder", "operator"], write: "", menu: false },
   // F3-2：管理台只读计划详情（前端稿 §5.3）——追加式登记在既有任务与运行条目后、
   // 挂起线（C0-1 标记）之前；纯只读页无写操作（write 留空），不进菜单、深链可打开。
@@ -146,8 +146,8 @@ export function navigationDecision(
   auth: PageSession,
 ): { allow: boolean; reason?: "session" | "role" } {
   if (!auth.hasToken) return { allow: false, reason: "session" };
-  // Source-specific diagnostic permissions are resolved by monitor for each request.
-  if (entry.read === "session") return { allow: true };
+  // A diagnostic source is selected inside this direct route. Monitor authorizes every request for that source.
+  if (entry.key === "diagnostics-workbench") return { allow: true };
   if (auth.pages) {
     // The matched Vue Router entry supplies the exact template for parameter routes.
     return auth.pages.includes(entry.route ?? entry.path)

@@ -23,3 +23,15 @@ it("separates the four management menus and treats each parameter template as it
   expect(navigationDecision(pageByKey.skills, { hasToken: true, roles: ["USER"] }))
     .toEqual({ allow: false, reason: "role" });
 });
+
+it("opens the diagnostic deep link only after session verification without adding a global menu", () => {
+  const diagnostic = pageByKey["diagnostics-workbench"];
+  expect(diagnostic.path).toBe("/diagnostics");
+  expect(menuEntries().some(entry => entry.key === diagnostic.key)).toBe(false);
+  expect(navigationDecision(diagnostic, { hasToken: false, roles: ["ADMIN"], pages: ["/diagnostics"] }))
+    .toEqual({ allow: false, reason: "session" });
+  expect(navigationDecision(diagnostic, { hasToken: true, roles: ["USER"], pages: [] }))
+    .toEqual({ allow: true });
+  expect(navigationDecision(pageByKey["runs"], { hasToken: true, roles: ["USER"], pages: [] }))
+    .toEqual({ allow: false, reason: "role" });
+});
