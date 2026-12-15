@@ -29,6 +29,30 @@ class InitialChatRulesBuiltinTest {
     }
 
     @Test
+    void purePublishedFlowAcceptsExactBuiltinPlanReferences() {
+        assertDoesNotThrow(() -> GraphRules.requirePublishedFlow(flowSnapshot()));
+    }
+
+    @Test
+    void publishedFlowKeepsBuiltinIdentityAndPureGraphAdmission() {
+        rejectsFlow(snapshot -> pin(snapshot, 0).put("sha256", "b".repeat(64)));
+        rejectsFlow(snapshot -> ((ObjectNode) snapshot.at("/builtinOrigins/0")).put("state", "DISABLED"));
+        rejectsFlow(snapshot -> {
+            var declared = config(snapshot).withArray("skillRefs").addObject()
+                    .put("code", "doc_docx_write").put("version", 1).put("usage", "PLAN");
+            var published = pin(snapshot, 1).put("usage", "PLAN");
+            published.withArray("origins").insert(0, Json.object().put("kind", "APP_SELECTED")
+                    .put("visibility", "APPLICATION").set("source", declared));
+            ((ObjectNode) snapshot.at("/builtinOrigins/1")).put("directoryRevision", 18);
+        });
+        rejectsFlow(snapshot -> config(snapshot).putObject("modelBinding").put("modelEntryId", 4));
+        rejectsFlow(snapshot -> config(snapshot).putArray("tools").addObject().put("code", "doc_docx_read"));
+        rejectsFlow(snapshot -> ((ObjectNode) snapshot.at("/definition/nodes/0")).put("type", "SKILL"));
+        rejectsFlow(snapshot -> ((ObjectNode) snapshot.at("/definition/nodes/0")).putObject("skillRef")
+                .put("code", "doc_docx_read").put("version", 1));
+    }
+
+    @Test
     void initialModelRequestLeavesPlanSkillsInTheFrozenSnapshot() {
         var snapshot = snapshot();
         var original = snapshot.deepCopy();
@@ -76,6 +100,24 @@ class InitialChatRulesBuiltinTest {
         rejects(snapshot -> pin(snapshot, 1).put("usage", "PLAN"));
         rejects(snapshot -> ((com.fasterxml.jackson.databind.node.ArrayNode)
                 snapshot.at("/dependencyVersions/skillRefs")).remove(1));
+    }
+
+    private static ObjectNode flowSnapshot() {
+        var snapshot = snapshot().put("type", "FLOW");
+        config(snapshot).remove(List.of("modelBinding", "systemPrompt", "promptSource"));
+        ((ObjectNode) snapshot.path("dependencyVersions")).remove("modelRefs");
+        var graph = snapshot.putObject("definition");
+        graph.putArray("nodes").addObject().put("id", "start").put("type", "START");
+        graph.withArray("nodes").addObject().put("id", "end").put("type", "END");
+        graph.putArray("edges").addObject().put("from", "start").put("to", "end");
+        return snapshot;
+    }
+
+    private static void rejectsFlow(Consumer<ObjectNode> corrupt) {
+        var snapshot = flowSnapshot();
+        corrupt.accept(snapshot);
+        var error = assertThrows(PlatformException.class, () -> GraphRules.requirePublishedFlow(snapshot));
+        assertEquals("RUN_AUTHORITY_DENIED", error.code());
     }
 
     private static void rejects(Consumer<ObjectNode> corrupt) {

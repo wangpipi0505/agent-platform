@@ -144,8 +144,9 @@ public final class GraphRules {
     private static boolean dependency(JsonNode value){return value!=null&&!value.isMissingNode()&&!value.isNull()&&(!value.isContainerNode()||!value.isEmpty());}
     static boolean planSkillsOnly(JsonNode snapshot) {
         var builtin = snapshot.at("/config/builtinSkillRefs");
-        if ("CHAT".equals(snapshot.path("type").asText()) && !builtin.isMissingNode())
-            return frozenChatSkills(snapshot, builtin);
+        String type = snapshot.path("type").asText();
+        if (!builtin.isMissingNode() && ("CHAT".equals(type) || "FLOW".equals(type)))
+            return frozenBuiltinPlanSkills(snapshot, builtin);
         var declared = snapshot.path("config").path("skillRefs");
         var pinned = snapshot.path("dependencyVersions").path("skillRefs");
         if (!dependency(declared) && !dependency(pinned)) return true;
@@ -178,7 +179,7 @@ public final class GraphRules {
             "code", "version", "skillVersionId", "sha256", "directoryRevision", "displayOrder",
             "platformEnabled", "disabledReason", "disabledBy", "disabledDraftRev");
 
-    private static boolean frozenChatSkills(JsonNode snapshot, JsonNode builtinRefs) {
+    private static boolean frozenBuiltinPlanSkills(JsonNode snapshot, JsonNode builtinRefs) {
         var declared = bySkillCode(snapshot.at("/config/skillRefs"));
         var pins = bySkillCode(snapshot.at("/dependencyVersions/skillRefs"));
         var builtins = bySkillCode(builtinRefs);
