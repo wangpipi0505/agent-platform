@@ -33,3 +33,22 @@ const changed = JSON.parse(vectors.preimage);
 changed.appName += '!';
 assert.notEqual('sha256:' + sha256(canonicalJson(changed)), vectors.releaseId);
 console.log('Bundle 附录 D：两份输入的 JCS 预映像、releaseId 和签名输入一致，内容篡改反例通过');
+
+const contentFixture = new URL('../contracts/agent-bundle/content-digest-vector.json', import.meta.url);
+const contentVector = JSON.parse(await readFile(contentFixture, 'utf8'));
+const manifest = contentVector.manifest;
+const contentPrefixes = ['app/', 'prompts/', 'skills/', 'models/', 'policies/', 'ui/',
+  'diagnostics/', 'smoke/', 'evals/baseline/'];
+const utf8Order = field => (left, right) => Buffer.compare(Buffer.from(left[field]), Buffer.from(right[field]));
+const material = {
+  schemaVersion: manifest.schemaVersion,
+  appCode: manifest.appCode,
+  files: manifest.files.filter(({path}) => contentPrefixes.some(prefix => path.startsWith(prefix)))
+    .sort(utf8Order('path')),
+  artifacts: manifest.artifacts.map(({artifactId, type, contentDigest}) => ({artifactId, type, contentDigest}))
+    .sort(utf8Order('artifactId')),
+};
+const contentPreimage = canonicalJson(material);
+assert.equal(contentPreimage, contentVector.preimage);
+assert.equal('sha256:' + sha256(contentPreimage), contentVector.contentDigest);
+console.log('Bundle contentDigest：应用内容、评测基线和随附制品的预映像一致');

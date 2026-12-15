@@ -1,0 +1,125 @@
+package cn.agentplatform.bundle;
+
+import static cn.agentplatform.bundle.BundleFiles.*;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
+
+/** 只读校验交付归档或已暂存的目录。验证阶段不解包到激活目录。 */
+public final class BundleVerifier {
+    public record Result(String releaseId, String contentDigest, String archiveSha256, String profile,
+                         long trustVersion) {}
+
+    private BundleVerifier() {}
+
+    public static Result verify(Path bundle, Path deliveryRoot, ReleaseTrust trust,
+                                Instant trustedTime, String targetProfile, String runtimeVersion,
+                                String expectedArchiveDigest) throws IOException {
+        var inventory = BundleFiles.read(bundle);
+        if (expectedArchiveDigest != null && !expectedArchiveDigest.equals(inventory.archiveDigest())) {
+            throw new BundleRejectedException("BUNDLE_ARCHIVE_DIGEST_MISMATCH", "Archive SHA-256 does not match");
+        }
+        byte[] bytes = inventory.file(MANIFEST).document();
+        String releaseId = trust.verifyBundle(bytes, inventory.file(SIGNATURE).document(), trustedTime);
+        var manifest = BundleJson.parse(bytes);
+        BundleSchemas.requireManifest(manifest);
+        String profile = BundleRuntime.requireCompatible(manifest.path("runtime"), targetProfile, runtimeVersion);
+        verifyFiles(manifest.path("files"), inventory);
+        verifyArtifacts(manifest.path("artifacts"), inventory, deliveryRoot);
+        String digest = BundleContentDigest.calculate(manifest);
+        if (!digest.equals(manifest.path("contentDigest").textValue())) {
+            throw new BundleRejectedException("BUNDLE_CONTENT_DIGEST_MISMATCH", "Bundle contentDigest does not match");
+        }
+        verifyDocuments(manifest, inventory, digest);
+        return new Result(releaseId, digest, inventory.archiveDigest(), profile, trust.version());
+    }
+
+    private static void verifyFiles(JsonNode files, Inventory inventory) {
+        var listed = BundleContentDigest.index(files, "path");
+        String previous = null;
+        for (JsonNode expected : files) {
+            String path = expected.path("path").textValue();
+            requirePath(path);
+            if (previous != null && BundleJson.compareUtf8(previous, path) >= 0) {
+                throw new BundleRejectedException("BUNDLE_FILE_ORDER_INVALID", "Bundle file paths are not UTF-8 sorted");
+            }
+            previous = path;
+            var data = inventory.file(path);
+            if (data.size() != expected.path("size").longValue()
+                    || !data.digest().equals(expected.path("sha256").textValue())) {
+                throw new BundleRejectedException("BUNDLE_FILE_MISMATCH", "Bundle file does not match its manifest: " + path);
+            }
+        }
+        for (String path : inventory.files().keySet()) {
+            if (!MANIFEST.equals(path) && !SIGNATURE.equals(path) && !listed.containsKey(path)) {
+                throw new BundleRejectedException("BUNDLE_UNLISTED_FILE", "Bundle contains a file absent from the manifest");
+            }
+        }
+    }
+
+    private static void verifyArtifacts(JsonNode artifacts, Inventory inventory, Path deliveryRoot) throws IOException {
+        for (var artifact : BundleContentDigest.index(artifacts, "artifactId").values()) {
+            var location = artifact.path("location");
+            String path = location.path("path").textValue();
+            requirePath(path);
+            String type = artifact.path("type").textValue();
+            if (!Set.of("file", "binary", "flow", "algorithm").contains(type)) {
+                throw new BundleRejectedException("BUNDLE_ARTIFACT_UNSUPPORTED", "Bundle artifact content format is unsupported");
+            }
+            boolean bundled = "bundle".equals(location.path("kind").textValue());
+            if (bundled && Set.of(MANIFEST, SIGNATURE).contains(path)) {
+                throw new BundleRejectedException("BUNDLE_ARTIFACT_MISMATCH", "Artifact points to Bundle metadata");
+            }
+            FileData data = bundled ? inventory.file(path) : sidecar(deliveryRoot, path);
+            if (!data.digest().equals(artifact.path("sha256").textValue())
+                    || !data.digest().equals(artifact.path("contentDigest").textValue())) {
+                throw new BundleRejectedException("BUNDLE_ARTIFACT_MISMATCH", "Bundle artifact integrity check failed");
+            }
+        }
+    }
+
+    private static void verifyDocuments(JsonNode manifest, Inventory inventory, String digest) {
+        BundleJson.parse(inventory.file(DEFINITION).document());
+        BundleModels.read(inventory.file(MODELS).document());
+        BundleJson.parse(inventory.file(SBOM).document());
+        matchDocument(manifest, inventory, "runtimePolicy", POLICY);
+        matchDocument(manifest, inventory, "diagnostics", DIAGNOSTICS);
+        matchDocument(manifest, inventory, "smoke", SMOKE);
+        var caseIds = new HashSet<String>();
+        for (JsonNode smoke : manifest.path("smoke").path("cases")) {
+            String path = smoke.path("path").textValue();
+            inventory.file(path);
+            if (SMOKE.equals(path) || !caseIds.add(smoke.path("id").textValue())) {
+                throw new BundleRejectedException("BUNDLE_POLICY_MISMATCH", "Invalid or repeated smoke case");
+            }
+        }
+        var source = manifest.path("source");
+        var baseline = BundleJson.parse(inventory.file(BASELINE).document());
+        var platform = BundleJson.parse(inventory.file(PLATFORM_REPORT).document());
+        var report = BundleJson.parse(inventory.file(EXPORT_REPORT).document());
+        // 历史数据集摘要来自已冻结的平台评测，已脱敏的 Bundle 文件字节由 files 单独核对。
+        if (!"ACCEPTED".equals(platform.path("status").asText())
+                || platform.path("reportId").asText().isBlank()
+                || !manifest.path("appCode").equals(platform.path("appCode"))
+                || !source.path("candidateSha256").equals(platform.path("candidateSha256"))
+                || !source.path("semanticDigest").equals(platform.path("semanticDigest"))
+                || !baseline.path("datasetSha256").asText().matches("[0-9a-f]{64}")
+                || !baseline.path("datasetSha256").equals(platform.path("datasetSha256"))
+                || !baseline.path("cases").isArray() || baseline.path("cases").isEmpty()
+                || !"PASSED".equals(report.path("status").asText())
+                || !manifest.path("runtime").path("profile").equals(report.path("profile"))
+                || !digest.equals(report.path("contentDigest").textValue())) {
+            throw new BundleRejectedException("BUNDLE_REPORT_MISMATCH", "Bundle reports do not bind the frozen candidate and content");
+        }
+    }
+
+    private static void matchDocument(JsonNode manifest, Inventory inventory, String field, String file) {
+        if (!manifest.path(field).equals(BundleJson.parse(inventory.file(file).document()))) {
+            throw new BundleRejectedException("BUNDLE_POLICY_MISMATCH", "Bundle declaration differs from its file: " + field);
+        }
+    }
+}

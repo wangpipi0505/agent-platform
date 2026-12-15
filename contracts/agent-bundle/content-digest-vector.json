@@ -1,0 +1,38 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "appCode": "um-proof",
+    "files": [
+      {
+        "path": "evals/reports/result.json",
+        "size": 5,
+        "sha256": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      {
+        "path": "evals/baseline/cases.json",
+        "size": 3,
+        "sha256": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      {
+        "path": "app/definition.json",
+        "size": 2,
+        "sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ],
+    "artifacts": [
+      {
+        "artifactId": "model-card",
+        "type": "binary",
+        "contentDigest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "sha256": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "location": {
+          "kind": "sidecar",
+          "path": "attachments/card"
+        }
+      }
+    ],
+    "createdAt": "2026-12-15T00:00:00Z"
+  },
+  "preimage": "{\"appCode\":\"um-proof\",\"artifacts\":[{\"artifactId\":\"model-card\",\"contentDigest\":\"sha256:4444444444444444444444444444444444444444444444444444444444444444\",\"type\":\"binary\"}],\"files\":[{\"path\":\"app/definition.json\",\"sha256\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"size\":2},{\"path\":\"evals/baseline/cases.json\",\"sha256\":\"sha256:2222222222222222222222222222222222222222222222222222222222222222\",\"size\":3}],\"schemaVersion\":1}",
+  "contentDigest": "sha256:a3c2c609d9b8f4e77801673e49ad181d3b0af8610dde3092e30e9e644f07f125"
+}
