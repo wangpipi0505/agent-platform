@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /** 只读校验交付归档或已暂存的目录。验证阶段不解包到激活目录。 */
@@ -19,6 +21,20 @@ public final class BundleVerifier {
     public static Result verify(Path bundle, Path deliveryRoot, ReleaseTrust trust,
                                 Instant trustedTime, String targetProfile, String runtimeVersion,
                                 String expectedArchiveDigest) throws IOException {
+        return verifyDelivery(bundle, deliveryRoot, trust, trustedTime, targetProfile, runtimeVersion,
+                expectedArchiveDigest).result();
+    }
+
+    public record VerifiedDelivery(Result result, String appCode, List<String> sidecarPaths) {
+        public VerifiedDelivery {
+            sidecarPaths = List.copyOf(sidecarPaths);
+        }
+    }
+
+    /** Provides only signed deployment metadata after completing the same checks as verify. */
+    public static VerifiedDelivery verifyDelivery(Path bundle, Path deliveryRoot, ReleaseTrust trust,
+            Instant trustedTime, String targetProfile, String runtimeVersion, String expectedArchiveDigest)
+            throws IOException {
         var inventory = BundleFiles.read(bundle);
         if (expectedArchiveDigest != null && !expectedArchiveDigest.equals(inventory.archiveDigest())) {
             throw new BundleRejectedException("BUNDLE_ARCHIVE_DIGEST_MISMATCH", "Archive SHA-256 does not match");
@@ -29,13 +45,14 @@ public final class BundleVerifier {
         BundleSchemas.requireManifest(manifest);
         String profile = BundleRuntime.requireCompatible(manifest.path("runtime"), targetProfile, runtimeVersion);
         verifyFiles(manifest.path("files"), inventory);
-        verifyArtifacts(manifest.path("artifacts"), inventory, deliveryRoot);
+        var sidecars = verifyArtifacts(manifest.path("artifacts"), inventory, deliveryRoot);
         String digest = BundleContentDigest.calculate(manifest);
         if (!digest.equals(manifest.path("contentDigest").textValue())) {
             throw new BundleRejectedException("BUNDLE_CONTENT_DIGEST_MISMATCH", "Bundle contentDigest does not match");
         }
         verifyDocuments(manifest, inventory, digest);
-        return new Result(releaseId, digest, inventory.archiveDigest(), profile, trust.version());
+        var result = new Result(releaseId, digest, inventory.archiveDigest(), profile, trust.version());
+        return new VerifiedDelivery(result, manifest.path("appCode").textValue(), sidecars);
     }
 
     private static void verifyFiles(JsonNode files, Inventory inventory) {
@@ -61,7 +78,8 @@ public final class BundleVerifier {
         }
     }
 
-    private static void verifyArtifacts(JsonNode artifacts, Inventory inventory, Path deliveryRoot) throws IOException {
+    private static List<String> verifyArtifacts(JsonNode artifacts, Inventory inventory, Path deliveryRoot) throws IOException {
+        var sidecars = new LinkedHashSet<String>();
         for (var artifact : BundleContentDigest.index(artifacts, "artifactId").values()) {
             var location = artifact.path("location");
             String path = location.path("path").textValue();
@@ -79,7 +97,9 @@ public final class BundleVerifier {
                     || !data.digest().equals(artifact.path("contentDigest").textValue())) {
                 throw new BundleRejectedException("BUNDLE_ARTIFACT_MISMATCH", "Bundle artifact integrity check failed");
             }
+            if (!bundled) sidecars.add(path);
         }
+        return List.copyOf(sidecars);
     }
 
     private static void verifyDocuments(JsonNode manifest, Inventory inventory, String digest) {

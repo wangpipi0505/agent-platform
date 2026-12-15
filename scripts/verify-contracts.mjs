@@ -93,6 +93,21 @@ for (const [module, namespace] of [['agent-bundle', 'bundle'], ['agent-execution
   }
  }
 }
+const standalone = 'agent-standalone';
+if (!parentPom.includes(`<module>${standalone}</module>`)) throw new Error(`${standalone}未注册到 Maven reactor`);
+const standalonePom = await readFile(path.join(root, standalone, 'pom.xml'), 'utf8');
+for (const [block] of standalonePom.matchAll(/<dependency>[\s\S]*?<\/dependency>/g)) {
+ if (/<groupId>\s*cn\.agentplatform\s*<\/groupId>/.test(block)
+     && !/<artifactId>\s*(?:agent-bundle|agent-execution-core)\s*<\/artifactId>/.test(block)) {
+  throw new Error(`${standalone}只能引用 Bundle 和执行内核技术库`);
+ }
+}
+for (const file of await javaFiles(path.join(root, standalone, 'src'))) {
+ const source = await readFile(file, 'utf8');
+ if (/\bimport\s+(?:static\s+)?cn\.agentplatform\.(?!bundle\.|execution\.|standalone\.)/.test(source)) {
+  throw new Error(`${path.relative(root, file)}引入平台业务服务`);
+ }
+}
 JSON.parse(await readFile(path.join(root,'contracts/graph-definition.schema.json'),'utf8'));
 // EX-10/11 是独立源码契约，不叠加/冒充网关实时文档；五个入口必须仍有真实 Controller。
 const capabilityApi=JSON.parse(await readFile(path.join(root,'contracts/capability-package.openapi.json'),'utf8'));
@@ -140,4 +155,4 @@ if(routes.portalSurface.length+routes.stale.length>0)console.log(`G-9 路由目�
 const capability=spawnSync(process.execPath,[path.join(root,'scripts/verify-capability-package.mjs'),...args],{stdio:'inherit',windowsHide:true});
 if(capability.error)throw capability.error;
 if(capability.status!==0)process.exit(capability.status??1);
-console.log('v1.2快照、四契约冻结内容（skill历史前缀）、EX-05消费映射与七模块依赖边界通过');
+console.log('v1.2快照、四契约冻结内容（skill历史前缀）、EX-05消费映射、平台服务与独立模块依赖边界通过');

@@ -119,6 +119,10 @@ class BundleVerificationTest {
     @Test
     void signedContentAndSidecarsAreCheckedAgainstBytes() throws Exception {
         Path archive = write("release.tar.zst");
+        var verified = BundleVerifier.verifyDelivery(archive, delivery, trust, NOW, null, "1.0.0", null);
+        assertEquals("proof-app", verified.appCode());
+        assertEquals(java.util.List.of("material.txt"), verified.sidecarPaths());
+        assertEquals(verify(archive, null, null), verified.result());
         var changed = entries(archive);
         changed.put("app/definition.json", "[]".getBytes(UTF_8));
         Path tampered = makeArchive("tampered.tar.zst", changed);
