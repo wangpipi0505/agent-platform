@@ -1,0 +1,6 @@
+"""Utilities for $project_title."""
+
+
+def get_project_title() -> str:
+    """Return the configured project title."""
+    return "$project_title"

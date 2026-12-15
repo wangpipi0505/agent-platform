@@ -1,0 +1,25 @@
+{
+  "templateCode": "python-module",
+  "version": 1,
+  "templateSha256": "sha256:908362eaaa0b1df12636829bac7340d3bbf543f6f7edcd8307b47d611a4d4c23",
+  "variables": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "module_name"
+    ],
+    "properties": {
+      "module_name": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      },
+      "project_title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "default": "Generated Python Module"
+      }
+    }
+  },
+  "fileContentType": "application/zip"
+}

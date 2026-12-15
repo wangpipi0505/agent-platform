@@ -1,0 +1,21 @@
+{
+  "code": "approved-code-text",
+  "name": "辅助代码文本",
+  "description": "输出供审阅的代码文本和配套测试说明",
+  "content": "请为以下需求生成供审阅的 {{language}} 代码文本。先明确输入、输出和错误处理，再给出最小实现和测试样例。代码及测试以文本返回。\n\n需求：{{task}}\n",
+  "variables": [
+    {
+      "name": "language",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "task",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "outputContract": {
+    "kind": "text"
+  }
+}

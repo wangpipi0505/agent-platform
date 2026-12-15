@@ -1,0 +1,16 @@
+{
+  "code": "python-module",
+  "files": [
+    {
+      "output": "README.md",
+      "sha256": "sha256:fe91dad0fb5c85f719d714c48e8ae1d2e223b5e20def933087018e6b550f59d1",
+      "source": "readme.txt"
+    },
+    {
+      "output": "src/$module_name/__init__.py",
+      "sha256": "sha256:0926598f8eb5375b789c1fcd43143381e89f1aa3c17a66d8c903509dc217dd0a",
+      "source": "module.txt"
+    }
+  ],
+  "version": 1
+}
