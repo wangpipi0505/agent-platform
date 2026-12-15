@@ -10,6 +10,7 @@ import cn.agentplatform.engine.application.*;
 import cn.agentplatform.engine.domain.*;
 import cn.agentplatform.common.authority.HttpCurrentAuthorityClient.RetainedAuthorization;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.*;
 import java.net.*;
 import java.net.http.*;
@@ -28,6 +29,7 @@ import org.springframework.boot.autoconfigure.*;
 import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.*;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -480,6 +482,55 @@ class RunObservationStatusHttpPostgresTest {
         assertThat(forbidden.body()).doesNotContain("diagnosticReport", "diagnosticAnalysis");
         System.out.println("M4_NATIVE failedOwned=200 crossTenant=404 top1=AUTH_CREDENTIAL_INVALID"
                 + " readOnlyDbConnections=1 authorityChecks=2 businessConnections=0");
+    }
+
+    @Test
+    void disabledDiagnosticProjectionPreservesTheSameFailedRunAndItsAuthorization() throws Exception {
+        long id = failedDiagnosticRun(true);
+        String run = publicId(id);
+        String route = "/admin/runs/" + run;
+        var ticket = metadataThenStatus(run);
+        var before = facts();
+        int connections = dependencyCalls.get();
+        int authorityBefore = iam.authorityCalls();
+        statements.clear();
+        var enabled = request("GET", route, ticket, null);
+        assertThat(enabled.statusCode()).as(enabled.body()).isEqualTo(200);
+        var business = (ObjectNode) Json.read(enabled.body()).path("data");
+        assertThat(business.has("diagnosticReport")).isTrue();
+        assertThat(business.at("/diagnosticAnalysis/top1/code").textValue()).isEqualTo("AUTH_CREDENTIAL_INVALID");
+        business.remove(List.of("diagnosticReport", "diagnosticAnalysis"));
+        assertReadOnlySql();
+        var enabledQueries = statements.stream().map(Sql::sql).toList();
+        assertThat(iam.authorityCalls()).isEqualTo(authorityBefore + 2);
+
+        var properties = context.getEnvironment().getPropertySources();
+        String testSource = "a10DisabledPlatformProjection";
+        var controller = context.getBean(RunController.class);
+        var beanFactory = context.getAutowireCapableBeanFactory();
+        properties.addFirst(new MapPropertySource(testSource, Map.of("agent.diagnostics.platform-projection.enabled", "false")));
+        // Rebind the deployment property in this test so both reads use the same persisted run and HTTP receiver.
+        try {
+            beanFactory.autowireBean(controller);
+            statements.clear();
+            var disabled = request("GET", route, ticket, null);
+            assertThat(disabled.statusCode()).as(disabled.body()).isEqualTo(200);
+            assertThat(Json.read(disabled.body()).path("data")).isEqualTo(business);
+            assertThat(statements.stream().map(Sql::sql).toList()).isEqualTo(enabledQueries);
+            assertReadOnlySql();
+            assertThat(iam.authorityCalls()).isEqualTo(authorityBefore + 4);
+            assertThat(facts()).isEqualTo(before);
+            assertThat(dependencyCalls.get()).isEqualTo(connections);
+            bypass("update engine.run set tenant_id='other-tenant' where id=?", id);
+            var forbidden = request("GET", route, ticket, null);
+            noBusiness(forbidden, 404);
+            assertThat(forbidden.body()).doesNotContain("diagnosticReport", "diagnosticAnalysis");
+            System.out.println("A10_PLATFORM_DIAGNOSTIC_PARITY owned=200/200 crossTenant=404 businessProjection=identical"
+                    + " readOnlyQueries=identical authorityChecks=2/2 modelAndToolConnections=0");
+        } finally {
+            properties.remove(testSource);
+            beanFactory.autowireBean(controller);
+        }
     }
 
     @Test

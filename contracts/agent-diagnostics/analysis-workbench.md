@@ -22,6 +22,8 @@
 
 投影只读取状态响应里已有的结构化错误码及满足格式的组件标识、HTTP 状态、契约字段、摘要、时长。私有文本、请求参数、正文和凭据均在该投影之外。旧状态字段保留。成功和进行中的运行、缺失冻结版本或结构化错误码的历史运行、以及接近状态响应大小上限的请求沿用现有响应形状。此入口没有另行取数、重跑或提交修复操作。
 
+引擎配置 `agent.diagnostics.platform-projection.enabled` 默认启用原生诊断投影。部署时可设置 `AGENT_DIAGNOSTICS_PLATFORM_PROJECTION_ENABLED=false` 并重启引擎，状态接口随后省略诊断报告和归因增量。业务状态、原始错误、只读查询和授权校验沿用同一响应路径。
+
 ## 人工结论和工单
 
 同一导入编号下，`GET /admin/diagnostics/sources/{sourceId}/imports/{importId}/conclusion` 读取最新复核结论。返回字段为 `importId`、`revision`、`conclusion`、`duplicate`。首次读取为 `revision: 0`、`conclusion: null`。注册在来源下的诊断管理员和操作员可以读取及提交。每次提交新版本固定当时的规则版本和归因候选。

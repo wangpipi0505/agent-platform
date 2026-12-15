@@ -86,6 +86,9 @@ agent:
     resolution-enabled: ${AGENT_PIN_RESOLUTION_ENABLED:true}
     # 查询哪份发布绑定：与发布时写入的 environment 必须一致。
     environment: ${AGENT_PIN_ENVIRONMENT:production}
+  diagnostics:
+    platform-projection:
+      enabled: ${AGENT_DIAGNOSTICS_PLATFORM_PROJECTION_ENABLED:true}
   engine:
     # Pilot the extracted tool progress rule in the existing platform driver. Restart with false to roll back.
     shared-tool-round-progress-enabled: ${AGENT_ENGINE_SHARED_TOOL_ROUND_PROGRESS_ENABLED:false}

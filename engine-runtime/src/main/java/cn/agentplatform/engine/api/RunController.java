@@ -22,6 +22,8 @@ public class RunController {
     private RunWakeService wakes;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PortalChatRunReads portalReads;
+    @org.springframework.beans.factory.annotation.Value("${agent.diagnostics.platform-projection.enabled:true}")
+    private boolean diagnosticProjectionEnabled = true;
 
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     public void portalEvents(PortalRunEventsService service){portalEvents=service;}
@@ -119,7 +121,8 @@ public class RunController {
         var observed = service.observeStatus(id, Actor.current());
         var buffer = new StatusBuffer();
         Json.mapper().writeValue(buffer, ApiResponse.ok(observed.value()));
-        var diagnostic = PlatformDiagnosticReport.fields(observed.value(), java.time.Instant.now());
+        var diagnostic = diagnosticProjectionEnabled
+                ? PlatformDiagnosticReport.fields(observed.value(), java.time.Instant.now()) : Map.<String, Object>of();
         // Keep the existing status budget for old fields, even for a failed run near the response limit.
         if (!diagnostic.isEmpty() && Json.mapper().writeValueAsBytes(diagnostic).length <= STATUS_MAX_BYTES - buffer.size()) {
             var enriched = new LinkedHashMap<>(observed.value());
