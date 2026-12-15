@@ -27,6 +27,9 @@ agent:
     issuer: agent-platform-v12
   diagnostics:
     sources-file: ${AGENT_DIAGNOSTICS_SOURCES_FILE:}
+    conclusion-signing:
+      key-id: ${AGENT_DIAGNOSTICS_CONCLUSION_SIGNING_KEY_ID:}
+      private-key-file: ${AGENT_DIAGNOSTICS_CONCLUSION_SIGNING_PRIVATE_KEY_FILE:}
   services:
     app: ${AGENT_APP_URL:http://127.0.0.1:18081}
     engine: ${AGENT_ENGINE_URL:http://127.0.0.1:18082}

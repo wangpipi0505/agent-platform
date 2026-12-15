@@ -2258,6 +2258,11 @@ public class TraceStore {
                     boolean terminal = Set.of("SUCCEEDED", "FAILED", "CANCELLED").contains(state);
                     Object output = GraphRules.aggregateOutput(nodes);
                     Object runError = state.equals("FAILED") ? firstFailure(nodes) : null;
+                    String publicId = view.binding().publicId();
+                    String errorKey = key("run-error", publicId);
+                    var previousError = view.values().get(errorKey);
+                    boolean errorChanged = (previousError.isObject() && previousError.isEmpty())
+                            || (view.sqlNulls().contains(errorKey) && runError != null);
                     if (db.update(
                                     "update engine.run set"
                                         + " status=?,output=?::jsonb,output_ref=?,ended_at=case"
@@ -2280,8 +2285,10 @@ public class TraceStore {
                                     dispatch.owner(),
                                     dispatch.generation())
                             != 1) throw new DispatchLost();
-                    append(view, "run-state", view.binding().publicId(), proof);
-                    append(view, "run-output", view.binding().publicId(), proof);
+                    append(view, "run-state", publicId, proof);
+                    append(view, "run-output", publicId, proof);
+                    // Status readers verify the committed error against the same transaction's material scope.
+                    if (errorChanged) append(view, "run-error", publicId, proof);
                     if (terminal) appendEvent(view, "RUN_FINISHED", Map.of("status", state), proof);
                     requireDispatch(dispatch);
                     return state;

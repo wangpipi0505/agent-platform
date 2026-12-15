@@ -80,4 +80,4 @@ diagnostics:
 | 413 | 归档超过上传、展开或文件数限制。 |
 | 415 | 上传媒体类型须为 `application/zip`。 |
 
-[五类故障输入](fault-fixtures.json)用于 A8 固定场景验证，每条用例继承相同的报告基础字段。预期 Top1 由后续规则模块在实际导入后核对。[本机诊断三档与留存回执](../../docs/evidence/standalone-agent-release/m2-diagnostic-profiles-20261215.md)
+[五类故障输入](fault-fixtures.json)用于 A8 固定场景验证，每条用例继承相同的报告基础字段。固定规则在实际导入后核对 Top1 和证据。平台原生状态响应使用同一报告与归因规则。来源操作员可复核并签出结论，客户使用独立运行时只读归档。[归因、结论与归档契约](analysis-workbench.md) · [本机诊断三档与留存回执](../../docs/evidence/standalone-agent-release/m2-diagnostic-profiles-20261215.md)

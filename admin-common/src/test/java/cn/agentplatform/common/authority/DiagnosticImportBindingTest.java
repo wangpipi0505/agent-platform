@@ -27,6 +27,9 @@ class DiagnosticImportBindingTest {
         assertEquals(new ServiceCall("monitor", "diagnostic.import.read",
                 DiagnosticImportBinding.detail("test-source", IMPORT)),
                 DiagnosticImportBinding.call(routes, "GET", SOURCE + "/" + IMPORT, Map.of()));
+        assertEquals(new ServiceCall("monitor", "diagnostic.import.analyze",
+                DiagnosticImportBinding.detail("test-source", IMPORT)),
+                DiagnosticImportBinding.call(routes, "GET", SOURCE + "/" + IMPORT + "/analysis", Map.of()));
         assertNull(DiagnosticImportBinding.template("POST", SOURCE + "/" + IMPORT));
         assertNull(DiagnosticImportBinding.template("GET", SOURCE + "/encoded%2Fpath"));
         assertNull(DiagnosticImportBinding.template("GET", SOURCE + "/" + IMPORT + "/export"));

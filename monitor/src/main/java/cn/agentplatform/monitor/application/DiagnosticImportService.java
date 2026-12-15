@@ -8,6 +8,7 @@ import cn.agentplatform.common.authority.DiagnosticImportBinding;
 import cn.agentplatform.common.authority.EvaluationCandidateBinding;
 import cn.agentplatform.common.authority.ResourceBinding;
 import cn.agentplatform.monitor.domain.DiagnosticArchive;
+import cn.agentplatform.common.diagnostics.DiagnosticAttribution;
 import cn.agentplatform.monitor.infra.DiagnosticSources;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -35,6 +36,8 @@ public final class DiagnosticImportService {
                           String trust, String keyId, String archiveSha256, String manifestSha256,
                           OffsetDateTime importedAt, boolean duplicate) {}
     public record Detail(@JsonUnwrapped Receipt receipt, JsonNode report, JsonNode files) {}
+    public record Analysis(String importId, String reportId, @JsonUnwrapped DiagnosticAttribution.Analysis result) {}
+    record Access(Actor actor, DiagnosticSources.Source source, Detail imported) {}
 
     private enum Trust { SIGNED, UNSIGNED_CONFIRMED }
 
@@ -74,9 +77,23 @@ public final class DiagnosticImportService {
     }
 
     public Detail detail(String sourceId, String importId) {
-        var actor = permit(DiagnosticImportBinding.DETAIL_ACTION, DiagnosticImportBinding.detail(sourceId, importId));
-        sources.require(actor, sourceId);
-        return db.query("""
+        return read(sourceId, importId, DiagnosticImportBinding.DETAIL_ACTION);
+    }
+
+    public Analysis analysis(String sourceId, String importId) {
+        var imported = read(sourceId, importId, DiagnosticImportBinding.ANALYSIS_ACTION);
+        return new Analysis(imported.receipt().importId(), imported.receipt().reportId(),
+                DiagnosticAttribution.analyze(imported.report()));
+    }
+
+    private Detail read(String sourceId, String importId, String action) {
+        return requireAccess(sourceId, importId, action, DiagnosticImportBinding.detail(sourceId, importId)).imported();
+    }
+
+    Access requireAccess(String sourceId, String importId, String action, ResourceBinding binding) {
+        var actor = permit(action, binding);
+        var source = sources.require(actor, sourceId);
+        var imported = db.query("""
                         SELECT %s, report, manifest -> 'files' AS files
                         FROM monitor.diagnostic_import WHERE tenant_id=? AND source_id=? AND import_id=?
                         """.formatted(COLUMNS),
@@ -84,6 +101,7 @@ public final class DiagnosticImportService {
                         Json.read(row.getString("files"))),
                 actor.tenantId(), sourceId, importId).stream().findFirst()
                 .orElseThrow(() -> new PlatformException(404, "DIAGNOSTIC_IMPORT_NOT_FOUND", "诊断来源或导入记录不存在"));
+        return new Access(actor, source, imported);
     }
 
     private Receipt persist(Actor actor, String sourceId, Trust trust, DiagnosticArchive.Parsed archive) {

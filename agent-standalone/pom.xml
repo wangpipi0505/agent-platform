@@ -36,6 +36,19 @@
     </dependency>
   </dependencies>
   <build>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <resource>
+        <directory>${project.basedir}/../contracts/agent-diagnostics</directory>
+        <targetPath>agent-diagnostics</targetPath>
+        <includes>
+          <include>manifest.schema.json</include>
+          <include>report.schema.json</include>
+          <include>conclusion-manifest.schema.json</include>
+          <include>conclusion.schema.json</include>
+        </includes>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

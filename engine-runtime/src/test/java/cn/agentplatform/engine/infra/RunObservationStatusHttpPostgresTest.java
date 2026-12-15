@@ -217,6 +217,9 @@ class RunObservationStatusHttpPostgresTest {
                 """.formatted(versionNo, ROOT.versionDigest()));
     }
     static long create(long versionNo) throws Exception {
+        return create(versionNo, false);
+    }
+    static long create(long versionNo, boolean interpreterVersion) throws Exception {
         var root = new ResourceBinding("app-version", "app-a@" + versionNo, ROOT.versionDigest());
         var call = new ServiceCall("engine", MAIN.action(), root);
         var admission = gateway.exchange(source, call);
@@ -231,9 +234,11 @@ class RunObservationStatusHttpPostgresTest {
                     "consumed", Map.of("steps", 0, "modelCalls", 0, "tokens", 0, "depth", 0),
                     "deadline", iam.clock().instant().plusSeconds(599).toString()));
             return new TransactionTemplate(new DataSourceTransactionManager(ds)).execute(s -> {
+                var refs = Json.object().put("appVer", versionNo);
+                if (interpreterVersion) refs.put("interpreterVer", "1.0");
                 long id = new RunAuthorityStore(ds, iam.clock()).createPublished(
                         proof, snapshot, Json.read("{\"privateInput\":\"do-not-return\"}"),
-                        Json.tree(Map.of("appVer", versionNo)), budget, "FULL",
+                        refs, budget, "FULL",
                         UUID.randomUUID().toString(), Set.of("initial"));
                 trace.createNode(id, "start", 1, "START", Json.read("{\"id\":\"start\",\"type\":\"START\"}"), proof);
                 trace.createNode(id, "end", 2, "END", Json.read("{\"id\":\"end\",\"type\":\"END\"}"), proof);
@@ -443,6 +448,71 @@ class RunObservationStatusHttpPostgresTest {
         assertThat(db.queryForMap("select grant_ref,initial_ceiling,origin_authentication_id,blocked_reason,check_version from engine.run_authority where run_id=?",id)).isEqualTo(before);
         assertThat(facts()).isEqualTo(effects);assertThat(dependencyCalls.get()).isEqualTo(sends);
     }
+
+    @Test
+    void failedOwnedStatusAddsOnlyCuratedNativeDiagnosticFacts() throws Exception {
+        long id = failedDiagnosticRun(true);
+        String run = publicId(id);
+        var ticket = metadataThenStatus(run);
+        var before = facts();
+        int connections = dependencyCalls.get();
+        int authorityBefore = iam.authorityCalls();
+        statements.clear();
+        var response = request("GET", "/admin/runs/" + run, ticket, null);
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        var result = Json.read(response.body()).path("data");
+        assertThat(result.at("/error/message").textValue()).isEqualTo("private failure text");
+        assertThat(result.at("/diagnosticReport/source").textValue()).isEqualTo("platform");
+        assertThat(result.at("/diagnosticReport/app/releaseId").textValue()).isEqualTo("platform-v1");
+        assertThat(result.at("/diagnosticReport/run/runId").textValue()).isEqualTo(run);
+        assertThat(result.at("/diagnosticReport/error/location/httpStatus").asInt()).isEqualTo(401);
+        assertThat(result.at("/diagnosticAnalysis/top1/code").textValue()).isEqualTo("AUTH_CREDENTIAL_INVALID");
+        assertThat(Json.write(result.path("diagnosticReport")) + Json.write(result.path("diagnosticAnalysis")))
+                .doesNotContain("private failure text", "do-not-return", "private error detail");
+        assertReadOnlySql();
+        assertThat(statements.stream().map(Sql::connection).distinct().count()).isEqualTo(1);
+        assertThat(iam.authorityCalls()).isEqualTo(authorityBefore + 2);
+        assertThat(facts()).isEqualTo(before);
+        assertThat(dependencyCalls.get()).isEqualTo(connections);
+        bypass("update engine.run set tenant_id='other-tenant' where id=?", id);
+        var forbidden = request("GET", "/admin/runs/" + run, ticket, null);
+        noBusiness(forbidden, 404);
+        assertThat(forbidden.body()).doesNotContain("diagnosticReport", "diagnosticAnalysis");
+        System.out.println("M4_NATIVE failedOwned=200 crossTenant=404 top1=AUTH_CREDENTIAL_INVALID"
+                + " readOnlyDbConnections=1 authorityChecks=2 businessConnections=0");
+    }
+
+    @Test
+    void olderFailedStatusWithMissingInterpreterVersionRetainsItsExistingShape() throws Exception {
+        long id = failedDiagnosticRun(false);
+        String run = publicId(id);
+        var response = request("GET", "/admin/runs/" + run, metadataThenStatus(run), null);
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        var result = Json.read(response.body()).path("data");
+        assertThat(result.path("status").textValue()).isEqualTo("FAILED");
+        assertThat(result.at("/error/semantic").textValue()).isEqualTo("MODEL_UPSTREAM_401");
+        assertThat(result.has("diagnosticReport")).isFalse();
+        assertThat(result.has("diagnosticAnalysis")).isFalse();
+        System.out.println("M4_NATIVE historicalMissingInterpreterVersion=200 diagnosticFields=0");
+    }
+
+    private static long failedDiagnosticRun(boolean interpreterVersion) throws Exception {
+        long run = create(1, interpreterVersion);
+        var dispatch = new RunScheduleRepository(trace, true).claimSpecific(run,
+                cn.agentplatform.engine.domain.RunDispatch.Queue.INTERACTIVE, "diagnostic-fixture", Duration.ofSeconds(30));
+        assertThat(dispatch).isNotNull();
+        trace.startOwnedFlow(dispatch, local(run));
+        long node = db.queryForObject("select id from engine.node_instance where run_id=? and node_def_id='start'",
+                Long.class, run);
+        var proof = local(run);
+        var claim = trace.prepareAndClaimFlow(node, "diagnostic-fixture", dispatch, proof);
+        assertThat(claim).isNotNull();
+        trace.failFlow(node, TraceStore.number(claim.node(), "attemptId"), claim.node().get("lease_owner").toString(),
+                Map.of("semantic", "MODEL_UPSTREAM_401", "message", "private failure text",
+                        "detail", Map.of("httpStatus", 401, "private", "private error detail")), dispatch, proof);
+        assertThat(trace.aggregateFlow(dispatch, proof)).isEqualTo("FAILED");
+        return run;
+    }
     @Test void queryAndExecutionTicketsCannotBecomeStatusAndStatusCannotWriteOrAlias()throws Exception {
         long id=completeRun();String run=publicId(id);var m=metadataThenStatus(run);
         for(var ticket:List.of(ticket(run),gateway.exchange(source,MAIN))){
@@ -647,6 +717,8 @@ class RunObservationStatusHttpPostgresTest {
             // R-10 对账：distinct-on 版本按 X2-4 裁决实施口径演进——model-input 超 256KB 不读 scope 正文（截断为 null）。
             "select distinct on (kind,material_id) tenant_id,producer,kind,material_id,material_version,payload_sha256,scope_sha256,case when kind<>'model-input' or octet_length(scope::text)<=262144 then scope::text end as scope,material_revision from engine.material_scope where run_id=? and kind not in ('run-snapshot','run-inputs','run-version-refs') order by kind,material_id,material_revision desc",
             "select run_id from engine.node_instance where id=?","select run_id from engine.run_event where id=?","select public_id from engine.run where id=?",
+            // Failed-flow error scope parents include the attempted node's immutable run relation.
+            "select n.run_id from engine.attempt a join engine.node_instance n on n.id=a.node_instance_id where a.id=?",
             "select scope::text from engine.material_scope where run_id=? and scope_sha256=? and material_revision<?",
             "select id from engine.node_instance where run_id=? order by step_seq","select id from engine.run_event where run_id=? order by seq",
             // R-10 对账：model-input 快照元数据查询（演进新增，仅取 material_id 标识列）。

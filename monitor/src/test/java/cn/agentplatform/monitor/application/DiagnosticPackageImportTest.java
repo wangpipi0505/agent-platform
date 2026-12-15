@@ -200,7 +200,7 @@ class DiagnosticPackageImportTest {
 
     static Map<String, Object> registrySource(String tenant, String source, boolean allowUnsigned,
                                               List<Map<String, String>> keys) {
-        return Map.of("tenantId", tenant, "sourceId", source, "appCodes", List.of(APP, "host-fixture", "um-assistant"),
+        return Map.of("tenantId", tenant, "sourceId", source, "appCodes", List.of(APP, "host-fixture", "um-assistant", "proof-app"),
                 "administrators", List.of(ADMINISTRATOR), "operators", List.of(OPERATOR),
                 "allowUnsigned", allowUnsigned, "signingKeys", keys);
     }
@@ -229,7 +229,7 @@ class DiagnosticPackageImportTest {
         material.put("logs/run.jsonl", "{\"event\":\"turn/end\"}\n".getBytes(UTF_8));
         material.put("config/runtime.json", "{\"profile\":\"lite\"}\n".getBytes(UTF_8));
         var manifest = Json.object().put("schemaVersion", 1).put("kind", "diagnostic")
-                .put("profile", "redacted").put("reportId", REPORT_ID);
+                .put("profile", "redacted").put("reportId", report.path("reportId").textValue());
         var files = manifest.putArray("files");
         material.forEach((name, bytes) -> files.addObject().put("path", name).put("size", bytes.length)
                 .put("sha256", "sha256:" + Digest.sha256(bytes)));

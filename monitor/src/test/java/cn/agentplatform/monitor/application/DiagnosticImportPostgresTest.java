@@ -11,8 +11,11 @@ import cn.agentplatform.common.authority.WorkloadCredentialResolver;
 import cn.agentplatform.monitor.MonitorApplication;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.networknt.schema.JsonSchemaFactory;
+import com.networknt.schema.SpecVersion;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,6 +26,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -34,10 +38,12 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
+import java.security.Signature;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Map;
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -46,6 +52,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.zip.ZipInputStream;
 
 import static cn.agentplatform.monitor.application.DiagnosticPackageImportTest.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,12 +75,14 @@ class DiagnosticImportPostgresTest {
     private static String endpoint;
     private static JdbcTemplate db;
     private static KeyPair key;
+    private static KeyPair platformKey;
 
     @TempDir static Path temporary;
 
     @BeforeAll
     static void boot() throws Exception {
         key = keyPair();
+        platformKey = keyPair();
         iam = new LoopbackAuthority();
         iam.advanceClock(Duration.between(iam.clock().instant(), Instant.now()));
         downstream = new ServerSocket();
@@ -103,10 +112,14 @@ class DiagnosticImportPostgresTest {
                     .replace("-----END PUBLIC KEY-----", "").replaceAll("\\s", "")));
         }
         Path registry = temporary.resolve("sources.json");
+        var allowedSource = new LinkedHashMap<>(registrySource(TENANT_A, SOURCE, true, keys));
+        allowedSource.put("workOrderRefs", List.of("OPS-401"));
         Files.writeString(registry, Json.write(Map.of("schemaVersion", 1, "sources", List.of(
-                registrySource(TENANT_A, SOURCE, true, keys),
+                allowedSource,
                 registrySource(TENANT_A, RESTRICTED, false, List.of()),
                 registrySource(TENANT_B, SOURCE, true, List.of())))));
+        Path privateKey = temporary.resolve("platform-key");
+        Files.writeString(privateKey, Base64.getEncoder().encodeToString(platformKey.getPrivate().getEncoded()));
 
         var properties = new LinkedHashMap<String, Object>();
         properties.put("server.address", "127.0.0.1");
@@ -115,6 +128,8 @@ class DiagnosticImportPostgresTest {
         properties.put("spring.datasource.username", System.getenv("AGENT_DB_USER"));
         properties.put("spring.datasource.password", System.getenv("AGENT_DB_PASSWORD"));
         properties.put("agent.diagnostics.sources-file", registry.toString());
+        properties.put("agent.diagnostics.conclusion-signing.key-id", "platform-support");
+        properties.put("agent.diagnostics.conclusion-signing.private-key-file", privateKey.toString());
         properties.put("agent.security.mode", "iam");
         properties.put("agent.dev-auth", "false");
         properties.put("agent.security.service-id", "monitor");
@@ -154,6 +169,11 @@ class DiagnosticImportPostgresTest {
         assertThat(DOWNSTREAM_CONNECTIONS.get()).as("TCP accepts including the one positive control").isEqualTo(1);
         System.out.printf("DIAGNOSTIC_DOWNSTREAM positiveControl=1 businessConnections=%d%n",
                 DOWNSTREAM_CONNECTIONS.get() - 1);
+    }
+
+    @BeforeEach
+    void resetFixtureSessions() {
+        iam.clearFiniteGrants();
     }
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -261,6 +281,101 @@ class DiagnosticImportPostgresTest {
     }
 
     @Test
+    void classifiesTheFiveValidatedImportedReportsAndRequiresTheBoundAnalysisTicket() throws Exception {
+        var goldens = DiagnosticAttributionTest.fixtures();
+        final com.networknt.schema.JsonSchema resultSchema;
+        try (var input = DiagnosticImportPostgresTest.class.getResourceAsStream("/agent-diagnostics/attribution.schema.json")) {
+            resultSchema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(input);
+        }
+        String first = null;
+        for (var scenario : goldens.path("scenarios")) {
+            byte[] archive = zip(materials(DiagnosticAttributionTest.goldenReport(goldens, scenario), key.getPrivate()));
+            var receipt = ok(post(TENANT_A, OPERATOR, SOURCE, archive, false));
+            String id = receipt.path("importId").textValue();
+            var diagnosis = ok(analyze(TENANT_A, OPERATOR, SOURCE, id));
+            assertThat(resultSchema.validate(diagnosis)).isEmpty();
+            assertThat(diagnosis.path("importId").textValue()).isEqualTo(id);
+            assertThat(diagnosis.path("rulesVersion").textValue()).isEqualTo("1.0.0");
+            assertThat(diagnosis.at("/top1/code").textValue()).isEqualTo(scenario.path("expectedTop1").textValue());
+            assertThat(diagnosis.at("/top1/evidence").size()).isGreaterThanOrEqualTo(2);
+            if (first == null) first = id;
+            System.out.printf("DIAGNOSTIC_A8 scenario=%s top1=%s%n", scenario.path("name").textValue(),
+                    diagnosis.at("/top1/code").textValue());
+        }
+        rejected(analyze(TENANT_B, ADMIN, SOURCE, first), 404, "DIAGNOSTIC_IMPORT_NOT_FOUND");
+        rejected(analyze(TENANT_A, UNREGISTERED, SOURCE, first), 403, "DIAGNOSTIC_ROLE_REQUIRED");
+        String detailOnly = ticket(TENANT_A, ADMIN, DiagnosticImportBinding.DETAIL_ACTION,
+                DiagnosticImportBinding.detail(SOURCE, first));
+        assertThat(send(analysisPath(SOURCE, first), detailOnly, null).statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void workbenchUsesRevisionAndRequestBindingAndExportsAFrozenSignedConclusion() throws Exception {
+        byte[] archive = zip(materials(uniqueReport(), key.getPrivate()));
+        var receipt = ok(post(TENANT_A, OPERATOR, SOURCE, archive, false));
+        String id = receipt.path("importId").textValue();
+        var detailBinding = DiagnosticImportBinding.detail(SOURCE, id);
+        String read = ticket(TENANT_A, OPERATOR, DiagnosticImportBinding.CONCLUSION_READ_ACTION, detailBinding);
+        assertThat(ok(send(conclusionPath(id), read, null)).path("revision").asInt()).isZero();
+        var first = Json.object().put("requestId", "support-revision-1").put("expectedRevision", 0)
+                .put("assessment", "CONFIRMED").put("candidateCode", "AUTH_CREDENTIAL_INVALID")
+                .put("note", "已核对部署方的模型凭据。").put("workOrderRef", "OPS-401");
+        String write = conclusionTicket(TENANT_A, OPERATOR, id, first);
+        var edited = ok(putConclusion(id, write, first));
+        assertThat(edited.path("revision").asInt()).isEqualTo(1);
+        assertThat(edited.at("/conclusion/workOrderRef").asText()).isEqualTo("OPS-401");
+        assertThat(edited.at("/conclusion/report/manifestSha256")).isEqualTo(receipt.path("manifestSha256"));
+        assertThat(ok(putConclusion(id, conclusionTicket(TENANT_A, OPERATOR, id, first), first))
+                .path("duplicate").asBoolean()).isTrue();
+        var changed = first.deepCopy().put("note", "不同结论");
+        assertThat(putConclusion(id, write, changed).statusCode()).isEqualTo(403);
+        rejected(putConclusion(id, conclusionTicket(TENANT_A, OPERATOR, id, changed), changed), 409,
+                "DIAGNOSTIC_CONCLUSION_REQUEST_CONFLICT");
+        var invalidTicket = first.deepCopy().put("requestId", "support-revision-denied")
+                .put("expectedRevision", 1).put("workOrderRef", "OTHER-1");
+        rejected(putConclusion(id, conclusionTicket(TENANT_A, OPERATOR, id, invalidTicket), invalidTicket), 403,
+                "DIAGNOSTIC_WORK_ORDER_FORBIDDEN");
+        var stale = first.deepCopy().put("requestId", "support-revision-stale");
+        rejected(putConclusion(id, conclusionTicket(TENANT_A, OPERATOR, id, stale), stale), 409,
+                "DIAGNOSTIC_CONCLUSION_REVISION_CONFLICT");
+        var second = first.deepCopy().put("requestId", "support-revision-2").put("expectedRevision", 1)
+                .put("assessment", "NEEDS_REVIEW").put("note", "等待复核。");
+        assertThat(ok(putConclusion(id, conclusionTicket(TENANT_A, OPERATOR, id, second), second))
+                .path("revision").asInt()).isEqualTo(2);
+        var foreign = ticket(TENANT_B, ADMIN, DiagnosticImportBinding.CONCLUSION_READ_ACTION, detailBinding);
+        rejected(send(conclusionPath(id), foreign, null), 404, "DIAGNOSTIC_IMPORT_NOT_FOUND");
+
+        String export = ticket(TENANT_A, OPERATOR, DiagnosticImportBinding.CONCLUSION_EXPORT_ACTION,
+                DiagnosticImportBinding.conclusionExport(SOURCE, id, 1));
+        var downloaded = HTTP.send(request(conclusionPath(id) + "/exports/1", export, null),
+                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(downloaded.statusCode()).isEqualTo(200);
+        assertThat(downloaded.headers().firstValue("X-Diagnostic-Archive-Sha256"))
+                .contains("sha256:" + Digest.sha256(downloaded.body()));
+        var packages = new LinkedHashMap<String, byte[]>();
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(downloaded.body()))) {
+            for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                packages.put(entry.getName(), zip.readAllBytes());
+            }
+        }
+        assertThat(packages).containsOnlyKeys("conclusion.json", "conclusion.md", "manifest.json", "manifest.sig");
+        var verifier = Signature.getInstance("Ed25519");
+        verifier.initVerify(platformKey.getPublic());
+        verifier.update(packages.get("manifest.json"));
+        assertThat(verifier.verify(packages.get("manifest.sig"))).isTrue();
+        var written = Json.mapper().readTree(packages.get("conclusion.json"));
+        assertThat(written.path("revision").asInt()).isEqualTo(1);
+        assertThat(written.path("note").textValue()).isEqualTo(first.path("note").textValue());
+        var manifest = Json.mapper().readTree(packages.get("manifest.json"));
+        for (var item : manifest.path("files")) {
+            byte[] content = packages.get(item.path("path").textValue());
+            assertThat(item.path("sha256").textValue()).isEqualTo("sha256:" + Digest.sha256(content));
+        }
+        assertThat(db.queryForObject("SELECT count(*) FROM monitor.diagnostic_conclusion WHERE import_id=?",
+                Long.class, id)).isEqualTo(2);
+    }
+
+    @Test
     @EnabledIfEnvironmentVariable(named = "AGENT_DIAGNOSTIC_M2_SIGNED_DIR", matches = ".+")
     @EnabledIfEnvironmentVariable(named = "AGENT_DIAGNOSTIC_M2_UNSIGNED_ZIP", matches = ".+")
     void importsTheThreeActualM2ProfilesAndTheOfficialBundleSample() throws Exception {
@@ -306,6 +421,33 @@ class DiagnosticImportPostgresTest {
     private static HttpResponse<String> get(String tenant, String principal, String source, String id) throws Exception {
         String ticket = ticket(tenant, principal, DiagnosticImportBinding.DETAIL_ACTION, DiagnosticImportBinding.detail(source, id));
         return send("/admin/diagnostics/sources/" + source + "/imports/" + id, ticket, null);
+    }
+
+    private static HttpResponse<String> analyze(String tenant, String principal, String source, String id) throws Exception {
+        String token = ticket(tenant, principal, DiagnosticImportBinding.ANALYSIS_ACTION,
+                DiagnosticImportBinding.detail(source, id));
+        return send(analysisPath(source, id), token, null);
+    }
+
+    private static String analysisPath(String source, String id) {
+        return "/admin/diagnostics/sources/" + source + "/imports/" + id + "/analysis";
+    }
+
+    private static String conclusionPath(String id) {
+        return "/admin/diagnostics/sources/" + SOURCE + "/imports/" + id + "/conclusion";
+    }
+
+    private static String conclusionTicket(String tenant, String principal, String id, JsonNode payload) throws Exception {
+        return ticket(tenant, principal, DiagnosticImportBinding.CONCLUSION_WRITE_ACTION,
+                DiagnosticImportBinding.conclusionWrite(SOURCE, id, payload.path("requestId").textValue(),
+                        payload.path("expectedRevision").intValue(), Digest.sha256(Json.canonical(payload))));
+    }
+
+    private static HttpResponse<String> putConclusion(String id, String token, JsonNode payload) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(endpoint + conclusionPath(id))).timeout(Duration.ofSeconds(10))
+                .header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(Json.write(payload))).build();
+        return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private static String uploadPath(String source, String digest, boolean confirm) {

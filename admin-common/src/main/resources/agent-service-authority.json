@@ -4545,5 +4545,53 @@
     "source": "monitor/src/main/java/cn/agentplatform/monitor/api/DiagnosticImportController.java",
     "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
     "reason": "门户主体按登记来源和具体导入记录读取诊断证据"
+  },
+  {
+    "method": "GET",
+    "template": "/admin/diagnostics/sources/{sourceId}/imports/{importId}/analysis",
+    "caller": "gateway",
+    "target": "monitor",
+    "action": "diagnostic.import.analyze",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "monitor/src/main/java/cn/agentplatform/monitor/api/DiagnosticAnalysisController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "门户主体按登记来源读取具体导入记录的规则分析结果"
+  },
+  {
+    "method": "GET",
+    "template": "/admin/diagnostics/sources/{sourceId}/imports/{importId}/conclusion",
+    "caller": "gateway",
+    "target": "monitor",
+    "action": "diagnostic.conclusion.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "monitor/src/main/java/cn/agentplatform/monitor/api/DiagnosticConclusionController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "门户主体读取来源和导入记录对应的结论"
+  },
+  {
+    "method": "PUT",
+    "template": "/admin/diagnostics/sources/{sourceId}/imports/{importId}/conclusion",
+    "caller": "gateway",
+    "target": "monitor",
+    "action": "diagnostic.conclusion.write",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "monitor/src/main/java/cn/agentplatform/monitor/api/DiagnosticConclusionController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "门户主体对指定导入记录及确切修订写入已授权结论"
+  },
+  {
+    "method": "GET",
+    "template": "/admin/diagnostics/sources/{sourceId}/imports/{importId}/conclusion/exports/{revision}",
+    "caller": "gateway",
+    "target": "monitor",
+    "action": "diagnostic.conclusion.export",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "monitor/src/main/java/cn/agentplatform/monitor/api/DiagnosticConclusionController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "门户主体按来源、导入记录和精确结论修订下载签名包"
   }
 ]

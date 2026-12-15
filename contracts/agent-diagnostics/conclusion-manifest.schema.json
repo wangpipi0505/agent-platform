@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-platform:diagnostic-conclusion-manifest:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "conclusionId", "signature", "files"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "diagnostic-conclusion" },
+    "conclusionId": { "type": "string", "pattern": "^dc_[a-f0-9]{32}$" },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "keyId", "path"],
+      "properties": {
+        "algorithm": { "const": "Ed25519" },
+        "keyId": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,127}$" },
+        "path": { "const": "manifest.sig" }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "size", "sha256"],
+        "properties": {
+          "path": { "enum": ["conclusion.json", "conclusion.md"] },
+          "size": { "type": "integer", "minimum": 1, "maximum": 131072 },
+          "sha256": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
+        }
+      },
+      "allOf": [
+        { "contains": { "properties": { "path": { "const": "conclusion.json" } } } },
+        { "contains": { "properties": { "path": { "const": "conclusion.md" } } } }
+      ]
+    }
+  }
+}

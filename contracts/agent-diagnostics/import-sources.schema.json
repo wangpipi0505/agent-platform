@@ -19,6 +19,12 @@
           "sourceId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$" },
           "administrators": { "$ref": "#/$defs/principals" },
           "operators": { "$ref": "#/$defs/principals" },
+          "workOrderRefs": {
+            "type": "array",
+            "maxItems": 256,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" }
+          },
           "appCodes": {
             "type": "array",
             "minItems": 1,

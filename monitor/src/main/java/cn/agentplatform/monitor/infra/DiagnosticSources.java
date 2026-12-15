@@ -27,7 +27,7 @@ public final class DiagnosticSources {
     private static final int MAX_REGISTRY_BYTES = 256 * 1024;
 
     private record Scope(String tenantId, String sourceId) {}
-    public record Source(Set<String> appCodes, Set<String> administrators, Set<String> operators,
+    public record Source(Set<String> appCodes, Set<String> administrators, Set<String> operators, Set<String> workOrderRefs,
                          boolean allowUnsigned, Map<String, PublicKey> keys) {}
 
     private final Map<Scope, Source> sources;
@@ -66,7 +66,8 @@ public final class DiagnosticSources {
                             || keys.putIfAbsent(key.path("keyId").textValue(), publicKey) != null) throw invalid();
                 }
                 loaded.put(scope, new Source(strings(source.path("appCodes")), strings(source.path("administrators")),
-                        strings(source.path("operators")), source.path("allowUnsigned").asBoolean(true), Map.copyOf(keys)));
+                        strings(source.path("operators")), strings(source.path("workOrderRefs")),
+                        source.path("allowUnsigned").asBoolean(true), Map.copyOf(keys)));
             }
             return Map.copyOf(loaded);
         } catch (IOException | GeneralSecurityException | IllegalArgumentException | PlatformException error) {

@@ -154,7 +154,7 @@ public class GatewayController {
             }
             String diagnosticTemplate = DiagnosticImportBinding.template(req.getMethod(), req.getRequestURI());
             if (diagnosticTemplate != null) {
-                diagnosticImport(req, res, DiagnosticImportBinding.UPLOAD_TEMPLATE.equals(diagnosticTemplate));
+                diagnostic(req, res, DiagnosticImportBinding.UPLOAD_TEMPLATE.equals(diagnosticTemplate));
                 return;
             }
             var consoleRead = ConsoleReadRoutes.match(req.getMethod(), req.getRequestURI());
@@ -269,7 +269,7 @@ public class GatewayController {
         forward(req, res, service, ServiceTokens.issue(actor));
     }
 
-    private void diagnosticImport(HttpServletRequest req, HttpServletResponse res, boolean upload) throws IOException {
+    private void diagnostic(HttpServletRequest req, HttpServletResponse res, boolean upload) throws IOException {
         var source = GatewayIngressBoundary.claimRuntime(req);
         if (upload && !"application/zip".equalsIgnoreCase(req.getContentType())) {
             throw new PlatformException(415, "DIAGNOSTIC_ARCHIVE_TYPE_INVALID", "诊断归档使用 application/zip");
@@ -278,11 +278,33 @@ public class GatewayController {
         if (upload && req.getContentLengthLong() > limit) {
             throw new PlatformException(413, "DIAGNOSTIC_ARCHIVE_TOO_LARGE", "诊断归档超过上传限额");
         }
-        var call = DiagnosticImportBinding.call(serviceRoutes, req.getMethod(), req.getRequestURI(), req.getParameterMap());
+        boolean conclusionWrite = "PUT".equals(req.getMethod());
+        if (conclusionWrite && (req.getContentType() == null
+                || !"application/json".equalsIgnoreCase(req.getContentType().split(";", 2)[0].trim()))) {
+            throw new PlatformException(415, "DIAGNOSTIC_CONCLUSION_TYPE_INVALID", "诊断结论使用 application/json");
+        }
+        if (conclusionWrite && req.getContentLengthLong() > DiagnosticImportBinding.MAX_CONCLUSION_BYTES) {
+            throw new PlatformException(413, "DIAGNOSTIC_CONCLUSION_TOO_LARGE", "诊断结论超过请求限额");
+        }
+        byte[] body = conclusionWrite ? req.getInputStream().readNBytes(DiagnosticImportBinding.MAX_CONCLUSION_BYTES + 1) : null;
+        JsonNode conclusion = null;
+        if (conclusionWrite) {
+            if (body.length > DiagnosticImportBinding.MAX_CONCLUSION_BYTES) {
+                throw new PlatformException(413, "DIAGNOSTIC_CONCLUSION_TOO_LARGE", "诊断结论超过请求限额");
+            }
+            try {
+                conclusion = Json.mapper().reader().with(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+                        .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(body);
+            } catch (com.fasterxml.jackson.core.JsonProcessingException invalid) {
+                throw new PlatformException(400, "DIAGNOSTIC_REQUEST_INVALID", "诊断结论必须为有效 JSON");
+            }
+        }
+        var call = DiagnosticImportBinding.call(serviceRoutes, req.getMethod(), req.getRequestURI(),
+                req.getParameterMap(), conclusion);
         var client = authority.orElseThrow(() ->
                 new PlatformException(503, "DEPENDENCY_UNAVAILABLE", "诊断导入授权服务暂不可用"));
         var ticket = client.exchange(source.sourceToken(), call);
-        byte[] body = upload ? req.getInputStream().readNBytes(limit + 1) : null;
+        if (upload) body = req.getInputStream().readNBytes(limit + 1);
         if (body != null && body.length > limit) {
             throw new PlatformException(413, "DIAGNOSTIC_ARCHIVE_TOO_LARGE", "诊断归档超过上传限额");
         }
@@ -453,6 +475,12 @@ public class GatewayController {
             for (String header : List.of("Content-Disposition", "ETag", "Retry-After")) {
                 String value = upstream.headers().firstValue(header).orElse(null);
                 if (value != null) res.setHeader(header, value);
+            }
+            if ("monitor".equals(service) && DiagnosticImportBinding.CONCLUSION_EXPORT_TEMPLATE.equals(
+                    DiagnosticImportBinding.template(method, req.getRequestURI()))) {
+                upstream.headers().firstValue("X-Diagnostic-Archive-Sha256")
+                        .filter(value -> value.matches("sha256:[a-f0-9]{64}"))
+                        .ifPresent(value -> res.setHeader("X-Diagnostic-Archive-Sha256", value));
             }
             if (Objects.toString(contentType, "").contains("text/event-stream")) {
                 res.setHeader("Cache-Control", "no-cache");

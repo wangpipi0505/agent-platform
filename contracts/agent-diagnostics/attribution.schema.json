@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-platform:diagnostic-attribution:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["importId", "reportId", "rulesVersion", "top1", "candidates"],
+  "properties": {
+    "importId": { "type": "string", "pattern": "^di_[a-f0-9]{32}$" },
+    "reportId": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,127}$" },
+    "rulesVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "top1": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/candidate" }] },
+    "candidates": {
+      "type": "array",
+      "maxItems": 5,
+      "items": { "$ref": "#/$defs/candidate" }
+    }
+  },
+  "$defs": {
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "category", "title", "confidence", "evidence", "suggestions"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,95}$" },
+        "category": {
+          "enum": ["ENV", "CONFIG", "CONTRACT", "MODEL", "EXECUTION", "DATA", "AUTH", "RESOURCE", "CONFIRM"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "value"],
+            "properties": {
+              "path": { "type": "string", "pattern": "^/(?:error|tools|configDiff)/", "maxLength": 160 },
+              "value": {
+                "oneOf": [
+                  { "type": "string", "minLength": 1, "maxLength": 300 },
+                  { "type": "integer", "minimum": 0 }
+                ]
+              }
+            }
+          }
+        },
+        "suggestions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 1, "maxLength": 512 }
+        }
+      }
+    }
+  }
+}

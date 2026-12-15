@@ -66,6 +66,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import("./pages/RunDetailPage.vue"),
     meta: { access: "run-detail", title: "运行详情" },
   },
+  {
+    path: "/diagnostics",
+    name: "diagnostics-workbench",
+    component: () => import("./pages/DiagnosticWorkbenchPage.vue"),
+    meta: { access: "diagnostics-workbench", title: "离线诊断" },
+  },
   // F3-2：管理台只读计划详情（前端稿 §5.3：管理台供运维查看对应计划与执行链路）。
   // 追加式注册：排在既有任务与运行条目（run-detail）之后；确认/执行入口属助手端
   // 计划卡（F4-3），本页只读、不进菜单（深链 /plans/:planId，同 run-detail 的参数页模式）。

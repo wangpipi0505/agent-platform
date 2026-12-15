@@ -119,6 +119,14 @@ public class RunController {
         var observed = service.observeStatus(id, Actor.current());
         var buffer = new StatusBuffer();
         Json.mapper().writeValue(buffer, ApiResponse.ok(observed.value()));
+        var diagnostic = PlatformDiagnosticReport.fields(observed.value(), java.time.Instant.now());
+        // Keep the existing status budget for old fields, even for a failed run near the response limit.
+        if (!diagnostic.isEmpty() && Json.mapper().writeValueAsBytes(diagnostic).length <= STATUS_MAX_BYTES - buffer.size()) {
+            var enriched = new LinkedHashMap<>(observed.value());
+            enriched.putAll(diagnostic);
+            buffer.reset();
+            Json.mapper().writeValue(buffer, ApiResponse.ok(enriched));
+        }
         byte[] bytes = buffer.toByteArray();
         observed.requireCurrent();
         response.setContentType("application/json");

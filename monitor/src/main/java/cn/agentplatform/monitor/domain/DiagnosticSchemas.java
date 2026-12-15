@@ -40,6 +40,17 @@ public final class DiagnosticSchemas {
         return document(bytes, SOURCES, "DIAGNOSTIC_SOURCE_CONFIG_INVALID", "诊断来源配置无效");
     }
 
+    public static JsonNode conclusionRequest(byte[] bytes) {
+        try {
+            var text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+            var body = JSON.readTree(text);
+            if (body != null && body.isObject() && storable(body)) return body;
+        } catch (IOException | RuntimeException ignored) {
+            // Request text may contain support notes.
+        }
+        throw new PlatformException(400, "DIAGNOSTIC_CONCLUSION_INVALID", "诊断结论请求无法解析");
+    }
+
     static JsonNode manifest(byte[] bytes) {
         return document(bytes, MANIFEST, "DIAGNOSTIC_MANIFEST_INVALID", "诊断包清单不符合 v1 契约");
     }
