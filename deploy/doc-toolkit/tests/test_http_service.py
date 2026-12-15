@@ -15,7 +15,9 @@ from time import time
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
 from docx import Document
+from openpyxl import load_workbook
 from waitress import create_server
+from waitress.wasyncore import close_all
 from waitress.wasyncore import loop as serve_events
 
 
@@ -23,7 +25,8 @@ DEPLOY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DEPLOY))
 
 from doc_toolkit.service import Config, create_application, load_limits
-from doc_toolkit.protocol import DOCX_PREVIEW, json_bytes
+from doc_toolkit.protocol import DOCUMENT_PREVIEW, DOCX_PREVIEW, PDF, PPTX, XLSX, json_bytes
+from test_additional_formats import pdf_report, presentation, spreadsheet
 
 
 CONTRACTS = DEPLOY.parents[1] / "contracts" / "document-toolkit"
@@ -54,8 +57,8 @@ def multipart(params, file=None, *, filename="fixture.docx", content_type=DOCX):
     return data, f"multipart/form-data; boundary={boundary}"
 
 
-def invocation_id(label):
-    return "docx_" + hashlib.sha256(label.encode("ascii")).hexdigest()
+def invocation_id(label, prefix="docx_"):
+    return prefix + hashlib.sha256(label.encode("ascii")).hexdigest()
 
 
 class ServiceHttpTest(unittest.TestCase):
@@ -95,6 +98,7 @@ class ServiceHttpTest(unittest.TestCase):
                 finally:
                     listener.close()
                     listener.task_dispatcher.shutdown()
+                    close_all(sockets)
 
             loop = Thread(target=serve, daemon=True)
             loop.start()
@@ -106,10 +110,12 @@ class ServiceHttpTest(unittest.TestCase):
                 self.assertFalse(loop.is_alive(), "loopback test listener did not stop")
                 self.assertFalse(failures, failures)
 
-    def ticket(self, action, request_id, *, subject="alice", tenant="tenant", issued=None, **overrides):
+    def ticket(self, action, request_id, *, subject="alice", tenant="tenant", issued=None, skill=None, prefix=None, **overrides):
         now = int(time())
         resource = {"kind": "app-version", "id": "documents@3", "version_digest": RESOURCE_DIGEST}
         created = self.created_at.setdefault(request_id, now - 1 if issued is None else issued)
+        skill = skill or ("doc_docx_read" if action == READ else "doc_docx_write")
+        prefix = prefix or ("docx_" if skill.startswith("doc_docx_") else "doc_")
         claims = {
             "iss": ISSUER, "aud": AUDIENCE, "sub": subject, "tenant_id": tenant,
             "iat": now - 1, "nbf": now - 1, "exp": now + 90, "jti": "test-ticket",
@@ -121,21 +127,21 @@ class ServiceHttpTest(unittest.TestCase):
                 "resource": resource, "tenant_id": tenant, "sub": subject, "grant_ref": "test-grant", "origin_kind": "PORTAL",
             },
             "document_invocation": {
-                "request_id": invocation_id(request_id), "created_at": created, "skill_version_id": 1,
-                "skill_code": "doc_docx_read" if action == READ else "doc_docx_write", "contract_sha256": "sha256:" + "c" * 64,
+                "request_id": invocation_id(request_id, prefix), "created_at": created, "skill_version_id": 1,
+                "skill_code": skill, "contract_sha256": "sha256:" + "c" * 64,
             },
         }
         claims.update(overrides)
         return jwt.encode(claims, self.key, algorithm="RS256", headers={"typ": "at+jwt", "kid": "local-ephemeral-test"})
 
-    def request(self, port, method, path, *, token=None, form=None, key=None):
+    def request(self, port, method, path, *, token=None, form=None, key=None, prefix="docx_"):
         headers = {}
         if token:
             headers["Authorization"] = "Bearer " + token
         if key:
-            headers["Idempotency-Key"] = invocation_id(key)
+            headers["Idempotency-Key"] = invocation_id(key, prefix)
         if path.startswith("/v1/receipts/"):
-            path = "/v1/receipts/" + invocation_id(path.removeprefix("/v1/receipts/"))
+            path = "/v1/receipts/" + invocation_id(path.removeprefix("/v1/receipts/"), prefix)
         body = None
         if form:
             body, headers["Content-Type"] = form
@@ -151,8 +157,8 @@ class ServiceHttpTest(unittest.TestCase):
         finally:
             connection.close()
 
-    def preview_ticket(self, skill, *, wrong_resource=False):
-        claims = jwt.decode(self.ticket(DOCX_PREVIEW, "preview"), options={"verify_signature": False})
+    def preview_ticket(self, skill, *, wrong_resource=False, action=DOCX_PREVIEW):
+        claims = jwt.decode(self.ticket(action, "preview"), options={"verify_signature": False})
         claims.pop("document_invocation")
         identity = json_bytes([claims["tenant_id"], claims["sub"]])
         resource = {"kind": "platform-build", "id": hashlib.sha256(identity).hexdigest(),
@@ -198,6 +204,122 @@ class ServiceHttpTest(unittest.TestCase):
                 self.assertEqual(status, 404)
             with closing(sqlite3.connect((state / "document-receipts.sqlite").as_uri() + "?mode=ro", uri=True)) as database:
                 self.assertEqual(database.execute("SELECT count(*) FROM document_receipt").fetchone(), (0,))
+
+    def test_signed_new_read_routes_apply_exact_ticket_format_and_query_cursor(self):
+        with TemporaryDirectory() as directory, self.server() as port:
+            path = Path(directory)
+            cases = (
+                ("xlsx/read", "doc_xlsx_read", XLSX, spreadsheet, {"sheet": "巡检", "range": "A1:C2"}),
+                ("pdf/extract", "doc_pdf_extract", PDF, pdf_report, {"pages": [1, 2]}),
+                ("pptx/read", "doc_pptx_read", PPTX, presentation, {"limit": 1}),
+            )
+            for route, skill, mime, fixture, params in cases:
+                with self.subTest(route=route):
+                    source = path / ("synthetic." + route.split("/")[0])
+                    fixture(source)
+                    data = source.read_bytes()
+                    endpoint = "/v1/" + route
+                    action = "doc-toolkit." + route.replace("/", ".")
+                    form = multipart(params, data, filename=source.name, content_type=mime)
+                    token = self.ticket(action, skill, skill=skill)
+                    status, _, output = self.request(port, "POST", endpoint, token=token, form=form)
+                    self.assertEqual(status, 200, output)
+                    preview = self.request(port, "POST", "/v1/preview",
+                                           token=self.preview_ticket(skill, action=DOCUMENT_PREVIEW), form=form)
+                    self.assertEqual((preview[0], preview[2]["operation"]), (200, route.split("/")[1]))
+                    if route == "xlsx/read":
+                        cells = output["sheets"][0]["cells"]
+                        self.assertEqual([cell["type"] for cell in cells], ["text", "number", "formula", "text", "boolean", "text"])
+                    elif route == "pdf/extract":
+                        self.assertIn("Inspection passed", output["pages"][0]["text"])
+                        self.assertEqual(output["pages"][1]["text"], "")
+                    else:
+                        self.assertEqual([slide["no"] for slide in output["slides"]], [1])
+                        next_params = {**params, "cursor": output["meta"]["nextCursor"]}
+                        next_form = multipart(next_params, data, filename=source.name, content_type=mime)
+                        denied = self.request(port, "POST", endpoint,
+                                              token=self.ticket(action, "other-reader", skill=skill, subject="bob"), form=next_form)
+                        self.assertEqual((denied[0], denied[2]["code"]), (400, "CURSOR_INVALID"))
+                        next_page = self.request(port, "POST", endpoint, token=token, form=next_form)
+                        self.assertEqual([slide["no"] for slide in next_page[2]["slides"]], [2])
+                    wrong_skill = self.ticket(action, "wrong-skill", skill="doc_docx_read")
+                    wrong_prefix = self.ticket(action, "wrong-prefix", skill=skill, prefix="docx_")
+                    for denied_token in (wrong_skill, wrong_prefix):
+                        denied = self.request(port, "POST", endpoint, token=denied_token, form=form)
+                        self.assertEqual((denied[0], denied[2]["code"]), (403, "NO_PERMISSION"))
+                    wrong_mime = self.request(port, "POST", endpoint, token=token, form=multipart(params, data))
+                    self.assertEqual((wrong_mime[0], wrong_mime[2]["code"]), (415, "FORMAT_UNSUPPORTED"))
+                    invalid = self.request(port, "POST", endpoint, token=token,
+                                           form=multipart(params, b"damaged", filename=source.name, content_type=mime))
+                    self.assertEqual((invalid[0], invalid[2]["code"]), (400, "DOCUMENT_INVALID"))
+
+    def test_xlsx_write_and_preview_are_separate_and_preserve_workbook_receipt(self):
+        skill = "doc_xlsx_write"
+        write_path = "/v1/xlsx/write"
+        preview_path = "/v1/preview"
+        write = "doc-toolkit.xlsx.write"
+        params = {"sheets": [{"name": "巡检", "cells": [{"row": 1, "column": 1, "type": "text", "value": "保留"}]}]}
+        with TemporaryDirectory() as directory:
+            location = Path(directory)
+            state = location / "live"
+            source = location / "template.xlsx"
+            spreadsheet(source)
+            preview = self.preview_ticket(skill, action=DOCUMENT_PREVIEW)
+            no_template = multipart(params)
+            template = multipart(params, source.read_bytes(), filename=source.name, content_type=XLSX)
+            with self.server(state=state) as port:
+                check = self.request(port, "POST", preview_path, token=preview, form=template)
+                self.assertEqual((check[0], check[2]["operation"]), (200, "write"))
+                self.assertEqual(set(check[2]), {"ok", "previewId", "operation", "skillVersionId", "contractSha256"})
+                for endpoint, token in ((write_path, preview), ("/v1/docx/preview", preview),
+                                        (preview_path, self.preview_ticket("doc_docx_write", action=DOCUMENT_PREVIEW))):
+                    denied = self.request(port, "POST", endpoint, token=token, form=template)
+                    self.assertEqual((denied[0], denied[2]["code"]), (403, "NO_PERMISSION"))
+                with closing(sqlite3.connect(state / "document-receipts.sqlite")) as db:
+                    self.assertEqual(db.execute("select count(*) from document_receipt").fetchone(), (0,))
+                for request_id, form in (("xlsx-new", no_template), ("xlsx-template", template)):
+                    token = self.ticket(write, request_id, skill=skill)
+                    actual = self.request(port, "POST", write_path, token=token, form=form, key=request_id, prefix="doc_")
+                    self.assertEqual(actual[0], 200, actual[2])
+                    output = actual[2]
+                    replay = self.request(port, "POST", write_path, token=token, form=form, key=request_id, prefix="doc_")
+                    self.assertEqual(replay[2], output)
+                    receipt = self.request(port, "GET", "/v1/receipts/" + request_id,
+                                           token=self.ticket(RECEIPT, request_id, skill=skill), prefix="doc_")
+                    self.assertEqual(receipt[2]["result"], output)
+                    file_path = "/v1/files/" + output["outputFileId"] + "/download"
+                    fetch = self.request(port, "GET", file_path, token=self.ticket(DOWNLOAD, request_id, skill=skill))
+                    self.assertEqual((fetch[0], fetch[1]["Content-Type"], fetch[1]["Content-Disposition"]),
+                                     (200, XLSX, 'attachment; filename="document.xlsx"'))
+                    self.assertEqual((output["mime"], output["filename"], output["size"], output["sha256"]),
+                                     (XLSX, "document.xlsx", len(fetch[2]), hashlib.sha256(fetch[2]).hexdigest()))
+                    with closing(load_workbook(io.BytesIO(fetch[2]), data_only=False)) as book:
+                        self.assertEqual(book["巡检"]["A1"].value, "保留")
+                        if form is template:
+                            self.assertIs(book["巡检"]["A1"].font.bold, True)
+                    denied = self.request(port, "GET", file_path,
+                                          token=self.ticket(DOWNLOAD, request_id, skill=skill, tenant="elsewhere"))
+                    self.assertEqual(denied[0], 404)
+                    wrong_operation = self.request(port, "GET", file_path,
+                                                   token=self.ticket(DOWNLOAD, request_id, skill="doc_xlsx_read"))
+                    self.assertEqual(wrong_operation[0], 403)
+
+    def test_additional_formats_apply_processing_and_document_limits(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "local.pdf"
+            pdf_report(source)
+            action, skill = "doc-toolkit.pdf.extract", "doc_pdf_extract"
+            token = self.ticket(action, "bounded-pdf", skill=skill)
+            limited = {**self.limits, "pdf": {**self.limits["pdf"], "maxPagesPerRequest": 1}}
+            with self.server(limits=limited) as port:
+                reply = self.request(port, "POST", "/v1/pdf/extract", token=token,
+                                     form=multipart({"pages": [1, 2]}, source.read_bytes(), filename="local.pdf", content_type=PDF))
+                self.assertEqual((reply[0], reply[2]["code"]), (413, "LIMIT_EXCEEDED"))
+            limited = {**self.limits, "worker": {**self.limits["worker"], "longProcessingSeconds": 0.001}}
+            with self.server(limits=limited) as port:
+                reply = self.request(port, "POST", "/v1/pdf/extract", token=token,
+                                     form=multipart({"pages": [1]}, source.read_bytes(), filename="local.pdf", content_type=PDF))
+                self.assertEqual((reply[0], reply[2]["code"]), (504, "TOOL_TIMEOUT"))
 
     def test_read_order_and_signed_cursor_stays_with_subject_and_file(self):
         request_id = "read-golden"

@@ -6,7 +6,8 @@ from time import time
 
 import jwt
 
-from .protocol import AUDIENCE, DOCX_PREVIEW, PREVIEW_ID, REQUEST_ID, SHA256, PublicError, json_bytes, json_object
+from .protocol import (AUDIENCE, DOCUMENT_PREVIEW, DOCX_PREVIEW, DOWNLOAD, OPERATIONS_BY_SKILL, PREVIEW_ID,
+                       RECEIPT, REQUEST_ID, SHA256, PublicError, json_bytes, json_object)
 
 
 COMPACT_JWS = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
@@ -25,6 +26,7 @@ class Grant:
     binding_digest: str
     created_at: int
     expires_at: int
+    skill_code: str
 
     def owner(self):
         return self.caller, self.tenant, self.principal, self.request_id
@@ -138,17 +140,17 @@ class TicketVerifier:
             or expires > min(operation_expiry, grant_expiry)
         ):
             raise PublicError(403, "NO_PERMISSION")
-        if action == DOCX_PREVIEW:
-            return self._preview(claims, resource, tenant, principal, expires)
+        if action in {DOCX_PREVIEW, DOCUMENT_PREVIEW}:
+            return self._preview(claims, resource, tenant, principal, expires, action)
         if resource["kind"] != "app-version" or "document_preview" in claims:
             raise PublicError(403, "NO_PERMISSION")
         invocation = claims.get("document_invocation")
-        request_id, created = self._invocation(invocation, action, claims["iat"])
+        request_id, created, skill = self._invocation(invocation, action, claims["iat"])
         resource_hash = hashlib.sha256(json_bytes(resource)).hexdigest()
         binding_hash = hashlib.sha256(json_bytes([resource, invocation])).hexdigest()
-        return Grant(self._issuer, self._caller, tenant, principal, request_id, resource_hash, binding_hash, created, expires)
+        return Grant(self._issuer, self._caller, tenant, principal, request_id, resource_hash, binding_hash, created, expires, skill)
 
-    def _preview(self, claims, resource, tenant, principal, expires):
+    def _preview(self, claims, resource, tenant, principal, expires, action):
         identity = json_bytes([tenant, principal])
         if (resource != {"kind": "platform-build", "id": hashlib.sha256(identity).hexdigest(),
                          "version_digest": hashlib.sha256(b"platform-build.v1:" + identity).hexdigest()}
@@ -159,8 +161,9 @@ class TicketVerifier:
             raise PublicError(403, "NO_PERMISSION")
         request_id, skill = preview["preview_id"], preview["skill_code"]
         version, digest = preview["skill_version_id"], preview["contract_sha256"]
+        operation = OPERATIONS_BY_SKILL.get(skill) if isinstance(skill, str) else None
         if (not isinstance(request_id, str) or not PREVIEW_ID.fullmatch(request_id)
-                or skill not in ("doc_docx_read", "doc_docx_write")
+                or operation is None or operation.preview_action != action
                 or type(version) is not int or not 0 < version < 2**63
                 or not isinstance(digest, str) or not digest.startswith("sha256:") or not SHA256.fullmatch(digest[7:])):
             raise PublicError(403, "NO_PERMISSION")
@@ -172,13 +175,16 @@ class TicketVerifier:
             raise PublicError(403, "NO_PERMISSION")
         request_id, created = invocation["request_id"], invocation["created_at"]
         version, digest = invocation["skill_version_id"], invocation["contract_sha256"]
-        skill = "doc_docx_read" if action == "doc-toolkit.docx.read" else "doc_docx_write"
+        skill = invocation["skill_code"]
+        operation = OPERATIONS_BY_SKILL.get(skill) if isinstance(skill, str) else None
         if (
             not isinstance(request_id, str)
             or not REQUEST_ID.fullmatch(request_id)
+            or operation is None
+            or not request_id.startswith(operation.request_prefix)
             or not _second(created)
             or created > issued
-            or invocation["skill_code"] != skill
+            or (not operation.writes if action in {RECEIPT, DOWNLOAD} else operation.action != action)
             or type(version) is not int
             or not 0 < version < 2**63
             or not isinstance(digest, str)
@@ -186,7 +192,7 @@ class TicketVerifier:
             or not SHA256.fullmatch(digest[7:])
         ):
             raise PublicError(403, "NO_PERMISSION")
-        return request_id, created
+        return request_id, created, skill
 
     def _verify_jws(self, header):
         scheme, _, token = header.partition(" ")

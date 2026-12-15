@@ -15,7 +15,8 @@ from time import time
 
 from .docx_document import read_parameters, write_parameters
 from .multipart import read_form
-from .protocol import DOCX, DOCX_PREVIEW, FILE_ID, MESSAGES, REQUEST_ID, PublicError, json_bytes, json_object
+from .protocol import (DOCUMENT_PREVIEW, DOCX_PREVIEW, DOWNLOAD, FILE_ID, MESSAGES, OPERATIONS_BY_PATH,
+                       OPERATIONS_BY_SKILL, RECEIPT, REQUEST_ID, PublicError, json_bytes, json_object)
 from .spool import Spool
 from .tickets import TicketVerifier
 
@@ -25,6 +26,7 @@ PACKAGE_DIR = Path(__file__).resolve().parents[1]
 RECEIPT_PATH = re.compile(f"/v1/receipts/({REQUEST_ID.pattern})")
 FILE_PATH = re.compile(f"/v1/files/({FILE_ID.pattern})/download")
 CURSOR = re.compile(r"[A-Za-z0-9_-]{48}")
+PREVIEW_PATHS = {"/v1/docx/preview": DOCX_PREVIEW, "/v1/preview": DOCUMENT_PREVIEW}
 LOG = logging.getLogger(__name__)
 
 
@@ -83,23 +85,23 @@ class DocumentService:
             raise PublicError(400, "DOCUMENT_INVALID")
         if method == "GET" and path == "/healthz":
             return _json_response({"status": "ready", "version": VERSION})
-        if method == "POST" and path == "/v1/docx/preview":
-            return self.process(environ, "preview", self._authorize(environ, DOCX_PREVIEW))
-        if method == "POST" and path in {"/v1/docx/read", "/v1/docx/write"}:
-            operation = path.rsplit("/", 1)[1]
-            grant = self._authorize(environ, f"doc-toolkit.docx.{operation}")
-            return self.process(environ, operation, grant)
+        if method == "POST" and path in PREVIEW_PATHS:
+            return self.process(environ, self._authorize(environ, PREVIEW_PATHS[path]), preview=True)
+        if method == "POST" and path in OPERATIONS_BY_PATH:
+            return self.process(environ, self._authorize(environ, OPERATIONS_BY_PATH[path].action))
         if method == "GET":
             receipt = RECEIPT_PATH.fullmatch(path)
             if receipt:
-                grant = self._authorize(environ, "doc-toolkit.receipt.read")
+                grant = self._authorize(environ, RECEIPT)
                 if receipt[1] != grant.request_id:
                     raise PublicError(403, "NO_PERMISSION")
                 return _json_response(self.spool.receipt(grant))
             file = FILE_PATH.fullmatch(path)
             if file:
-                grant = self._authorize(environ, "doc-toolkit.file.read")
-                return 200, DOCX, self.spool.download(grant, file[1]), [("Content-Disposition", 'attachment; filename="document.docx"')]
+                grant = self._authorize(environ, DOWNLOAD)
+                operation = OPERATIONS_BY_SKILL[grant.skill_code]
+                disposition = f'attachment; filename="{operation.filename}"'
+                return 200, operation.mime, self.spool.download(grant, file[1]), [("Content-Disposition", disposition)]
         raise PublicError(404, "DOCUMENT_NOT_FOUND")
 
     def _authorize(self, environ, action):
@@ -108,10 +110,11 @@ class DocumentService:
         environ["doc_toolkit.audit"] = (action, grant.request_id, owner_hash)
         return grant
 
-    def process(self, environ, operation, grant):
-        if operation == "preview" and "HTTP_IDEMPOTENCY_KEY" in environ:
+    def process(self, environ, grant, *, preview=False):
+        operation = OPERATIONS_BY_SKILL[grant.skill_code]
+        if preview and "HTTP_IDEMPOTENCY_KEY" in environ:
             raise PublicError(400, "DOCUMENT_INVALID")
-        if operation == "write":
+        if operation.writes and not preview:
             request_id = environ.get("HTTP_IDEMPOTENCY_KEY", "")
             if not REQUEST_ID.fullmatch(request_id) or request_id != grant.request_id:
                 raise PublicError(403, "NO_PERMISSION")
@@ -120,23 +123,25 @@ class DocumentService:
         try:
             with TemporaryDirectory(prefix="doc-toolkit-") as directory:
                 work = Path(directory)
-                params, digest = read_form(environ, work / "upload.docx", self.limits["multipart"])
-                if operation == "write":
-                    return _json_response(self._write(work, grant, params, digest))
-                if operation == "preview":
-                    return _json_response(self._preview(work, grant, params, digest))
-                return _json_response(self._read(work, grant, params, digest))
+                upload = work / ("upload." + operation.format)
+                params, digest = read_form(environ, upload, self.limits["multipart"], operation.mime)
+                if preview:
+                    return _json_response(self._preview(work, grant, operation, params, digest))
+                if operation.writes:
+                    return _json_response(self._write(work, grant, operation, params, digest))
+                return _json_response(self._read(work, grant, operation, params, digest))
         finally:
             self.slots.release()
 
-    def _write(self, work, grant, params, digest):
-        write_parameters(params, digest is not None, self.limits)
-        fingerprint = hashlib.sha256(json_bytes(["docx.write", params, digest])).hexdigest()
+    def _write(self, work, grant, operation, params, digest):
+        if operation.key == "docx.write":
+            write_parameters(params, digest is not None, self.limits)
+        fingerprint = hashlib.sha256(json_bytes([operation.key, params, digest])).hexdigest()
         cached = self.spool.claim(grant, fingerprint)
         if cached is not None:
             return cached
         try:
-            content = self._render_docx(work, grant, params, digest is not None)
+            content = self._render_file(work, grant, operation, params, digest is not None)
         except PublicError:
             # The child can only write in the request's private directory and is now stopped.
             # This path still precedes the one transaction that can publish output.
@@ -144,42 +149,50 @@ class DocumentService:
             raise
         return self.spool.complete(grant, content)
 
-    def _render_docx(self, work, grant, params, has_template):
-        work_order = {"operation": "write", "params": params, "hasTemplate": has_template}
+    def _render_file(self, work, grant, operation, params, has_template):
+        work_order = {"operation": operation.key, "params": params, "hasTemplate": has_template}
         self._run_worker(work, grant, work_order, "longProcessingSeconds")
-        with (work / "output.docx").open("rb") as output:
+        with (work / operation.filename).open("rb") as output:
             content = output.read(self.limits["responses"]["maxOutputFileBytes"] + 1)
         if not content or len(content) > self.limits["responses"]["maxOutputFileBytes"]:
             raise PublicError(413, "LIMIT_EXCEEDED")
         return content
 
-    def _preview(self, work, grant, params, digest):
+    def _preview(self, work, grant, operation, params, digest):
         # Reuse the parser/renderer and limits, then discard all work with the private directory.
         # Preview grants cannot claim a persisted write or issue a file or receipt identifier.
-        if grant.skill_code == "doc_docx_write":
-            write_parameters(params, digest is not None, self.limits)
-            self._render_docx(work, grant, params, digest is not None)
-            operation = "write"
+        if operation.writes:
+            if operation.key == "docx.write":
+                write_parameters(params, digest is not None, self.limits)
+            self._render_file(work, grant, operation, params, digest is not None)
         else:
-            limit, cursor = read_parameters(params, self.limits)
-            if digest is None or cursor is not None:
+            if digest is None or "cursor" in params:
                 raise PublicError(400, "DOCUMENT_INVALID")
-            self._run_worker(work, grant, {"operation": "read", "start": 0, "limit": limit}, "shortProcessingSeconds")
-            operation = "read"
-        return {"ok": True, "previewId": grant.request_id, "operation": operation,
+            self._run_worker(work, grant, self._read_order(operation, params, 0), _read_budget(operation))
+        return {"ok": True, "previewId": grant.request_id, "operation": operation.verb,
                 "skillVersionId": grant.skill_version_id, "contractSha256": grant.contract_sha256}
 
-    def _read(self, work, grant, params, digest):
+    def _read(self, work, grant, operation, params, digest):
         if digest is None:
             raise PublicError(400, "DOCUMENT_INVALID")
-        limit, cursor = read_parameters(params, self.limits)
-        scope = json_bytes(["docx.read", grant.caller, grant.tenant, grant.principal, grant.resource_digest, digest, limit])
+        if operation.key == "docx.read":
+            query, cursor = read_parameters(params, self.limits)
+        else:
+            query = {key: value for key, value in params.items() if key != "cursor"}
+            cursor = params.get("cursor")
+        scope = json_bytes([operation.key, grant.caller, grant.tenant, grant.principal, grant.resource_digest, digest, query])
         start = 0 if cursor is None else self._decode_cursor(cursor, scope)
-        work_order = {"operation": "read", "start": start, "limit": limit}
-        result = self._run_worker(work, grant, work_order, "shortProcessingSeconds")
+        work_order = self._read_order(operation, params, start)
+        result = self._run_worker(work, grant, work_order, _read_budget(operation))
         if not result["meta"]["complete"]:
-            result["meta"]["nextCursor"] = self._cursor(start + len(result["blocks"]), scope)
+            result["meta"]["nextCursor"] = self._cursor(start + _projected_count(operation, result), scope)
         return result
+
+    def _read_order(self, operation, params, start):
+        if operation.key == "docx.read":
+            limit = read_parameters(params, self.limits)[0]
+            return {"operation": operation.key, "start": start, "limit": limit}
+        return {"operation": operation.key, "start": start, "params": params}
 
     def _run_worker(self, work, grant, request, budget):
         grant.require_live()
@@ -232,3 +245,14 @@ class DocumentService:
 
 def _json_response(value):
     return 200, "application/json", json_bytes(value), []
+
+
+def _projected_count(operation, result):
+    if operation.key == "xlsx.read":
+        return len(result["sheets"][0]["cells"])
+    items = {"docx.read": "blocks", "pdf.extract": "pages", "pptx.read": "slides"}
+    return len(result[items[operation.key]])
+
+
+def _read_budget(operation):
+    return "longProcessingSeconds" if operation.key == "pdf.extract" else "shortProcessingSeconds"

@@ -1,6 +1,6 @@
-# doc-toolkit DOCX 服务
+# doc-toolkit 文档服务
 
-DOCX 读取、生成、回执和取件通过独立内网 HTTP 服务提供。Linux amd64 部署使用固定 Python 3.12.16 镜像和十六项带 SHA-256 的直接／传递依赖。验证目标运行契约检查、完整 DOCX 金样和回环 HTTP 用例。XLSX、PDF 和 PPTX 的 HTTP 实现由事项 23 接续。 [线协议](../../contracts/document-toolkit/openapi.json) · [第三方许可](../../docs/licenses/doc-toolkit.md)
+独立内网 HTTP 服务提供 DOCX 读写、XLSX 读写、PDF 正文抽取和 PPTX 读取。Linux amd64 部署使用固定 Python 3.12.16 镜像和十六项带 SHA-256 的直接／传递依赖。验证包含线协议、金样和回环 HTTP。 [线协议](../../contracts/document-toolkit/openapi.json) · [第三方许可](../../docs/licenses/doc-toolkit.md)
 
 ## 本机验证
 
@@ -42,17 +42,22 @@ $env:PYTHONPATH = (Resolve-Path deploy/doc-toolkit).Path
 docker --host npipe:////./pipe/docker_engine compose -f deploy/doc-toolkit/compose.yaml --profile pilot up --build doc-toolkit
 ```
 
-服务检查 `typ=at+jwt`、RS256、固定 `iss`、`aud=urn:agent-platform:service:doc-toolkit`、`target=doc-toolkit`、`token_use=service`、`authority_mode=delegated`、调用方和有效期。主体来自签名的 `tenant_id/sub`，原批准资源为 `app-version`，与 `operation.resource` 完全相同且 `operation.origin_kind=PORTAL`。服务消费签名的 `document_invocation`，其中包含 `request_id=docx_+64 位小写十六进制`、原受理时刻 `created_at`、`skill_code`、正整数 `skill_version_id` 和 `contract_sha256=sha256:+64 位小写十六进制`。票据有效期最多 120 秒并受委派及操作有效期限制。平台负责为每个服务动作重新取得当前授权。
+服务检查 `typ=at+jwt`、RS256、固定 `iss`、`aud=urn:agent-platform:service:doc-toolkit`、`target=doc-toolkit`、`token_use=service`、`authority_mode=delegated`、调用方和有效期。主体来自签名的 `tenant_id/sub`，原批准资源为 `app-version`，与 `operation.resource` 完全相同且 `operation.origin_kind=PORTAL`。签名的 `document_invocation` 含 `request_id`、原受理时刻 `created_at`、`skill_code`、正整数 `skill_version_id` 和 `contract_sha256=sha256:+64 位小写十六进制`。DOCX 请求 ID 为 `docx_` 加 64 位小写十六进制，其余操作为 `doc_` 加同格式摘要。票据有效期最多 120 秒并受委派及操作有效期限制。平台负责为每个服务动作重新取得当前授权。
 
 | 动作与路径 | 精确约束 |
 | --- | --- |
 | `doc-toolkit.docx.read`，`POST /v1/docx/read` | `doc_docx_read`。表单必须有 `params` 和一个 DOCX `file`。游标绑定同主体、原 App 版本、输入文件摘要和页大小 |
 | `doc-toolkit.docx.write`，`POST /v1/docx/write` | `doc_docx_write`。 `Idempotency-Key` 等于签名请求 ID。无模板时提供 `blocks`，带模板时提供 `replacements` 和 DOCX `file` |
+| `doc-toolkit.xlsx.read`，`POST /v1/xlsx/read` | `doc_xlsx_read`。固定工作表名称和单元格范围，返回带类型的值及公式文本 |
+| `doc-toolkit.xlsx.write`，`POST /v1/xlsx/write` | `doc_xlsx_write`。输入为有界的工作表及有类型的单元格，允许省略模板。`Idempotency-Key` 等于签名请求 ID |
+| `doc-toolkit.pdf.extract`，`POST /v1/pdf/extract` | `doc_pdf_extract`。按指定页码提取嵌入正文，扫描页按空正文返回，启用有界 PDF 解码 |
+| `doc-toolkit.pptx.read`，`POST /v1/pptx/read` | `doc_pptx_read`。投影幻灯片顺序、文本及表格，按页继续读取 |
 | `doc-toolkit.docx.preview`，`POST /v1/docx/preview` | 仅精确 DOCX 草稿预检。专用票绑定经过核验的门户编辑主体、草稿版本和合同摘要。无需写入幂等键，临时解析或试渲染后返回验证元数据 |
-| `doc-toolkit.receipt.read`，`GET /v1/receipts/{requestId}` | `doc_docx_write`。路径 ID 等于签名请求 ID，回执与原应用版本、租户、主体及调用绑定 |
-| `doc-toolkit.file.read`，`GET /v1/files/{outputFileId}/download` | `doc_docx_write`。仅下载同一原请求成功回执中的产物，返回精确 DOCX MIME、长度和 `.docx` 文件名 |
+| `doc-toolkit.preview`，`POST /v1/preview` | 绑定 XLSX 两项、PDF 或 PPTX 的一个精确草稿。返回同形预检证据，`operation` 按签名技能取 `read`、`write` 或 `extract` |
+| `doc-toolkit.receipt.read`，`GET /v1/receipts/{requestId}` | DOCX 与 XLSX 写入。路径 ID 等于签名请求 ID，回执与原应用版本、租户、主体、操作及调用绑定 |
+| `doc-toolkit.file.read`，`GET /v1/files/{outputFileId}/download` | DOCX 与 XLSX 写入。仅下载同一原请求成功回执中的产物，按签名写入操作返回匹配 MIME、长度及扩展名 |
 
-普通草稿预检由部署方固定 `agent.document-toolkit.preview.environment`、`agent.document-toolkit.preview.profile-rev` 与 `agent.document-toolkit.preview.binding-rev`，均指向 App 管理已批准的 `doc-toolkit` 档案和环境绑定。经受控导入且自带精确连接回执的草稿沿用导入绑定。Skill 每次核对当前连接授权后申请独立预检票。该票使用 `platform-build` 资源与签名的 `document_preview`，普通写入、回执查询和取件拒绝这类票。试渲染仅使用私有临时目录，释放时删除，写意图与回执表保持原状态。
+草稿固定 App 已批准的 `doc-toolkit` 档案和环境绑定。经受控导入且自带精确连接回执的草稿沿用同一绑定。存量草稿预检可使用部署方的 `agent.document-toolkit.preview.environment`、`agent.document-toolkit.preview.profile-rev` 与 `agent.document-toolkit.preview.binding-rev`，发布时需固定实际采用的连接修订。Skill 每次核对当前连接授权后申请以 `platform-build` 为根并带签名 `document_preview` 的独立票。两条预检路径分别校验其格式，普通写入、回执查询和取件拒绝预检票。试渲染只使用私有临时目录，结束即删除。
 
 ## 写入恢复与维护
 

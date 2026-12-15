@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from time import time
 
-from .protocol import DOCX, PublicError, utc_text
+from .protocol import OPERATIONS_BY_SKILL, PublicError, utc_text
 
 
 ROW_CHARGE = 4096
@@ -98,7 +98,7 @@ class Spool:
                 if row["state"] == "PROCESSING":
                     raise PublicError(409, "WRITE_IN_PROGRESS")
                 if row["state"] == "SUCCEEDED":
-                    return _file_result(row)
+                    return _file_result(row, grant)
                 raise PublicError(409, "WRITE_REQUEST_CONFLICT")
             used = connection.execute("SELECT COALESCE(SUM(charge), 0) FROM document_receipt").fetchone()[0]
             if used + charge > self._max_bytes:
@@ -130,7 +130,7 @@ class Spool:
             row = connection.execute(
                 f"SELECT request_id, expires_at, file_id, sha256, size FROM document_receipt WHERE {RECEIPT_KEY}", grant.owner()
             ).fetchone()
-        return _file_result(row)
+        return _file_result(row, grant)
 
     def not_applied(self, grant):
         with self._transaction() as connection:
@@ -153,7 +153,7 @@ class Spool:
             raise PublicError(404, "WRITE_RECEIPT_NOT_FOUND")
         result = {"requestId": row["request_id"], "state": row["state"], "expiresAt": utc_text(row["expires_at"])}
         if row["state"] == "SUCCEEDED":
-            result["result"] = _file_result(row)
+            result["result"] = _file_result(row, grant)
         elif row["state"] == "NOT_APPLIED":
             result["reasonCode"] = "DOCUMENT_NOT_APPLIED"
         return result
@@ -180,12 +180,13 @@ class Spool:
             ).rowcount
 
 
-def _file_result(row):
+def _file_result(row, grant):
+    operation = OPERATIONS_BY_SKILL[grant.skill_code]
     return {
         "requestId": row["request_id"],
         "outputFileId": row["file_id"],
-        "filename": "document.docx",
-        "mime": DOCX,
+        "filename": operation.filename,
+        "mime": operation.mime,
         "size": row["size"],
         "sha256": row["sha256"],
         "expiresAt": utc_text(row["expires_at"]),

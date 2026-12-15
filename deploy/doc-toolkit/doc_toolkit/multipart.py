@@ -6,7 +6,7 @@ from python_multipart import MultipartParser
 from python_multipart.exceptions import MultipartParseError
 from python_multipart.multipart import parse_options_header
 
-from .protocol import DOCX, PublicError, json_object
+from .protocol import PublicError, json_object
 
 
 BOUNDARY = re.compile(rb"[A-Za-z0-9'()+_,./:=?\-]{1,70}")
@@ -14,10 +14,11 @@ HEADER_BOUND = 4096
 
 
 class _Form:
-    def __init__(self, files, upload, limits):
+    def __init__(self, files, upload, limits, content_type):
         self._files = files
         self._upload = upload
         self._limits = limits
+        self._content_type = content_type.encode("ascii")
         self._seen = set()
         self._headers = {}
         self._name = bytearray()
@@ -87,7 +88,7 @@ class _Form:
             if parameters.get(b"charset", b"utf-8").lower() != b"utf-8":
                 raise PublicError(400, "DOCUMENT_INVALID")
         else:
-            if not options.get(b"filename") or media.lower() != DOCX.encode("ascii") or parameters:
+            if not options.get(b"filename") or media.lower() != self._content_type or parameters:
                 raise PublicError(415, "FORMAT_UNSUPPORTED")
             self._target = self._files.enter_context(self._upload.open("xb"))
             self.file_hash = hashlib.sha256()
@@ -116,7 +117,7 @@ class _Form:
         self.ended = True
 
 
-def read_form(environ, upload, limits):
+def read_form(environ, upload, limits, file_type):
     try:
         length = int(environ.get("CONTENT_LENGTH", ""))
     except ValueError as exc:
@@ -134,7 +135,7 @@ def read_form(environ, upload, limits):
         raise PublicError(415, "FORMAT_UNSUPPORTED")
     try:
         with ExitStack() as files:
-            form = _Form(files, upload, limits)
+            form = _Form(files, upload, limits, file_type)
             parser = MultipartParser(boundary, form.callbacks())
             remaining = length
             while remaining:
