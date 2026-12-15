@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from zipfile import ZipFile
+from zipfile import ZIP_STORED, ZipFile
 
 from doc_toolkit.fixed_templates import APPROVED, ApprovedTemplate, render, sha256
 
@@ -22,6 +22,9 @@ class FixedTemplatesTest(unittest.TestCase):
         self.assertEqual(title.archive, self.render({"project_title": "文档工具", "module_name": "sample_service"}).archive)
         with ZipFile(io.BytesIO(default.archive)) as archive:
             self.assertEqual(["README.md", "src/sample_service/__init__.py"], archive.namelist())
+            for member in archive.infolist():
+                self.assertEqual((ZIP_STORED, 3, (1980, 1, 1, 0, 0, 0)),
+                                 (member.compress_type, member.create_system, member.date_time))
             self.assertIn("Generated Python Module", archive.read("README.md").decode())
             self.assertEqual(dict(default.files), {name: archive.read(name).decode() for name in archive.namelist()})
         source = dict(title.files)["src/sample_service/__init__.py"]

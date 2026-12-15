@@ -8,7 +8,7 @@ import keyword
 from pathlib import Path
 import re
 from string import Template
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 
 ARTIFACT_MIME = "application/zip"
@@ -76,11 +76,13 @@ class ApprovedTemplate:
         if {path.name for path in self.directory.iterdir()} != sources:
             raise ValueError("Template contains unapproved files or execution hooks")
         archive = io.BytesIO()
-        with ZipFile(archive, "w") as packed:
+        with ZipFile(archive, "w", compression=ZIP_STORED) as packed:
             for output, contents in sorted(outputs.items()):
                 entry = ZipInfo(output)
+                # Freeze ZIP metadata and store the small files unchanged for identical digests across hosts.
+                entry.create_system = 3
                 entry.external_attr = 0o100644 << 16
-                packed.writestr(entry, contents.encode("utf-8"), compress_type=ZIP_DEFLATED)
+                packed.writestr(entry, contents.encode("utf-8"))
         payload = archive.getvalue()
         return TemplateArtifact(parameters["module_name"] + ".zip", ARTIFACT_MIME, sha256(payload), payload,
                                 tuple(sorted(outputs.items())))
