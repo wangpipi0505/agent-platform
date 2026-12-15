@@ -10,8 +10,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -32,24 +30,13 @@ class ChatTurnEventLinkageTest {
 
     static JdbcTemplate db;
     static TraceStore store;
-    static final Actor actor = new Actor("engine-test", "alice", Set.of("EDITOR"), Map.of());
+    static final Actor actor = EngineTraceTestFixture.editor();
 
     @BeforeAll
     static void connect() throws Exception {
-        var ds =
-                new DriverManagerDataSource(
-                        EngineTestDatabase.url(),
-                        EngineTestDatabase.user(),
-                        EngineTestDatabase.password());
-        db = new JdbcTemplate(ds);
-        store = new TraceStore(db, new DataSourceTransactionManager(ds));
-        org.flywaydb.core.Flyway.configure()
-                .dataSource(ds)
-                .schemas("engine")
-                .defaultSchema("engine")
-                .locations("classpath:db/migration")
-                .load()
-                .migrate();
+        var fixture = EngineTraceTestFixture.migrated();
+        db = fixture.db();
+        store = fixture.store();
     }
 
     /** 类内每条用例前后都清理：防止残留 chat_session 行以 FK 阻断其他测试类的无界清理。 */

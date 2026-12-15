@@ -10,8 +10,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,25 +31,14 @@ class AgentD2RequestPersistTest {
 
     static JdbcTemplate db;
     static TraceStore store;
-    static final Actor actor = new Actor("engine-test", "alice", Set.of("EDITOR"), Map.of());
+    static final Actor actor = EngineTraceTestFixture.editor();
     static final String CONTRACT = Digest.sha256("fixture-contract");
 
     @BeforeAll
     static void connect() throws Exception {
-        var ds =
-                new DriverManagerDataSource(
-                        EngineTestDatabase.url(),
-                        EngineTestDatabase.user(),
-                        EngineTestDatabase.password());
-        db = new JdbcTemplate(ds);
-        store = new TraceStore(db, new DataSourceTransactionManager(ds));
-        org.flywaydb.core.Flyway.configure()
-                .dataSource(ds)
-                .schemas("engine")
-                .defaultSchema("engine")
-                .locations("classpath:db/migration")
-                .load()
-                .migrate();
+        var fixture = EngineTraceTestFixture.migrated();
+        db = fixture.db();
+        store = fixture.store();
     }
 
     @BeforeEach
@@ -72,12 +59,7 @@ class AgentD2RequestPersistTest {
     }
 
     String session() {
-        String id = "h5_" + UUID.randomUUID();
-        db.update(
-                "insert into engine.chat_session(public_id,tenant_id,principal_id,app_code,snapshot)"
-                    + " values(?,'engine-test','alice','h5-app','{}')",
-                id);
-        return id;
+        return EngineTraceTestFixture.insertEmptySession(db, actor, "h5_", "h5-app");
     }
 
     long node(long r) {
