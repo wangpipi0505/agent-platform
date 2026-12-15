@@ -3,6 +3,7 @@ package cn.agentplatform.gateway.api;
 import cn.agentplatform.common.*;
 import cn.agentplatform.common.authority.AuthorityProperties;
 import cn.agentplatform.common.authority.CurrentAuthorityClient;
+import cn.agentplatform.common.authority.DiagnosticImportBinding;
 import cn.agentplatform.common.authority.EvaluationCandidateBinding;
 import cn.agentplatform.common.authority.GatewayIngressBoundary;
 import cn.agentplatform.common.authority.ConsoleReadRoutes;
@@ -151,6 +152,11 @@ public class GatewayController {
                 evaluate(req, res, evaluationTemplate);
                 return;
             }
+            String diagnosticTemplate = DiagnosticImportBinding.template(req.getMethod(), req.getRequestURI());
+            if (diagnosticTemplate != null) {
+                diagnosticImport(req, res, DiagnosticImportBinding.UPLOAD_TEMPLATE.equals(diagnosticTemplate));
+                return;
+            }
             var consoleRead = ConsoleReadRoutes.match(req.getMethod(), req.getRequestURI());
             if (consoleRead != null) {
                 var source = GatewayIngressBoundary.claimRuntime(req);
@@ -261,6 +267,27 @@ public class GatewayController {
             return;
         }
         forward(req, res, service, ServiceTokens.issue(actor));
+    }
+
+    private void diagnosticImport(HttpServletRequest req, HttpServletResponse res, boolean upload) throws IOException {
+        var source = GatewayIngressBoundary.claimRuntime(req);
+        if (upload && !"application/zip".equalsIgnoreCase(req.getContentType())) {
+            throw new PlatformException(415, "DIAGNOSTIC_ARCHIVE_TYPE_INVALID", "诊断归档使用 application/zip");
+        }
+        int limit = DiagnosticImportBinding.MAX_ARCHIVE_BYTES;
+        if (upload && req.getContentLengthLong() > limit) {
+            throw new PlatformException(413, "DIAGNOSTIC_ARCHIVE_TOO_LARGE", "诊断归档超过上传限额");
+        }
+        var call = DiagnosticImportBinding.call(serviceRoutes, req.getMethod(), req.getRequestURI(), req.getParameterMap());
+        var client = authority.orElseThrow(() ->
+                new PlatformException(503, "DEPENDENCY_UNAVAILABLE", "诊断导入授权服务暂不可用"));
+        var ticket = client.exchange(source.sourceToken(), call);
+        byte[] body = upload ? req.getInputStream().readNBytes(limit + 1) : null;
+        if (body != null && body.length > limit) {
+            throw new PlatformException(413, "DIAGNOSTIC_ARCHIVE_TOO_LARGE", "诊断归档超过上传限额");
+        }
+        res.setHeader("Cache-Control", "no-store");
+        forward(req, res, call.target(), ticket.value(), body);
     }
 
     private void executePlan(HttpServletRequest req, HttpServletResponse res,

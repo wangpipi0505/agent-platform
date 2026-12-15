@@ -25,6 +25,8 @@ agent:
     service-id: ${AGENT_SECURITY_SERVICEID:monitor}
     jwt-secret: ${AGENT_JWT_SECRET}
     issuer: agent-platform-v12
+  diagnostics:
+    sources-file: ${AGENT_DIAGNOSTICS_SOURCES_FILE:}
   services:
     app: ${AGENT_APP_URL:http://127.0.0.1:18081}
     engine: ${AGENT_ENGINE_URL:http://127.0.0.1:18082}

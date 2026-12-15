@@ -67,6 +67,7 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
                     || IntegrationRuntimeRoutes.taskCancel(method, path) || IntegrationRuntimeRoutes.resultFileRead(method, path);
             case "model", "skill" -> PlatformBuildRoutes.serves(serviceId, method, path);
             case "monitor" -> EvaluationCandidateBinding.portalTemplate(method, path) != null
+                    || DiagnosticImportBinding.template(method, path) != null
                     || PlatformBuildRoutes.serves(serviceId, method, path);
             default -> false;
         };

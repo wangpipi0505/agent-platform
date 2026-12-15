@@ -4521,5 +4521,29 @@
     "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/SkillController.java",
     "callerSource": "app-management/src/main/java/cn/agentplatform/app/application/BundleExportService.java",
     "reason": "核验已发布技能的精确版本、内容摘要与注册状态"
+  },
+  {
+    "method": "POST",
+    "template": "/admin/diagnostics/sources/{sourceId}/imports",
+    "caller": "gateway",
+    "target": "monitor",
+    "action": "diagnostic.import.create",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "monitor/src/main/java/cn/agentplatform/monitor/api/DiagnosticImportController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "门户主体按登记诊断来源、归档摘要和确认决定导入"
+  },
+  {
+    "method": "GET",
+    "template": "/admin/diagnostics/sources/{sourceId}/imports/{importId}",
+    "caller": "gateway",
+    "target": "monitor",
+    "action": "diagnostic.import.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "monitor/src/main/java/cn/agentplatform/monitor/api/DiagnosticImportController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "门户主体按登记来源和具体导入记录读取诊断证据"
   }
 ]

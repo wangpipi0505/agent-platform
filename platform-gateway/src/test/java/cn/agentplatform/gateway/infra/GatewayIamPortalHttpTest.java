@@ -16,6 +16,7 @@ import cn.agentplatform.common.authority.CoverageGate;
 import cn.agentplatform.common.authority.ConsoleReadRoutes;
 import cn.agentplatform.common.authority.SubjectKey;
 import cn.agentplatform.common.authority.CurrentAuthorityClient;
+import cn.agentplatform.common.authority.DiagnosticImportBinding;
 import cn.agentplatform.common.authority.LoopbackAuthority;
 import cn.agentplatform.common.authority.MetadataSelectors;
 import cn.agentplatform.common.authority.PortalTaskRoutes;
@@ -74,6 +75,11 @@ class GatewayIamPortalHttpTest {
     private static final String SESSION = "/v1/apps/ops/sessions/s_0123456789abcdef0123456789abcdef";
     private static final String TASK = "/v1/tasks/task-0123456789abcdef0123";
     private static final String RUN = "/v1/runs/r_0123456789abcdef0123456789abcdef";
+    private static final String DIAGNOSTIC = "/admin/diagnostics/sources/fixture-a/imports";
+    private static final String IMPORT_ID = "di_" + "a".repeat(32);
+    private static final byte[] DIAGNOSTIC_BYTES = {0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    private static final String DIAGNOSTIC_SHA = Digest.sha256(DIAGNOSTIC_BYTES);
+    private static final java.util.concurrent.atomic.AtomicInteger diagnosticForwards = new java.util.concurrent.atomic.AtomicInteger();
     private static String base;
     private static volatile boolean canBuild = true;
 
@@ -160,6 +166,7 @@ class GatewayIamPortalHttpTest {
             });
         }
         engine.createContext("/admin/evaluations", GatewayIamPortalHttpTest::respondAsMonitor);
+        engine.createContext(DIAGNOSTIC, GatewayIamPortalHttpTest::respondAsDiagnosticMonitor);
         engine.createContext("/admin/apps/ops/publish/precheck", GatewayIamPortalHttpTest::respondAsPrecheck);
         engine.createContext("/internal/platform-authorization/session", GatewayIamPortalHttpTest::respondWithAccess);
         engine.createContext("/internal/platform-authorization/build-write", GatewayIamPortalHttpTest::rejectAssetMutation);
@@ -744,6 +751,43 @@ class GatewayIamPortalHttpTest {
         var response = postEvaluation("/admin/evaluations", iam.portal(), body);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         assertThat(response.body()).isEqualTo("tenant-a/alice " + body);
+    }
+
+    @Test
+    void diagnosticRoutesForwardOnlyTheBoundPortalResourceAndExactArchiveBytes() throws Exception {
+        String upload = DIAGNOSTIC + "?archiveSha256=" + DIAGNOSTIC_SHA + "&confirmUnsigned=true";
+        int prior = diagnosticForwards.get();
+        var response = postDiagnostic(upload, iam.portal(), "application/zip");
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
+        assertThat(Json.read(response.body()).path("data").path("digest").textValue()).isEqualTo(DIAGNOSTIC_SHA);
+        assertThat(get(DIAGNOSTIC + "/" + IMPORT_ID, iam.portal()).statusCode()).isEqualTo(200);
+        assertThat(postDiagnostic(upload, null, "application/zip").statusCode()).isBetween(401, 403);
+        assertThat(postDiagnostic(upload, iam.portal(), "application/json").statusCode()).isEqualTo(415);
+        assertThat(postDiagnostic(upload + "&confirmUnsigned=false", iam.portal(), "application/zip").statusCode()).isEqualTo(400);
+        assertThat(get(DIAGNOSTIC + "/" + IMPORT_ID + "?tenantId=other", iam.portal()).statusCode()).isEqualTo(400);
+        assertThat(diagnosticForwards.get()).isEqualTo(prior + 2);
+    }
+
+    private static HttpResponse<String> postDiagnostic(String path, String portal, String mediaType) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(base + path)).header("Content-Type", mediaType)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(DIAGNOSTIC_BYTES));
+        if (portal != null) request.header("Authorization", "Bearer " + portal);
+        return send(request);
+    }
+
+    private static void respondAsDiagnosticMonitor(com.sun.net.httpserver.HttpExchange request) throws java.io.IOException {
+        try (request; var authority = iam.client("monitor")) {
+            diagnosticForwards.incrementAndGet();
+            boolean upload = "POST".equals(request.getRequestMethod());
+            var resource = upload ? DiagnosticImportBinding.upload("fixture-a", DIAGNOSTIC_SHA, true)
+                    : DiagnosticImportBinding.detail("fixture-a", IMPORT_ID);
+            var call = new ServiceCall("monitor", upload ? DiagnosticImportBinding.UPLOAD_ACTION
+                    : DiagnosticImportBinding.DETAIL_ACTION, resource);
+            var actor = authority.authorize(request.getRequestHeaders().getFirst("Authorization").substring(7), call).actor();
+            String digest = Digest.sha256(request.getRequestBody().readAllBytes());
+            reply(request, 200, ApiResponse.ok(Map.of("tenant", actor.tenantId(), "digest", digest)));
+        }
     }
 
     @Test

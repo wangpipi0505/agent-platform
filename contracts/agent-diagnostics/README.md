@@ -42,4 +42,42 @@ diagnostics:
 
 诊断证据与审计保存在部署根下的独立 SQLite 库。部署方按本地存储合规要求配置磁盘加密与访问权限。容量限制计入留存证据字节，需另外预留 SQLite 元数据开销。满额时暂停采集并告警。超过留存期的记录从查询与导出隐藏，`logs purge --before` 显式删除诊断证据并解除容量暂停，业务会话、发布数据和写记录库继续由原各自流程管理。只给日期时采用 UTC 零点。
 
+## 平台导入
+
+- 上传使用 `POST /admin/diagnostics/sources/{sourceId}/imports?archiveSha256=<64位小写十六进制>`，请求体为原始 `application/zip` 字节。管理员确认未签名包时同时传入 `confirmUnsigned=true`。省略时为 `false`。
+- 读取使用 `GET /admin/diagnostics/sources/{sourceId}/imports/{importId}`。读取返回签收元数据、结构化 `report` 和逐文件校验清单 `files`。另一租户、另一来源及不存在记录均返回 `404 DIAGNOSTIC_IMPORT_NOT_FOUND`。
+- 网关签发给 `monitor` 的门户委托票据绑定来源、归档 SHA-256 和未签名确认值。读取票据绑定来源及 `di_` 导入编号。`monitor` 从实时授权提取租户和主体 ID。当前租户来源的诊断管理员和操作员可导入及读取，权限以该来源登记的主体名单为准。
+- 平台部署方通过 `agent.diagnostics.sources-file` 或环境变量 `AGENT_DIAGNOSTICS_SOURCES_FILE` 配置[来源注册文件](import-sources.schema.json)。文件保存 `tenantId`、`sourceId`、允许的 `appCodes`、诊断签名 `signingKeys`、管理员 `administrators` 和操作员 `operators`。两个名单均填写 IAM 主体 ID，按原值匹配。空名单拒绝操作，缺少来源时请求返回 404。每把 Ed25519 公钥属于一个租户来源，支持为同一来源登记多把公钥。公钥采用 Base64 的 X.509 SubjectPublicKeyInfo。配置更新以重启后的注册内容为准。诊断验签直接使用此注册文件中的公钥。Bundle 信任归其安装器维护。
+- 已签名报告须使用来源注册的密钥并通过原始 `manifest.json` 字节的 Ed25519 验签。签名无效、缺失签名附件或签名密钥未登记时拒绝。未签名包逐文件校验后，由名单中的诊断管理员在允许未签名的来源显式确认，回执标为 `UNSIGNED_CONFIRMED`。来源可通过 `allowUnsigned=false` 禁用；未指定时为 `true`。
+
+以下登记允许 `support-admin` 查看该来源并确认导入未签名包。签名来源在 `signingKeys` 登记 `keyId` 和 `publicKey` 后启用对应公钥验证。
+
+```json
+{
+  "schemaVersion": 1,
+  "sources": [{
+    "tenantId": "tenant-example",
+    "sourceId": "customer-site",
+    "appCodes": ["um-assistant"],
+    "administrators": ["support-admin"],
+    "operators": ["support-operator"],
+    "allowUnsigned": true,
+    "signingKeys": []
+  }]
+}
+```
+
+`monitor` 检查本地 ZIP 记录与中央目录、条目路径及文件类型、清单和报告 JSON Schema、归档及各材料长度和 SHA-256。压缩文件最大 32 MiB，解压总计最大 64 MiB，最多 64 个普通文件，报告和清单上限分别为 8 MiB、256 KiB。条目按规范相对路径识别，拒绝重名、大小写别名、路径穿越和符号链接。材料在内存校验，原始归档作为 PostgreSQL 只读证据留存。
+
+同一租户和来源下，相同清单原始字节的 SHA-256 对应同一个导入编号。再次导入仍重新校验权限、信任和归档，成功重复提交返回原始签收摘要及 `duplicate=true`，并留下附有此次归档摘要的审计记录。回执字段为 `importId`、`sourceId`、`reportId`、`profile`、`trust`、`keyId`、`archiveSha256`、`manifestSha256`、`importedAt`、`duplicate`。已签名的 `trust` 为 `SIGNED`。业务端点的出站连接计数应为零。
+
+| 状态 | 诊断响应 |
+| --- | --- |
+| 400 | 归档、报告、文件长度与摘要或签名校验失败。 |
+| 403 | 当前诊断角色、来源指定应用、登记公钥或未签名导入策略不允许。 |
+| 404 | 诊断来源或导入记录无法在当前租户作用域内读取。 |
+| 409 | `DIAGNOSTIC_UNSIGNED_CONFIRMATION_REQUIRED`。有权导入的管理员须明确确认。 |
+| 413 | 归档超过上传、展开或文件数限制。 |
+| 415 | 上传媒体类型须为 `application/zip`。 |
+
 [五类故障输入](fault-fixtures.json)用于 A8 固定场景验证，每条用例继承相同的报告基础字段。预期 Top1 由后续规则模块在实际导入后核对。[本机诊断三档与留存回执](../../docs/evidence/standalone-agent-release/m2-diagnostic-profiles-20261215.md)
