@@ -35,6 +35,7 @@ final class RuntimeHttp implements AutoCloseable {
     private final String code;
     private final String modelId;
     private final String modelDigest;
+    private final boolean agentTasksEnabled;
     private final Answer model;
 
     @FunctionalInterface
@@ -42,14 +43,20 @@ final class RuntimeHttp implements AutoCloseable {
         String respond(List<Map<String, Object>> messages);
     }
 
+    @FunctionalInterface
+    private interface EventSource {
+        List<SessionState.Event> read(long after, int limit) throws SQLException;
+    }
+
     RuntimeHttp(HttpServer server, HostAccess guard, SessionState sessions, String code, String modelId,
-            String modelDigest, Answer model) {
+            String modelDigest, boolean agentTasksEnabled, Answer model) {
         this.server = server;
         this.guard = guard;
         this.sessions = sessions;
         this.code = code;
         this.modelId = modelId;
         this.modelDigest = modelDigest;
+        this.agentTasksEnabled = agentTasksEnabled;
         this.model = model;
         server.setExecutor(workers);
         server.createContext("/v1/", this::handle);
@@ -79,6 +86,11 @@ final class RuntimeHttp implements AutoCloseable {
     private void route(HttpExchange exchange, String user) throws IOException, SQLException {
         String path = exchange.getRequestURI().getRawPath();
         String operation = exchange.getRequestMethod();
+        if (path.equals("/v1/apps/" + code + "/tasks") || path.equals("/v1/tasks")
+                || path.startsWith("/v1/tasks/")) {
+            taskRoute(exchange, user, path, operation);
+            return;
+        }
         if ("GET".equals(operation) && path.matches("/v1/runs/r_[a-f0-9]{32}")) {
             success(exchange, sessions.run(path.substring("/v1/runs/".length()), user).get("run"));
             return;
@@ -121,7 +133,7 @@ final class RuntimeHttp implements AutoCloseable {
             switch (leaf) {
                 case "" -> success(exchange, sessions.get(id, user));
                 case "events" -> eventPage(exchange, id, user);
-                case "events/stream" -> stream(exchange, id, user);
+                case "events/stream" -> stream(exchange, (after, limit) -> sessions.events(id, user, after, limit));
                 default -> throw notFound();
             }
         } else if ("POST".equals(operation) && leaf.equals("turns")) {
@@ -129,6 +141,74 @@ final class RuntimeHttp implements AutoCloseable {
         } else {
             throw notFound();
         }
+    }
+
+    private void taskRoute(HttpExchange exchange, String user, String path, String method) throws IOException, SQLException {
+        if (path.equals("/v1/apps/" + code + "/tasks") || path.equals("/v1/tasks")) {
+            if ("GET".equals(method)) {
+                var query = query(exchange);
+                if (!Set.of("appCode", "state", "page", "pageSize").containsAll(query.keySet())) throw invalidRequest();
+                if (query.containsKey("appCode") && !code.equals(query.get("appCode"))) throw notFound();
+                String state = query.get("state");
+                if (state != null && !state.matches("[A-Z_]{1,40}")) throw invalidRequest();
+                success(exchange, sessions.listTasks(user, state, limit(query.get("page"), 1, 1_000_000),
+                        limit(query.get("pageSize"), 20, 100)));
+                return;
+            }
+            if ("POST".equals(method) && !path.equals("/v1/tasks")) {
+                submitTask(exchange, user);
+                return;
+            }
+            throw notFound();
+        }
+        if (!"GET".equals(method)) throw notFound();
+        String tail = path.substring("/v1/tasks/".length());
+        int slash = tail.indexOf('/');
+        String id = slash < 0 ? tail : tail.substring(0, slash);
+        if (!id.matches("task-[a-f0-9]{20}")) throw notFound();
+        switch (slash < 0 ? "" : tail.substring(slash + 1)) {
+            case "" -> success(exchange, sessions.taskView(sessions.task(id, user)));
+            case "result" -> success(exchange, sessions.taskResult(id, user));
+            case "events" -> {
+                var query = query(exchange);
+                long after = cursor(query.get("afterSeq"));
+                int limit = limit(query.get("limit"), 200, 1000);
+                eventPage(exchange, "taskId", id, after, limit, sessions.taskEvents(id, user, after, limit + 1));
+            }
+            case "events/stream" -> stream(exchange, (after, limit) -> sessions.taskEvents(id, user, after, limit));
+            default -> throw notFound();
+        }
+    }
+
+    private void submitTask(HttpExchange exchange, String user) throws IOException, SQLException {
+        var request = body(exchange, false);
+        String mode = request.path("mode").asText("");
+        if (!Set.of("AGENT", "PLAN").contains(mode)) {
+            throw new RequestRejected(400, "TASK_REQUEST_INVALID", "Specify an explicit task mode");
+        }
+        if (!agentTasksEnabled || mode.equals("PLAN")) {
+            throw new RequestRejected(409, "TASK_PLAN_UNAVAILABLE", "The task requires the planning runtime");
+        }
+        var tools = request.path("toolPolicy");
+        if (!tools.isMissingNode() && (!tools.isObject() || tools.size() != 1
+                || !tools.path("allowedToolRefs").isArray() || !tools.path("allowedToolRefs").isEmpty())) {
+            throw new RequestRejected(403, "HOST_ACCESS_DENIED", "Task requests cannot grant tool access");
+        }
+        String requestId = request.path("requestId").textValue();
+        String goal = request.path("goal").textValue();
+        var inputs = request.path("inputs");
+        if (requestId == null || requestId.isBlank() || requestId.length() > 48 || goal == null || goal.isBlank()
+                || !Set.of("mode", "requestId", "goal", "inputs", "toolPolicy").containsAll(
+                        request.properties().stream().map(Map.Entry::getKey).toList())
+                || (!inputs.isMissingNode() && !inputs.isObject())
+                || (!inputs.isEmpty() && (inputs.size() != 1 || !inputs.path("message").isTextual()
+                   || inputs.path("message").textValue().isBlank()))) {
+            throw new RequestRejected(400, "TASK_REQUEST_INVALID", "A task needs a request ID and goal");
+        }
+        String message = inputs.isEmpty() ? goal : inputs.path("message").textValue();
+        var task = sessions.submitTask(user, requestId, goal, message, modelId, modelDigest);
+        schedule(task.sessionId(), user, task.turn());
+        success(exchange, sessions.taskView(task));
     }
 
     private void submit(HttpExchange exchange, String session, String user) throws IOException, SQLException {
@@ -143,6 +223,12 @@ final class RuntimeHttp implements AutoCloseable {
             throw new RequestRejected(400, "TURN_REQUEST_INVALID", "A turn needs a request ID and message");
         }
         var turn = sessions.submit(session, user, requestId, message, modelId, modelDigest);
+        schedule(session, user, turn);
+        success(exchange, Map.of("sessionId", session, "runId", turn.runId(), "turnNo", turn.turnNo(),
+                "status", turn.status()));
+    }
+
+    private void schedule(String session, String user, SessionState.Turn turn) throws SQLException {
         if (turn.fresh()) {
             try {
                 workers.submit(() -> execute(session, user, turn));
@@ -151,8 +237,6 @@ final class RuntimeHttp implements AutoCloseable {
                 throw new RequestRejected(503, "RUNTIME_STOPPING", "The runtime is stopping");
             }
         }
-        success(exchange, Map.of("sessionId", session, "runId", turn.runId(), "turnNo", turn.turnNo(),
-                "status", turn.status()));
     }
 
     private void execute(String session, String user, SessionState.Turn turn) {
@@ -181,21 +265,25 @@ final class RuntimeHttp implements AutoCloseable {
         }
         long after = cursor(query.get("afterSeq"));
         int limit = limit(query.get("limit"), 200, 1000);
-        var events = sessions.events(id, user, after, limit + 1);
+        eventPage(exchange, "sessionId", id, after, limit, sessions.events(id, user, after, limit + 1));
+    }
+
+    private static void eventPage(HttpExchange exchange, String resource, String id, long after, int limit,
+                                  List<SessionState.Event> events) throws IOException {
         boolean truncated = events.size() > limit;
         var page = events.stream().limit(limit).toList();
-        success(exchange, Map.of("sessionId", id, "events", page,
+        success(exchange, Map.of(resource, id, "events", page,
                 "nextAfterSeq", page.isEmpty() ? after : page.getLast().seq(), "truncated", truncated));
     }
 
-    private void stream(HttpExchange exchange, String id, String user) throws IOException, SQLException {
+    private void stream(HttpExchange exchange, EventSource source) throws IOException, SQLException {
         var sources = exchange.getRequestHeaders().get("Last-Event-ID");
         if (sources != null && sources.size() != 1) throw invalidRequest();
         String header = sources == null ? null : sources.getFirst();
         String fallback = query(exchange).get("Last-Event-ID");
         if (header != null && fallback != null && cursor(header) != cursor(fallback)) throw invalidRequest();
         long seq = cursor(header == null ? fallback : header);
-        var pending = sessions.events(id, user, seq, SSE_PAGE);
+        var pending = source.read(seq, SSE_PAGE);
         if (!streams.tryAcquire()) throw new RequestRejected(429, "STREAM_LIMIT_REACHED", "Too many open event streams");
         try {
             exchange.getResponseHeaders().set("Cache-Control", "no-store");
@@ -221,7 +309,7 @@ final class RuntimeHttp implements AutoCloseable {
                         last = System.nanoTime();
                     }
                     Thread.sleep(200);
-                    pending = sessions.events(id, user, seq, SSE_PAGE);
+                    pending = source.read(seq, SSE_PAGE);
                 }
             } catch (IOException | SQLException | RequestRejected disconnected) {
                 // The client can reconnect with the last received event ID.

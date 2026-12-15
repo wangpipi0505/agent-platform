@@ -31,7 +31,7 @@ public final class BundleVerifier {
                           int ttlHours, int maxConcurrent) {}
 
     public record VerifiedDelivery(Result result, AppInfo app, List<String> sidecarPaths, BundleModels models,
-                                   Map<String, JsonNode> enabledSkills) {
+                                   Map<String, JsonNode> enabledSkills, String planMode) {
         public String appCode() {
             return app.code();
         }
@@ -96,7 +96,7 @@ public final class BundleVerifier {
                 }
             }
         }
-        return new VerifiedDelivery(result, app, sidecars, models, skills);
+        return new VerifiedDelivery(result, app, sidecars, models, skills, manifest.path("runtimePolicy").path("planMode").asText());
     }
 
     private static void verifyFiles(JsonNode files, Inventory inventory) {

@@ -58,7 +58,7 @@ final class LiteRuntime implements AutoCloseable {
             var sessions = new SessionState(active.database(), installed.tenant(), definition, installed.releaseId(), clock);
             sessions.recoverInterrupted();
             http = new RuntimeHttp(HttpServer.create(guard.listener(), 32), guard, sessions, installed.appCode(),
-                    selected.id(), selected.digest(), messages -> {
+                    selected.id(), selected.digest(), "off".equals(active.bundle().planMode()), messages -> {
                         var transcript = new ArrayList<Map<String, Object>>();
                         transcript.add(Map.of("role", "system", "content", definition.systemPrompt()));
                         transcript.addAll(messages);

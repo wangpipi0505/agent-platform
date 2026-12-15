@@ -15,3 +15,13 @@
 本次覆盖本机宿主 P2-3、会话/运行及 SSE 的部分验收。A15 的任务和写入关联、A16、A13 的真实应用执行继续按 09–11 办理。M1 签名应用 `um-assistant@3` 的五项技能均冻结 `UM_ADMIN` 与 `region` 条件。现阶段运行时对缺少受权绑定的冻结技能保持拒绝启动，待宿主工具授权结果的接入方式定稿。E2 未参与本次验证。
 
 [宿主入口配置](../../../contracts/agent-runtime/host-access.md)
+## 单步任务本机实测
+
+同一宿主保护链下使用另一份冻结计划策略为 `off` 的签名测试包 `host-fixture`，`releaseId` 为 `sha256:844e1a3ad9aacb385216b48ca340cd75d5c7bb4ba6591859c563668d2f2f8d6f`。候选服务、代理及 SQLite 均在本机，实际对话和单步任务均通过外部 `deepseek-flash` 推理。
+
+- 会话和任务分别落入各自的作用域。宿主覆盖客户端自带身份，源端口直连被拒。拥有者可读取任务、结果和事件，其他用户读取均为 404。任务内部会话不会出现在聊天列表。
+- 相同用户和 `requestId` 的同参重提返回同一任务，异参返回 409。用调用计数验证同参重提只派发一次。直接提交规划模式和客户端自授工具权限分别返回拒绝。
+- 任务 SSE 从游标 2 补发 `STEP_FINISHED` 与 `TASK_FINISHED`。本机实测 7 组断言通过，包含原会话及 SSE 复跑。
+- Java 21 运行 `mvn -o -B -ntp -pl agent-standalone -am verify`，Bundle 25 项、内核 7 项、独立运行时 21 项，共 53 项通过。另复跑平台 `BundleExportControllerTest`、`FrozenBundleSourceTest`、`ReleasePinsTest`，19 项通过。契约检查通过。
+
+这一轮覆盖基础单步任务。M1 所用 `um-assistant@3` 的五项冻结工具授权、计划状态和确认相关用例按台账后续联调。

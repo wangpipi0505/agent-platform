@@ -26,6 +26,10 @@ java -jar agent-standalone-0.1.0-SNAPSHOT-cli.jar start --config runtime.yaml
 
 目前提供 `/v1/apps/{code}/sessions` 的创建与本人列表、会话详情、轮次提交、增量事件和 SSE，以及 `/v1/runs/{id}` 的本人读取。会话列表使用 `mine=true`。SSE 使用排他的 `Last-Event-ID` 游标。会话、运行和事件均由已验证通道内的 `userKey` 限定，另一用户读取返回 404。
 
-启动用例以签名的纯对话包完成了本机真实推理和 SSE 往返。含冻结工具的发布仍需宿主工具授权及端点绑定，缺失时给出明确的启动拒绝。任务、计划和写入确认按后续事项接入。
+## 单步任务入口
+
+冻结计划策略为 `off` 的纯对话应用支持 `POST /v1/apps/{code}/tasks`，提交 `mode: AGENT`、`requestId` 和 `goal`，可附 `inputs.message`。请求与同一宿主用户、应用及内容绑定。同参重提返回已有任务，异参重提返回 409。任务使用内部会话，独立于聊天会话列表。
+
+宿主可读取本人任务列表，以及 `GET /v1/tasks/{id}`、`/result`、`/events` 和 `/events/stream`。任务事件沿用排他游标，跨用户读取返回 404。持有宿主入口不意味着可在客户端请求内授予工具权限。实际工具授权、计划和写确认分别按实施事项接入。
 
 [本机验收回执](../../docs/evidence/standalone-agent-release/m2-local-host-20261215.md)
