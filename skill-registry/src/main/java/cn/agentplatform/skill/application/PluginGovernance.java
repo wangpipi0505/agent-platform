@@ -1,8 +1,10 @@
 package cn.agentplatform.skill.application;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.authority.CapabilityPackageSourceCalls;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,8 @@ import java.util.*;
 public class PluginGovernance {
     private final JdbcTemplate db;
     private final TransactionTemplate tx;
+    @Value("${agent.security.mode:dev-hmac}") private String securityMode = "dev-hmac";
+    @Value("${agent.demo-mode:false}") private boolean demoMode;
 
     @Autowired
     public PluginGovernance(JdbcTemplate db, PlatformTransactionManager manager) {
@@ -83,6 +87,10 @@ public class PluginGovernance {
             throw error(400, "INVALID_PLUGIN_SOURCE", "sourceType 未登记: " + sourceType);
         String location = text(body, "location");
         if (location.length() > 4096) throw error(400, "INVALID_PLUGIN_SOURCE", "location 过长");
+        if (CapabilityPackagePluginScanner.CAPABILITY_PACKAGE.equals(sourceType)
+                && !(demoMode && (location.startsWith("demo://") || location.startsWith("fixture://")))) {
+            CapabilityPackageSourceCalls.selector(location);
+        }
         try {
             long id =
                     tx.execute(
@@ -307,12 +315,14 @@ public class PluginGovernance {
             throw error(400, "PLUGIN_MANIFEST_TOO_LARGE", "manifest 超过 256KB 上限");
         var capabilityList = validateCapabilities(capabilities);
         String manifestDigest = Digest.sha256(Json.canonical(manifest));
+        boolean immutableSource = CapabilityPackagePluginScanner.CAPABILITY_PACKAGE.equals(manifest.get("sourceType"))
+                && manifest.containsKey("packageSha256") && !Boolean.TRUE.equals(manifest.get("demo"));
         return tx.execute(
                 status -> {
                     Long pluginId;
                     var existing =
                             db.queryForList(
-                                    "select id from skill.plugin where tenant_id=? and code=?",
+                                    "select id from skill.plugin where tenant_id=? and code=? for update",
                                     tenantId,
                                     pluginCode);
                     if (existing.isEmpty()) {
@@ -326,18 +336,7 @@ public class PluginGovernance {
                                         pluginName,
                                         sourceId,
                                         createdBy);
-                    } else {
-                        pluginId = ((Number) existing.getFirst().get("id")).longValue();
-                        // 换源语义（库稿 §4.8）：插件编码租户内唯一、与来源解耦；发现来源变化即更新
-                        // 当前来源引用（换源审计随 A3-5 执行器落地，本卡保持引用正确）。
-                        db.update(
-                                "update skill.plugin set source_id=?,updated_at=now()"
-                                        + " where tenant_id=? and id=? and source_id<>?",
-                                sourceId,
-                                tenantId,
-                                pluginId,
-                                sourceId);
-                    }
+                    } else pluginId = ((Number) existing.getFirst().get("id")).longValue();
                     var same =
                             db.queryForList(
                                     "select id from skill.plugin_version where tenant_id=? and"
@@ -350,6 +349,8 @@ public class PluginGovernance {
                     if (!same.isEmpty()) {
                         // 同一 (plugin,version,manifest_digest) 重放：执行器重试/迟到提交安全。
                         versionId = ((Number) same.getFirst().get("id")).longValue();
+                        // 旧固定包的重新扫描保留当前发现版本和来源，已知版本仍能按精确 ID 回读。
+                        if (immutableSource) return versionId;
                     } else {
                         var conflicting =
                                 db.queryForList(
@@ -384,9 +385,10 @@ public class PluginGovernance {
                         }
                     }
                     db.update(
-                            "update skill.plugin set latest_version_id=?,updated_at=now()"
+                            "update skill.plugin set latest_version_id=?,source_id=?,updated_at=now()"
                                     + " where tenant_id=? and id=?",
                             versionId,
+                            sourceId,
                             tenantId,
                             pluginId);
                     return versionId;
@@ -516,6 +518,9 @@ public class PluginGovernance {
         return tx.execute(
                 status -> {
                     var row = versionRow(versionId);
+                    if ("iam".equals(securityMode) && isDemoVersion(versionId)) {
+                        throw error(409, "PLUGIN_DEMO_NOT_ACTIVATABLE", "演示插件仅用于本地演示目录");
+                    }
                     String current = row.get("status").toString();
                     switch (current) {
                         case "ENABLED" -> {}
@@ -747,6 +752,13 @@ public class PluginGovernance {
                         versionId);
         if (rows.isEmpty()) throw error(404, "PLUGIN_VERSION_NOT_FOUND", "插件版本不存在");
         return rows.getFirst();
+    }
+
+    private boolean isDemoVersion(long versionId) {
+        return Boolean.TRUE.equals(db.queryForObject("select (v.manifest->>'demo'='true') is true"
+                + " or s.location like 'demo://%' or s.location like 'fixture://%'"
+                + " from skill.plugin_version v join skill.plugin_source s on s.tenant_id=v.tenant_id and s.id=v.source_id"
+                + " where v.tenant_id=? and v.id=?", Boolean.class, tenant(), versionId));
     }
 
     /**

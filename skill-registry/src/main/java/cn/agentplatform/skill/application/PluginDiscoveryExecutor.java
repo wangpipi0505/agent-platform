@@ -48,8 +48,7 @@ import java.util.stream.Collectors;
  * SkillOutbox 先例）——接管崩溃实例遗弃行并为自有临期租约续租；
  * 测试用同步直调 {@link #execute(String)}。
  *
- * <p>扫描经 {@link PluginSourceScanner}（首版演示桩 {@link DemoPluginSourceScanner}，demo:true；
- * 真实扫描器随来源适配卡交付）。执行器线程不经 HTTP 面：租户取自 plugin_discovery 行，
+ * <p>扫描经 {@link PluginSourceScanner}。执行器线程不经 HTTP 面：租户取自 plugin_discovery 行，
  * 目录创建者为系统执行者 {@value #SYSTEM_PRINCIPAL}，符合"身份只来自已验签 JWT"纪律。
  */
 @Service
@@ -189,6 +188,9 @@ public class PluginDiscoveryExecutor {
                             Objects.toString(source.getFirst().get("source_type"), ""),
                             Objects.toString(source.getFirst().get("location"), ""),
                             batchNo);
+        } catch (PlatformException failure) {
+            fail(discoveryId, generation, failure.code(), shorten(failure.getMessage()));
+            return view(discoveryId);
         } catch (Exception failure) {
             // 扫描失败：失败保留原目录，只落可查询原因。
             fail(discoveryId, generation, "DISCOVERY_SCAN_FAILED", shorten(failure.toString()));

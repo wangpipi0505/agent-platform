@@ -318,6 +318,40 @@ class PluginDiscoveryExecutorTest {
     }
 
     @Test
+    void repeatedOldCapabilityPackageDiscoveryRetainsNewVersionAndConflictsPreserveTheCatalog() {
+        var code = uniqueCode("fixed-pack");
+        var oldSource = governance.createSource(Map.of("code", uniqueCode("cap-old"), "name", "旧包",
+                "sourceType", "CAPABILITY_PACKAGE", "location", code + "@1.0.0"));
+        var nextSource = governance.createSource(Map.of("code", uniqueCode("cap-new"), "name", "新包",
+                "sourceType", "CAPABILITY_PACKAGE", "location", code + "@1.1.0"));
+        long oldId = ((Number) oldSource.get("id")).longValue();
+        long nextId = ((Number) nextSource.get("id")).longValue();
+        var original = new DiscoveredPlugin(code, code, "1.0.0",
+                Map.of("sourceType", "CAPABILITY_PACKAGE", "packageSha256", "a".repeat(64)), List.of(capability(code)));
+        var upgrade = new DiscoveredPlugin(code, code, "1.1.0",
+                Map.of("sourceType", "CAPABILITY_PACKAGE", "packageSha256", "b".repeat(64)), List.of(capability(code)));
+        stub.result = List.of(original);
+        assertEquals("SUCCEEDED", executor.execute(queued(oldId)).get("status"));
+        stub.result = List.of(upgrade);
+        var diff = (Map<?, ?>) executor.execute(queued(nextId)).get("changes");
+        assertEquals(1, ((List<?>) diff.get("changed")).size());
+        stub.result = List.of(original);
+        var repeat = (Map<?, ?>) executor.execute(queued(oldId)).get("changes");
+        assertTrue(((List<?>) repeat.get("changed")).isEmpty());
+        assertEquals(nextId, db.queryForObject("select source_id from skill.plugin where tenant_id=? and code=?",
+                Long.class, TENANT, code));
+        assertEquals(versionIdOf(code, "1.1.0"), db.queryForObject(
+                "select latest_version_id from skill.plugin where tenant_id=? and code=?", Long.class, TENANT, code));
+        stub.result = List.of(new DiscoveredPlugin(code, code, "1.0.0",
+                Map.of("sourceType", "CAPABILITY_PACKAGE", "packageSha256", "c".repeat(64)), List.of(capability(code))));
+        var bad = queued(oldId);
+        assertEquals("FAILED", executor.execute(bad).get("status"));
+        assertEquals("PLUGIN_VERSION_CONFLICT", errorCode(bad));
+        assertEquals(versionIdOf(code, "1.1.0"), db.queryForObject(
+                "select latest_version_id from skill.plugin where tenant_id=? and code=?", Long.class, TENANT, code));
+    }
+
+    @Test
     void successfulDiffLandsAddedChangedRemovedAndConsumesRecordDiscoveredVersion() {
         long sourceId = registerSource();
         String diffX = uniqueCode("diff");

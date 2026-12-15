@@ -164,9 +164,12 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
         return result;
     }
     public static void requireWorkloadRequest(HttpServletRequest request, String caller, ServiceCall call) {
+        AuthorityProtocol.same(call, requireWorkloadRequest(request, caller));
+    }
+    public static ServiceCall requireWorkloadRequest(HttpServletRequest request, String caller) {
         if (!(request.getAttribute(WORKLOAD) instanceof WorkloadAuthority verified)) throw AuthorityProtocol.denied();
         AuthorityProtocol.same(caller, verified.caller());
-        AuthorityProtocol.same(call, verified.call());
+        return verified.call();
     }
     public VerifiedAuthority requireResource(ResourceBinding resource) {
         return AuthorityContext.requireFor(AuthorityContext.current().actor(),resource);

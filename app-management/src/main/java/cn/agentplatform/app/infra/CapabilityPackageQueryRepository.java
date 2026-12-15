@@ -1,7 +1,9 @@
 package cn.agentplatform.app.infra;
 
+import cn.agentplatform.common.CapabilityPluginSource;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.common.authority.CapabilityPackageSourceCalls.Selector;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.*;
@@ -66,6 +68,36 @@ public class CapabilityPackageQueryRepository {
         value.put("applicationsTruncated", applications.size() > 100);
         return value;
     }
+
+    public CapabilityPluginSource pluginSource(String tenant, Selector selector) {
+        var rows = db.query("select id,package_sha256,binding_status,resolved_mapping->'bindings' as bindings"
+                        + " from app.capability_package_version where tenant_id=? and package_id=? and package_version=?",
+                (result, number) -> {
+                    if (!"RESOLVED".equals(result.getString("binding_status")) || result.getString("bindings") == null) {
+                        throw new PlatformException(409, "CAPABILITY_BINDING_REQUIRED", "能力包尚未解析精确技能");
+                    }
+                    var bindings = Json.read(result.getString("bindings"));
+                    if (!bindings.isArray() || bindings.size() > 256) {
+                        throw new PlatformException(409, "INVALID_CAPABILITY_PLUGIN_BINDING", "能力包技能绑定无效");
+                    }
+                    var skills = new ArrayList<CapabilityPluginSource.SkillPin>();
+                    for (var binding : bindings) {
+                        var version = binding.path("version");
+                        var id = binding.path("skillVersionId");
+                        if (!version.isIntegralNumber() || !version.canConvertToInt()
+                                || !id.isIntegralNumber() || !id.canConvertToLong()) {
+                            throw new PlatformException(409, "INVALID_CAPABILITY_PLUGIN_BINDING", "能力包技能版本无效");
+                        }
+                        skills.add(new CapabilityPluginSource.SkillPin(binding.path("skillCode").textValue(),
+                                version.intValue(), id.longValue(), binding.path("sha256").textValue()));
+                    }
+                    return new CapabilityPluginSource(result.getLong("id"), selector.id(), selector.version(),
+                            result.getString("package_sha256"), skills);
+                }, tenant, selector.id(), selector.version());
+        if (rows.isEmpty()) throw new PlatformException(404, "CAPABILITY_PACKAGE_NOT_FOUND", "能力包版本不存在");
+        return rows.getFirst();
+    }
+
     private Map<String, Object> summary(ResultSet r, int ignored) throws SQLException {
         var value = new LinkedHashMap<String, Object>();
         value.put("packageVersionId", r.getLong("id")); value.put("packageId", r.getString("package_id"));

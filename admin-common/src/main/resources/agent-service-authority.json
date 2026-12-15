@@ -840,6 +840,18 @@
   },
   {
     "method": "GET",
+    "template": "/internal/capability-packages/{packageId}/plugin-source",
+    "caller": "skill",
+    "target": "app",
+    "action": "capability-packages.plugin-source.read",
+    "mode": "workload",
+    "integrationAllowed": false,
+    "source": "app-management/src/main/java/cn/agentplatform/app/api/CapabilityPackagePluginSourceController.java::pluginSource",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/CapabilityPackagePluginClient.java::read",
+    "reason": "发现执行器在租户、包名和固定版本绑定下读取最小技能投影"
+  },
+  {
+    "method": "GET",
     "template": "/internal/integration/{code}/{biz}",
     "caller": null,
     "target": "app",
