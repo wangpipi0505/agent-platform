@@ -346,6 +346,7 @@ public class AppController {
             @PathVariable String code,
             @PathVariable int version,
             @RequestBody Map<String, Object> b) {
+        edit();
         return ApiResponse.ok(templates.render(code, version, b));
     }
 }

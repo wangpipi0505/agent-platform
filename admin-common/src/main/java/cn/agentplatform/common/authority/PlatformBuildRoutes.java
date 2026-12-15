@@ -66,6 +66,8 @@ public final class PlatformBuildRoutes {
                     "/admin/prompt-templates/{code}/versions"),
             rule("POST", "/admin/prompt-templates/" + CODE + "/versions/[1-9][0-9]*/publish",
                     "/admin/prompt-templates/{code}/versions/{version}/publish"),
+            rule("POST", "/admin/prompt-templates/" + CODE + "/versions/" + NUMBER + "/render",
+                    "/admin/prompt-templates/{code}/versions/{version}/render"),
             connection("/admin/connection-profiles", "/admin/connection-profiles"),
             connection("/admin/connection-profiles/" + CODE + "/versions", "/admin/connection-profiles/{profileId}/versions"),
             connection("/admin/connection-profiles/" + CODE + "/approve", "/admin/connection-profiles/{profileId}/approve"),

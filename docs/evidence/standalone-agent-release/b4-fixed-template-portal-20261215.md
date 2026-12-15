@@ -13,3 +13,9 @@
 | 版本化代码提示词 | 在隔离目录通过原模板接口发布 `approved-code-text@1`，读回状态 PUBLISHED，冻结摘要 `df7b021349102587726567af7c34f7b936eba0a521dec9ad7e312f7ef7f7f821`。 |
 
 本机保留 `.local/b1/fixed-template-windows-tests.log`、`.local/b1/fixed-template-windows-digest.log`、`.local/b1/fixed-template-portal-cli-stored.log` 与 `.local/b1/fixed-template-portal-prompt.log`。模板的失败路径和最初提示词发布见 [固定模板预验](b4-fixed-code-template-preflight-20261215.md)。E2 访问为零。
+
+## 正式门户提示词渲染
+
+在原 `8127ab53` 候选，查询同一发布版本成功，渲染请求返回 403 `SYS-AUTH-403`。补齐既有渲染端点的精确门户路由，并在应用侧复用模板编辑权限。验证使用从 `8127ab53` 归档后只加入这两处改动的本机 Authority、Gateway 和 App 小候选。
+
+编辑者渲染 `approved-code-text@1` 返回 200，响应中的语言和任务变量均已替换。只读主体能用 200 查询版本列表，渲染返回 403 `PLATFORM_CAPABILITY_DENIED`。编辑者缺少必填变量时返回 400 `TEMPLATE_VARIABLE_INVALID`。路由专测 1 项通过，包含方法、版本和路径的拒绝用例。实机回执见 `.local/b1/prompt-render/iam.log`。
