@@ -1,0 +1,21 @@
+tenant: deployment-tenant
+profile: full
+runtimeRoot: ./state
+trust:
+  rootPublicKey: ./trusted-release-root.pub
+  stateDir: ./trust-state
+access:
+  exposure: host-only
+  bindAddress: 127.0.0.1
+  port: 18090
+  sharedKeyRef: env:AGENT_SECRET_HOST_ACCESS
+postgres:
+  host: 127.0.0.1
+  port: 55432
+  database: agent_full
+  user: agent_full
+  secretRef: env:AGENT_FULL_POSTGRES_PASSWORD
+  sslMode: disable
+diagnostics:
+  enabled: true
+  retentionDays: 30

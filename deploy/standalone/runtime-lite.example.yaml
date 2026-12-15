@@ -1,0 +1,14 @@
+tenant: deployment-tenant
+profile: lite
+runtimeRoot: ./state
+trust:
+  rootPublicKey: ./trusted-release-root.pub
+  stateDir: ./trust-state
+access:
+  exposure: host-only
+  bindAddress: 127.0.0.1
+  port: 18090
+  sharedKeyRef: env:AGENT_SECRET_HOST_ACCESS
+diagnostics:
+  enabled: true
+  retentionDays: 30

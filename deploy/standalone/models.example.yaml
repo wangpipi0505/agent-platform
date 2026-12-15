@@ -1,0 +1,11 @@
+defaultConnectionId: primary
+connections:
+  - id: primary
+    displayName: Deployment Model
+    protocol: OPENAI_COMPATIBLE
+    enabled: true
+    endpoint: https://model.example/v1
+    modelName: deployment-model
+    capabilities: [chat, tools]
+    contextWindow: 32000
+    secretRef: env:AGENT_SECRET_OFFLINE_MODEL
