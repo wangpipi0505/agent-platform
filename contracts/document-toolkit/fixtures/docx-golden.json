@@ -1,0 +1,22 @@
+{
+  "source": {
+    "blocks": [
+      {"type": "heading", "level": 1, "text": "设备巡检记录"},
+      {"type": "paragraph", "text": "本次巡检合格，待复核 1 项。"},
+      {"type": "table", "rows": [["点位", "状态"], ["一号机", "合格"], ["二号机", "待复核"]]},
+      {"type": "heading", "level": 2, "text": "复核说明"},
+      {"type": "paragraph", "text": "仅用于本机验收。"}
+    ]
+  },
+  "template": {
+    "replacements": {"site": "南区一号机", "result": "合格"},
+    "expectedParagraph": "设备：南区一号机",
+    "expectedTable": [["状态", "合格"]]
+  },
+  "expectedArtifact": {
+    "extension": ".docx",
+    "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pageWidthMm": 210,
+    "pageHeightMm": 297
+  }
+}

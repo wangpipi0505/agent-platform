@@ -1,0 +1,11 @@
+{
+  "multipart": {"maxParts": 2, "maxParamsBytes": 65536, "maxRequestBytes": 17039360, "maxInputFileBytes": 16777216},
+  "ooxml": {"maxMembers": 1024, "maxEntryInflatedBytes": 8388608, "maxTotalInflatedBytes": 67108864, "maxExpansionRatio": 100},
+  "docx": {"maxDocumentBlocks": 2000, "maxBlocksPerResponse": 100, "maxTableRows": 100, "maxTableColumns": 32},
+  "xlsx": {"maxSheets": 32, "maxRows": 10000, "maxColumns": 100, "maxCellsPerRequest": 5000},
+  "pdf": {"maxDocumentPages": 500, "maxPagesPerRequest": 20, "maxDecodedPageBytes": 8388608},
+  "pptx": {"maxDocumentSlides": 250, "maxSlidesPerResponse": 20, "maxShapesPerSlide": 128},
+  "responses": {"maxJsonBytes": 262144, "maxVisibleTextCodePoints": 48000, "maxOutputFileBytes": 16777216},
+  "worker": {"maxMemoryMebibytes": 512, "maxCpus": 1, "maxConcurrentOperations": 2, "shortOperationSeconds": 30, "longOperationSeconds": 60, "shortProcessingSeconds": 25, "longProcessingSeconds": 50},
+  "storage": {"fileAndReceiptRetentionSeconds": 86400, "maxTemporaryBytes": 536870912}
+}

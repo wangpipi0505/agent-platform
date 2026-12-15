@@ -1,0 +1,16 @@
+services:
+  golden:
+    profiles: [verification]
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: deploy/doc-toolkit/Dockerfile.golden
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=32m,mode=1777
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 1.0
+    mem_limit: 512m

@@ -1,0 +1,363 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Document toolkit (internal)",
+    "version": "1.0.0",
+    "description": "Document processing wire contract. A platform artifact is resolved at skill-registry before this service receives bytes."
+  },
+  "security": [{"ServiceTicket": []}],
+  "paths": {
+    "/v1/docx/read": {
+      "post": {
+        "operationId": "doc_docx_read",
+        "requestBody": {"$ref": "#/components/requestBodies/DocxRead"},
+        "responses": {"200": {"$ref": "#/components/responses/DocxResult"}, "default": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/v1/docx/write": {
+      "post": {
+        "operationId": "doc_docx_write",
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"$ref": "#/components/requestBodies/DocxWrite"},
+        "responses": {"200": {"$ref": "#/components/responses/DocxOutput"}, "default": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/v1/xlsx/read": {
+      "post": {
+        "operationId": "doc_xlsx_read",
+        "requestBody": {"$ref": "#/components/requestBodies/XlsxRead"},
+        "responses": {"200": {"$ref": "#/components/responses/XlsxResult"}, "default": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/v1/xlsx/write": {
+      "post": {
+        "operationId": "doc_xlsx_write",
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"$ref": "#/components/requestBodies/XlsxWrite"},
+        "responses": {"200": {"$ref": "#/components/responses/XlsxOutput"}, "default": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/v1/pdf/extract": {
+      "post": {
+        "operationId": "doc_pdf_extract",
+        "requestBody": {"$ref": "#/components/requestBodies/PdfExtract"},
+        "responses": {"200": {"$ref": "#/components/responses/PdfResult"}, "default": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/v1/pptx/read": {
+      "post": {
+        "operationId": "doc_pptx_read",
+        "requestBody": {"$ref": "#/components/requestBodies/PptxRead"},
+        "responses": {"200": {"$ref": "#/components/responses/PptxResult"}, "default": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/v1/receipts/{requestId}": {
+      "get": {
+        "operationId": "lookupDocumentWriteReceipt",
+        "parameters": [{"$ref": "#/components/parameters/RequestId"}],
+        "responses": {
+          "200": {"$ref": "#/components/responses/WriteReceipt"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/v1/files/{outputFileId}/download": {
+      "get": {
+        "operationId": "downloadDocumentOutput",
+        "parameters": [{"$ref": "#/components/parameters/OutputFileId"}],
+        "responses": {
+          "200": {
+            "description": "Protected download. Byte length and SHA-256 match the write receipt.",
+            "headers": {
+              "Content-Disposition": {"schema": {"type": "string"}},
+              "Content-Length": {"schema": {"type": "integer", "minimum": 1, "maximum": 16777216}}
+            },
+            "content": {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {"schema": {"type": "string", "format": "binary"}},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {"schema": {"type": "string", "format": "binary"}}
+            }
+          },
+          "404": {"$ref": "#/components/responses/Error"},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "operationId": "probeDocumentToolkit",
+        "security": [],
+        "responses": {"200": {"$ref": "#/components/responses/Health"}, "default": {"$ref": "#/components/responses/Error"}}
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ServiceTicket": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "Issuer, audience, source, operation, expiry and identity scope are checked before processing."}
+    },
+    "parameters": {
+      "IdempotencyKey": {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"$ref": "#/components/schemas/RequestId"}},
+      "RequestId": {"name": "requestId", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/RequestId"}},
+      "OutputFileId": {"name": "outputFileId", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/OutputFileId"}}
+    },
+    "requestBodies": {
+      "DocxRead": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/DocxReadParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}}}}},
+      "DocxWrite": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/DocxWriteParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}}}}},
+      "XlsxRead": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/XlsxReadParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}}}}},
+      "XlsxWrite": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/XlsxWriteParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}}}}},
+      "PdfExtract": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/PdfExtractParts"}, "encoding": {"file": {"contentType": "application/pdf"}}}}},
+      "PptxRead": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/PptxReadParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.presentationml.presentation"}}}}}
+    },
+    "responses": {
+      "DocxResult": {"description": "A bounded page of document blocks.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DocxResult"}}}},
+      "XlsxResult": {"description": "The requested sheets and bounded cell range.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/XlsxResult"}}}},
+      "PdfResult": {"description": "Embedded text for a bounded set of pages.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PdfResult"}}}},
+      "PptxResult": {"description": "A bounded range of slide text and table shapes.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PptxResult"}}}},
+      "DocxOutput": {"description": "The file and durable write receipt have been committed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DocxOutput"}}}},
+      "XlsxOutput": {"description": "The file and durable write receipt have been committed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/XlsxOutput"}}}},
+      "WriteReceipt": {"description": "An observed write state within the authenticated original scope.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WriteReceipt"}}}},
+      "Error": {"description": "A bounded public error. Missing receipt remains unknown to the caller.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Health": {"description": "Container readiness and deployed version.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Health"}}}}
+    },
+    "schemas": {
+      "RequestId": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+      "OutputFileId": {"type": "string", "pattern": "^f_[a-f0-9]{32}$"},
+      "FilePart": {"type": "string", "format": "binary"},
+      "Cursor": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,256}$"},
+      "DocxReadParts": {
+        "type": "object", "required": ["params", "file"], "additionalProperties": false,
+        "properties": {
+          "params": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"$ref": "#/components/schemas/DocxReadParams"}},
+          "file": {"$ref": "#/components/schemas/FilePart"}
+        }
+      },
+      "DocxWriteParts": {
+        "type": "object", "required": ["params"], "additionalProperties": false,
+        "properties": {
+          "params": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"$ref": "#/components/schemas/DocxWriteParams"}},
+          "file": {"$ref": "#/components/schemas/FilePart"}
+        }
+      },
+      "XlsxReadParts": {
+        "type": "object", "required": ["params", "file"], "additionalProperties": false,
+        "properties": {
+          "params": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"$ref": "#/components/schemas/XlsxReadParams"}},
+          "file": {"$ref": "#/components/schemas/FilePart"}
+        }
+      },
+      "XlsxWriteParts": {
+        "type": "object", "required": ["params"], "additionalProperties": false,
+        "properties": {
+          "params": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"$ref": "#/components/schemas/XlsxWriteParams"}},
+          "file": {"$ref": "#/components/schemas/FilePart"}
+        }
+      },
+      "PdfExtractParts": {
+        "type": "object", "required": ["params", "file"], "additionalProperties": false,
+        "properties": {
+          "params": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"$ref": "#/components/schemas/PdfExtractParams"}},
+          "file": {"$ref": "#/components/schemas/FilePart"}
+        }
+      },
+      "PptxReadParts": {
+        "type": "object", "required": ["params", "file"], "additionalProperties": false,
+        "properties": {
+          "params": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"$ref": "#/components/schemas/PptxReadParams"}},
+          "file": {"$ref": "#/components/schemas/FilePart"}
+        }
+      },
+      "DocxReadParams": {
+        "type": "object", "additionalProperties": false,
+        "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 100}, "cursor": {"$ref": "#/components/schemas/Cursor"}}
+      },
+      "DocxWriteParams": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "blocks": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"$ref": "#/components/schemas/DocxBlock"}},
+          "replacements": {
+            "type": "object", "minProperties": 1, "maxProperties": 64,
+            "propertyNames": {"pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"},
+            "additionalProperties": {"type": "string", "maxLength": 4000}
+          }
+        },
+        "oneOf": [{"required": ["blocks"]}, {"required": ["replacements"]}]
+      },
+      "XlsxReadParams": {
+        "type": "object", "required": ["sheet", "range"], "additionalProperties": false,
+        "properties": {
+          "sheet": {"type": "string", "minLength": 1, "maxLength": 31},
+          "range": {"type": "string", "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,4}(:[A-Z]{1,3}[1-9][0-9]{0,4})?$"},
+          "cursor": {"$ref": "#/components/schemas/Cursor"}
+        }
+      },
+      "XlsxWriteParams": {
+        "type": "object", "required": ["sheets"], "additionalProperties": false,
+        "properties": {"sheets": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"$ref": "#/components/schemas/Sheet"}}}
+      },
+      "PdfExtractParams": {
+        "type": "object", "required": ["pages"], "additionalProperties": false,
+        "properties": {
+          "pages": {"type": "array", "minItems": 1, "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1, "maximum": 500}},
+          "cursor": {"$ref": "#/components/schemas/Cursor"}
+        }
+      },
+      "PptxReadParams": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 20},
+          "cursor": {"$ref": "#/components/schemas/Cursor"}
+        }
+      },
+      "DocxBlock": {
+        "oneOf": [
+          {
+            "type": "object", "required": ["type", "text"], "additionalProperties": false,
+            "properties": {"type": {"const": "paragraph"}, "text": {"type": "string", "maxLength": 4000}}
+          },
+          {
+            "type": "object", "required": ["type", "level", "text"], "additionalProperties": false,
+            "properties": {"type": {"const": "heading"}, "level": {"type": "integer", "minimum": 1, "maximum": 6}, "text": {"type": "string", "maxLength": 4000}}
+          },
+          {
+            "type": "object", "required": ["type", "rows"], "additionalProperties": false,
+            "properties": {"type": {"const": "table"}, "rows": {"$ref": "#/components/schemas/TableRows"}}
+          }
+        ]
+      },
+      "TableRows": {
+        "type": "array", "minItems": 1, "maxItems": 100,
+        "items": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"type": "string", "maxLength": 1000}}
+      },
+      "Cell": {
+        "type": "object", "required": ["row", "column", "type", "value"], "additionalProperties": false,
+        "properties": {
+          "row": {"type": "integer", "minimum": 1, "maximum": 10000},
+          "column": {"type": "integer", "minimum": 1, "maximum": 100},
+          "type": {"enum": ["text", "number", "boolean", "blank", "formula"]},
+          "value": {}
+        },
+        "allOf": [
+          {"if": {"properties": {"type": {"const": "text"}}}, "then": {"properties": {"value": {"type": "string", "maxLength": 4000}}}},
+          {"if": {"properties": {"type": {"const": "number"}}}, "then": {"properties": {"value": {"type": "number"}}}},
+          {"if": {"properties": {"type": {"const": "boolean"}}}, "then": {"properties": {"value": {"type": "boolean"}}}},
+          {"if": {"properties": {"type": {"const": "blank"}}}, "then": {"properties": {"value": {"type": "null"}}}},
+          {"if": {"properties": {"type": {"const": "formula"}}}, "then": {"properties": {"value": {"type": "string", "pattern": "^=", "maxLength": 512}}}}
+        ]
+      },
+      "Sheet": {
+        "type": "object", "required": ["name", "cells"], "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 31},
+          "cells": {"type": "array", "maxItems": 5000, "items": {"$ref": "#/components/schemas/Cell"}}
+        }
+      },
+      "ProjectionMeta": {
+        "type": "object", "required": ["summary", "total", "complete"], "additionalProperties": false,
+        "properties": {
+          "summary": {"type": "string", "maxLength": 1000},
+          "total": {"type": "integer", "minimum": 0},
+          "complete": {"type": "boolean"},
+          "nextCursor": {"$ref": "#/components/schemas/Cursor"}
+        },
+        "if": {"properties": {"complete": {"const": false}}},
+        "then": {"required": ["nextCursor"]},
+        "else": {"not": {"required": ["nextCursor"]}}
+      },
+      "DocxResult": {
+        "type": "object", "required": ["blocks", "text", "meta"], "additionalProperties": false,
+        "properties": {
+          "blocks": {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/DocxBlock"}},
+          "text": {"type": "string", "maxLength": 48000},
+          "meta": {"$ref": "#/components/schemas/ProjectionMeta"}
+        }
+      },
+      "XlsxResult": {
+        "type": "object", "required": ["sheets", "meta"], "additionalProperties": false,
+        "properties": {"sheets": {"type": "array", "maxItems": 1, "items": {"$ref": "#/components/schemas/Sheet"}}, "meta": {"$ref": "#/components/schemas/ProjectionMeta"}}
+      },
+      "PdfResult": {
+        "type": "object", "required": ["pages", "meta"], "additionalProperties": false,
+        "properties": {
+          "pages": {
+            "type": "array", "maxItems": 20, "items": {
+              "type": "object", "required": ["no", "text"], "additionalProperties": false,
+              "properties": {"no": {"type": "integer", "minimum": 1, "maximum": 500}, "text": {"type": "string", "maxLength": 48000}}
+            }
+          },
+          "meta": {"$ref": "#/components/schemas/ProjectionMeta"}
+        }
+      },
+      "PptxResult": {
+        "type": "object", "required": ["slides", "meta"], "additionalProperties": false,
+        "properties": {
+          "slides": {
+            "type": "array", "maxItems": 20, "items": {
+              "type": "object", "required": ["no", "shapes"], "additionalProperties": false,
+              "properties": {
+                "no": {"type": "integer", "minimum": 1, "maximum": 250},
+                "shapes": {
+                  "type": "array", "maxItems": 128, "items": {
+                    "oneOf": [
+                      {"type": "object", "required": ["type", "text"], "additionalProperties": false, "properties": {"type": {"const": "text"}, "text": {"type": "string", "maxLength": 4000}}},
+                      {"type": "object", "required": ["type", "rows"], "additionalProperties": false, "properties": {"type": {"const": "table"}, "rows": {"$ref": "#/components/schemas/TableRows"}}}
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "meta": {"$ref": "#/components/schemas/ProjectionMeta"}
+        }
+      },
+      "OutputFile": {
+        "type": "object", "required": ["requestId", "outputFileId", "filename", "mime", "size", "sha256", "expiresAt"], "additionalProperties": false,
+        "properties": {
+          "requestId": {"$ref": "#/components/schemas/RequestId"},
+          "outputFileId": {"$ref": "#/components/schemas/OutputFileId"},
+          "filename": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}\\.(docx|xlsx)$"},
+          "mime": {"enum": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]},
+          "size": {"type": "integer", "minimum": 1, "maximum": 16777216},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "expiresAt": {"type": "string", "format": "date-time"}
+        }
+      },
+      "DocxOutput": {
+        "allOf": [
+          {"$ref": "#/components/schemas/OutputFile"},
+          {"properties": {"mime": {"const": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}, "filename": {"pattern": "\\.docx$"}}}
+        ]
+      },
+      "XlsxOutput": {
+        "allOf": [
+          {"$ref": "#/components/schemas/OutputFile"},
+          {"properties": {"mime": {"const": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}, "filename": {"pattern": "\\.xlsx$"}}}
+        ]
+      },
+      "WriteReceipt": {
+        "type": "object", "required": ["requestId", "state", "expiresAt"], "additionalProperties": false,
+        "properties": {
+          "requestId": {"$ref": "#/components/schemas/RequestId"},
+          "state": {"enum": ["PROCESSING", "SUCCEEDED", "NOT_APPLIED"]},
+          "result": {"oneOf": [{"$ref": "#/components/schemas/DocxOutput"}, {"$ref": "#/components/schemas/XlsxOutput"}]},
+          "reasonCode": {"enum": ["DOCUMENT_NOT_APPLIED"]},
+          "expiresAt": {"type": "string", "format": "date-time"}
+        },
+        "allOf": [
+          {"if": {"properties": {"state": {"const": "SUCCEEDED"}}}, "then": {"required": ["result"]}, "else": {"not": {"required": ["result"]}}},
+          {"if": {"properties": {"state": {"const": "NOT_APPLIED"}}}, "then": {"required": ["reasonCode"]}, "else": {"not": {"required": ["reasonCode"]}}}
+        ]
+      },
+      "Error": {
+        "type": "object", "required": ["code", "message"], "additionalProperties": false,
+        "properties": {
+          "code": {"enum": ["DOCUMENT_INVALID", "FORMAT_UNSUPPORTED", "LIMIT_EXCEEDED", "CURSOR_INVALID", "NO_PERMISSION", "DOCUMENT_NOT_FOUND", "WRITE_RECEIPT_NOT_FOUND", "WRITE_REQUEST_CONFLICT", "WRITE_IN_PROGRESS", "TOOL_TIMEOUT", "DEPENDENCY_UNAVAILABLE", "QUOTA"]},
+          "message": {"type": "string", "maxLength": 256}
+        }
+      },
+      "Health": {
+        "type": "object", "required": ["status", "version"], "additionalProperties": false,
+        "properties": {"status": {"const": "ready"}, "version": {"type": "string", "minLength": 1, "maxLength": 64}}
+      }
+    }
+  }
+}
