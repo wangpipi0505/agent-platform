@@ -2,8 +2,8 @@ package cn.agentplatform.skill.application;
 
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Json;
+import cn.agentplatform.common.DocumentToolkitOperations;
 import cn.agentplatform.common.PlatformException;
-import cn.agentplatform.common.authority.DocumentToolkitInvocation;
 import cn.agentplatform.common.authority.DocumentToolkitPreview;
 import cn.agentplatform.skill.infra.ConnectionResolutionReceipts;
 import cn.agentplatform.skill.infra.ApprovedConnectionExecution;
@@ -270,7 +270,7 @@ public class ApprovedConnectionResolver {
     }
 
     private static String documentOperation(String code) {
-        return DocumentToolkitInvocation.DOCX_WRITE.equals(code) ? "docx.write" : "docx.read";
+        return DocumentToolkitOperations.forSkill(code).connectionOperation();
     }
 
     /** 多重来源合并：请求引用优先（引擎按调用冻结下发），契约声明只作缺省。 */

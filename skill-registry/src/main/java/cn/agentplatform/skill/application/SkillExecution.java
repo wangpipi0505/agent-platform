@@ -3,6 +3,7 @@ package cn.agentplatform.skill.application;
 import static cn.agentplatform.skill.application.SkillCatalog.*;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.DocumentToolkitOperations;
 import cn.agentplatform.common.authority.DocumentToolkitInvocation;
 import cn.agentplatform.skill.domain.ErrorSemantics;
 import cn.agentplatform.skill.domain.SkillRules;
@@ -268,7 +269,7 @@ public class SkillExecution {
         var document = DocumentToolkitAccess.skill(code)
                 ? documentInvocation(code, callId, versionId, registration, contract) : null;
         var runtimeContract = document == null ? approvedContract : adapters.bindDocument(approvedContract, document);
-        boolean documentWrite = document != null && DocumentToolkitInvocation.DOCX_WRITE.equals(code);
+        boolean documentWrite = document != null && DocumentToolkitOperations.writes(code);
         gateSemantic(contract);
         String failure = null, reason = null;
         // PLAT-05：远端业务码与有界原文由适配器失败携带，终经 envelope 落成七字段错误对象。
@@ -1097,10 +1098,11 @@ public class SkillExecution {
         if (recorded == null) throw error(404, "FACT_NOT_FOUND", "执行事实不存在");
         long version = ((Number) recorded.get("skill_version_id")).longValue();
         var contract = catalog.versionId(version);
-        if (!DocumentToolkitInvocation.DOCX_WRITE.equals(contract.get("code")))
-            throw error(403, "DOCUMENT_RECONCILE_SCOPE_DENIED", "此授权只覆盖原 DOCX 写入对账");
+        String code = text(contract, "code");
+        if (!DocumentToolkitOperations.writes(code))
+            throw error(403, "DOCUMENT_RECONCILE_SCOPE_DENIED", "此授权只覆盖原文档写入对账");
         var registration = clients.get(engineUrl + "/internal/tool-calls/" + callId);
-        var invocation = documentInvocation(DocumentToolkitInvocation.DOCX_WRITE, callId, version, registration, contract);
+        var invocation = documentInvocation(code, callId, version, registration, contract);
         requireDocumentRegistration(recorded, invocation, registration);
         if (!"UNKNOWN".equals(recorded.get("status"))) return deliver(recorded);
         var original = Json.read(recorded.get("request_snapshot").toString(), Map.class);

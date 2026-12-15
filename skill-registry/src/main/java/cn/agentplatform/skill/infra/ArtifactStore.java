@@ -604,7 +604,9 @@ public class ArtifactStore implements AutoCloseable {
     Map<String, Object> storeDocumentOutput(
             String contentType, long size, String expectedSha256, InputStream source,
             String runId, long callId, long attempt, String requestId) {
-        if (requestId == null || !requestId.matches("docx_[a-f0-9]{64}"))
+        if (requestId == null || DocumentToolkitOperations.ALL.stream().filter(DocumentToolkitOperations.Operation::writes)
+                .noneMatch(operation -> operation.contentType().equals(contentType)
+                        && requestId.matches((operation.docx() ? "docx_" : "doc_") + "[a-f0-9]{64}")))
             throw new IllegalArgumentException("DOCUMENT_REQUEST_ID_INVALID");
         return storeProcessOutput(contentType, size, expectedSha256, source, runId, callId, attempt, requestId);
     }
@@ -619,9 +621,16 @@ public class ArtifactStore implements AutoCloseable {
                 || contentType.isBlank() || contentType.length() > 128 || expectedSha256 == null
                 || !expectedSha256.matches("[0-9a-f]{64}"))
             throw new PlatformException(502, "PROCESS_OUTPUT_INVALID", "输出文件缺少有效执行归属或声明");
-        String id = "art_" + (documentRequestId == null ? UUID.randomUUID().toString().replace("-", "")
-                : Digest.sha256(Json.canonical(List.of("docx-artifact.v1", actor.tenantId(), actor.principalId(),
-                        runId, callId, attempt, documentRequestId))).substring(0, 32));
+        String suffix;
+        if (documentRequestId == null) {
+            suffix = UUID.randomUUID().toString().replace("-", "");
+        } else {
+            // Preserve the existing DOCX archive identity when recovering a previously recorded receipt.
+            String namespace = documentRequestId.startsWith("docx_") ? "docx-artifact.v1" : "document-artifact.v1";
+            suffix = Digest.sha256(Json.canonical(List.of(namespace, actor.tenantId(), actor.principalId(),
+                    runId, callId, attempt, documentRequestId))).substring(0, 32);
+        }
+        String id = "art_" + suffix;
         String bucket = configuration.get("AGENT_MINIO_BUCKET");
         String key = processOutputPrefix(actor.tenantId(), runId, callId, attempt) + id + ".bin";
         boolean registered = false;

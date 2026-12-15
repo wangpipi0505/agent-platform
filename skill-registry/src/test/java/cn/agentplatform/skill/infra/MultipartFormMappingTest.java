@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import cn.agentplatform.common.PlatformException;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpEntity;
 import org.springframework.util.MultiValueMap;
 
@@ -81,11 +83,12 @@ class MultipartFormMappingTest {
                 Map.of("params", "{}", "templateArtifactId", ""), source("text/plain", 1)));
     }
 
-    @Test
-    void documentWriteIntentStaysInRuntimeInputsAndOutOfMultipart() {
+    @ParameterizedTest
+    @ValueSource(strings = {"doc_docx_write", "doc_xlsx_write"})
+    void documentWriteIntentStaysInRuntimeInputsAndOutOfMultipart(String skillCode) {
         var definition = contract("POST", form(List.of(Map.of("name", "params", "from", "params")), List.of()),
                 schemaWith("params", "intentId"));
-        definition.put("code", "doc_docx_write");
+        definition.put("code", skillCode);
         definition.put("execution", Map.of("sideEffect", true, "approval", Map.of("businessIntentInput", "intentId")));
         var arguments = Map.<String, Object>of("params", "{}", "intentId", "draft-42");
         assertDoesNotThrow(() -> OpenApiHttpMapping.request(definition, arguments));

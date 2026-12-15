@@ -1,7 +1,7 @@
 package cn.agentplatform.skill.infra;
 
 import cn.agentplatform.common.*;
-import cn.agentplatform.common.authority.DocumentToolkitInvocation;
+import cn.agentplatform.common.DocumentToolkitOperations;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -73,7 +73,7 @@ public final class MultipartFormMapping {
     }
 
     static String documentIntentInput(Map<String, Object> contract) {
-        if (!DocumentToolkitInvocation.DOCX_WRITE.equals(contract.get("code"))
+        if (!DocumentToolkitOperations.writes(contract.get("code"))
                 || !(contract.get("execution") instanceof Map<?, ?> execution)
                 || !Boolean.TRUE.equals(execution.get("sideEffect"))
                 || !(execution.get("approval") instanceof Map<?, ?> approval)

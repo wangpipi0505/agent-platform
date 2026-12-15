@@ -13,3 +13,7 @@
 | 回归 | DOCX 原读写与回执、格式金样、模板发布 CLI、契约检查均通过。Windows 首轮 HTTP 测试夹具未关闭部分已接受连接，迟到的资源警告进入模板 CLI 的捕获输出，补齐测试监听器关闭流程后整套复跑通过。 |
 
 日志位于 `.local/b1/platform-docx/` 的 `windows-doc-toolkit-six-operations-clean.log` 与 `linux-doc-toolkit-six-operations-clean.log`。本节使用本机经公钥校验的合成签名票。正式门户的精确版本和同候选真实运行单独记录。
+
+## 平台适配定向回归
+
+Windows JDK 21 使用同 reactor 的公共契约、Authority 与 Skill 构建。公共票据 3 项、Authority 8 项、Skill 80 项均通过，零失败和跳过。覆盖精确操作与连接坐标、写意图留在原运行输入、文档 MIME 和扩展名、multipart 必填文件和可选模板、出站授权及受控产物交接。命令和逐项结果见 `.local/b1/platform-docx/windows-document-six-java.log`。

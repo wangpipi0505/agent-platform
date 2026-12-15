@@ -1,6 +1,7 @@
 package cn.agentplatform.skill.application;
 
 import cn.agentplatform.common.Json;
+import cn.agentplatform.common.DocumentToolkitOperations;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.authority.DocumentToolkitInvocation;
 
@@ -53,6 +54,19 @@ class ApprovedConnectionResolverShapeTest {
         unexpectedEndpoint.put("endpoint", "http://127.0.0.1:8080");
         assertThrows(PlatformException.class,
                 () -> ApprovedConnectionResolver.freezeDocumentBinding(List.of(unexpectedEndpoint), DocumentToolkitInvocation.DOCX_READ));
+    }
+
+    @Test
+    void everyFixedDocumentSkillSelectsOnlyItsOwnOperation() {
+        var refs = DocumentToolkitOperations.ALL.stream().map(operation -> Map.<String, Object>of(
+                "profileId", "doc-toolkit", "profileRev", 4, "bindingId", "doc-toolkit", "bindingRev", 2,
+                "environment", "test", "operation", operation.connectionOperation())).toList();
+        for (var operation : DocumentToolkitOperations.ALL) {
+            var selected = ApprovedConnectionResolver.documentBinding(refs, operation.skillCode());
+            assertEquals(1, selected.size());
+            assertEquals(operation.connectionOperation(), selected.getFirst().get("operation"));
+            assertEquals(selected.getFirst(), ApprovedConnectionResolver.freezeDocumentBinding(selected, operation.skillCode()));
+        }
     }
 
     @Test

@@ -2,6 +2,7 @@ package cn.agentplatform.skill.application;
 
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Digest;
+import cn.agentplatform.common.DocumentToolkitOperations;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.authority.DocumentToolkitPreview;
@@ -71,10 +72,7 @@ public final class DocumentDraftConnection {
         var declared = candidate.containsKey("bindingRefs")
                 ? ApprovedConnectionResolver.freezeDocumentBinding(candidate.get("bindingRefs"), preview.skillCode()) : null;
         if (candidate.get("executionBindingRefs") instanceof List<?> refs && !refs.isEmpty()) {
-            if (refs.size() != 1 || !(refs.getFirst() instanceof Map<?, ?>)) throw invalid();
-            var selected = SkillCatalog.object(refs.getFirst());
-            if (!"doc-toolkit".equals(selected.get("profileId")) || !"doc-toolkit".equals(selected.get("bindingId"))
-                    || !("docx." + preview.operation()).equals(selected.get("operation"))) throw invalid();
+            var selected = ApprovedConnectionResolver.freezeDocumentBinding(refs, preview.skillCode());
             if (declared != null && !Json.canonical(selected).equals(Json.canonical(declared)))
                 throw new PlatformException(409, "DOCUMENT_TOOLKIT_BINDING_CHANGED", "草稿精确连接与原导入回执不一致");
             return selected;
@@ -84,7 +82,7 @@ public final class DocumentDraftConnection {
             throw new PlatformException(503, "DOCUMENT_PREVIEW_BINDING_REQUIRED", "部署方尚未固定文档预检的已批准连接");
         return Map.of("profileId", "doc-toolkit", "profileRev", profileRevision,
                 "bindingId", "doc-toolkit", "bindingRev", bindingRevision,
-                "environment", environment, "operation", "docx." + preview.operation());
+                "environment", environment, "operation", DocumentToolkitOperations.forSkill(preview.skillCode()).connectionOperation());
     }
 
     private static PlatformException invalid() {

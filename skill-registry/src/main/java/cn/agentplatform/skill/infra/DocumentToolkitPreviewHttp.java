@@ -1,5 +1,6 @@
 package cn.agentplatform.skill.infra;
 
+import cn.agentplatform.common.DocumentToolkitOperations;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.authority.DocumentToolkitPreview;
 import java.io.ByteArrayInputStream;
@@ -17,15 +18,16 @@ import org.springframework.web.client.RestClientException;
 public final class DocumentToolkitPreviewHttp {
     private final DocumentToolkitAccess access;
     private final ArtifactStore artifacts;
-    private final RestClient http;
+    private final RestClient shortPreview;
+    private final RestClient longPreview;
 
     public DocumentToolkitPreviewHttp(DocumentToolkitAccess access, ArtifactStore artifacts) {
         this.access = access;
         this.artifacts = artifacts;
-        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3))
-                .followRedirects(HttpClient.Redirect.NEVER).build());
-        factory.setReadTimeout(Duration.ofSeconds(30));
-        http = RestClient.builder().requestFactory(factory).build();
+        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3))
+                .followRedirects(HttpClient.Redirect.NEVER).build();
+        shortPreview = previewClient(client, 30);
+        longPreview = previewClient(client, 60);
     }
 
     public String test(Map<String, Object> approved, Map<String, Object> inputs, DocumentToolkitPreview preview) {
@@ -35,6 +37,8 @@ public final class DocumentToolkitPreviewHttp {
         var form = MultipartFormMapping.build(approved, inputs, id -> artifacts.download(id, null));
         try {
             String expected = access.previewId(preview);
+            var operation = DocumentToolkitOperations.forSkill(preview.skillCode());
+            var http = operation.timeoutMs() > 30_000 ? longPreview : shortPreview;
             return http.post().uri(endpoint).header("Authorization", access.previewBearer(preview))
                     .contentType(MediaType.MULTIPART_FORM_DATA).body(form).exchange((request, response) -> {
                         int status = response.getStatusCode().value();
@@ -59,6 +63,12 @@ public final class DocumentToolkitPreviewHttp {
         } finally {
             MultipartFormMapping.closeFiles(form);
         }
+    }
+
+    private static RestClient previewClient(HttpClient client, int timeoutSeconds) {
+        var factory = new JdkClientHttpRequestFactory(client);
+        factory.setReadTimeout(Duration.ofSeconds(timeoutSeconds));
+        return RestClient.builder().requestFactory(factory).build();
     }
 
     private static PlatformException unavailable() {

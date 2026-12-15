@@ -1252,7 +1252,7 @@ public class SkillAdapters {
                             effectiveDeadline,
                             archivedByThisRead));
             var document = DocumentToolkitAccess.invocation(contract);
-            if (document != null && cn.agentplatform.common.authority.DocumentToolkitInvocation.DOCX_WRITE.equals(document.skillCode())
+            if (document != null && DocumentToolkitOperations.writes(document.skillCode())
                     && contract.containsKey("returnSpec")) {
                 if (refs.size() != 1) throw new Failure("OUTPUT_INVALID", false, "文档回执须交付一份受控产物");
                 var ref = refs.getFirst();
@@ -1516,10 +1516,12 @@ public class SkillAdapters {
         var declared = declaredArtifactSources(spec);
         if (declared.isEmpty()) return List.of();
         var document = DocumentToolkitAccess.invocation(contract);
-        if (document != null && (!declared.keySet().equals(Set.of("$.outputFileId"))
+        var documentOperation = document == null ? null : DocumentToolkitOperations.forSkill(document.skillCode());
+        if (documentOperation != null && (!documentOperation.writes() || !declared.keySet().equals(Set.of("$.outputFileId"))
                 || !documents.requestId(document).equals(output.path("requestId").textValue())
-                || !DocumentToolkitAccess.DOCX_MIME.equals(output.path("mime").textValue())
-                || !output.path("filename").asText("").matches("[A-Za-z0-9][A-Za-z0-9._-]{0,120}\\.docx")
+                || !documentOperation.contentType().equals(output.path("mime").textValue())
+                || !output.path("filename").asText("").matches("[A-Za-z0-9][A-Za-z0-9._-]{0,120}"
+                        + java.util.regex.Pattern.quote(documentOperation.extension()))
                 || !output.path("size").isIntegralNumber() || !output.path("size").canConvertToLong()
                 || output.path("size").longValue() < 1 || output.path("size").longValue() > 16L * 1024 * 1024
                 || !output.path("sha256").asText("").matches("[a-f0-9]{64}")))
@@ -1607,7 +1609,7 @@ public class SkillAdapters {
                             false,
                             "外部产物获取返回" + response.statusCode() + ": " + path);
                 var declaredLength = response.headers().firstValueAsLong("Content-Length");
-                if (document != null && (!DocumentToolkitAccess.DOCX_MIME.equals(
+                if (documentOperation != null && (!documentOperation.contentType().equals(
                         response.headers().firstValue("Content-Type").orElse(""))
                         || declaredLength.isEmpty() || declaredLength.getAsLong() != output.path("size").longValue()))
                     throw new Failure("OUTPUT_INVALID", false, "文档下载的 MIME 或长度与回执不一致");
@@ -1666,7 +1668,7 @@ public class SkillAdapters {
                                         .orElse("application/octet-stream")
                                         .split(";")[0]
                                         .trim());
-                if (document != null) contentType = DocumentToolkitAccess.DOCX_MIME;
+                if (documentOperation != null) contentType = documentOperation.contentType();
                 else if (contentType.isBlank() || contentType.length() > 128)
                     contentType = "application/octet-stream";
                 InputStream archiveStream =

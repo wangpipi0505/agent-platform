@@ -2,6 +2,7 @@ package cn.agentplatform.skill.api;
 
 import cn.agentplatform.skill.infra.ArtifactStore;
 
+import cn.agentplatform.common.DocumentToolkitOperations;
 import cn.agentplatform.common.PlatformException;
 
 import org.springframework.core.io.InputStreamResource;
@@ -62,8 +63,8 @@ public class ArtifactController {
             case "application/json" -> ".json";
             case "application/zip" -> ".zip";
             case "text/csv", "application/csv" -> ".csv";
-            case "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> ".docx";
-            default -> ".bin";
+            default -> DocumentToolkitOperations.ALL.stream().filter(operation -> operation.contentType().equals(base))
+                    .findFirst().map(DocumentToolkitOperations.Operation::extension).orElse(".bin");
         };
     }
 }

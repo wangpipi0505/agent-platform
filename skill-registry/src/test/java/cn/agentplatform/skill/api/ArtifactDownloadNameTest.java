@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import cn.agentplatform.skill.infra.ArtifactStore;
+import cn.agentplatform.common.DocumentToolkitOperations;
 
 import org.junit.jupiter.api.*;
 import org.springframework.core.io.InputStreamResource;
@@ -67,12 +68,14 @@ class ArtifactDownloadNameTest {
     }
 
     @Test
-    void docxKeepsItsMimeAndGetsTheSameSafeFilenameOnEitherRoute() {
-        String mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-        for (String runId : new String[]{null, "r_external"}) {
-            var response = download(mime, runId);
-            assertEquals(mime, response.getHeaders().getContentType().toString());
-            assertTrue(response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).endsWith("art_csv.docx\""));
+    void registeredDocumentFormatsKeepTheirMimeAndSafeExtension() {
+        for (var operation : DocumentToolkitOperations.ALL) {
+            for (String runId : new String[]{null, "r_external"}) {
+                var response = download(operation.contentType(), runId);
+                assertEquals(operation.contentType(), response.getHeaders().getContentType().toString());
+                assertTrue(response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION)
+                        .endsWith("art_csv" + operation.extension() + "\""));
+            }
         }
     }
     @Test
