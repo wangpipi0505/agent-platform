@@ -75,6 +75,7 @@ class FrozenBundleSourceTest {
         assertThat(tool.path("path").asText()).isEqualTo("/v1/docx/read");
         assertThat(tool.path("documentSource").path("sha256").asText()).isEqualTo(hash(definition));
         assertThat(tool.path("documentSource").path("skillVersionId").asInt()).isEqualTo(21);
+        assertThat(tool.has("returnSpec") || tool.has("reconciliation")).isFalse();
         assertThat(materials.manifest().path("runtime").path("requiredCapabilities").toString())
                 .contains("tool.document.docx");
         var config = materials.files().get("app/definition.json").path("config");
@@ -82,6 +83,9 @@ class FrozenBundleSourceTest {
         assertThat(materials.files().toString()).doesNotContain("8843", "bindingRefs", "builtinSkillRefs", "directoryRevision");
         fixture.platformOrigins = Set.of("http://127.0.0.1:8843");
         rejected(fixture, "BUNDLE_PLATFORM_DEPENDENCY");
+        var nonEmptyReceipt = definition.deepCopy();
+        nonEmptyReceipt.withObjectProperty("reconciliation").put("endpoint", "http://127.0.0.1:8843/receipt");
+        rejected(new Fixture("doc_docx_read", nonEmptyReceipt, true), "BUNDLE_SKILL_UNSUPPORTED");
         definition.remove("bindingRefs");
         rejected(new Fixture("doc_docx_read", definition, true), "BUNDLE_SKILL_UNSUPPORTED");
     }
@@ -95,7 +99,7 @@ class FrozenBundleSourceTest {
                  "guard":{},"execution":{"readonly":true,"sideEffect":false,"idempotent":true},
                  "inputSchema":{"type":"object","required":["params","artifactId"],
                                 "properties":{"params":{"type":"string"},"artifactId":{"type":"string"}}},
-                 "outputSchema":{"type":"object"},
+                 "outputSchema":{"type":"object"},"returnSpec":{},"reconciliation":{},
                  "httpMapping":{"multipart":{"fields":[{"name":"params","from":"params"}],
                     "files":[{"name":"file","from":"artifactId","filename":"input.docx","required":true,
                               "maxBytes":16777216,"allowedContentTypes":["%s"]}]}}}

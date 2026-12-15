@@ -124,7 +124,8 @@ public final class PortableDocumentTool {
         var result = contract.path("returnSpec");
         var receipt = contract.path("reconciliation");
         if (READ.equals(code)) {
-            if (contract.hasNonNull("returnSpec") || contract.hasNonNull("reconciliation")) throw unsupported();
+            // The platform's registered read contract uses empty objects for absent write-only sections.
+            if (!absentSection(result) || !absentSection(receipt)) throw unsupported();
             return;
         }
         var sources = result.path("artifactSources");
@@ -159,6 +160,9 @@ public final class PortableDocumentTool {
     private static String operation(String code) { return WRITE.equals(code) ? "docx.write" : "docx.read"; }
     private static String path(String code) { return "/v1/" + operation(code).replace('.', '/'); }
     private static boolean single(JsonNode value) { return value.isArray() && value.size() == 1; }
+    private static boolean absentSection(JsonNode value) {
+        return value.isMissingNode() || value.isNull() || (value.isObject() && value.isEmpty());
+    }
     private static boolean flag(JsonNode value, boolean expected) { return value.isBoolean() && value.booleanValue() == expected; }
     private static boolean positive(JsonNode value) { return value.isIntegralNumber() && value.canConvertToLong() && value.longValue() > 0; }
     private static boolean contains(JsonNode list, String item) {
