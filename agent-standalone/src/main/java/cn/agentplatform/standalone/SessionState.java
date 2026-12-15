@@ -3,6 +3,7 @@ package cn.agentplatform.standalone;
 import cn.agentplatform.bundle.BundleVerifier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -10,6 +11,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -20,6 +22,14 @@ import java.util.UUID;
 
 final class SessionState {
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final Duration PLAN_VALIDITY = Duration.ofMinutes(15);
+    private static final String VISIBLE_TASK_STATE = """
+            CASE WHEN t.status='RUNNING' AND EXISTS (
+                SELECT 1 FROM runtime_plan p WHERE p.run_id=t.run_id AND p.state='PENDING'
+            ) THEN 'PLAN_READY' ELSE t.status END
+            """;
+    private static final String TASK_FIELDS =
+            "SELECT q.task_id,q.session_id,q.goal,q.mode,s.created_at,t.release_id,t.run_id,t.code," + VISIBLE_TASK_STATE + " AS status ";
     private static final String OWNED_TASKS = """
             FROM runtime_task q JOIN runtime_session s USING(session_id)
             JOIN runtime_turn t ON q.run_id=t.run_id AND q.session_id=t.session_id
@@ -30,11 +40,15 @@ final class SessionState {
     private final String tenant;
     private final BundleVerifier.AppInfo app;
     private final String releaseId;
+    private final String releaseContentDigest;
     private final Clock clock;
 
     record Turn(String runId, int turnNo, String status, boolean fresh) {}
     record Event(long seq, String type, String occurredAt, JsonNode data) {}
-    record Task(String id, String sessionId, Turn turn, String goal, long createdAt, String failure) {}
+    record Task(String id, String sessionId, Turn turn, String goal, long createdAt, String failure, String mode,
+                String releaseId) {}
+    record RunPlan(Turn turn, String sessionId, String requestId, String releaseId, String digest, String state,
+                   long expiresAt, JsonNode proposal) {}
     record Session(String sessionId, String appCode, int versionNo, String appName, String releaseId,
                    String createdAt, long eventWatermark, List<Map<String, Object>> turns,
                    List<Map<String, Object>> messages) {}
@@ -46,10 +60,16 @@ final class SessionState {
 
     SessionState(Path database, String tenant, BundleVerifier.AppInfo app, String releaseId, Clock clock)
             throws SQLException {
+        this(database, tenant, app, releaseId, null, clock);
+    }
+
+    SessionState(Path database, String tenant, BundleVerifier.AppInfo app, String releaseId, String releaseContentDigest,
+                 Clock clock) throws SQLException {
         this.database = database;
         this.tenant = tenant;
         this.app = app;
         this.releaseId = releaseId;
+        this.releaseContentDigest = releaseContentDigest;
         this.clock = clock;
         write(connection -> {
             try (var sql = connection.createStatement()) {
@@ -99,13 +119,38 @@ final class SessionState {
                             REFERENCES runtime_session(session_id) ON DELETE CASCADE,
                           run_id TEXT NOT NULL REFERENCES runtime_turn(run_id) ON DELETE CASCADE,
                           tenant TEXT NOT NULL, app_code TEXT NOT NULL, user_key TEXT NOT NULL,
-                          request_id TEXT NOT NULL, goal TEXT NOT NULL,
+                          request_id TEXT NOT NULL, goal TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'AGENT',
                           UNIQUE (tenant, app_code, user_key, request_id)
                         )
                         """);
+                sql.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS runtime_plan (
+                          run_id TEXT PRIMARY KEY REFERENCES runtime_turn(run_id) ON DELETE CASCADE,
+                          digest TEXT NOT NULL, proposal TEXT NOT NULL, expires_at INTEGER NOT NULL,
+                          state TEXT NOT NULL CHECK(state IN ('PENDING','APPROVED','DENIED','EXPIRED','INTERRUPTED'))
+                        )
+                        """);
             }
+            ensureColumn(connection, "runtime_turn", "release_id", "TEXT");
+            ensureColumn(connection, "runtime_turn", "release_content_digest", "TEXT");
+            ensureColumn(connection, "runtime_task", "mode", "TEXT NOT NULL DEFAULT 'AGENT'");
             return null;
         });
+    }
+
+    String releaseId() {
+        return releaseId;
+    }
+
+    private static void ensureColumn(Connection connection, String table, String name, String declaration) throws SQLException {
+        try (var schema = connection.createStatement()) {
+            try (var columns = schema.executeQuery("PRAGMA table_info(" + table + ")")) {
+                while (columns.next()) {
+                    if (name.equals(columns.getString("name"))) return;
+                }
+            }
+            schema.executeUpdate("ALTER TABLE " + table + " ADD COLUMN " + name + " " + declaration);
+        }
     }
 
     String create(String userKey) throws SQLException {
@@ -160,8 +205,8 @@ final class SessionState {
             long created = owned(connection, id, user, false);
             var turns = new ArrayList<Map<String, Object>>();
             try (var query = connection.prepareStatement("""
-                    SELECT run_id, turn_no, status FROM runtime_turn WHERE session_id=? ORDER BY turn_no
-                    """)) {
+                    SELECT t.run_id, t.turn_no, %s AS status FROM runtime_turn t WHERE session_id=? ORDER BY turn_no
+                    """.formatted(VISIBLE_TASK_STATE))) {
                 query.setString(1, id);
                 try (var rows = query.executeQuery()) {
                     while (rows.next()) turns.add(Map.of("runId", rows.getString(1), "turnNo", rows.getInt(2), "status", rows.getString(3)));
@@ -177,9 +222,10 @@ final class SessionState {
             throws SQLException {
         return write(connection -> {
             owned(connection, id, user, false);
+            expirePendingPlan(connection, id, user);
             try (var query = connection.prepareStatement("""
-                    SELECT run_id, turn_no, status, input FROM runtime_turn WHERE session_id=? AND request_id=?
-                    """)) {
+                    SELECT t.run_id, t.turn_no, %s AS status, t.input FROM runtime_turn t WHERE session_id=? AND request_id=?
+                    """.formatted(VISIBLE_TASK_STATE))) {
                 query.setString(1, id);
                 query.setString(2, requestId);
                 try (var rows = query.executeQuery()) {
@@ -215,9 +261,11 @@ final class SessionState {
         try (var query = connection.prepareStatement("""
                 SELECT count(*) FROM runtime_turn t JOIN runtime_session s ON s.session_id=t.session_id
                 WHERE s.tenant=? AND s.app_code=? AND t.status='RUNNING'
+                  AND NOT EXISTS (SELECT 1 FROM runtime_plan p WHERE p.run_id=t.run_id AND p.state='PENDING' AND p.expires_at<=?)
                 """)) {
             query.setString(1, tenant);
             query.setString(2, app.code());
+            query.setLong(3, clock.millis());
             try (var rows = query.executeQuery()) {
                 if (!rows.next() || rows.getLong(1) >= app.maxConcurrent()) {
                     throw new RequestRejected(429, "SESSION_LIMIT_REACHED", "The active-turn limit has been reached");
@@ -226,8 +274,9 @@ final class SessionState {
         }
         String run = identifier("r_");
         try (var insert = connection.prepareStatement("""
-                INSERT INTO runtime_turn(run_id,session_id,turn_no,request_id,input,status,model_id,model_config_digest)
-                VALUES (?,?,?,?,?,'RUNNING',?,?)
+                INSERT INTO runtime_turn(run_id,session_id,turn_no,request_id,input,status,model_id,model_config_digest,
+                   release_id,release_content_digest)
+                VALUES (?,?,?,?,?,'RUNNING',?,?,?,?)
                 """)) {
             insert.setString(1, run);
             insert.setString(2, id);
@@ -236,6 +285,8 @@ final class SessionState {
             insert.setString(5, input);
             insert.setString(6, modelId);
             insert.setString(7, modelDigest);
+            insert.setString(8, releaseContentDigest == null ? null : releaseId);
+            insert.setString(9, releaseContentDigest);
             insert.executeUpdate();
         }
         append(connection, id, "turn/start", Map.of("turn", number, "runId", run));
@@ -243,11 +294,11 @@ final class SessionState {
         return new Turn(run, number, "RUNNING", true);
     }
 
-    Task submitTask(String user, String requestId, String goal, String input, String modelId, String modelDigest)
+    Task submitTask(String user, String requestId, String goal, String input, String modelId, String modelDigest, String mode)
             throws SQLException {
         return write(connection -> {
             try (var known = taskQuery(connection,
-                    "SELECT q.task_id,q.session_id,q.goal,s.created_at,s.expires_at,t.run_id,t.status,t.code,t.input "
+                    TASK_FIELDS + ",s.expires_at,t.input "
                     + OWNED_TASKS + " AND q.request_id=?", user)) {
                 known.setLong(4, Long.MIN_VALUE);
                 known.setString(5, requestId);
@@ -256,7 +307,8 @@ final class SessionState {
                         if (row.getLong("expires_at") <= clock.millis()) {
                             throw new RequestRejected(409, "TASK_REQUEST_EXPIRED", "This task request ID has expired");
                         }
-                        if (!goal.equals(row.getString("goal")) || !input.equals(row.getString("input"))) {
+                        if (!goal.equals(row.getString("goal")) || !input.equals(row.getString("input"))
+                                || !mode.equals(row.getString("mode"))) {
                             throw new RequestRejected(409, "REQUEST_REPLAY", "This task request ID has different inputs");
                         }
                         return task(row);
@@ -269,8 +321,8 @@ final class SessionState {
             Turn turn = createTurn(connection, session, 1, requestId, input, modelId, modelDigest);
             String task = "task-" + identifier("").substring(0, 20);
             try (var insert = connection.prepareStatement("""
-                    INSERT INTO runtime_task(task_id,session_id,run_id,tenant,app_code,user_key,request_id,goal)
-                    VALUES(?,?,?,?,?,?,?,?)
+                    INSERT INTO runtime_task(task_id,session_id,run_id,tenant,app_code,user_key,request_id,goal,mode)
+                    VALUES(?,?,?,?,?,?,?,?,?)
                     """)) {
                 insert.setString(1, task);
                 insert.setString(2, session);
@@ -280,9 +332,10 @@ final class SessionState {
                 insert.setString(6, user);
                 insert.setString(7, requestId);
                 insert.setString(8, goal);
+                insert.setString(9, mode);
                 insert.executeUpdate();
             }
-            return new Task(task, session, turn, goal, now.toEpochMilli(), null);
+            return new Task(task, session, turn, goal, now.toEpochMilli(), null, mode, releaseId);
         });
     }
 
@@ -295,7 +348,7 @@ final class SessionState {
     Map<String, Object> listTasks(String user, String state, int page, int pageSize) throws SQLException {
         try (var connection = open()) {
             connection.setAutoCommit(false);
-            String filtered = OWNED_TASKS + " AND (? IS NULL OR t.status=?)";
+            String filtered = OWNED_TASKS + " AND (? IS NULL OR (" + VISIBLE_TASK_STATE + ")=?)";
             long total;
             try (var count = taskQuery(connection, "SELECT count(*) " + filtered, user)) {
                 count.setString(5, state);
@@ -305,7 +358,7 @@ final class SessionState {
                     total = result.getLong(1);
                 }
             }
-            try (var query = taskQuery(connection, "SELECT q.task_id,q.session_id,q.goal,s.created_at,t.run_id,t.status,t.code "
+            try (var query = taskQuery(connection, TASK_FIELDS
                     + filtered + " ORDER BY s.created_at DESC,q.task_id DESC LIMIT ? OFFSET ?", user)) {
                 query.setString(5, state);
                 query.setString(6, state);
@@ -324,11 +377,11 @@ final class SessionState {
         var view = new LinkedHashMap<String, Object>();
         view.put("taskId", task.id());
         view.put("appCode", app.code());
-        view.put("releaseId", releaseId);
+        view.put("releaseId", task.releaseId());
         view.put("runId", task.turn().runId());
         view.put("state", task.turn().status());
-        view.put("mode", "AGENT");
-        view.put("purpose", "EXECUTE");
+        view.put("mode", task.mode());
+        view.put("purpose", "PLAN".equals(task.mode()) ? "PLAN" : "EXECUTE");
         view.put("goal", task.goal());
         view.put("createdAt", Instant.ofEpochMilli(task.createdAt()).toString());
         view.put("availableActions", List.of());
@@ -354,7 +407,9 @@ final class SessionState {
                     query.setString(1, task.sessionId());
                     try (var row = query.executeQuery()) {
                         if (row.next()) {
-                            result.put("result", JSON.createObjectNode().set("text", payload(row.getString(1)).get("text")));
+                            var text = payload(row.getString(1)).path("text");
+                            result.put("result", "FLOW".equals(app.type()) ? payload(text.asText())
+                                    : JSON.createObjectNode().set("text", text));
                         }
                     }
                 }
@@ -378,15 +433,19 @@ final class SessionState {
             case "user/message" -> "STEP_STARTED";
             case "assistant/message" -> "STEP_FINISHED";
             case "turn/end" -> "TASK_FINISHED";
-            default -> throw new IllegalStateException("Unexpected event in a task session");
+            case "plan/ready" -> "PLAN_VALIDATED";
+            default -> event.type();
         };
+        if (event.type().startsWith("plan/") || event.type().startsWith("tool/") || event.type().startsWith("flow/")) {
+            data.setAll((ObjectNode) event.data());
+        }
         if (type.startsWith("STEP_")) data.put("stepId", "entry");
         if ("TASK_FINISHED".equals(type)) data.put("state", task.turn().status());
         return new Event(event.seq(), type, event.occurredAt(), data);
     }
 
     private Task ownTask(Connection connection, String id, String user) throws SQLException {
-        try (var statement = taskQuery(connection, "SELECT q.task_id,q.session_id,q.goal,s.created_at,t.run_id,t.status,t.code "
+        try (var statement = taskQuery(connection, TASK_FIELDS
                 + OWNED_TASKS + " AND q.task_id=?", user)) {
             statement.setString(5, id);
             try (var result = statement.executeQuery()) {
@@ -405,15 +464,159 @@ final class SessionState {
         return statement;
     }
 
-    private static Task task(ResultSet row) throws SQLException {
+    private Task task(ResultSet row) throws SQLException {
+        String source = row.getString("release_id");
         return new Task(row.getString("task_id"), row.getString("session_id"),
                 new Turn(row.getString("run_id"), 1, row.getString("status"), false),
-                row.getString("goal"), row.getLong("created_at"), row.getString("code"));
+                row.getString("goal"), row.getLong("created_at"), row.getString("code"), row.getString("mode"),
+                source == null ? releaseId : source);
+    }
+
+    RunPlan propose(String session, String user, Turn turn, JsonNode proposal) throws SQLException {
+        return write(connection -> {
+            requireRunning(connection, session, user, turn.runId());
+            String digest = ConfirmedWrites.argumentsDigest(proposal);
+            long expiresAt = clock.instant().plus(PLAN_VALIDITY).toEpochMilli();
+            try (var insert = connection.prepareStatement("""
+                    INSERT INTO runtime_plan(run_id,digest,proposal,expires_at,state) VALUES(?,?,?,?,'PENDING')
+                    """)) {
+                insert.setString(1, turn.runId());
+                insert.setString(2, digest);
+                insert.setString(3, proposal.toString());
+                insert.setLong(4, expiresAt);
+                insert.executeUpdate();
+            }
+            append(connection, session, "plan/ready", Map.of("runId", turn.runId(), "turn", turn.turnNo(),
+                    "planDigest", digest, "expiresAt", Instant.ofEpochMilli(expiresAt).toString()));
+            return plan(connection, turn.runId(), user);
+        });
+    }
+
+    RunPlan plan(String runId, String user) throws SQLException {
+        try (var connection = open()) {
+            return plan(connection, runId, user);
+        }
+    }
+
+    private RunPlan plan(Connection connection, String runId, String user) throws SQLException {
+        try (var query = connection.prepareStatement("""
+                SELECT t.run_id,t.turn_no,t.status,t.request_id,t.release_id,t.session_id,p.digest,p.proposal,p.expires_at,p.state
+                FROM runtime_plan p JOIN runtime_turn t USING(run_id) JOIN runtime_session s ON s.session_id=t.session_id
+                WHERE t.run_id=? AND s.tenant=? AND s.app_code=? AND s.user_key=? AND s.expires_at>?
+                """)) {
+            query.setString(1, runId);
+            query.setString(2, tenant);
+            query.setString(3, app.code());
+            query.setString(4, user);
+            query.setLong(5, clock.millis());
+            try (var row = query.executeQuery()) {
+                if (!row.next()) throw notFound();
+                var proposal = payload(row.getString("proposal"));
+                String digest = row.getString("digest");
+                if (!digest.equals(ConfirmedWrites.argumentsDigest(proposal))) {
+                    throw new SQLException("Persisted plan content no longer matches its digest");
+                }
+                String source = row.getString("release_id");
+                return new RunPlan(new Turn(runId, row.getInt("turn_no"), row.getString("status"), false),
+                        row.getString("session_id"), row.getString("request_id"), source == null ? releaseId : source,
+                        digest, row.getString("state"), row.getLong("expires_at"), proposal);
+            }
+        }
+    }
+
+    RunPlan decidePlan(String runId, String user, String reviewedDigest, boolean approve, boolean automatic)
+            throws SQLException {
+        return write(connection -> {
+            var planned = plan(connection, runId, user);
+            if (!planned.digest().equals(reviewedDigest)) {
+                throw new RequestRejected(409, "PLAN_DIGEST_MISMATCH", "The decision must match the reviewed plan");
+            }
+            String decision = approve ? "APPROVED" : "DENIED";
+            if (decision.equals(planned.state())) return planned;
+            if (!"PENDING".equals(planned.state()) || !"RUNNING".equals(planned.turn().status())) {
+                throw new RequestRejected(409, "PLAN_STATE_CONFLICT", "The plan is no longer awaiting a decision");
+            }
+            if (clock.millis() >= planned.expiresAt()) {
+                setPlanState(connection, runId, "EXPIRED");
+                complete(connection, planned.sessionId(), user, planned.turn(), "", "PLAN_EXPIRED");
+                return plan(connection, runId, user);
+            }
+            setPlanState(connection, runId, decision);
+            append(connection, planned.sessionId(), approve ? "plan/approved" : "plan/denied",
+                    Map.of("runId", runId, "turn", planned.turn().turnNo(), "planDigest", reviewedDigest,
+                            "automatic", automatic));
+            if (!approve) {
+                complete(connection, planned.sessionId(), user, planned.turn(), "", "PLAN_REJECTED");
+                return plan(connection, runId, user);
+            }
+            return new RunPlan(new Turn(runId, planned.turn().turnNo(), "RUNNING", true), planned.sessionId(),
+                    planned.requestId(), planned.releaseId(), planned.digest(), decision, planned.expiresAt(), planned.proposal());
+        });
+    }
+
+    private static void setPlanState(Connection connection, String runId, String state) throws SQLException {
+        try (var update = connection.prepareStatement("UPDATE runtime_plan SET state=? WHERE run_id=? AND state='PENDING'")) {
+            update.setString(1, state);
+            update.setString(2, runId);
+            if (update.executeUpdate() != 1) {
+                throw new RequestRejected(409, "PLAN_STATE_CONFLICT", "The plan is no longer awaiting a decision");
+            }
+        }
+    }
+
+    private void expirePendingPlan(Connection connection, String session, String user) throws SQLException {
+        Turn expired = null;
+        try (var query = connection.prepareStatement("""
+                SELECT t.run_id,t.turn_no FROM runtime_turn t JOIN runtime_plan p USING(run_id)
+                WHERE t.session_id=? AND t.status='RUNNING' AND p.state='PENDING' AND p.expires_at<=?
+                """)) {
+            query.setString(1, session);
+            query.setLong(2, clock.millis());
+            try (var row = query.executeQuery()) {
+                if (row.next()) expired = new Turn(row.getString(1), row.getInt(2), "RUNNING", false);
+            }
+        }
+        if (expired != null) {
+            setPlanState(connection, expired.runId(), "EXPIRED");
+            complete(connection, session, user, expired, "", "PLAN_EXPIRED");
+        }
+    }
+
+    void executionEvent(String session, String user, Turn turn, String type, Map<String, Object> fields)
+            throws SQLException {
+        write(connection -> {
+            requireRunning(connection, session, user, turn.runId());
+            var data = new LinkedHashMap<>(fields);
+            data.put("turn", turn.turnNo());
+            data.put("runId", turn.runId());
+            append(connection, session, type, data);
+            return null;
+        });
+    }
+
+    private void requireRunning(Connection connection, String session, String user, String runId) throws SQLException {
+        owned(connection, session, user, true);
+        try (var query = connection.prepareStatement("""
+                SELECT 1 FROM runtime_turn WHERE run_id=? AND session_id=? AND status='RUNNING'
+                """)) {
+            query.setString(1, runId);
+            query.setString(2, session);
+            try (var row = query.executeQuery()) {
+                if (!row.next()) throw notFound();
+            }
+        }
     }
 
     void finish(String id, String user, Turn turn, String output, String failure) throws SQLException {
         write(connection -> {
-            try (var update = connection.prepareStatement("""
+            complete(connection, id, user, turn, output, failure);
+            return null;
+        });
+    }
+
+    private void complete(Connection connection, String id, String user, Turn turn, String output, String failure)
+            throws SQLException {
+        try (var update = connection.prepareStatement("""
                     UPDATE runtime_turn SET status=?, code=?
                     WHERE run_id=? AND status='RUNNING' AND session_id=(
                         SELECT session_id FROM runtime_session WHERE tenant=? AND app_code=? AND user_key=? AND session_id=?
@@ -427,22 +630,20 @@ final class SessionState {
                 update.setString(6, user);
                 update.setString(7, id);
                 if (update.executeUpdate() != 1) throw notFound();
-            }
-            if (failure == null) append(connection, id, "assistant/message", Map.of("text", output, "turn", turn.turnNo()));
-            var event = failure == null
-                    ? Map.of("turn", turn.turnNo(), "reason", "completed")
-                    : Map.of("turn", turn.turnNo(), "reason", "interrupted", "code", failure);
-            append(connection, id, "turn/end", event);
-            return null;
-        });
+        }
+        if (failure == null) append(connection, id, "assistant/message", Map.of("text", output, "turn", turn.turnNo()));
+        var event = failure == null
+                ? Map.of("turn", turn.turnNo(), "reason", "completed")
+                : Map.of("turn", turn.turnNo(), "reason", "interrupted", "code", failure);
+        append(connection, id, "turn/end", event);
     }
 
     Map<String, Object> run(String run, String user) throws SQLException {
         try (var connection = open(); var query = connection.prepareStatement("""
-                SELECT t.session_id, t.status, t.turn_no, t.code, t.model_id, t.model_config_digest
+                SELECT t.session_id, %s AS status, t.turn_no, t.code, t.model_id, t.model_config_digest, t.release_id
                 FROM runtime_turn t JOIN runtime_session s ON s.session_id=t.session_id
                 WHERE t.run_id=? AND s.tenant=? AND s.app_code=? AND s.user_key=? AND s.expires_at>?
-                """)) {
+                """.formatted(VISIBLE_TASK_STATE))) {
             query.setString(1, run);
             query.setString(2, tenant);
             query.setString(3, app.code());
@@ -450,8 +651,10 @@ final class SessionState {
             query.setLong(5, clock.millis());
             try (var rows = query.executeQuery()) {
                 if (!rows.next()) throw notFound();
+                String source = rows.getString(7);
                 var view = JSON.createObjectNode().put("runId", run).put("sessionId", rows.getString(1))
-                        .put("status", rows.getString(2)).put("turnNo", rows.getInt(3)).put("releaseId", releaseId)
+                        .put("status", rows.getString(2)).put("turnNo", rows.getInt(3))
+                        .put("releaseId", source == null ? releaseId : source)
                         .put("modelConnectionId", rows.getString(5)).put("modelConfigDigest", rows.getString(6));
                 if (rows.getString(4) != null) view.put("code", rows.getString(4));
                 return Map.of("run", view);
@@ -512,6 +715,12 @@ final class SessionState {
                 for (var turn : pending) {
                     update.setString(1, turn.run());
                     update.executeUpdate();
+                    try (var changed = connection.prepareStatement("""
+                            UPDATE runtime_plan SET state='INTERRUPTED' WHERE run_id=? AND state='PENDING'
+                            """)) {
+                        changed.setString(1, turn.run());
+                        changed.executeUpdate();
+                    }
                     append(connection, turn.session(), "turn/end",
                             Map.of("turn", turn.turn(), "reason", "interrupted", "code", "RUNTIME_INTERRUPTED"));
                 }

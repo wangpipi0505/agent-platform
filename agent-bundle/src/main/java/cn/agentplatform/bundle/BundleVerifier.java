@@ -30,14 +30,32 @@ public final class BundleVerifier {
     public record AppInfo(String code, String displayName, int versionNo, String type, String systemPrompt,
                           int ttlHours, int maxConcurrent) {}
 
+    public record SkillIdentity(String code, int version, String sha256) {
+        public String planReference() {
+            return "skill:" + code + "@" + version + "#" + sha256.substring("sha256:".length());
+        }
+    }
+
     public record VerifiedDelivery(Result result, AppInfo app, List<String> sidecarPaths, BundleModels models,
-                                   Map<String, JsonNode> enabledSkills, String planMode) {
+                                   Map<String, JsonNode> enabledSkills, String planMode, JsonNode diagnosticSettings,
+                                   Map<String, SkillIdentity> skillIdentities, JsonNode frozenDefinition) {
         public String appCode() {
             return app.code();
         }
         public VerifiedDelivery {
             sidecarPaths = List.copyOf(sidecarPaths);
             enabledSkills = Map.copyOf(enabledSkills);
+            diagnosticSettings = diagnosticSettings.deepCopy();
+            skillIdentities = Map.copyOf(skillIdentities);
+            frozenDefinition = frozenDefinition.deepCopy();
+        }
+        @Override
+        public JsonNode diagnosticSettings() {
+            return diagnosticSettings.deepCopy();
+        }
+        @Override
+        public JsonNode frozenDefinition() {
+            return frozenDefinition.deepCopy();
         }
     }
 
@@ -83,20 +101,26 @@ public final class BundleVerifier {
                 manifest.path("source").path("versionNo").intValue(), definition.path("type").asText(""),
                 prompt, session.path("ttlHours").intValue(), session.path("maxConcurrent").intValue());
         Map<String, JsonNode> skills = new LinkedHashMap<>();
+        Map<String, SkillIdentity> skillIdentities = new LinkedHashMap<>();
         if (runtimeMaterials) {
             for (JsonNode ref : definition.path("config").path("skillRefs")) {
                 if (!ref.path("enabled").asBoolean(true)) continue;
                 String code = ref.path("code").asText();
-                if (!code.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")) {
+                var version = ref.path("version");
+                if (!code.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}") || !version.isIntegralNumber()
+                        || !version.canConvertToInt() || version.intValue() < 1) {
                     throw new BundleRejectedException("BUNDLE_DEFINITION_INVALID", "Invalid frozen tool declaration");
                 }
                 var content = inventory.file("skills/" + code + ".json");
                 if (skills.putIfAbsent(code, BundleJson.parse(content.document())) != null) {
                     throw new BundleRejectedException("BUNDLE_DEFINITION_INVALID", "Duplicate frozen tool declaration");
                 }
+                skillIdentities.put(code, new SkillIdentity(code, version.intValue(), content.digest()));
             }
         }
-        return new VerifiedDelivery(result, app, sidecars, models, skills, manifest.path("runtimePolicy").path("planMode").asText());
+        return new VerifiedDelivery(result, app, sidecars, models, skills,
+                manifest.path("runtimePolicy").path("planMode").asText(), manifest.path("diagnostics"),
+                skillIdentities, definition);
     }
 
     private static void verifyFiles(JsonNode files, Inventory inventory) {

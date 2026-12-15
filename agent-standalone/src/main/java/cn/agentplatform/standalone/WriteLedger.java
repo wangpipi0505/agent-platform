@@ -14,6 +14,8 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
 
@@ -40,6 +42,7 @@ final class WriteLedger {
     record Decision(String id, State state, String outcomeDigest) {}
     record Permit(String id, String idempotencyKey) {}
     record Summary(int dispatched, int unknown) {}
+    record Review(String tenant, String application, Decision decision, Action action, Instant expiresAt) {}
     private record Entry(Decision decision, Action action, long confirmationExpires) {}
 
     @FunctionalInterface
@@ -164,6 +167,10 @@ final class WriteLedger {
 
     // The operator adapter has authenticated the reviewer and displayed this attempt's frozen binding.
     void decide(String id, String reviewedArguments, String reviewer, boolean approve) throws SQLException {
+        decide(id, reviewedArguments, reviewer, approve, clock.instant());
+    }
+
+    void decide(String id, String reviewedArguments, String reviewer, boolean approve, Instant decidedAt) throws SQLException {
         requireIdentity(reviewer);
         write(connection -> {
             var entry = requireEntry(connection, id);
@@ -171,9 +178,12 @@ final class WriteLedger {
             if (entry.decision().state() != State.PENDING) throw confirmationRequired();
             long now = clock.millis();
             if (now >= entry.confirmationExpires()) throw expiredConfirmation();
+            if (decidedAt.toEpochMilli() > now || decidedAt.toEpochMilli() >= entry.confirmationExpires()) {
+                throw rejected("CONFIRMATION_RECEIPT_INVALID", "The confirmation time is outside the review period");
+            }
             try (var update = statement(connection, """
                     UPDATE write_attempt SET state=?,reviewer=?,decided_at=? WHERE id=?
-                    """, approve ? "APPROVED" : "DENIED", reviewer, now, id)) {
+                    """, approve ? "APPROVED" : "DENIED", reviewer, decidedAt.toEpochMilli(), id)) {
                 update.executeUpdate();
             }
             return null;
@@ -207,6 +217,11 @@ final class WriteLedger {
         closeDispatch(permit, "UNKNOWN", null);
     }
 
+    void notSent(Permit permit, String evidence) throws SQLException {
+        requireDigest(evidence);
+        closeDispatch(permit, "NOT_APPLIED", evidence);
+    }
+
     private void closeDispatch(Permit permit, String state, String verifiedOutcome) throws SQLException {
         write(connection -> {
             try (var update = statement(connection, """
@@ -229,16 +244,51 @@ final class WriteLedger {
 
     // Only a trusted result lookup or authenticated local reviewer may supply conclusive evidence here.
     void reconcile(String id, String reviewer, boolean applied, String verifiedEvidence) throws SQLException {
+        reconcile(id, reviewer, applied, verifiedEvidence, clock.instant());
+    }
+
+    void reconcile(String id, String reviewer, boolean applied, String verifiedEvidence, Instant reviewedAt) throws SQLException {
         requireIdentity(reviewer);
         requireDigest(verifiedEvidence);
         write(connection -> {
+            if (reviewedAt.toEpochMilli() > clock.millis()) {
+                throw rejected("CONFIRMATION_RECEIPT_INVALID", "The reconciliation time is in the future");
+            }
             try (var update = statement(connection, """
                     UPDATE write_attempt SET state=?,outcome_sha=?,reconciler=?,reconciled_at=? WHERE id=? AND state='UNKNOWN'
-                    """, applied ? "APPLIED" : "NOT_APPLIED", verifiedEvidence, reviewer, clock.millis(), id)) {
+                    """, applied ? "APPLIED" : "NOT_APPLIED", verifiedEvidence, reviewer, reviewedAt.toEpochMilli(), id)) {
                 if (update.executeUpdate() != 1) throw rejected("WRITE_NOT_UNKNOWN", "No unresolved write matches this review");
             }
             return null;
         });
+    }
+
+    Review review(String id) throws SQLException {
+        try (var connection = open("ro")) {
+            checkScope(connection);
+            return toReview(requireEntry(connection, id));
+        }
+    }
+
+    List<Review> reviews() throws SQLException {
+        try (var connection = open("ro")) {
+            checkScope(connection);
+            try (var query = statement(connection, """
+                    SELECT * FROM write_attempt
+                    WHERE state IN ('DISPATCHED','UNKNOWN')
+                       OR (state IN ('PENDING','APPROVED') AND confirmation_expires>?)
+                    ORDER BY seq
+                    """, clock.millis()); var rows = query.executeQuery()) {
+                List<Review> reviews = new ArrayList<>();
+                while (rows.next()) reviews.add(toReview(entry(rows)));
+                return List.copyOf(reviews);
+            }
+        }
+    }
+
+    private Review toReview(Entry entry) {
+        return new Review(tenant, application, entry.decision(), entry.action(),
+                Instant.ofEpochMilli(entry.confirmationExpires()));
     }
 
     Summary summary() throws SQLException {
@@ -322,14 +372,17 @@ final class WriteLedger {
 
     private static Entry find(Connection connection, String sql, Object... parameters) throws SQLException {
         try (var query = statement(connection, sql, parameters); var row = query.executeQuery()) {
-            if (!row.next()) return null;
-            String intent = row.getString("intent_id");
-            var action = new Action(row.getString("tool"), row.getString("tool_version"), row.getString("release_id"),
-                    row.getString("session"), row.getString("run"), row.getString("call"), row.getString("user_key"),
-                    row.getString("arguments_sha"), intent != null, intent,
-                    intent == null ? null : Instant.ofEpochMilli(row.getLong("intent_expires")));
-            return new Entry(decision(row), action, row.getLong("confirmation_expires"));
+            return row.next() ? entry(row) : null;
         }
+    }
+
+    private static Entry entry(ResultSet row) throws SQLException {
+        String intent = row.getString("intent_id");
+        var action = new Action(row.getString("tool"), row.getString("tool_version"), row.getString("release_id"),
+                row.getString("session"), row.getString("run"), row.getString("call"), row.getString("user_key"),
+                row.getString("arguments_sha"), intent != null, intent,
+                intent == null ? null : Instant.ofEpochMilli(row.getLong("intent_expires")));
+        return new Entry(decision(row), action, row.getLong("confirmation_expires"));
     }
 
     private static Decision decision(ResultSet row) throws SQLException {

@@ -12,15 +12,18 @@ import cn.agentplatform.bundle.BundleVerifier;
 import cn.agentplatform.bundle.OfflineTrustStore;
 import cn.agentplatform.bundle.ReleaseTrust;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.Objects;
 import java.util.UUID;
@@ -32,12 +35,15 @@ final class RuntimeInstaller {
     private static final String RECEIPT = "installation.json";
     private static final String DB = "state.sqlite";
     private static final String DATA_POINTER = "state.current";
+    private static final String ACTIVE_POINTER = "active.json";
+    private static final String CHECKPOINT_FIELD = "checkpoint";
     static final String RUNTIME_VERSION = "1.0.0";
     private static final int MAX_RECEIPT_BYTES = 8192;
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final InstallConfiguration config;
     private final OfflineTrustStore trust;
+    private final RuntimeMaintenance maintenance;
     private final Clock clock;
 
     record Installation(String tenant, String appCode, String releaseId, String contentDigest, String archiveSha256,
@@ -45,16 +51,46 @@ final class RuntimeInstaller {
 
     record VerifiedInstall(Installation installation, BundleVerifier.VerifiedDelivery bundle, Path database) {}
 
+    record Change(String status, Installation installation, String previousReleaseId,
+                  int activeRuns, Integer dispatched, Integer outcomeUnknown) {}
+
+    @FunctionalInterface
+    interface Smoke {
+        void verify(VerifiedInstall candidate) throws IOException, SQLException;
+    }
+
+    private record Active(Installation installation, Checkpoint checkpoint) {}
+
+    private record Checkpoint(String id, Installation installation, String sha256) {}
+
+    private record Source(Path bundle, Path deliveryRoot, BundleVerifier.VerifiedDelivery verified) {}
+
+    private record ExclusiveOperation(FileChannel channel, FileLock lock) implements AutoCloseable {
+        @Override
+        public void close() throws IOException {
+            try (channel) {
+                lock.release();
+            }
+        }
+    }
+
     RuntimeInstaller(InstallConfiguration config, Clock clock) throws IOException {
         this.config = config;
         this.clock = clock;
         byte[] root = readSmall(config.trustRoot(), 512);
         this.trust = new OfflineTrustStore(config.trustState(),
                 ReleaseTrust.decode(new String(root, java.nio.charset.StandardCharsets.UTF_8).strip()));
+        this.maintenance = new RuntimeMaintenance(config.runtimeRoot());
+    }
+
+    RuntimeMaintenance maintenance() {
+        return maintenance;
     }
 
     long updateTrust(Path list, Path signature) throws IOException {
-        return trust.accept(readSmall(list, 2 * 1024 * 1024), readSmall(signature, 64), clock.instant()).version();
+        try (var channel = openActivationLock(); var operation = channel.lock()) {
+            return trust.accept(readSmall(list, 2 * 1024 * 1024), readSmall(signature, 64), clock.instant()).version();
+        }
     }
 
     Installation install(Path source, Path deliveryRoot, String targetProfile, String expectedRelease,
@@ -70,14 +106,14 @@ final class RuntimeInstaller {
         }
         Path releases = config.runtimeRoot().resolve("releases");
         ensureDirectory(releases);
-        Path pointer = config.runtimeRoot().resolve("active.json");
+        Path pointer = config.runtimeRoot().resolve(ACTIVE_POINTER);
         try (var channel = FileChannel.open(config.runtimeRoot().resolve("install.lock"), CREATE, WRITE, NOFOLLOW_LINKS);
                 var lock = channel.tryLock()) {
             if (lock == null) throw installInProgress();
 
             var wanted = from(verified, Files.isRegularFile(bundle, NOFOLLOW_LINKS));
             if (Files.exists(pointer, NOFOLLOW_LINKS)) {
-                var active = readInstallation(pointer);
+                var active = activeReceipt();
                 enforceSingleApp(active, wanted);
                 if (!active.releaseId().equals(wanted.releaseId())) {
                     throw new InstallRejected("UPGRADE_REQUIRED", "A different release requires the upgrade workflow");
@@ -98,11 +134,7 @@ final class RuntimeInstaller {
 
             var staging = Files.createTempDirectory(releases, ".install-");
             try {
-                copyBundle(bundle, staging.resolve(wanted.archive() ? ARCHIVE : DIRECTORY));
-                var sidecars = Files.createDirectory(staging.resolve(SIDECARS));
-                for (String path : verified.sidecarPaths()) {
-                    copyFile(sidecarRoot.resolve(path), sidecars.resolve(path));
-                }
+                stageMaterials(staging, bundle, sidecarRoot, verified, wanted.archive());
                 createDatabase(staging.resolve(DB), wanted);
                 var reverified = inspect(staging, wanted).installation();
                 writeReceipt(staging.resolve(RECEIPT), reverified);
@@ -142,6 +174,410 @@ final class RuntimeInstaller {
 
     record MaintenanceState(Installation installation, Path database) {}
 
+    Change upgrade(Path source, Path deliveryRoot, String expectedRelease, String expectedArchive,
+                   Duration drainTimeout, Smoke smoke) throws IOException, SQLException {
+        long timeoutMillis = drainMillis(drainTimeout);
+        try (var operation = openMaintenanceOperation()) {
+            var active = active();
+            var bundle = source.toAbsolutePath().normalize();
+            var delivery = deliveryRoot.toAbsolutePath().normalize();
+            var candidate = verify(bundle, delivery, active.installation().profile(), expectedArchive);
+            var target = from(candidate, Files.isRegularFile(bundle, NOFOLLOW_LINKS));
+            if (expectedRelease != null && !expectedRelease.equals(target.releaseId())) {
+                throw new InstallRejected("BUNDLE_RELEASE_ID_MISMATCH", "Bundle releaseId differs from the handoff receipt");
+            }
+            enforceSingleApp(active.installation(), target);
+            if (target.releaseId().equals(active.installation().releaseId())) {
+                requireSameContent(active.installation(), target);
+                return alreadyActive(RuntimeMaintenance.Operation.UPGRADE, active.installation());
+            }
+            var previous = verifyInstalledBundle(activeDirectory(active.installation()), active.installation(), false);
+            if (candidate.app().versionNo() < previous.app().versionNo()) {
+                throw new InstallRejected("UPGRADE_VERSION_DOWNGRADE", "Use a verified rollback checkpoint to restore an older version");
+            }
+            return switchWhenDrained(active, target, RuntimeMaintenance.Operation.UPGRADE,
+                    new Source(bundle, delivery, candidate), timeoutMillis, smoke);
+        }
+    }
+
+    Change rollback(Duration drainTimeout, Smoke smoke) throws IOException, SQLException {
+        long timeoutMillis = drainMillis(drainTimeout);
+        try (var operation = openMaintenanceOperation()) {
+            var active = active();
+            var current = active.installation();
+            if (active.checkpoint() == null) {
+                var pending = maintenance.status();
+                if (pending.operation() == RuntimeMaintenance.Operation.ROLLBACK
+                        && current.releaseId().equals(pending.targetReleaseId())) {
+                    return alreadyActive(RuntimeMaintenance.Operation.ROLLBACK, current);
+                }
+                throw new InstallRejected("ROLLBACK_NOT_AVAILABLE", "The active release has no paired rollback checkpoint");
+            }
+            var target = active.checkpoint().installation();
+            enforceSingleApp(current, target);
+            verifyInstalledBundle(activeDirectory(target), target, false);
+            if (!Files.isRegularFile(checkpointFile(active.checkpoint().id()), NOFOLLOW_LINKS)) {
+                throw new InstallRejected("ROLLBACK_SNAPSHOT_MISSING", "The paired rollback snapshot is missing");
+            }
+            return switchWhenDrained(active, target, RuntimeMaintenance.Operation.ROLLBACK, null, timeoutMillis, smoke);
+        }
+    }
+
+    RuntimeMaintenance.State resumeMaintenance() throws IOException, SQLException {
+        try (var operation = openMaintenanceOperation()) {
+            return resumeVerifiedActive();
+        }
+    }
+
+    private RuntimeMaintenance.State resumeVerifiedActive() throws IOException, SQLException {
+        var pending = maintenance.status();
+        if (pending.mode() == RuntimeMaintenance.Mode.ACCEPTING) return pending;
+        var current = activeReceipt();
+        try (var channel = openRuntimeLock(); var lock = tryRuntimeLock(channel)) {
+            var writes = lock == null ? liveWrites(current) : interruptedWrites(current);
+            if (writes == null || writes.dispatched() != 0 || writes.unknown() != 0) {
+                maintenance.holdReadOnly();
+                throw new InstallRejected("MAINTENANCE_WRITES_UNRESOLVED", "Complete write reconciliation before resuming");
+            }
+            try (var trustChannel = openActivationLock(); var guard = trustChannel.lock()) {
+                inspect(activeDirectory(current), current);
+                maintenance.resume();
+            }
+        }
+        return maintenance.status();
+    }
+
+    private Change alreadyActive(RuntimeMaintenance.Operation operation, Installation active) throws IOException, SQLException {
+        var pending = maintenance.status();
+        if (pending.mode() != RuntimeMaintenance.Mode.ACCEPTING) {
+            if (pending.operation() != operation || !active.releaseId().equals(pending.targetReleaseId())) {
+                throw new InstallRejected("MAINTENANCE_CHANGE_PENDING", "Resolve the current maintenance operation first");
+            }
+            resumeVerifiedActive();
+        }
+        return new Change("ALREADY_ACTIVE", installed(), pending.sourceReleaseId(), 0, 0, 0);
+    }
+
+    private Change switchWhenDrained(Active active, Installation target, RuntimeMaintenance.Operation operation,
+                                     Source input, long timeoutMillis, Smoke smoke) throws IOException, SQLException {
+        Objects.requireNonNull(smoke);
+        var current = active.installation();
+        maintenance.begin(operation, current.releaseId(), target.releaseId());
+        long started = System.nanoTime();
+        try (var channel = openRuntimeLock()) {
+            while (true) {
+                try (var lock = tryRuntimeLock(channel)) {
+                    if (lock != null) {
+                        var writes = interruptedWrites(current);
+                        if (writes.dispatched() != 0 || writes.unknown() != 0) {
+                            return defer("READ_ONLY_RECONCILIATION", current, 0, writes);
+                        }
+                        return applyChange(active, target, operation, input, smoke);
+                    }
+                }
+                var writes = liveWrites(current);
+                int runs = activeRuns(current);
+                if (writes != null && writes.unknown() != 0) {
+                    return defer("READ_ONLY_RECONCILIATION", current, runs, writes);
+                }
+                if (writes != null && runs == 0 && writes.dispatched() == 0) {
+                    return defer("READY_TO_STOP", current, runs, writes);
+                }
+                long remaining = timeoutMillis - Duration.ofNanos(System.nanoTime() - started).toMillis();
+                if (remaining <= 0) return defer("READ_ONLY_TIMEOUT", current, runs, writes);
+                pauseDrain(Math.min(remaining, 200));
+            }
+        }
+    }
+
+    private Change defer(String status, Installation current, int runs, WriteLedger.Summary writes) throws IOException {
+        maintenance.holdReadOnly();
+        return new Change(status, current, current.releaseId(), runs, writes == null ? null : writes.dispatched(),
+                writes == null ? null : writes.unknown());
+    }
+
+    private void pauseDrain(long milliseconds) throws IOException {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            // A durable DRAINING marker already prevents admission if this process is stopped during the wait.
+            throw new IOException("Maintenance wait interrupted; the runtime stays read-only", interrupted);
+        }
+    }
+
+    private WriteLedger.Summary interruptedWrites(Installation active) throws IOException, SQLException {
+        var ledger = WriteLedger.initialize(config.runtimeRoot(), active.tenant(), active.appCode(), clock);
+        ledger.recoverInterrupted();
+        return ledger.summary();
+    }
+
+    private WriteLedger.Summary liveWrites(Installation active) throws SQLException {
+        try {
+            return WriteLedger.readSummary(config.runtimeRoot(), active.tenant(), active.appCode(), clock);
+        } catch (InstallRejected unavailable) {
+            if ("WRITE_LEDGER_UNAVAILABLE".equals(unavailable.code())) return null;
+            throw unavailable;
+        }
+    }
+
+    private int activeRuns(Installation active) throws IOException, SQLException {
+        var state = currentDatabase(activeDirectory(active));
+        try (var db = DriverManager.getConnection("jdbc:sqlite:" + state.toUri().toASCIIString() + "?mode=ro");
+             var statement = db.createStatement()) {
+            if (!hasTable(statement, "runtime_turn")) return 0;
+            String activeRuns = """
+                    SELECT count(*) FROM runtime_turn t JOIN runtime_session s ON s.session_id=t.session_id
+                    WHERE t.status='RUNNING' AND s.tenant=? AND s.app_code=?
+                    """;
+            if (hasTable(statement, "runtime_plan")) {
+                activeRuns += " AND NOT EXISTS "
+                        + "(SELECT 1 FROM runtime_plan p WHERE p.run_id=t.run_id AND p.state='PENDING')";
+            }
+            try (var query = db.prepareStatement(activeRuns)) {
+                query.setString(1, active.tenant());
+                query.setString(2, active.appCode());
+                try (var rows = query.executeQuery()) {
+                    if (!rows.next()) throw new SQLException("Cannot read the local run count");
+                    return rows.getInt(1);
+                }
+            }
+        }
+    }
+
+    private static boolean hasTable(java.sql.Statement statement, String table) throws SQLException {
+        try (var query = statement.getConnection().prepareStatement("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?")) {
+            query.setString(1, table);
+            try (var rows = query.executeQuery()) {
+                return rows.next();
+            }
+        }
+    }
+
+    private static long drainMillis(Duration timeout) {
+        try {
+            long millis = timeout.toMillis();
+            if (timeout.isNegative()) throw new ArithmeticException();
+            return millis;
+        } catch (ArithmeticException invalid) {
+            throw new InstallRejected("MAINTENANCE_TIMEOUT_INVALID", "Drain timeout must be a nonnegative duration");
+        }
+    }
+
+    private static FileLock tryRuntimeLock(FileChannel channel) throws IOException {
+        try {
+            return channel.tryLock();
+        } catch (OverlappingFileLockException busy) {
+            return null;
+        }
+    }
+
+    private ExclusiveOperation openMaintenanceOperation() throws IOException {
+        if (!Files.isDirectory(config.runtimeRoot(), NOFOLLOW_LINKS)) {
+            throw new InstallRejected("RUNTIME_NOT_INSTALLED", "No active application is installed");
+        }
+        var channel = FileChannel.open(config.runtimeRoot().resolve("maintenance-operation.lock"), CREATE, WRITE, NOFOLLOW_LINKS);
+        try {
+            var lock = channel.tryLock();
+            if (lock == null) throw maintenanceInProgress();
+            return new ExclusiveOperation(channel, lock);
+        } catch (IOException | RuntimeException failure) {
+            try {
+                channel.close();
+            } catch (IOException cleanup) {
+                failure.addSuppressed(cleanup);
+            }
+            if (failure instanceof OverlappingFileLockException) throw maintenanceInProgress();
+            throw failure;
+        }
+    }
+
+    private FileChannel openActivationLock() throws IOException {
+        ensureDirectory(config.trustState());
+        return FileChannel.open(config.trustState().resolve("runtime-activation.lock"), CREATE, WRITE, NOFOLLOW_LINKS);
+    }
+
+    private static InstallRejected maintenanceInProgress() {
+        return new InstallRejected("MAINTENANCE_IN_PROGRESS", "Another local maintenance operator holds the lock");
+    }
+
+    private Change applyChange(Active active, Installation target, RuntimeMaintenance.Operation operation,
+                               Source input, Smoke smoke) throws IOException, SQLException {
+        var from = active.installation();
+        boolean upgrading = operation == RuntimeMaintenance.Operation.UPGRADE;
+        Checkpoint created = null;
+        boolean activated = false;
+        try {
+            if (upgrading) {
+                var folder = activeDirectory(from);
+                verifyInstalledBundle(folder, from, false);
+                var database = currentDatabase(folder);
+                checkDatabase(database, from);
+                String id = UUID.randomUUID().toString().replace("-", "");
+                var path = checkpointFile(id);
+                var backup = SqliteBackup.copy(database, path);
+                created = new Checkpoint(id, from, backup.sha256());
+            }
+            var snapshot = upgrading ? created : active.checkpoint();
+            try (var staged = stageForChange(target, input, snapshot, upgrading)) {
+                smoke.verify(staged.verify(target));
+                Installation ready;
+                // Trust updates share this lease with the final verification and the visible pointer switch.
+                try (var lease = openActivationLock(); var hold = lease.lock()) {
+                    if (upgrading) verifyInstalledBundle(activeDirectory(from), from, false);
+                    ready = staged.verify(target).installation();
+                    staged.publish();
+                    activate(config.runtimeRoot().resolve(ACTIVE_POINTER), ready, created);
+                    activated = true;
+                    maintenance.resume();
+                }
+                return new Change(upgrading ? "UPGRADED" : "ROLLED_BACK", ready, from.releaseId(), 0, 0, 0);
+            }
+        } catch (IOException | SQLException | RuntimeException failure) {
+            if (!activated) {
+                if (created != null) {
+                    try {
+                        Files.deleteIfExists(checkpointFile(created.id()));
+                    } catch (IOException cleanup) {
+                        failure.addSuppressed(cleanup);
+                    }
+                }
+                try (var lease = openActivationLock(); var hold = lease.lock()) {
+                    // The active bundle and database were never changed. Reopen admission only if both still verify.
+                    inspect(activeDirectory(from), from);
+                    maintenance.resume();
+                } catch (IOException | SQLException | RuntimeException heldReadOnly) {
+                    failure.addSuppressed(heldReadOnly);
+                }
+            }
+            throw failure;
+        }
+    }
+
+    private Path checkpointFile(String id) {
+        return config.runtimeRoot().resolve("checkpoints").resolve(id + ".sqlite");
+    }
+
+    private StagedRelease stageForChange(Installation target, Source input, Checkpoint snapshot, boolean upgrading)
+            throws IOException, SQLException {
+        var destination = activeDirectory(target);
+        boolean fresh = Files.notExists(destination, NOFOLLOW_LINKS);
+        if (fresh && input == null) {
+            throw new InstallRejected("ROLLBACK_RELEASE_MISSING", "The previous verified release directory is missing");
+        }
+        var directory = fresh ? Files.createTempDirectory(destination.getParent(), ".upgrade-") : destination;
+        var staged = new StagedRelease(directory, destination, fresh);
+        try {
+            if (fresh) {
+                stageMaterials(directory, input.bundle(), input.deliveryRoot(), input.verified(), target.archive());
+                writeReceipt(directory.resolve(RECEIPT), target);
+            } else {
+                var stored = readInstallation(directory.resolve(RECEIPT));
+                requireSameContent(stored, target);
+            }
+            verifyInstalledBundle(directory, target, true);
+            copyFile(checkpointFile(snapshot.id()), staged.database);
+            if (!snapshot.sha256().equals(SqliteBackup.digest(staged.database))) {
+                throw new InstallRejected("BACKUP_DIGEST_MISMATCH", "The paired snapshot differs from its receipt");
+            }
+            checkDatabase(staged.database, snapshot.installation());
+            prepareRestoredDatabase(staged.database, upgrading ? "UPGRADE_SCHEMA_UNSUPPORTED" : "RESTORE_SCHEMA_UNSUPPORTED");
+            if (upgrading) migrateState(staged.database, snapshot.installation(), target);
+            checkDatabase(staged.database, target);
+            try (var output = FileChannel.open(staged.database, WRITE, NOFOLLOW_LINKS)) {
+                output.force(true);
+            }
+            return staged;
+        } catch (IOException | SQLException | RuntimeException failure) {
+            try {
+                staged.close();
+            } catch (IOException cleanup) {
+                failure.addSuppressed(cleanup);
+            }
+            throw failure;
+        }
+    }
+
+    private static void migrateState(Path database, Installation source, Installation target) throws SQLException {
+        try (var next = DriverManager.getConnection("jdbc:sqlite:" + database.toUri().toASCIIString() + "?mode=rw");
+             var sql = next.createStatement()) {
+            next.setAutoCommit(false);
+            if (hasTable(sql, "runtime_turn")) {
+                var columns = new java.util.HashSet<String>();
+                try (var rows = sql.executeQuery("PRAGMA table_info(runtime_turn)")) {
+                    while (rows.next()) columns.add(rows.getString("name"));
+                }
+                if (!columns.contains("release_id")) sql.executeUpdate("ALTER TABLE runtime_turn ADD COLUMN release_id TEXT");
+                if (!columns.contains("release_content_digest")) {
+                    sql.executeUpdate("ALTER TABLE runtime_turn ADD COLUMN release_content_digest TEXT");
+                }
+                try (var backfill = next.prepareStatement("""
+                        UPDATE runtime_turn SET release_id=coalesce(release_id,?),
+                            release_content_digest=coalesce(release_content_digest,?)
+                        WHERE release_id IS NULL OR release_id=?
+                        """)) {
+                    backfill.setString(1, source.releaseId());
+                    backfill.setString(2, source.contentDigest());
+                    backfill.setString(3, source.releaseId());
+                    backfill.executeUpdate();
+                }
+            }
+            try (var owner = next.prepareStatement("""
+                    UPDATE installation SET release_id=? WHERE id=1 AND tenant=? AND app_code=? AND release_id=?
+                    """)) {
+                owner.setString(1, target.releaseId());
+                owner.setString(2, source.tenant());
+                owner.setString(3, source.appCode());
+                owner.setString(4, source.releaseId());
+                if (owner.executeUpdate() != 1) throw new SQLException("Cannot move the copied state to the next release");
+            }
+            next.commit();
+        }
+    }
+
+    private final class StagedRelease implements AutoCloseable {
+        private final Path directory;
+        private final Path destination;
+        private final Path database;
+        private final String filename;
+        private final boolean fresh;
+        private boolean published;
+
+        private StagedRelease(Path directory, Path destination, boolean fresh) {
+            this.directory = directory;
+            this.destination = destination;
+            this.fresh = fresh;
+            this.filename = "state-" + UUID.randomUUID().toString().replace("-", "") + ".sqlite";
+            this.database = directory.resolve(filename);
+        }
+
+        private VerifiedInstall verify(Installation installation) throws IOException, SQLException {
+            var bundle = verifyInstalledBundle(directory, installation, true);
+            checkDatabase(database, installation);
+            return new VerifiedInstall(from(bundle, installation.archive()), bundle, database);
+        }
+
+        private void publish() throws IOException {
+            // The database pointer is updated inside the inactive release before the active pointer can reference it.
+            publishPointer(directory.resolve(DATA_POINTER), filename.getBytes(US_ASCII));
+            if (fresh) Files.move(directory, destination, ATOMIC_MOVE);
+            published = true;
+        }
+
+        @Override
+        public void close() throws IOException {
+            if (published) return;
+            if (fresh) {
+                removeStaging(directory);
+            } else {
+                Files.deleteIfExists(database);
+                Files.deleteIfExists(directory.resolve(filename + "-wal"));
+                Files.deleteIfExists(directory.resolve(filename + "-shm"));
+                Files.deleteIfExists(directory.resolve(filename + "-journal"));
+            }
+        }
+    }
+
     Installation restore(Path snapshot, String expectedSha256) throws IOException, SQLException {
         if (expectedSha256 == null || !expectedSha256.matches("sha256:[a-f0-9]{64}")) {
             throw new InstallRejected("BACKUP_DIGEST_INVALID", "Provide the SHA-256 from the backup receipt");
@@ -149,7 +585,7 @@ final class RuntimeInstaller {
         if (!Files.isRegularFile(snapshot, NOFOLLOW_LINKS)) {
             throw new InstallRejected("BACKUP_NOT_FOUND", "The backup must be a regular SQLite file");
         }
-        try (var channel = openRuntimeLock(); var lock = channel.tryLock()) {
+        try (var operation = openMaintenanceOperation(); var channel = openRuntimeLock(); var lock = channel.tryLock()) {
             if (lock == null) throw restoreRuntimeActive();
             var active = activeReceipt();
             var folder = activeDirectory(active);
@@ -161,27 +597,33 @@ final class RuntimeInstaller {
 
             String name = "state-" + UUID.randomUUID().toString().replace("-", "") + ".sqlite";
             Path staged = folder.resolve(name);
+            boolean published = false;
             try {
                 copyFile(snapshot, staged);
                 if (!expectedSha256.equals(SqliteBackup.digest(staged))) {
                     throw new InstallRejected("BACKUP_DIGEST_MISMATCH", "The backup differs from its receipt");
                 }
                 checkDatabase(staged, active);
-                prepareRestoredDatabase(staged);
+                prepareRestoredDatabase(staged, "RESTORE_SCHEMA_UNSUPPORTED");
                 try (var output = FileChannel.open(staged, WRITE, NOFOLLOW_LINKS)) {
                     output.force(true);
                 }
-                var current = from(verifyInstalledBundle(folder, active, false), active.archive());
-                // An old WAL can only address the old database filename. Preserve both the old database and the write ledger.
-                publishPointer(folder.resolve(DATA_POINTER), name.getBytes(US_ASCII));
-                return current;
+                try (var lease = openActivationLock(); var hold = lease.lock()) {
+                    var current = from(verifyInstalledBundle(folder, active, false), active.archive());
+                    // An old WAL can only address the old database filename. Preserve both the old database and the write ledger.
+                    publishPointer(folder.resolve(DATA_POINTER), name.getBytes(US_ASCII));
+                    published = true;
+                    return current;
+                }
             } catch (IOException | SQLException | RuntimeException failure) {
-                try {
-                    Files.deleteIfExists(staged);
-                    Files.deleteIfExists(folder.resolve(name + "-wal"));
-                    Files.deleteIfExists(folder.resolve(name + "-shm"));
-                } catch (IOException cleanup) {
-                    failure.addSuppressed(cleanup);
+                if (!published) {
+                    try {
+                        Files.deleteIfExists(staged);
+                        Files.deleteIfExists(folder.resolve(name + "-wal"));
+                        Files.deleteIfExists(folder.resolve(name + "-shm"));
+                    } catch (IOException cleanup) {
+                        failure.addSuppressed(cleanup);
+                    }
                 }
                 throw failure;
             }
@@ -228,15 +670,32 @@ final class RuntimeInstaller {
     }
 
     private Installation activeReceipt() throws IOException {
-        var pointer = config.runtimeRoot().resolve("active.json");
+        return active().installation();
+    }
+
+    private Active active() throws IOException {
+        var pointer = config.runtimeRoot().resolve(ACTIVE_POINTER);
         if (Files.notExists(pointer, NOFOLLOW_LINKS)) {
             throw new InstallRejected("RUNTIME_NOT_INSTALLED", "No active application is installed");
         }
-        var active = readInstallation(pointer);
-        if (!config.tenant().equals(active.tenant())) {
+        var document = JSON.readTree(readSmall(pointer, MAX_RECEIPT_BYTES));
+        if (!(document instanceof ObjectNode object)) throw invalidCheckpoint();
+        var entry = object.remove(CHECKPOINT_FIELD);
+        var installed = requireInstallation(JSON.treeToValue(object, Installation.class));
+        if (!config.tenant().equals(installed.tenant())) {
             throw new InstallRejected("RUNTIME_TENANT_MISMATCH", "The installed tenant differs from the configuration");
         }
-        return active;
+        Checkpoint checkpoint = entry == null ? null : JSON.treeToValue(entry, Checkpoint.class);
+        if (entry != null) {
+            if (checkpoint == null || checkpoint.id() == null || !checkpoint.id().matches("[a-f0-9]{32}")
+                    || checkpoint.sha256() == null || !checkpoint.sha256().matches("sha256:[a-f0-9]{64}")) {
+                throw invalidCheckpoint();
+            }
+            var prior = requireInstallation(checkpoint.installation());
+            if (prior.releaseId().equals(installed.releaseId())) throw invalidCheckpoint();
+            enforceSingleApp(installed, prior);
+        }
+        return new Active(installed, checkpoint);
     }
 
     private BundleVerifier.VerifiedDelivery verify(Path bundle, Path sidecars, String profile, String expectedArchive)
@@ -303,13 +762,21 @@ final class RuntimeInstaller {
     }
 
     private static Installation readInstallation(Path path) throws IOException {
-        var value = JSON.readValue(readSmall(path, MAX_RECEIPT_BYTES), Installation.class);
+        return requireInstallation(JSON.readValue(readSmall(path, MAX_RECEIPT_BYTES), Installation.class));
+    }
+
+    private static Installation requireInstallation(Installation value) {
+        if (value == null) throw invalidCheckpoint();
         key(value.releaseId());
         if (value.appCode() == null || value.tenant() == null || value.contentDigest() == null
                 || value.profile() == null || value.archive() != (value.archiveSha256() != null)) {
             throw new InstallRejected("INSTALL_STATE_INVALID", "Installation receipt is incomplete");
         }
         return value;
+    }
+
+    private static InstallRejected invalidCheckpoint() {
+        return new InstallRejected("INSTALL_STATE_INVALID", "The active local installation or rollback checkpoint is invalid");
     }
 
     private static void createDatabase(Path path, Installation install) throws SQLException {
@@ -362,12 +829,12 @@ final class RuntimeInstaller {
         }
     }
 
-    private static void prepareRestoredDatabase(Path snapshot) throws SQLException {
+    private static void prepareRestoredDatabase(Path snapshot, String unsupportedVersionCode) throws SQLException {
         try (var database = DriverManager.getConnection("jdbc:sqlite:" + snapshot.toUri().toASCIIString() + "?mode=rw");
              var check = database.createStatement()) {
             try (var version = check.executeQuery("PRAGMA user_version")) {
                 if (!version.next() || version.getInt(1) != 1) {
-                    throw new InstallRejected("RESTORE_SCHEMA_UNSUPPORTED", "The snapshot state schema is not supported");
+                    throw new InstallRejected(unsupportedVersionCode, "The snapshot state schema is not supported");
                 }
             }
             try (var journal = check.executeQuery("PRAGMA journal_mode")) {
@@ -380,6 +847,15 @@ final class RuntimeInstaller {
                     throw new InstallRejected("SQLITE_WAL_UNAVAILABLE", "SQLite WAL mode is required");
                 }
             }
+        }
+    }
+
+    private static void stageMaterials(Path destination, Path source, Path deliveryRoot,
+                                       BundleVerifier.VerifiedDelivery verified, boolean archive) throws IOException {
+        copyBundle(source, destination.resolve(archive ? ARCHIVE : DIRECTORY));
+        var sidecars = Files.createDirectory(destination.resolve(SIDECARS));
+        for (String path : verified.sidecarPaths()) {
+            copyFile(deliveryRoot.resolve(path), sidecars.resolve(path));
         }
     }
 
@@ -427,7 +903,13 @@ final class RuntimeInstaller {
     }
 
     private static void activate(Path pointer, Installation installation) throws IOException {
-        publishPointer(pointer, JSON.writeValueAsBytes(installation));
+        activate(pointer, installation, null);
+    }
+
+    private static void activate(Path pointer, Installation installation, Checkpoint checkpoint) throws IOException {
+        var document = (ObjectNode) JSON.valueToTree(installation);
+        if (checkpoint != null) document.set(CHECKPOINT_FIELD, JSON.valueToTree(checkpoint));
+        publishPointer(pointer, JSON.writeValueAsBytes(document));
     }
 
     private static void publishPointer(Path pointer, byte[] payload) throws IOException {

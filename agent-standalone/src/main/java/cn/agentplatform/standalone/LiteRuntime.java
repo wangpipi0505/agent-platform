@@ -1,6 +1,7 @@
 package cn.agentplatform.standalone;
 
-import cn.agentplatform.execution.ChatExecution;
+import cn.agentplatform.execution.FrozenFlowExecution;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -9,28 +10,36 @@ import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Clock;
-import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 
 final class LiteRuntime implements AutoCloseable {
     private final RuntimeHttp http;
     private final FileChannel lockChannel;
     private final FileLock lock;
     private final RuntimeInstaller.Installation installation;
+    private final DiagnosticCollector diagnostics;
 
     private LiteRuntime(RuntimeHttp http, FileChannel lockChannel, FileLock lock,
-            RuntimeInstaller.Installation installation) {
+            RuntimeInstaller.Installation installation, DiagnosticCollector diagnostics) {
         this.http = http;
         this.lockChannel = lockChannel;
         this.lock = lock;
         this.installation = installation;
+        this.diagnostics = diagnostics;
     }
 
     static LiteRuntime start(Path configFile, InstallConfiguration config, RuntimeInstaller installer,
             Path suppliedBundle, Clock clock) throws IOException, SQLException {
+        return start(configFile, config, installer, suppliedBundle, null, clock);
+    }
+
+    static LiteRuntime start(Path configFile, InstallConfiguration config, RuntimeInstaller installer,
+            Path suppliedBundle, Path confirmationSpool, Clock clock) throws IOException, SQLException {
         var channel = installer.openRuntimeLock();
         FileLock held;
         RuntimeHttp http = null;
+        DiagnosticCollector diagnostics = null;
         try {
             held = channel.tryLock();
             if (held == null) throw activeInstance();
@@ -38,39 +47,50 @@ final class LiteRuntime implements AutoCloseable {
             var active = installer.runtimeAssets();
             var installed = active.installation();
             if (suppliedBundle != null) installer.requireActiveBundle(suppliedBundle, installed);
-            var definition = active.bundle().app();
-            if (!"CHAT".equals(definition.type()) || definition.systemPrompt().isBlank()) {
-                throw new InstallRejected("RUNTIME_APP_UNSUPPORTED", "This runtime requires a frozen chat definition and prompt");
-            }
-            // Bindings for tools preserve their frozen guards. Until a tool adapter is available, reject at startup.
-            if (!active.bundle().enabledSkills().isEmpty()) {
-                throw new InstallRejected("TOOL_BINDINGS_REQUIRED", "The installed application requires frozen tool bindings");
-            }
-            var root = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
-            var guard = HostAccess.read(root.path("access"), configFile.toAbsolutePath().getParent());
-            var selected = new RuntimeModels(configFile, active.bundle().models(), clock).active();
-            var slots = active.bundle().models().slots();
-            String primary = slots.containsKey("primary") ? "primary" : slots.keySet().stream().sorted().findFirst().orElseThrow();
-            var chat = new ChatExecution.Definition(primary, slots.get(primary).requiredCapabilities(), Map.of(), 25);
+            var wiring = wiring(configFile, active, clock);
             var writes = WriteLedger.initialize(config.runtimeRoot(), installed.tenant(), installed.appCode(), clock);
             writes.recoverInterrupted();
-            selected.client().probe();
-            var sessions = new SessionState(active.database(), installed.tenant(), definition, installed.releaseId(), clock);
+            var approval = WriteApproval.read(wiring.settings().path("writeConfirmation"),
+                    configFile.toAbsolutePath().getParent(), confirmationSpool, clock);
+            var confirmations = new ConfirmedWrites(writes, clock, approval);
+            wiring.model().client().probe();
+            var sessions = new SessionState(active.database(), installed.tenant(), active.bundle().app(), installed.releaseId(),
+                    installed.contentDigest(), clock);
             sessions.recoverInterrupted();
+            var assets = new LocalSessionAssets(active.database(), installed.tenant(), installed.appCode(), clock);
+            diagnostics = DiagnosticCollector.open(configFile, config,
+                    new RuntimeInstaller.MaintenanceState(installed, active.database()), clock,
+                    active.bundle().diagnosticSettings());
+            var collector = diagnostics;
+            var maintenance = installer.maintenance();
+            var engine = new RuntimeExecution(active.bundle().app().systemPrompt(), wiring.slot(), wiring.requirements(),
+                    wiring.tools(), active.bundle().skillIdentities(), wiring.model().client(), clock,
+                    (context, tool, request, callId) -> invokeWrite(context, tool, request, callId,
+                            active.bundle().skillIdentities().get(tool.code()).version(), confirmations, maintenance, clock),
+                    new RuntimeExecution.Signals() {
+                        @Override public void event(RuntimeExecution.Context context, String type, Map<String, Object> fields) {
+                            try {
+                                sessions.executionEvent(context.session(), context.user(),
+                                        new SessionState.Turn(context.run(), context.turn(), "RUNNING", false), type, fields);
+                            } catch (SQLException failure) {
+                                throw new InstallRejected("STATE_UNAVAILABLE", "Cannot persist scoped runtime events");
+                            }
+                        }
+                        @Override public void evidence(RuntimeExecution.Context context, String tool,
+                                                       JsonNode arguments, JsonNode result) {
+                            collector.toolEvidence(context.run(), tool, arguments, result);
+                        }
+                    }, wiring.flow(), active.bundle().frozenDefinition().path("definition"), assets);
+            var guard = wiring.guard();
             http = new RuntimeHttp(HttpServer.create(guard.listener(), 32), guard, sessions, installed.appCode(),
-                    selected.id(), selected.digest(), "off".equals(active.bundle().planMode()), messages -> {
-                        var transcript = new ArrayList<Map<String, Object>>();
-                        transcript.add(Map.of("role", "system", "content", definition.systemPrompt()));
-                        transcript.addAll(messages);
-                        return ChatExecution.run(chat, transcript, selected.client(), invocation -> {
-                            throw new InstallRejected("TOOL_NOT_DECLARED", "This run has no configured tool bindings");
-                        }, new ChatExecution.Events() {}, chunk -> {}).path("text").asText();
-                    });
-            var runtime = new LiteRuntime(http, channel, held, installed);
+                    wiring.model().id(), wiring.model().digest(), active.bundle().planMode(), engine, clock,
+                    maintenance, assets, collector::completed);
+            var runtime = new LiteRuntime(http, channel, held, installed, collector);
             http.start();
             return runtime;
         } catch (IOException | SQLException | RuntimeException failure) {
             if (http != null) http.close();
+            if (diagnostics != null) diagnostics.close();
             try {
                 channel.close();
             } catch (IOException cleanup) {
@@ -78,6 +98,75 @@ final class LiteRuntime implements AutoCloseable {
             }
             if (failure instanceof OverlappingFileLockException) throw activeInstance();
             throw failure;
+        }
+    }
+
+    static void checkCandidate(Path configFile, RuntimeInstaller.VerifiedInstall candidate, Clock clock)
+            throws IOException, SQLException {
+        wiring(configFile, candidate, clock).model().client().probe();
+    }
+
+    private record Wiring(JsonNode settings, HostAccess guard, LocalTools tools, RuntimeModels.ActiveModel model,
+                          String slot, Set<String> requirements, FrozenFlowExecution.Definition flow) {}
+
+    private static Wiring wiring(Path configFile, RuntimeInstaller.VerifiedInstall installed, Clock clock)
+            throws IOException, SQLException {
+        var bundle = installed.bundle();
+        FrozenFlowExecution.Definition flow = null;
+        if ("FLOW".equals(bundle.app().type())) {
+            var graph = bundle.frozenDefinition().path("definition");
+            validateFlowBindings(graph, bundle);
+            try {
+                flow = FrozenFlowExecution.compile(graph);
+            } catch (IllegalArgumentException unsupported) {
+                var message = unsupported.getMessage();
+                throw new InstallRejected(message != null && message.matches("[A-Z][A-Z0-9_]{1,79}")
+                        ? message : "FLOW_DEFINITION_INVALID", "The frozen graph is not supported by the runtime");
+            }
+        } else if (!"CHAT".equals(bundle.app().type()) || bundle.app().systemPrompt().isBlank()) {
+            throw new InstallRejected("RUNTIME_APP_UNSUPPORTED", "This runtime requires a frozen dialog or flow definition");
+        }
+        var settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
+        Path directory = configFile.toAbsolutePath().getParent();
+        var guard = HostAccess.read(settings.path("access"), directory);
+        var tools = LocalTools.read(bundle.enabledSkills(), settings.path("tools"), directory);
+        var model = new RuntimeModels(configFile, bundle.models(), clock).active();
+        var slots = bundle.models().slots();
+        String slot = slots.containsKey("primary") ? "primary" : slots.keySet().stream().sorted().findFirst().orElseThrow();
+        return new Wiring(settings, guard, tools, model, slot, slots.get(slot).requiredCapabilities(), flow);
+    }
+
+    private static void validateFlowBindings(JsonNode graph, cn.agentplatform.bundle.BundleVerifier.VerifiedDelivery bundle) {
+        for (var node : graph.path("nodes")) {
+            String type = node.path("type").asText();
+            if ("SKILL".equals(type)) {
+                var reference = node.path("skillRef");
+                var identity = bundle.skillIdentities().get(reference.path("code").asText());
+                if (identity == null || identity.version() != reference.path("version").asInt(-1)) {
+                    throw new InstallRejected("FLOW_TOOL_REFERENCE_INVALID", "The graph requires a frozen tool version");
+                }
+            }
+            if (Set.of("LLM", "AGENT").contains(type) && (bundle.app().systemPrompt().isBlank() || node.hasNonNull("promptRef"))) {
+                throw new InstallRejected("FLOW_PROMPT_UNSUPPORTED", "The model node requires a prompt available in the signed release");
+            }
+        }
+    }
+
+    private static JsonNode invokeWrite(RuntimeExecution.Context context, LocalTools.Tool tool, LocalTools.Prepared request,
+            String callId, int version, ConfirmedWrites confirmations, RuntimeMaintenance maintenance, Clock clock) {
+        var intent = context.grant().intents().get(tool.code());
+        boolean supportsIntent = !tool.businessIntentField().isEmpty();
+        if (supportsIntent && intent == null) {
+            throw new InstallRejected("WRITE_INTENT_REQUIRED", "The host must authorize a business intent");
+        }
+        var action = new WriteLedger.Action(tool.code(), Integer.toString(version), context.releaseId(), context.session(),
+                context.run(), callId, context.user(), ConfirmedWrites.argumentsDigest(request.arguments()), supportsIntent,
+                supportsIntent ? intent.id() : null, supportsIntent ? intent.expiresAt() : null);
+        try {
+            return confirmations.execute(action, request.arguments(), () -> context.grant().require(tool.code(), clock),
+                    () -> maintenance.admit()::close, (dispatchKey, arguments) -> tool.send(request, dispatchKey));
+        } catch (SQLException failure) {
+            throw new InstallRejected("STATE_UNAVAILABLE", "Cannot persist the local write state");
         }
     }
 
@@ -92,6 +181,7 @@ final class LiteRuntime implements AutoCloseable {
     @Override
     public void close() {
         http.close();
+        diagnostics.close();
         try (lockChannel) {
             if (lock.isValid()) lock.release();
         } catch (IOException cleanup) {

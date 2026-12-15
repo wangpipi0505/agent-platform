@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-platform:diagnostic-deployment-policy:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "policyId", "fields"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "policyId": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,127}$" },
+    "fields": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["run.input", "run.output", "tool.arguments", "tool.result"] }
+    }
+  }
+}

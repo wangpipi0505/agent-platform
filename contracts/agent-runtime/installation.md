@@ -36,4 +36,22 @@ agent-runtime restore --config runtime.yaml --snapshot snapshot.sqlite --sha256 
 
 恢复前停止该独立运行时并完成所有写操作核对。恢复按当前信任清单验证已安装 Bundle，再校验快照摘要、租户、应用、发布标识及 SQLite 格式。候选数据库在新文件名下以 WAL 模式打开并通过检查后，才切换当前会话数据库指针。原数据库及其日志文件保留。部署目录的写操作记录和信任材料沿用当前状态。
 
-此入口处理同一 `releaseId` 的会话状态恢复。跨版本升级、排空超时和 Bundle 回滚按单独的维护流程处理。
+## 跨版本升级和回滚
+
+维护命令从本机运行。这里的 `agent-runtime` 表示独立运行时的 CLI。
+
+```text
+agent-runtime upgrade --config runtime.yaml --bundle next/bundle.tar.zst --release-id <下一发布ID> --archive-sha256 <下一归档SHA-256>
+agent-runtime maintenance-status --config runtime.yaml
+agent-runtime write-status --config runtime.yaml
+agent-runtime rollback --config runtime.yaml
+agent-runtime maintenance-resume --config runtime.yaml
+```
+
+1. 用交接回执核对待升级包。升级会先核验新包及当前信任清单中的上一包，随后暂停接收新的会话、任务、轮次和写派发。已有会话及事件仍可读取。
+2. 排空默认最多等待 120 秒，可用 `--drain-seconds` 改为该次运维窗口。收到 `READY_TO_STOP` 后，通过本机服务管理方式正常停止旧进程，再执行同一条命令。服务已经停机时，可直接执行该条命令。只有拿到安装实例的独占运行锁后才复制状态和切换发布。
+3. `READ_ONLY_TIMEOUT` 和 `READ_ONLY_RECONCILIATION` 会持久化只读状态。查询派发与核对记录，依只读回执或受权人工证据完成核对，再继续同一维护操作。此前已派发但进程中断的操作按结果未知处理。需要结束维护并继续运行原版本时，使用 `maintenance-resume`，该命令会检查当前交付物及未核对的写入。
+4. 升级用 SQLite Backup API 保存上一发布的快照及校验值。迁移只处理新文件，保留历史运行的发布标识。签名、状态和只读自检通过后，原子切换活动发布。迁移或自检失败时继续使用原包和原库。旧包仍符合当前信任并可用时，自动恢复其接收状态。收到 `UPGRADED` 后启动独立服务，再核对活动发布和业务读请求。
+5. 回滚沿用同样的停接、排空和核对流程，从成功升级时登记的上一 Bundle 和配套快照恢复。收到 `ROLLED_BACK` 后重新启动并核对状态。快照校验或上一包按当前信任清单验签失败时拒绝切换。
+
+会话快照存放在部署目录的 `checkpoints/`，已派发业务操作的核对记录在独立的部署级写库。切换发布或会话快照时沿用当前信任清单与写记录。升级命令对同一已生效发布可重试。进程在活动指针切换后中断时，重试同一维护命令会复核活动状态并完成解除停接。

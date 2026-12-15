@@ -65,6 +65,10 @@ final class HostAccess {
         return listener;
     }
 
+    boolean protectedChannel() {
+        return sharedKey != null || !allowed.isEmpty();
+    }
+
     String userKey(InetAddress peer, Headers headers) {
         InetAddress source = peer;
         if (!proxies.isEmpty()) {

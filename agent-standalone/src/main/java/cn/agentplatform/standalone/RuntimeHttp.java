@@ -6,10 +6,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import java.io.Closeable;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -19,6 +21,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 final class RuntimeHttp implements AutoCloseable {
     private static final ObjectMapper JSON = new ObjectMapper(com.fasterxml.jackson.core.JsonFactory.builder()
@@ -37,6 +41,12 @@ final class RuntimeHttp implements AutoCloseable {
     private final String modelDigest;
     private final boolean agentTasksEnabled;
     private final Answer model;
+    private final RuntimeExecution runtime;
+    private final String planMode;
+    private final Clock clock;
+    private final RuntimeMaintenance maintenance;
+    private final LocalSessionAssets assets;
+    private final Consumer<String> completeRun;
 
     @FunctionalInterface
     interface Answer {
@@ -50,6 +60,20 @@ final class RuntimeHttp implements AutoCloseable {
 
     RuntimeHttp(HttpServer server, HostAccess guard, SessionState sessions, String code, String modelId,
             String modelDigest, boolean agentTasksEnabled, Answer model) {
+        this(server, guard, sessions, code, modelId, modelDigest, agentTasksEnabled, model, null, "off",
+                Clock.systemUTC(), null, null, run -> {});
+    }
+
+    RuntimeHttp(HttpServer server, HostAccess guard, SessionState sessions, String code, String modelId,
+            String modelDigest, String planMode, RuntimeExecution runtime, Clock clock, RuntimeMaintenance maintenance,
+            LocalSessionAssets assets, Consumer<String> completeRun) {
+        this(server, guard, sessions, code, modelId, modelDigest, true, null, runtime, planMode, clock, maintenance,
+                assets, completeRun);
+    }
+
+    private RuntimeHttp(HttpServer server, HostAccess guard, SessionState sessions, String code, String modelId,
+            String modelDigest, boolean agentTasksEnabled, Answer model, RuntimeExecution runtime, String planMode,
+            Clock clock, RuntimeMaintenance maintenance, LocalSessionAssets assets, Consumer<String> completeRun) {
         this.server = server;
         this.guard = guard;
         this.sessions = sessions;
@@ -58,6 +82,12 @@ final class RuntimeHttp implements AutoCloseable {
         this.modelDigest = modelDigest;
         this.agentTasksEnabled = agentTasksEnabled;
         this.model = model;
+        this.runtime = runtime;
+        this.planMode = planMode;
+        this.clock = clock;
+        this.maintenance = maintenance;
+        this.assets = assets;
+        this.completeRun = completeRun;
         server.setExecutor(workers);
         server.createContext("/v1/", this::handle);
     }
@@ -77,6 +107,9 @@ final class RuntimeHttp implements AutoCloseable {
                 route(exchange, user);
             } catch (RequestRejected expected) {
                 send(exchange, expected.status(), expected.code(), expected.getMessage(), null);
+            } catch (InstallRejected rejected) {
+                int status = rejected.code().startsWith("TOOL_GRANT_") ? 403 : 409;
+                send(exchange, status, rejected.code(), rejected.getMessage(), null);
             } catch (SQLException broken) {
                 send(exchange, 503, "STATE_UNAVAILABLE", "Local session state is unavailable", null);
             }
@@ -95,6 +128,16 @@ final class RuntimeHttp implements AutoCloseable {
             success(exchange, sessions.run(path.substring("/v1/runs/".length()), user).get("run"));
             return;
         }
+        if (assets != null && "GET".equals(operation)
+                && path.matches("/v1/runs/r_[a-f0-9]{32}/artifacts/[A-Za-z0-9_-]{1,80}/download")) {
+            var values = path.split("/");
+            download(exchange, user, values[3], values[5]);
+            return;
+        }
+        if (runtime != null && path.matches("/v1/runs/r_[a-f0-9]{32}/plan(?:/confirm)?")) {
+            planRoute(exchange, user, path, operation);
+            return;
+        }
         String base = "/v1/apps/" + code + "/sessions";
         if (path.equals(base)) {
             if ("POST".equals(operation)) {
@@ -102,7 +145,11 @@ final class RuntimeHttp implements AutoCloseable {
                 if (!request.isEmpty()) {
                     throw new RequestRejected(400, "SESSION_REQUEST_INVALID", "The session uses the installed release");
                 }
-                success(exchange, sessions.get(sessions.create(user), user));
+                String created;
+                try (var admitted = admit()) {
+                    created = sessions.create(user);
+                }
+                success(exchange, sessions.get(created, user));
                 return;
             }
             if ("GET".equals(operation)) {
@@ -134,6 +181,12 @@ final class RuntimeHttp implements AutoCloseable {
                 case "" -> success(exchange, sessions.get(id, user));
                 case "events" -> eventPage(exchange, id, user);
                 case "events/stream" -> stream(exchange, (after, limit) -> sessions.events(id, user, after, limit));
+                case "memory/search" -> {
+                    if (assets == null) throw notFound();
+                    var query = query(exchange);
+                    if (!Set.of("query", "limit").containsAll(query.keySet())) throw invalidRequest();
+                    success(exchange, assets.retrieve(user, id, null, query.get("query"), limit(query.get("limit"), 5, 20)));
+                }
                 default -> throw notFound();
             }
         } else if ("POST".equals(operation) && leaf.equals("turns")) {
@@ -168,7 +221,13 @@ final class RuntimeHttp implements AutoCloseable {
         if (!id.matches("task-[a-f0-9]{20}")) throw notFound();
         switch (slash < 0 ? "" : tail.substring(slash + 1)) {
             case "" -> success(exchange, sessions.taskView(sessions.task(id, user)));
-            case "result" -> success(exchange, sessions.taskResult(id, user));
+            case "result" -> {
+                var result = sessions.taskResult(id, user);
+                if (assets != null && "SUCCEEDED".equals(result.get("state"))) {
+                    result.put("artifacts", assets.artifacts(user, sessions.task(id, user).turn().runId()));
+                }
+                success(exchange, result);
+            }
             case "events" -> {
                 var query = query(exchange);
                 long after = cursor(query.get("afterSeq"));
@@ -180,14 +239,31 @@ final class RuntimeHttp implements AutoCloseable {
         }
     }
 
+    private void download(HttpExchange exchange, String user, String run, String id) throws IOException, SQLException {
+        var attachment = assets.download(user, run, id);
+        var info = attachment.info();
+        var content = attachment.content();
+        exchange.getResponseHeaders().set("Content-Type", info.mediaType());
+        exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + attachment.fileName() + "\"");
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        exchange.getResponseHeaders().set("ETag", "\"" + info.digest() + "\"");
+        exchange.sendResponseHeaders(200, content.length);
+        exchange.getResponseBody().write(content);
+    }
+
     private void submitTask(HttpExchange exchange, String user) throws IOException, SQLException {
         var request = body(exchange, false);
         String mode = request.path("mode").asText("");
         if (!Set.of("AGENT", "PLAN").contains(mode)) {
             throw new RequestRejected(400, "TASK_REQUEST_INVALID", "Specify an explicit task mode");
         }
-        if (!agentTasksEnabled || mode.equals("PLAN")) {
+        if (!agentTasksEnabled || mode.equals("PLAN") && planMode.equals("off")) {
             throw new RequestRejected(409, "TASK_PLAN_UNAVAILABLE", "The task requires the planning runtime");
+        }
+        boolean flow = runtime != null && runtime.isFlow();
+        if (flow && !"TASK".equals(runtime.trigger())) {
+            throw new RequestRejected(409, "FLOW_TRIGGER_MISMATCH", "The signed flow is configured for conversation turns");
         }
         var tools = request.path("toolPolicy");
         if (!tools.isMissingNode() && (!tools.isObject() || tools.size() != 1
@@ -201,17 +277,25 @@ final class RuntimeHttp implements AutoCloseable {
                 || !Set.of("mode", "requestId", "goal", "inputs", "toolPolicy").containsAll(
                         request.properties().stream().map(Map.Entry::getKey).toList())
                 || (!inputs.isMissingNode() && !inputs.isObject())
-                || (!inputs.isEmpty() && (inputs.size() != 1 || !inputs.path("message").isTextual()
+                || (!flow && !inputs.isEmpty() && (inputs.size() != 1 || !inputs.path("message").isTextual()
                    || inputs.path("message").textValue().isBlank()))) {
             throw new RequestRejected(400, "TASK_REQUEST_INVALID", "A task needs a request ID and goal");
         }
-        String message = inputs.isEmpty() ? goal : inputs.path("message").textValue();
-        var task = sessions.submitTask(user, requestId, goal, message, modelId, modelDigest);
-        schedule(task.sessionId(), user, task.turn());
+        String message = flow ? (inputs.isMissingNode() ? "{}" : inputs.toString())
+                : (inputs.isEmpty() ? goal : inputs.path("message").textValue());
+        var grant = grant(exchange, user, requestId);
+        SessionState.Task task;
+        try (var admitted = admit()) {
+            task = sessions.submitTask(user, requestId, goal, message, modelId, modelDigest, mode);
+            schedule(task.sessionId(), user, task.turn(), grant, mode.equals("PLAN"), null);
+        }
         success(exchange, sessions.taskView(task));
     }
 
     private void submit(HttpExchange exchange, String session, String user) throws IOException, SQLException {
+        if (runtime != null && runtime.isFlow() && !"CHAT".equals(runtime.trigger())) {
+            throw new RequestRejected(409, "FLOW_TRIGGER_MISMATCH", "The signed flow is configured for tasks");
+        }
         var request = body(exchange, false);
         var inputs = request.path("inputs");
         String requestId = request.path("requestId").asText("");
@@ -222,35 +306,127 @@ final class RuntimeHttp implements AutoCloseable {
                 || !request.properties().stream().allMatch(field -> Set.of("requestId", "inputs").contains(field.getKey()))) {
             throw new RequestRejected(400, "TURN_REQUEST_INVALID", "A turn needs a request ID and message");
         }
-        var turn = sessions.submit(session, user, requestId, message, modelId, modelDigest);
-        schedule(session, user, turn);
+        var grant = grant(exchange, user, requestId);
+        SessionState.Turn turn;
+        try (var admitted = admit()) {
+            turn = sessions.submit(session, user, requestId, message, modelId, modelDigest);
+            schedule(session, user, turn, grant, false, null);
+        }
         success(exchange, Map.of("sessionId", session, "runId", turn.runId(), "turnNo", turn.turnNo(),
                 "status", turn.status()));
     }
 
-    private void schedule(String session, String user, SessionState.Turn turn) throws SQLException {
+    private void planRoute(HttpExchange exchange, String user, String path, String method) throws IOException, SQLException {
+        String run = path.substring("/v1/runs/".length(), path.indexOf("/plan"));
+        var current = sessions.plan(run, user);
+        if ("GET".equals(method) && path.endsWith("/plan")) {
+            success(exchange, planView(current));
+            return;
+        }
+        if (!"POST".equals(method) || !path.endsWith("/confirm")) throw notFound();
+        var request = body(exchange, false);
+        var digest = request.path("planDigest");
+        var approve = request.path("approve");
+        if (request.size() != 2 || !digest.isTextual() || !digest.textValue().matches("sha256:[a-f0-9]{64}")
+                || !approve.isBoolean()) throw invalidRequest();
+        if (!current.digest().equals(digest.textValue())) {
+            throw new RequestRejected(409, "PLAN_DIGEST_MISMATCH", "The decision must match the reviewed plan");
+        }
+        if (!current.releaseId().equals(sessions.releaseId())) {
+            throw new RequestRejected(409, "PLAN_RELEASE_MISMATCH", "Only the active release can accept new plan decisions");
+        }
+        var grant = grant(exchange, user, current.requestId());
+        if (approve.booleanValue() && "PENDING".equals(current.state()) && current.expiresAt() > clock.millis()) {
+            runtime.validateApproval(context(current.sessionId(), user, current.turn(), grant), current.proposal());
+        }
+        SessionState.RunPlan decided;
+        try (var admitted = admit()) {
+            decided = sessions.decidePlan(run, user, digest.textValue(), approve.booleanValue(), false);
+            if (approve.booleanValue() && "APPROVED".equals(decided.state())) {
+                schedule(decided.sessionId(), user, decided.turn(), grant, false, decided);
+            }
+        }
+        if (Set.of("DENIED", "EXPIRED").contains(decided.state())) completeRun.accept(run);
+        if ("EXPIRED".equals(decided.state())) {
+            throw new RequestRejected(409, "PLAN_EXPIRED", "The plan decision has expired");
+        }
+        success(exchange, planView(decided));
+    }
+
+    private static Map<String, Object> planView(SessionState.RunPlan plan) {
+        return Map.of("runId", plan.turn().runId(), "requestId", plan.requestId(), "releaseId", plan.releaseId(),
+                "planDigest", plan.digest(), "state", plan.state(),
+                "expiresAt", Instant.ofEpochMilli(plan.expiresAt()).toString(), "proposal", plan.proposal());
+    }
+
+    private ScopedToolGrant grant(HttpExchange exchange, String user, String requestId) {
+        return ScopedToolGrant.read(exchange.getRequestHeaders(), guard.protectedChannel(),
+                new ScopedToolGrant.Scope(sessions.releaseId(), user, requestId, exchange.getRequestURI().getRawPath()),
+                runtime == null ? Set.of() : runtime.toolCodes(), clock);
+    }
+
+    private Closeable admit() {
+        if (maintenance == null) return () -> {};
+        return maintenance.admit()::close;
+    }
+
+    private RuntimeExecution.Context context(String session, String user, SessionState.Turn turn, ScopedToolGrant grant) {
+        return new RuntimeExecution.Context(sessions.releaseId(), user, session, turn.runId(), turn.turnNo(), grant);
+    }
+
+    private void schedule(String session, String user, SessionState.Turn turn, ScopedToolGrant grant,
+                          boolean planOnly, SessionState.RunPlan approved) throws SQLException {
         if (turn.fresh()) {
             try {
-                workers.submit(() -> execute(session, user, turn));
+                workers.submit(() -> execute(session, user, turn, grant, planOnly, approved));
             } catch (RejectedExecutionException stopping) {
                 sessions.finish(session, user, turn, "", "RUNTIME_STOPPING");
+                completeRun.accept(turn.runId());
                 throw new RequestRejected(503, "RUNTIME_STOPPING", "The runtime is stopping");
             }
         }
     }
 
-    private void execute(String session, String user, SessionState.Turn turn) {
+    private void execute(String session, String user, SessionState.Turn turn, ScopedToolGrant grant,
+                         boolean planOnly, SessionState.RunPlan approved) {
         String text = "";
         String failure = null;
         try {
-            text = model.respond(sessions.history(session, user));
+            var history = sessions.history(session, user);
+            if (runtime == null) {
+                text = model.respond(history);
+            } else {
+                var context = context(session, user, turn, grant);
+                if (approved != null) {
+                    text = runtime.executePlan(context, history, approved.proposal());
+                } else if ("off".equals(planMode)) {
+                    text = runtime.direct(context, history);
+                } else {
+                    var proposal = runtime.propose(context, history);
+                    var review = sessions.propose(session, user, turn, proposal);
+                    if (planOnly || "confirm".equals(planMode)) return;
+                    SessionState.RunPlan decided;
+                    try (var admitted = admit()) {
+                        decided = sessions.decidePlan(turn.runId(), user, review.digest(), true, true);
+                    }
+                    if ("EXPIRED".equals(decided.state())) {
+                        completeRun.accept(turn.runId());
+                        return;
+                    }
+                    if (!decided.turn().fresh()) return;
+                    text = runtime.executePlan(context, history, decided.proposal());
+                }
+            }
         } catch (InstallRejected failureCode) {
             failure = failureCode.code();
-        } catch (SQLException | RuntimeException failed) {
+        } catch (RequestRejected failureCode) {
+            failure = failureCode.code();
+        } catch (IOException | SQLException | RuntimeException failed) {
             failure = "TURN_FAILED";
         }
         try {
             sessions.finish(session, user, turn, text, failure);
+            completeRun.accept(turn.runId());
         } catch (SQLException | RequestRejected unavailable) {
             System.err.println("{\"event\":\"turn_result_commit_failed\"}");
         }
@@ -405,5 +581,14 @@ final class RuntimeHttp implements AutoCloseable {
     public void close() {
         server.stop(0);
         workers.shutdownNow();
+        boolean interrupted = false;
+        while (!workers.isTerminated()) {
+            try {
+                workers.awaitTermination(1, TimeUnit.SECONDS);
+            } catch (InterruptedException stopping) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt();
     }
 }

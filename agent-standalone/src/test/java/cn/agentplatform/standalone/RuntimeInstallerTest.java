@@ -2,8 +2,10 @@ package cn.agentplatform.standalone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cn.agentplatform.bundle.BundleRejectedException;
 import cn.agentplatform.bundle.BundleVerifier;
@@ -18,12 +20,16 @@ import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.Signature;
+import java.sql.DriverManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -55,16 +61,23 @@ class RuntimeInstallerTest {
     }
 
     private ReleaseTrust publishTrust(int version, String keyStatus) throws Exception {
+        return publishTrust(version, List.of(trustKey("release", publishing, keyStatus)));
+    }
+
+    private Map<String, Object> trustKey(String id, KeyPair key, String status) {
         String ends = NOW.plusSeconds(3600).toString();
-        var key = JSON.createObjectNode().put("keyId", "release").put("algorithm", "Ed25519")
-                .put("publicKey", Base64.getEncoder().encodeToString(publishing.getPublic().getEncoded()))
-                .put("fingerprint", ReleaseTrust.fingerprint(publishing.getPublic()))
-                .put("status", keyStatus).put("notBefore", NOW.toString()).put("notAfter", ends);
+        return new TreeMap<>(Map.of("keyId", id, "algorithm", "Ed25519",
+                "publicKey", Base64.getEncoder().encodeToString(key.getPublic().getEncoded()),
+                "fingerprint", ReleaseTrust.fingerprint(key.getPublic()), "status", status,
+                "notBefore", NOW.toString(), "notAfter", ends));
+    }
+
+    private ReleaseTrust publishTrust(int version, List<Map<String, Object>> keys) throws Exception {
+        String ends = NOW.plusSeconds(3600).toString();
         var list = JSON.createObjectNode().put("expiresAt", ends).put("notBefore", NOW.toString()).put("version", version);
         // These fields and the key use lexicographic JSON ordering for the root signature.
-        var entries = new java.util.TreeMap<String, Object>(JSON.convertValue(key, Map.class));
-        list.putArray("keys").add(JSON.valueToTree(entries));
-        byte[] canonical = JSON.writeValueAsBytes(new java.util.TreeMap<String, Object>(JSON.convertValue(list, Map.class)));
+        list.set("keys", JSON.valueToTree(keys));
+        byte[] canonical = JSON.writeValueAsBytes(new TreeMap<String, Object>(JSON.convertValue(list, Map.class)));
         var signature = Signature.getInstance("Ed25519");
         signature.initSign(trustRoot.getPrivate());
         signature.update(canonical);
@@ -173,13 +186,226 @@ class RuntimeInstallerTest {
         assertEquals("TRUST_ROLLBACK", rollback.code());
     }
 
+    @Test
+    void drainsAcceptedWorkBeforeSwitchAndMaintainsReadOnlyAcrossTheTimeout() throws Exception {
+        var prior = install(delivery("proof"));
+        var next = delivery("proof", 2);
+        ledger(prior);
+        var oldSessions = sessions(prior);
+        String session = oldSessions.create("first-user");
+        var turn = oldSessions.submit(session, "first-user", "pending-before-upgrade", "fixture", "model", prior.contentDigest());
+        var calls = new AtomicInteger();
+        RuntimeInstaller.Smoke smoke = candidate -> calls.incrementAndGet();
+
+        try (var running = installer.openRuntimeLock(); var held = running.lock()) {
+            var timeout = upgrade(next, Duration.ZERO, smoke);
+            assertEquals("READ_ONLY_TIMEOUT", timeout.status());
+            assertEquals(1, timeout.activeRuns());
+            assertEquals(prior, installer.installed());
+            var admission = assertThrows(RequestRejected.class, () -> new RuntimeMaintenance(runtime).admit());
+            assertEquals("RUNTIME_MAINTENANCE_READ_ONLY", admission.code());
+            assertEquals(session, oldSessions.get(session, "first-user").sessionId());
+            oldSessions.finish(session, "first-user", turn, "finished during drain", null);
+
+            var ready = upgrade(next, Duration.ZERO, smoke);
+            assertEquals("READY_TO_STOP", ready.status());
+            assertEquals(RuntimeMaintenance.Mode.READ_ONLY, installer.maintenance().status().mode());
+            assertEquals(0, calls.get());
+        }
+
+        var changed = upgrade(next, Duration.ZERO, smoke);
+        assertEquals("UPGRADED", changed.status());
+        assertEquals(next.verified().releaseId(), installer.installed().releaseId());
+        assertEquals(1, calls.get());
+        try (var admission = installer.maintenance().admit()) {
+            assertNotNull(admission);
+            assertEquals(RuntimeMaintenance.Mode.ACCEPTING, installer.maintenance().status().mode());
+        }
+        assertEquals(session, sessions(installer.installed()).get(session, "first-user").sessionId());
+        var latest = installer.maintenanceState().database();
+        try (var db = DriverManager.getConnection("jdbc:sqlite:" + latest.toUri().toASCIIString() + "?mode=ro");
+             var query = db.createStatement();
+             var row = query.executeQuery("SELECT release_id,release_content_digest FROM runtime_turn")) {
+            assertTrue(row.next());
+            assertEquals(prior.releaseId(), row.getString(1));
+            assertEquals(prior.contentDigest(), row.getString(2));
+        }
+    }
+
+    @Test
+    void interruptedWriteMustBeReconciledBeforeUpgradeOrResumingAdmissions() throws Exception {
+        var prior = install(delivery("proof"));
+        var next = delivery("proof", 2);
+        var original = installer.maintenanceState().database();
+        var ledger = ledger(prior);
+        var attempt = ledger.request(action(prior, "first-intent"));
+        ledger.decide(attempt.id(), prior.contentDigest(), "reviewer", true);
+        ledger.claim(attempt.id(), action(prior, "first-intent"));
+
+        var unresolved = upgrade(next, Duration.ZERO, candidate -> {});
+        assertEquals("READ_ONLY_RECONCILIATION", unresolved.status());
+        assertEquals(1, unresolved.outcomeUnknown());
+        assertEquals(original, installer.maintenanceState().database());
+        assertEquals(WriteLedger.State.UNKNOWN, ledger.request(action(prior, "first-intent")).state());
+        assertEquals("MAINTENANCE_WRITES_UNRESOLVED",
+                assertThrows(InstallRejected.class, installer::resumeMaintenance).code());
+        assertThrows(RequestRejected.class, () -> installer.maintenance().admit());
+
+        ledger.reconcile(attempt.id(), "reviewer", true, prior.contentDigest());
+        assertEquals("UPGRADED", upgrade(next, Duration.ZERO, candidate -> {}).status());
+        assertEquals(WriteLedger.State.APPLIED, ledger.request(action(prior, "first-intent")).state());
+    }
+
+    @Test
+    void keepsThePreviousSnapshotAvailableWhenMigrationOrSmokeFails() throws Exception {
+        var prior = install(delivery("proof"));
+        var next = delivery("proof", 2);
+        var old = installer.maintenanceState().database();
+        var original = sessions(prior);
+        var session = original.create("first-user");
+        setUserVersion(old, 99);
+        var migration = assertThrows(InstallRejected.class, () -> upgrade(next, Duration.ZERO, candidate -> {
+            throw new AssertionError("A failed migration must not reach smoke");
+        }));
+        assertEquals("UPGRADE_SCHEMA_UNSUPPORTED", migration.code());
+        assertEquals(old, installer.maintenanceState().database());
+        assertEquals(RuntimeMaintenance.Mode.ACCEPTING, installer.maintenance().status().mode());
+        assertEquals(session, original.get(session, "first-user").sessionId());
+
+        setUserVersion(old, 1);
+        var smoke = assertThrows(InstallRejected.class, () -> upgrade(next, Duration.ZERO, candidate -> {
+            assertNotEquals(old, candidate.database());
+            assertEquals(next.verified().releaseId(), candidate.installation().releaseId());
+            throw new InstallRejected("MODEL_CONNECTION_UNAVAILABLE", "Local test probe failed");
+        }));
+        assertEquals("MODEL_CONNECTION_UNAVAILABLE", smoke.code());
+        assertEquals(prior, installer.installed());
+        assertEquals(old, installer.maintenanceState().database());
+        assertEquals(RuntimeMaintenance.Mode.ACCEPTING, installer.maintenance().status().mode());
+        assertEquals("UPGRADED", upgrade(next, Duration.ZERO, candidate -> {}).status());
+    }
+
+    @Test
+    void rollbackRestoresPairedSnapshotWithoutRewindingTrustOrWriteHistory() throws Exception {
+        var prior = install(delivery("proof"));
+        var next = delivery("proof", 2);
+        var original = sessions(prior);
+        var oldSession = original.create("first-user");
+        assertEquals("UPGRADED", upgrade(next, Duration.ZERO, candidate -> {}).status());
+        var upgraded = installer.installed();
+        var newSession = sessions(upgraded).create("first-user");
+        var writes = ledger(upgraded);
+        var tool = action(upgraded, "new-intent");
+        var approval = writes.request(tool);
+        writes.decide(approval.id(), upgraded.contentDigest(), "reviewer", true);
+        writes.applied(writes.claim(approval.id(), tool), upgraded.contentDigest());
+        publishTrust(2, "ACTIVE");
+
+        var failed = assertThrows(InstallRejected.class, () -> installer.rollback(Duration.ZERO, candidate -> {
+            throw new InstallRejected("MODEL_CONNECTION_UNAVAILABLE", "Local rollback smoke failed");
+        }));
+        assertEquals("MODEL_CONNECTION_UNAVAILABLE", failed.code());
+        assertEquals(upgraded.releaseId(), installer.installed().releaseId());
+        assertEquals(newSession, sessions(installer.installed()).get(newSession, "first-user").sessionId());
+
+        var rollback = installer.rollback(Duration.ZERO, candidate -> {});
+        assertEquals("ROLLED_BACK", rollback.status());
+        assertEquals(prior.releaseId(), rollback.installation().releaseId());
+        assertEquals(2, rollback.installation().trustVersion());
+        var restored = sessions(rollback.installation());
+        assertEquals(oldSession, restored.get(oldSession, "first-user").sessionId());
+        assertEquals(404, assertThrows(RequestRejected.class, () -> restored.get(newSession, "first-user")).status());
+        assertEquals(WriteLedger.State.APPLIED, writes.request(tool).state());
+        assertEquals(RuntimeMaintenance.Mode.ACCEPTING, installer.maintenance().status().mode());
+    }
+
+    @Test
+    void deniesRollbackWhenOnlyTheOldSigningKeyWasRevoked() throws Exception {
+        var prior = install(delivery("proof"));
+        var replacement = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        trust = publishTrust(2, List.of(trustKey("release", publishing, "ACTIVE"),
+                trustKey("next-release", replacement, "ACTIVE")));
+        var next = delivery("proof", 2, "next-release", replacement);
+        assertEquals("UPGRADED", upgrade(next, Duration.ZERO, candidate -> {}).status());
+        publishTrust(3, List.of(trustKey("release", publishing, "REVOKED"),
+                trustKey("next-release", replacement, "ACTIVE")));
+
+        var revoked = assertThrows(BundleRejectedException.class, () -> installer.rollback(Duration.ZERO, candidate -> {
+            throw new AssertionError("A revoked release must not reach smoke");
+        }));
+        assertEquals("RELEASE_KEY_REVOKED", revoked.code());
+        assertEquals(next.verified().releaseId(), installer.installed().releaseId());
+        assertNotEquals(prior.releaseId(), installer.installed().releaseId());
+        assertEquals(3, installer.installed().trustVersion());
+        assertEquals(RuntimeMaintenance.Mode.ACCEPTING, installer.maintenance().status().mode());
+    }
+
+    @Test
+    void rechecksTheRollbackReleaseOnActivationAfterTrustChangesDuringSmoke() throws Exception {
+        var prior = install(delivery("proof"));
+        var replacement = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        trust = publishTrust(2, List.of(trustKey("release", publishing, "ACTIVE"),
+                trustKey("next-release", replacement, "ACTIVE")));
+        var next = delivery("proof", 2, "next-release", replacement);
+        var db = installer.maintenanceState().database();
+
+        var revoked = assertThrows(BundleRejectedException.class, () -> upgrade(next, Duration.ZERO, candidate -> {
+            try {
+                publishTrust(3, List.of(trustKey("release", publishing, "REVOKED"),
+                        trustKey("next-release", replacement, "ACTIVE")));
+            } catch (Exception testTrustFailure) {
+                throw new java.io.IOException("Could not update the test trust", testTrustFailure);
+            }
+        }));
+        assertEquals("RELEASE_KEY_REVOKED", revoked.code());
+        assertEquals(prior.releaseId(), installer.maintenanceState().installation().releaseId());
+        assertEquals(db, installer.maintenanceState().database());
+        assertThrows(RequestRejected.class, () -> installer.maintenance().admit());
+    }
+
+    private RuntimeInstaller.Change upgrade(Delivery delivery, Duration duration, RuntimeInstaller.Smoke smoke)
+            throws Exception {
+        return installer.upgrade(delivery.archive(), delivery.archive().getParent(), delivery.verified().releaseId(),
+                delivery.verified().archiveSha256(), duration, smoke);
+    }
+
+    private SessionState sessions(RuntimeInstaller.Installation release) throws Exception {
+        return new SessionState(installer.maintenanceState().database(), release.tenant(),
+                new BundleVerifier.AppInfo(release.appCode(), "Proof", 1, "CHAT", "Test", 24, 3),
+                release.releaseId(), Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    private WriteLedger ledger(RuntimeInstaller.Installation release) throws Exception {
+        return WriteLedger.initialize(runtime, release.tenant(), release.appCode(), Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    private static WriteLedger.Action action(RuntimeInstaller.Installation release, String intent) {
+        return new WriteLedger.Action("synthetic-write", "v1", release.releaseId(), "fixture-session", "fixture-run",
+                "fixture-call", "first-user", release.contentDigest(), true, intent, NOW.plus(Duration.ofHours(1)));
+    }
+
+    private static void setUserVersion(Path database, int version) throws Exception {
+        try (var db = DriverManager.getConnection("jdbc:sqlite:" + database.toUri().toASCIIString() + "?mode=rw");
+             var sql = db.createStatement()) {
+            sql.executeUpdate("PRAGMA user_version=" + version);
+        }
+    }
+
     private RuntimeInstaller.Installation install(Delivery delivery) throws Exception {
         return installer.install(delivery.archive(), delivery.archive().getParent(), "lite",
                 delivery.verified().releaseId(), delivery.verified().archiveSha256());
     }
 
     private Delivery delivery(String app) throws Exception {
-        var root = Files.createDirectory(work.resolve(app));
+        return delivery(app, 1);
+    }
+
+    private Delivery delivery(String app, int version) throws Exception {
+        return delivery(app, version, "release", publishing);
+    }
+
+    private Delivery delivery(String app, int version, String keyId, KeyPair signer) throws Exception {
+        var root = Files.createDirectory(work.resolve(app + "-v" + version));
         var content = Files.createDirectory(root.resolve("content"));
         String candidate = "a".repeat(64);
         String semantic = "b".repeat(64);
@@ -191,7 +417,7 @@ class RuntimeInstallerTest {
 
         var manifest = JSON.createObjectNode().put("schemaVersion", 1).put("appCode", app).put("appName", app)
                 .put("createdAt", NOW.toString()).put("createdBy", "fixture");
-        manifest.putObject("source").put("versionNo", 1).put("publishRequestNo", "fixture")
+        manifest.putObject("source").put("versionNo", version).put("publishRequestNo", "fixture-" + version)
                 .put("candidateSha256", candidate).put("semanticDigest", semantic);
         manifest.putObject("runtime").put("profile", "lite").put("minVersion", "1.0.0")
                 .put("maxVersion", "1.x").putArray("requiredCapabilities").add("chat");
@@ -205,8 +431,8 @@ class RuntimeInstallerTest {
         manifest.putArray("artifacts").addObject().put("artifactId", "material").put("type", "file")
                 .put("contentDigest", sha).put("sha256", sha).putObject("location")
                 .put("kind", "sidecar").put("path", "material.txt");
-        manifest.putObject("signature").put("keyId", "release").put("algorithm", "Ed25519")
-                .put("fingerprint", ReleaseTrust.fingerprint(publishing.getPublic()));
+        manifest.putObject("signature").put("keyId", keyId).put("algorithm", "Ed25519")
+                .put("fingerprint", ReleaseTrust.fingerprint(signer.getPublic()));
 
         file(content, "app/definition.json", JSON.createObjectNode().put("appCode", app).put("type", "CHAT"));
         file(content, "models/requirements.json",
@@ -227,7 +453,7 @@ class RuntimeInstallerTest {
                 JSON.valueToTree(Map.of("status", "PASSED", "profile", "lite", "contentDigest", digest)));
         var archive = root.resolve("bundle.tar.zst");
         return new Delivery(archive, BundleWriter.write(content, archive, template,
-                trust, publishing.getPrivate(), NOW, "1.0.0"));
+                trust, signer.getPrivate(), NOW, "1.0.0"));
     }
 
     private static void file(Path root, String name, JsonNode content) throws Exception {

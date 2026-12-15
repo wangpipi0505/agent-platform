@@ -19,4 +19,22 @@ java -jar agent-standalone-0.1.0-SNAPSHOT-cli.jar backup --config runtime.yaml -
 - 快照 SHA-256 为 `sha256:2e345dc6ea657b084cfc34ddbd92d3c816cfa64e19e8346f1c28262d4cbc0389`，归属测试发布 `sha256:571690a703a68f6da871c16da1bc222ec60df40108f060b7363a94043c3ee6b9`，此处使用签名的宿主测试包。
 - Java 21 重新运行 `mvn -o -B -ntp -pl agent-standalone -am verify`，Bundle 25 项、内核 7 项、独立运行时 20 项，合计 52 项通过。备份生成后吊销发布密钥的反例会拒绝恢复，较早的信任清单也无法重新启用。契约检查通过。
 
-在线备份和同一发布的恢复已验证。升级排空、超时进入只读、迁移失败及跨版本回滚按 11/13 的共同用例继续验收。
+## 本机跨发布升级与回滚
+
+2026-12-15，事项 13 使用 Java 21 对本机独立运行时的整合候选执行安装、启动、排空、升级和回滚。候选在 `ea3618df` 基线上包含同轮 M2 实现。实际使用的 CLI SHA-256 为 `19f24b8eda941cd03a9125421d42e60c2016d75f3cf59328265a2a4cf5abaf65`。两个签名测试包来自同一合成应用，故障注入只访问本机回环模型桩。E2 保持隔离。
+
+| 交付 | `releaseId` | 归档 SHA-256 |
+| --- | --- | --- |
+| 原发布 | `sha256:57024bb24e578ad74ea9aa414dee8b892c4d9ba082c44e08b83ea3b61af768c9` | `sha256:10312dbd3c4284fdea28ff3c365c8fe7bce0bfe760e0600b7d9f551517127f71` |
+| 下一发布 | `sha256:f7744509f61fbb3f9ad1dcb38abcd215663ea58c85cdf6da42fd3a00c1dc1aeb` | `sha256:cbb5df85785ea393466a86cc713853c6b583196666268ec22abdaf0677a65fbc` |
+
+| 本机过程 | 已验证的结果 |
+| --- | --- |
+| 与在途轮次并发升级 | 模型桩延迟返回，新升级命令以 `--drain-seconds 0` 触发 `READ_ONLY_TIMEOUT`，在途计数为 1。受保护的 HTTP 新建请求返回 503，旧会话详情仍可读。模型返回后旧轮次完成，重试得到 `READY_TO_STOP`。 |
+| 候选启动自检失败 | 停止旧进程后，模型桩对候选只读自检返回 401，升级返回 `MODEL_AUTH_FAILED`。原发布、原数据库和只读阶段以前的会话仍可核对，维护状态恢复为 `ACCEPTING`。 |
+| 跨发布迁移和启动 | 放行自检后重新升级，候选进程可通过 HTTP 查到原发布的已完成轮次。运行记录保留其原 `releaseId`，新会话在候选发布内建立。 |
+| 还原配对快照 | 把本机已签信任清单从版本 1 更新为 2，再执行 `rollback` 和启动。配对原发布、原会话恢复，升级后新建会话查询返回 404，当前信任仍为 2。 |
+
+`mvn -o -B -ntp -pl agent-standalone -am verify` 通过 Bundle 25 项、执行内核 7 项、独立运行时 39 项。安装与备份专项合计 12 项。专项还覆盖无运行进程时将未落账派发转为结果未知、核对前拒绝升级或恢复接收、迁移失败保留原指针、仅上一签名密钥被吊销时拒绝回滚，以及只读自检期间发生信任变化时复核失败。已核对的写入在跨发布切换后继续可查，回滚维持部署级写库的事实。
+
+本机记录见 `.local/m2/maintenance-integration-maven.log`、`.local/m2/maintenance-live-process.log`，脚本为 `.local/m2/verify-maintenance-live.py`。正式共同验收按 12 号台账回填。

@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -20,8 +22,19 @@ public final class RuntimeCli {
             Map.entry("backup", Set.of("config", "output")),
             Map.entry("restore", Set.of("config", "snapshot", "sha256")),
             Map.entry("write-status", Set.of("config")),
-            Map.entry("diagnose-export", Set.of("config", "run", "profile", "out")),
-            Map.entry("start", Set.of("config", "bundle")),
+            Map.entry("write-pending", Set.of("config", "confirmation-spool")),
+            Map.entry("write-confirm", Set.of("config", "id", "confirmation-spool")),
+            Map.entry("write-reconcile", Set.of("config", "id", "evidence-sha256", "confirmation-spool")),
+            Map.entry("write-submit", Set.of("config", "receipt", "confirmation-spool")),
+            Map.entry("diagnose-export", Set.of("config", "run", "last", "profile", "policy", "fields", "out", "ack-sensitive-data")),
+            Map.entry("diagnose-list", Set.of("config", "status", "since")),
+            Map.entry("diagnose-show", Set.of("config", "report")),
+            Map.entry("logs-purge", Set.of("config", "before")),
+            Map.entry("start", Set.of("config", "bundle", "confirmation-spool")),
+            Map.entry("upgrade", Set.of("config", "bundle", "delivery-root", "release-id", "archive-sha256", "drain-seconds")),
+            Map.entry("rollback", Set.of("config", "drain-seconds")),
+            Map.entry("maintenance-status", Set.of("config")),
+            Map.entry("maintenance-resume", Set.of("config")),
             Map.entry("models", Set.of("config")),
             Map.entry("model-apply", Set.of("config", "settings")),
             Map.entry("model-check", Set.of("config")),
@@ -33,6 +46,8 @@ public final class RuntimeCli {
         try {
             System.out.println(JSON.writeValueAsString(execute(args)));
         } catch (InstallRejected failure) {
+            report(failure.code(), failure.getMessage());
+        } catch (RequestRejected failure) {
             report(failure.code(), failure.getMessage());
         } catch (BundleRejectedException failure) {
             report(failure.code(), failure.getMessage());
@@ -46,22 +61,24 @@ public final class RuntimeCli {
     }
 
     private static Map<String, Object> execute(String[] args) throws IOException, SQLException {
-        if (args.length >= 2 && "diagnose".equals(args[0]) && "export".equals(args[1])) {
-            args = Arrays.copyOfRange(args, 1, args.length);
-            args[0] = "diagnose-export";
-        }
-        if (args.length == 0 || args.length % 2 != 1 || !OPTIONS.containsKey(args[0])) throw usage();
+        args = normalize(args);
+        if (args.length == 0 || !OPTIONS.containsKey(args[0])) throw usage();
         var options = new HashMap<String, String>();
-        for (int index = 1; index < args.length; index += 2) {
+        for (int index = 1; index < args.length;) {
             String arg = args[index];
-            if (!arg.startsWith("--") || !OPTIONS.get(args[0]).contains(arg.substring(2))
-                    || args[index + 1].isBlank() || args[index + 1].startsWith("--")
-                    || options.putIfAbsent(arg.substring(2), args[index + 1]) != null) {
-                throw usage();
+            if (!arg.startsWith("--") || !OPTIONS.get(args[0]).contains(arg.substring(2))) throw usage();
+            String value = "true";
+            index++;
+            if (!"--ack-sensitive-data".equals(arg)) {
+                if (index >= args.length || args[index].isBlank() || args[index].startsWith("--")) throw usage();
+                value = args[index++];
             }
+            if (options.putIfAbsent(arg.substring(2), value) != null) throw usage();
         }
-        var config = InstallConfiguration.read(path(options, "config"));
-        var runtime = new RuntimeInstaller(config, Clock.systemUTC());
+        Path configFile = path(options, "config");
+        var config = InstallConfiguration.read(configFile);
+        Clock clock = Clock.systemUTC();
+        var runtime = new RuntimeInstaller(config, clock);
         return switch (args[0]) {
             case "install" -> {
                 var bundle = path(options, "bundle").toAbsolutePath().normalize();
@@ -72,8 +89,8 @@ public final class RuntimeCli {
             }
             case "check" -> Map.of("status", "ACTIVE", "installation", runtime.installed());
             case "start" -> {
-                var process = LiteRuntime.start(path(options, "config"), config, runtime,
-                        options.containsKey("bundle") ? path(options, "bundle") : null, Clock.systemUTC());
+                var process = LiteRuntime.start(configFile, config, runtime, optionalPath(options, "bundle"),
+                        optionalPath(options, "confirmation-spool"), clock);
                 Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().unstarted(process::close));
                 yield Map.of("status", "READY", "port", process.port(), "installation", process.installation());
             }
@@ -87,21 +104,27 @@ public final class RuntimeCli {
                 var restored = runtime.restore(path(options, "snapshot"), options.get("sha256"));
                 yield Map.of("status", "RESTORED", "releaseId", restored.releaseId(), "sha256", options.get("sha256"));
             }
+            case "upgrade" -> {
+                var bundle = path(options, "bundle").toAbsolutePath().normalize();
+                Path delivery = options.containsKey("delivery-root") ? path(options, "delivery-root") : bundle.getParent();
+                yield Map.of("maintenance", runtime.upgrade(bundle, delivery, options.get("release-id"),
+                        options.get("archive-sha256"), drainTimeout(options),
+                        candidate -> LiteRuntime.checkCandidate(configFile, candidate, clock)));
+            }
+            case "rollback" -> Map.of("maintenance", runtime.rollback(drainTimeout(options),
+                    candidate -> LiteRuntime.checkCandidate(configFile, candidate, clock)));
+            case "maintenance-status" -> Map.of("maintenance", runtime.maintenance().status());
+            case "maintenance-resume" -> Map.of("maintenance", runtime.resumeMaintenance());
             case "write-status" -> {
                 var installed = runtime.maintenanceState().installation();
                 var status = WriteLedger.readSummary(config.runtimeRoot(), installed.tenant(), installed.appCode(), Clock.systemUTC());
                 yield Map.of("releaseId", installed.releaseId(), "dispatched", status.dispatched(),
                         "outcomeUnknown", status.unknown());
             }
-            case "diagnose-export" -> {
-                if (!"redacted".equals(options.getOrDefault("profile", "redacted"))) {
-                    throw new InstallRejected("DIAGNOSTIC_PROFILE_UNAVAILABLE", "This exporter supports the redacted profile");
-                }
-                if (!options.containsKey("run")) throw usage();
-                var exported = new RedactedDiagnostics(Clock.systemUTC()).export(runtime.maintenanceState(),
-                        options.get("run"), path(options, "out"));
-                yield Map.of("status", "EXPORTED", "diagnostic", exported);
-            }
+            case "write-pending", "write-confirm", "write-reconcile", "write-submit" ->
+                writeApproval(args[0], configFile, config, runtime, options, clock);
+            case "diagnose-export", "diagnose-list", "diagnose-show", "logs-purge" ->
+                DiagnosticCommands.execute(args[0], configFile, config, runtime, options, clock);
             case "models" -> Map.of("connections", models(options, runtime).list());
             case "model-apply" -> Map.of("connections", models(options, runtime).apply(path(options, "settings")));
             case "model-check" -> {
@@ -114,21 +137,67 @@ public final class RuntimeCli {
         };
     }
 
+    private static Map<String, Object> writeApproval(String command, Path configFile, InstallConfiguration config,
+            RuntimeInstaller runtime, Map<String, String> options, Clock clock) throws IOException, SQLException {
+        var settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
+        var approval = WriteApproval.read(settings.path("writeConfirmation"), configFile.toAbsolutePath().getParent(),
+                optionalPath(options, "confirmation-spool"), clock);
+        var installed = runtime.maintenanceState().installation();
+        var ledger = WriteLedger.initialize(config.runtimeRoot(), installed.tenant(), installed.appCode(), clock);
+        return switch (command) {
+            case "write-pending" -> Map.of("pending", approval.list(ledger));
+            case "write-confirm" -> Map.of("decision", approval.interactiveConfirm(ledger, required(options, "id"), System.console()));
+            case "write-reconcile" -> Map.of("decision", approval.interactiveReconcile(ledger, required(options, "id"),
+                    required(options, "evidence-sha256"), System.console()));
+            case "write-submit" -> Map.of("decision", approval.applyReceipt(ledger, path(options, "receipt")));
+            default -> throw usage();
+        };
+    }
+
+    private static String[] normalize(String[] args) {
+        if (args.length < 2 || !(("diagnose".equals(args[0]) && Set.of("export", "show", "list").contains(args[1]))
+                || ("logs".equals(args[0]) && "purge".equals(args[1])))) {
+            return args;
+        }
+        var normalized = new ArrayList<String>();
+        normalized.add(args[0] + "-" + args[1]);
+        int start = 2;
+        if ("diagnose-show".equals(normalized.getFirst()) && args.length > 2 && !args[2].startsWith("--")) {
+            normalized.add("--report");
+            normalized.add(args[2]);
+            start++;
+        }
+        normalized.addAll(Arrays.asList(args).subList(start, args.length));
+        return normalized.toArray(String[]::new);
+    }
+
+    private static Duration drainTimeout(Map<String, String> options) {
+        return Duration.ofSeconds(Integer.parseInt(options.getOrDefault("drain-seconds", "120")));
+    }
+
     private static RuntimeModels models(Map<String, String> options, RuntimeInstaller runtime)
             throws IOException, SQLException {
         return new RuntimeModels(path(options, "config"), runtime.modelRequirements(), Clock.systemUTC());
     }
 
     private static Path path(Map<String, String> options, String name) {
+        return Path.of(required(options, name));
+    }
+
+    private static String required(Map<String, String> options, String name) {
         if (!options.containsKey(name)) throw usage();
-        return Path.of(options.get(name));
+        return options.get(name);
+    }
+
+    private static Path optionalPath(Map<String, String> options, String name) {
+        return options.containsKey(name) ? path(options, name) : null;
     }
 
     private static InstallRejected usage() {
         return new InstallRejected("RUNTIME_CLI_USAGE", "Use install --config PATH --bundle PATH, check --config PATH, "
                 + "trust-update --config PATH --trust-list PATH --trust-signature PATH, "
                 + "diagnose export --config PATH --run ID --profile redacted --out PATH, "
-                + "or start/backup/restore/write-status/models/model-apply/model-check");
+                + "or start/backup/restore/upgrade/rollback/maintenance-status/write-pending/write-confirm/models");
     }
 
     private static void report(String code, String message) throws IOException {
