@@ -37,7 +37,7 @@ def _limit():
     return PublicError(413, "LIMIT_EXCEEDED")
 
 
-def _validate_zip(entries, limits):
+def _validate_zip(entries, limits, main_part="word/document.xml"):
     if len(entries) > limits["maxMembers"]:
         raise _limit()
     names = set()
@@ -68,7 +68,7 @@ def _validate_zip(entries, limits):
             or item.file_size > max(item.compress_size, 1) * limits["maxExpansionRatio"]
         ):
             raise _limit()
-    if not {"[Content_Types].xml", "_rels/.rels", "word/document.xml"} <= names:
+    if not {"[Content_Types].xml", "_rels/.rels", main_part} <= names:
         raise _invalid()
     return names
 
