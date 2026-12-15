@@ -203,6 +203,57 @@ final class FullPostgres {
         }
     }
 
+    void markUpgradeTarget(Connection connection) throws SQLException {
+        // A restored candidate cannot start under either release until the target binding commits.
+        try (var statement = connection.createStatement()) {
+            statement.execute("CREATE SCHEMA agent_runtime_upgrade_pending");
+        }
+    }
+
+    void rebindUpgradeTarget(Connection connection, RuntimeInstaller.Installation previous,
+                             RuntimeInstaller.Installation next) throws SQLException {
+        connection.setAutoCommit(false);
+        try {
+            var migrationReceipt = migrationReceipt(migrations());
+            requirePrepared(connection, new Prepared(Deployment.from(previous), migrationReceipt));
+            requireSettledForUpgrade(connection);
+            try (var update = connection.prepareStatement("""
+                    UPDATE agent_runtime.full_deployment SET release_id=?,content_digest=?,archive_sha256=?
+                    WHERE singleton AND tenant=? AND app_code=? AND release_id=?
+                    """)) {
+                update.setString(1, next.releaseId());
+                update.setString(2, next.contentDigest());
+                update.setString(3, next.archiveSha256());
+                update.setString(4, previous.tenant());
+                update.setString(5, previous.appCode());
+                update.setString(6, previous.releaseId());
+                if (update.executeUpdate() != 1) throw incompatible();
+            }
+            try (var statement = connection.createStatement()) {
+                statement.execute("DROP SCHEMA agent_runtime_upgrade_pending");
+            }
+            verifyRestoredSnapshot(connection, next);
+            connection.commit();
+        } catch (SQLException | RuntimeException failure) {
+            rollback(connection);
+            throw failure;
+        }
+    }
+
+    private static void requireSettledForUpgrade(Connection connection) throws SQLException {
+        try (var statement = connection.createStatement(); var rows = statement.executeQuery("""
+                SELECT EXISTS(
+                    SELECT 1 FROM agent_runtime.full_task WHERE state NOT IN ('SUCCEEDED','FAILED')
+                    UNION ALL SELECT 1 FROM agent_runtime.runtime_turn WHERE status='RUNNING'
+                    UNION ALL SELECT 1 FROM agent_runtime.full_write_attempt WHERE state IN ('DISPATCHED','UNKNOWN')
+                )
+                """)) {
+            if (!rows.next() || rows.getBoolean(1)) {
+                throw new InstallRejected("FULL_UPGRADE_STATE_UNSETTLED", "Reconcile the source writes and drain runs before backing up");
+            }
+        }
+    }
+
     void verifyRestoredSnapshot(Connection connection, RuntimeInstaller.Installation candidate) throws SQLException {
         requireDedicatedDatabase(connection);
         requirePrepared(connection, new Prepared(Deployment.from(candidate), migrationReceipt(migrations())));

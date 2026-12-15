@@ -90,7 +90,18 @@ final class FullPostgresSnapshot {
 
     static Candidate restoreCandidate(RuntimeInstaller installer, Handoff handoff, FullPostgres target, Path pgBin,
                                       Path snapshot, String trustedReceiptSha256) throws IOException, SQLException {
+        return restore(installer, handoff, target, pgBin, snapshot, trustedReceiptSha256, null);
+    }
+
+    static Candidate upgradeCandidate(RuntimeInstaller installer, Handoff previous, Handoff next, FullPostgres target,
+                                      Path pgBin, Path snapshot, String trustedReceiptSha256) throws IOException, SQLException {
+        return restore(installer, previous, target, pgBin, snapshot, trustedReceiptSha256, next);
+    }
+
+    private static Candidate restore(RuntimeInstaller installer, Handoff handoff, FullPostgres target, Path pgBin,
+                                     Path snapshot, String trustedReceiptSha256, Handoff next) throws IOException, SQLException {
         var selected = verify(installer, handoff);
+        if (next != null) verifyUpgrade(selected, verify(installer, next));
         Path directory = snapshot.toAbsolutePath().normalize();
         var receipt = readReceipt(directory, trustedReceiptSha256);
         verifyScope(receipt, selected);
@@ -104,6 +115,7 @@ final class FullPostgresSnapshot {
             verifyScope(receipt, verify(installer, handoff));
             try (var guard = target.openEmptySnapshotTarget(receipt.sourceDatabase())) {
                 var db = FullPostgres.databaseIdentity(guard);
+                if (next != null) target.markUpgradeTarget(guard);
                 // The authenticated dump contains only agent_runtime. A restore-side filter would skip CREATE SCHEMA.
                 nativeProcess(target, db, pgRestore, "FULL_SNAPSHOT_RESTORE_FAILED",
                         "--no-password", "--single-transaction", "--exit-on-error",
@@ -111,11 +123,26 @@ final class FullPostgresSnapshot {
                         verified.toString());
                 // Recheck against the current trust state before attesting the restored candidate. Never change active state.
                 var current = verify(installer, handoff);
+                if (next != null) {
+                    var replacement = verify(installer, next);
+                    verifyUpgrade(current, replacement);
+                    target.rebindUpgradeTarget(guard, current, replacement);
+                    return new Candidate(db.name(), trustedReceiptSha256, replacement);
+                }
                 target.verifyRestoredSnapshot(guard, current);
                 return new Candidate(db.name(), trustedReceiptSha256, current);
             }
         } finally {
             removeStaging(staging);
+        }
+    }
+
+    static void verifyUpgrade(RuntimeInstaller.Installation previous, RuntimeInstaller.Installation next) {
+        if (!previous.tenant().equals(next.tenant()) || !previous.appCode().equals(next.appCode())) {
+            throw rejected("FULL_SNAPSHOT_SCOPE_MISMATCH", "The candidate must belong to the same deployment");
+        }
+        if (previous.releaseId().equals(next.releaseId())) {
+            throw rejected("FULL_UPGRADE_SAME_RELEASE", "Use restore-candidate when retaining the exact signed release");
         }
     }
 

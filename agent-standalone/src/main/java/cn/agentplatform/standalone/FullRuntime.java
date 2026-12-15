@@ -34,13 +34,7 @@ final class FullRuntime {
         postgres.check(install);
         var wiring = LiteRuntime.bindRelease(config, bundle, clock);
         var writes = writeOperations(config, settings, install, postgres, spool, clock);
-        var reviewerSettings = settings.path("writeConfirmation").path("reviewers");
-        if (wiring.tools().codes().stream().anyMatch(code -> wiring.tools().require(code).sideEffect())
-                && reviewerSettings.isEmpty()) {
-            throw new InstallRejected("WRITE_CONFIRMATION_UNAVAILABLE", "Configure a local reviewer for the signed write skills");
-        }
-        var modelRoute = new RuntimeModels(config, bundle.models(), clock).routing();
-        modelRoute.probe();
+        var modelRoute = checkReadiness(config, full, wiring, clock);
         var journal = new FullTaskJournal(postgres::open);
         var sessions = new SessionState(postgres, install, bundle.app(), clock);
         var assets = new LocalSessionAssets(postgres, install, clock);
@@ -84,6 +78,23 @@ final class FullRuntime {
             process.close();
             throw failure;
         }
+    }
+
+    static void checkCandidate(Path config, RuntimeInstaller.FullInstall full, Clock clock) throws IOException, SQLException {
+        var wiring = LiteRuntime.bindRelease(config, full.bundle(), clock);
+        WriteApproval.read(wiring.settings().path("writeConfirmation"), config.getParent(), null, clock);
+        checkReadiness(config, full, wiring, clock);
+    }
+
+    private static FullModelRoute checkReadiness(Path config, RuntimeInstaller.FullInstall full,
+                                                  LiteRuntime.Wiring wiring, Clock clock) throws IOException {
+        if (wiring.tools().codes().stream().anyMatch(code -> wiring.tools().require(code).sideEffect())
+                && wiring.settings().path("writeConfirmation").path("reviewers").isEmpty()) {
+            throw new InstallRejected("WRITE_CONFIRMATION_UNAVAILABLE", "Configure a local reviewer for the signed write skills");
+        }
+        var route = new RuntimeModels(config, full.bundle().models(), clock).routing();
+        route.probe();
+        return route;
     }
 
     static FullWriteDispatch writeOperations(Path config, JsonNode settings, RuntimeInstaller.Installation install,

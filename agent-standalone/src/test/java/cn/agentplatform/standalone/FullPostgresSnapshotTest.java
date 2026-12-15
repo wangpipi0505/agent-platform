@@ -159,6 +159,45 @@ final class FullPostgresSnapshotTest {
         assertTrue(hasRestoredSchema(source.database()));
     }
 
+    @Test
+    void crossReleaseCandidateKeepsTheSourceIntactAndCarriesSettledWriteFacts() throws Exception {
+        var previous = bundle(1);
+        var next = bundle(2);
+        var source = database("snap_upgrade_source_");
+        var denied = database("snap_upgrade_denied_");
+        var target = database("snap_upgrade_target_");
+        source.postgres().prepare(installation(previous));
+        seedState(source.database(), previous.releaseId());
+        var unsettled = FullPostgresSnapshot.backup(installer, previous, source.postgres(), PG_BIN, work.resolve("unsettled"));
+        rejected("FULL_UPGRADE_SAME_RELEASE", () -> FullPostgresSnapshot.upgradeCandidate(installer, previous, previous,
+                denied.postgres(), PG_BIN, unsettled.directory(), unsettled.receiptSha256()));
+        assertFalse(hasRestoredSchema(denied.database()));
+        rejected("FULL_UPGRADE_STATE_UNSETTLED", () -> FullPostgresSnapshot.upgradeCandidate(installer, previous, next,
+                denied.postgres(), PG_BIN, unsettled.directory(), unsettled.receiptSha256()));
+        rejected("FULL_POSTGRES_NOT_DEDICATED", () -> denied.postgres().check(installation(previous)));
+        source.postgres().check(installation(previous));
+        assertEquals(1, count(source.database(), "SELECT count(*) FROM agent_runtime.full_write_attempt WHERE state='UNKNOWN'"));
+
+        execute(source.database(), """
+                UPDATE agent_runtime.full_write_attempt SET state='APPLIED',settled_at=clock_timestamp();
+                UPDATE agent_runtime.full_task SET state='SUCCEEDED',result='{}',owner=NULL,lease_until=NULL;
+                """);
+        String settledFacts = facts(source.database());
+        var backup = FullPostgresSnapshot.backup(installer, previous, source.postgres(), PG_BIN, work.resolve("settled"));
+        var result = FullPostgresSnapshot.upgradeCandidate(installer, previous, next, target.postgres(), PG_BIN,
+                backup.directory(), backup.receiptSha256());
+        assertEquals(next.releaseId(), result.installation().releaseId());
+        assertEquals(target.database(), result.database());
+        assertEquals(settledFacts, facts(target.database()));
+        assertEquals(settledFacts, facts(source.database()));
+        assertEquals(1, count(target.database(), "SELECT count(*) FROM agent_runtime.runtime_session"));
+        assertEquals(2, count(target.database(), "SELECT count(*) FROM agent_runtime.full_write_attempt WHERE state='APPLIED'"));
+        target.postgres().check(installation(next));
+        source.postgres().check(installation(previous));
+        rejected("FULL_POSTGRES_RELEASE_MISMATCH", () -> target.postgres().check(installation(previous)));
+        rejected("FULL_POSTGRES_RELEASE_MISMATCH", () -> source.postgres().check(installation(next)));
+    }
+
     private static void seedState(String database, String release) throws SQLException {
         try (var connection = connect(database)) {
             connection.setAutoCommit(false);

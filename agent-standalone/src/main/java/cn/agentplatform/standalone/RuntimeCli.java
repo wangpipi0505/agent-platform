@@ -32,6 +32,8 @@ public final class RuntimeCli {
             Map.entry("full-start", fullOptions("confirmation-spool")),
             Map.entry("full-backup", fullOptions("pg-bin", "out")),
             Map.entry("full-restore-candidate", fullOptions("pg-bin", "snapshot", "receipt-sha256", "target-config")),
+            Map.entry("full-upgrade-candidate", fullOptions("pg-bin", "snapshot", "receipt-sha256", "target-config",
+                    "candidate-bundle", "candidate-delivery-root", "candidate-release-id", "candidate-archive-sha256")),
             Map.entry("full-models", FULL_HANDOFF_OPTIONS),
             Map.entry("full-model-check", FULL_HANDOFF_OPTIONS),
             Map.entry("full-model-apply", fullOptions("settings")),
@@ -135,8 +137,8 @@ public final class RuntimeCli {
                 Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().unstarted(process::close));
                 yield Map.of("status", "READY", "port", process.port(), "installation", full.installation());
             }
-            case "full-backup", "full-restore-candidate" ->
-                fullSnapshot("full-backup".equals(args[0]), configFile, settings, config, runtime, options);
+            case "full-backup", "full-restore-candidate", "full-upgrade-candidate" ->
+                fullSnapshot(args[0], configFile, settings, config, runtime, options, clock);
             case "full-models", "full-model-check", "full-model-apply" -> {
                 var full = fullRuntimeBundle(runtime, options);
                 var models = new RuntimeModels(configFile, full.bundle().models(), clock);
@@ -250,14 +252,14 @@ public final class RuntimeCli {
         }
     }
 
-    private static Map<String, Object> fullSnapshot(boolean backup, Path configFile, JsonNode settings,
-            InstallConfiguration config, RuntimeInstaller runtime, Map<String, String> options) throws IOException {
+    private static Map<String, Object> fullSnapshot(String command, Path configFile, JsonNode settings,
+            InstallConfiguration config, RuntimeInstaller runtime, Map<String, String> options, Clock clock) throws IOException {
         Path archive = path(options, "bundle").toAbsolutePath().normalize();
         var handoff = new FullPostgresSnapshot.Handoff(archive, deliveryRoot(options, archive), options.get("release-id"),
                 options.get("archive-sha256"));
         var pgBin = path(options, "pg-bin");
         try {
-            if (backup) {
+            if ("full-backup".equals(command)) {
                 var snapshot = FullPostgresSnapshot.backup(runtime, handoff, postgres(settings, configFile), pgBin,
                         path(options, "out"));
                 return Map.of("status", "BACKED_UP", "snapshot", snapshot);
@@ -268,8 +270,25 @@ public final class RuntimeCli {
             if (!"full".equals(targetConfig.profile()) || !config.tenant().equals(targetConfig.tenant())) {
                 throw new InstallRejected("FULL_POSTGRES_SCOPE_MISMATCH", "The restore candidate must match the current deployment tenant");
             }
-            var candidate = FullPostgresSnapshot.restoreCandidate(runtime, handoff, postgres(targetSettings, target), pgBin,
-                    path(options, "snapshot"), required(options, "receipt-sha256"));
+            var targetDatabase = postgres(targetSettings, target);
+            var snapshot = path(options, "snapshot");
+            String receipt = required(options, "receipt-sha256");
+            if ("full-upgrade-candidate".equals(command)) {
+                if (!config.trustRoot().equals(targetConfig.trustRoot()) || !config.trustState().equals(targetConfig.trustState())) {
+                    throw new InstallRejected("FULL_UPGRADE_TRUST_MISMATCH", "Use the current deployment trust files for both releases");
+                }
+                var previous = runtime.verifyFullHandoff(handoff.bundle(), handoff.deliveryRoot(), handoff.releaseId(), handoff.archiveSha256());
+                var archivePath = path(options, "candidate-bundle").toAbsolutePath().normalize();
+                Path root = options.containsKey("candidate-delivery-root") ? path(options, "candidate-delivery-root") : archivePath.getParent();
+                var next = new FullPostgresSnapshot.Handoff(archivePath, root, required(options, "candidate-release-id"),
+                        required(options, "candidate-archive-sha256"));
+                var verified = runtime.verifyFullRuntime(next.bundle(), next.deliveryRoot(), next.releaseId(), next.archiveSha256());
+                FullPostgresSnapshot.verifyUpgrade(previous, verified.installation());
+                FullRuntime.checkCandidate(target, verified, clock);
+                var candidate = FullPostgresSnapshot.upgradeCandidate(runtime, handoff, next, targetDatabase, pgBin, snapshot, receipt);
+                return Map.of("status", "UPGRADE_CANDIDATE_VERIFIED", "candidate", candidate);
+            }
+            var candidate = FullPostgresSnapshot.restoreCandidate(runtime, handoff, targetDatabase, pgBin, snapshot, receipt);
             return Map.of("status", "RESTORE_CANDIDATE_VERIFIED", "candidate", candidate);
         } catch (SQLException failure) {
             throw new InstallRejected("FULL_STATE_UNAVAILABLE", "Cannot validate the PostgreSQL backup or restore candidate");
