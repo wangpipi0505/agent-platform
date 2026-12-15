@@ -6,6 +6,7 @@ import cn.agentplatform.skill.domain.ProcessContract;
 import cn.agentplatform.skill.domain.SkillDigest;
 import cn.agentplatform.skill.domain.SkillRules;
 import cn.agentplatform.skill.infra.AdapterRegistry;
+import cn.agentplatform.skill.infra.DocumentToolkitAccess;
 import cn.agentplatform.skill.infra.McpAdapter;
 import cn.agentplatform.skill.infra.OpenApiHttpMapping;
 import cn.agentplatform.skill.infra.ProcessWhitelist;
@@ -467,6 +468,7 @@ public class SkillCatalog {
                         // 合并语义——正文与 frontmatter 是一份完整文档，局部拼接只会制造半旧契约。
                         contract = guideContract(effective);
                     } else {
+                        if (DocumentToolkitAccess.skill(code)) effective.put("code", code);
                         contract = normalize(toolEffective(all, effective));
                     }
                     String sha = Digest.sha256(Json.canonical(contract));
@@ -538,6 +540,9 @@ public class SkillCatalog {
         for (String field : List.of("exposure", "pagination"))
             if (previous.containsKey(field) && !effective.containsKey(field))
                 effective.put(field, previous.get(field));
+        if (DocumentToolkitAccess.skill(Objects.toString(effective.get("code"), ""))
+                && previous.containsKey("bindingRefs") && !effective.containsKey("bindingRefs"))
+            effective.put("bindingRefs", previous.get("bindingRefs"));
         boolean projected =
                 previous.containsKey("exposure")
                         || (previous.get("importSource") instanceof Map<?, ?> source
@@ -609,6 +614,9 @@ public class SkillCatalog {
             OpenApiHttpMapping.validate(mapped);
         } else if (!type.equals("ALGORITHM") && !process) SkillRules.endpoint(endpoint);
         result.put("endpoint", endpoint);
+        String code = Objects.toString(body.get("code"), "");
+        if (DocumentToolkitAccess.skill(code) && body.containsKey("bindingRefs"))
+            result.put("bindingRefs", List.of(ApprovedConnectionResolver.freezeDocumentBinding(body.get("bindingRefs"), code)));
         String auth =
                 Objects.toString(
                         body.getOrDefault("authRef", invocation.getOrDefault("authRef", "")), "");
@@ -1105,23 +1113,18 @@ public class SkillCatalog {
                     String connectionSql =
                             "select count(*) from skill.connection_test where tenant_id=?"
                                     + " and skill_version_id=? and candidate_sha256=? and passed";
-                    if (evidenceDigestGate) connectionSql += " and semantic_digest=?";
-                    Integer connections =
-                            evidenceDigestGate
-                                    ? db.queryForObject(
-                                            connectionSql,
-                                            Integer.class,
-                                            tenant(),
-                                            id,
-                                            candidate.get("sha256"),
-                                            digest)
-                                    : db.queryForObject(
-                                            connectionSql,
-                                            Integer.class,
-                                            tenant(),
-                                            id,
-                                            candidate.get("sha256"));
-                    if (connections == 0)
+                    var connectionArguments = new ArrayList<Object>(List.of(tenant(), id, candidate.get("sha256")));
+                    if (evidenceDigestGate) {
+                        connectionSql += " and semantic_digest=?";
+                        connectionArguments.add(digest);
+                    }
+                    if (DocumentToolkitAccess.skill(code)) {
+                        var binding = ApprovedConnectionResolver.freezeDocumentBinding(candidate.get("bindingRefs"), code);
+                        connectionSql += " and report->>'action'='PREVIEW' and report->'binding'=?::jsonb";
+                        connectionArguments.add(Json.write(binding));
+                    }
+                    Integer connections = db.queryForObject(connectionSql, Integer.class, connectionArguments.toArray());
+                    if (connections == null || connections == 0)
                         throw error(
                                 409,
                                 "CONNECTION_TEST_REQUIRED",

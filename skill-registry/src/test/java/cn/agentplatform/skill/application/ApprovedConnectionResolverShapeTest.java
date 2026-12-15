@@ -43,6 +43,19 @@ class ApprovedConnectionResolverShapeTest {
     }
 
     @Test
+    void documentContractFreezesOnlyTheApprovedBindingCoordinates() {
+        var read = Map.<String, Object>of("profileId", "doc-toolkit", "profileRev", 1,
+                "bindingId", "doc-toolkit", "bindingRev", 2, "environment", "test", "operation", "docx.read");
+        assertEquals(read, ApprovedConnectionResolver.freezeDocumentBinding(List.of(read), DocumentToolkitInvocation.DOCX_READ));
+        assertThrows(PlatformException.class,
+                () -> ApprovedConnectionResolver.freezeDocumentBinding(List.of(read), DocumentToolkitInvocation.DOCX_WRITE));
+        var unexpectedEndpoint = new java.util.LinkedHashMap<>(read);
+        unexpectedEndpoint.put("endpoint", "http://127.0.0.1:8080");
+        assertThrows(PlatformException.class,
+                () -> ApprovedConnectionResolver.freezeDocumentBinding(List.of(unexpectedEndpoint), DocumentToolkitInvocation.DOCX_READ));
+    }
+
+    @Test
     void malformedDigestIsProtocolFailureNotSilentSuccess() {
         var error = assertThrows(PlatformException.class,
                 () -> ApprovedConnectionResolver.shape(Json.read(payload("not-a-digest", "API_KEY", "[]")), "crm-primary", 1));

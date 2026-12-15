@@ -23,7 +23,7 @@ public final class ServiceRoutePolicy {
         var enabled = new HashMap<Handler, String>();
         for (var row : routes) {
             if ((!AuthorityProperties.SERVICES.contains(Objects.toString(row.target(), ""))
-                    && !DocumentToolkitInvocation.route(row))
+                    && !DocumentToolkitInvocation.route(row) && !DocumentToolkitPreview.route(row))
                     || !Set.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD", "ANY").contains(Objects.toString(row.method(), ""))
                     || row.template() == null || !row.template().startsWith("/")
                     || row.template().contains("?") || row.template().contains("#")

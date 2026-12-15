@@ -4,6 +4,8 @@ import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.authority.AuthorityContext;
 import cn.agentplatform.common.authority.CurrentAuthorityClient;
 import cn.agentplatform.common.authority.DocumentToolkitInvocation;
+import cn.agentplatform.common.authority.DocumentToolkitPreview;
+import cn.agentplatform.skill.domain.SkillRules;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -38,12 +40,36 @@ public final class DocumentToolkitAccess {
     }
 
     Map<String, Object> bind(Map<String, Object> approved, DocumentToolkitInvocation invocation) {
+        requireApproved(approved, DocumentToolkitInvocation.DOCX_WRITE.equals(invocation.skillCode()));
+        var contract = new LinkedHashMap<>(approved);
+        contract.put(RUNTIME_KEY, invocation);
+        return Collections.unmodifiableMap(contract);
+    }
+
+    URI previewEndpoint(Map<String, Object> approved, DocumentToolkitPreview preview) {
+        requireApproved(approved, "write".equals(preview.operation()));
+        var endpoint = allowedOrigin + DocumentToolkitPreview.PATH;
+        ApprovedConnectionExecution.check(approved, endpoint, "POST");
+        return URI.create(endpoint);
+    }
+
+    String previewBearer(DocumentToolkitPreview preview) {
+        var configured = client.getIfAvailable();
+        if (configured == null) throw denied();
+        return "Bearer " + configured.forwardDocumentPreview(AuthorityContext.current(), DocumentToolkitPreview.ACTION, preview).value();
+    }
+
+    String previewId(DocumentToolkitPreview preview) {
+        var parent = AuthorityContext.current();
+        return preview.previewId(parent.delegation().subject(), parent.operation().operationId());
+    }
+
+    private void requireApproved(Map<String, Object> approved, boolean writes) {
         if (!(approved.get(ApprovedConnectionExecution.KEY) instanceof ApprovedConnectionExecution connection)
                 || !"doc-toolkit".equals(connection.bindingId()) || !"HTTP_SYNC".equals(connection.protocol())
                 || !"NONE".equals(connection.authKind()) || !allowedOrigin.equals(origin(URI.create(connection.baseEndpoint())))) {
             throw denied();
         }
-        boolean writes = DocumentToolkitInvocation.DOCX_WRITE.equals(invocation.skillCode());
         if (!(approved.get("execution") instanceof Map<?, ?> execution)
                 || !"POST".equals(approved.get("httpMethod"))
                 || !(allowedOrigin + (writes ? "/v1/docx/write" : "/v1/docx/read")).equals(approved.get("endpoint"))
@@ -54,10 +80,11 @@ public final class DocumentToolkitAccess {
         if (writes
                 && (!(approved.get("returnSpec") instanceof Map<?, ?> spec)
                     || !(spec.get("artifactSources") instanceof Map<?, ?> sources)
-                    || !sources.keySet().equals(java.util.Set.of("$.outputFileId")))) throw denied();
-        var contract = new LinkedHashMap<>(approved);
-        contract.put(RUNTIME_KEY, invocation);
-        return Collections.unmodifiableMap(contract);
+                    || !sources.keySet().equals(java.util.Set.of("$.outputFileId"))
+                    || !SkillRules.APPROVAL_MODE_SINGLE_STEP.equals(SkillRules.approvalMode(approved))
+                    || !(execution.get("approval") instanceof Map<?, ?> approval)
+                    || !"STANDARD".equals(java.util.Objects.toString(approval.get("risk"), "STANDARD"))
+                    || MultipartFormMapping.documentIntentInput(approved) == null)) throw denied();
     }
 
     public String requestId(DocumentToolkitInvocation invocation) {

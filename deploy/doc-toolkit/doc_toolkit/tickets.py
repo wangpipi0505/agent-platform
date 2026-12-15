@@ -6,7 +6,7 @@ from time import time
 
 import jwt
 
-from .protocol import AUDIENCE, REQUEST_ID, SHA256, PublicError, json_bytes, json_object
+from .protocol import AUDIENCE, DOCX_PREVIEW, PREVIEW_ID, REQUEST_ID, SHA256, PublicError, json_bytes, json_object
 
 
 COMPACT_JWS = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
@@ -28,6 +28,23 @@ class Grant:
 
     def owner(self):
         return self.caller, self.tenant, self.principal, self.request_id
+
+    def require_live(self):
+        if self.expires_at <= int(time()):
+            raise PublicError(401, "NO_PERMISSION")
+
+
+@dataclass(frozen=True)
+class PreviewGrant:
+    issuer: str
+    caller: str
+    tenant: str
+    principal: str
+    request_id: str
+    skill_code: str
+    skill_version_id: int
+    contract_sha256: str
+    expires_at: int
 
     def require_live(self):
         if self.expires_at <= int(time()):
@@ -107,7 +124,6 @@ class TicketVerifier:
             or operation.get("resource") != resource
             or not isinstance(resource, dict)
             or resource.keys() != {"kind", "id", "version_digest"}
-            or resource["kind"] != "app-version"
             or not _identifier(resource["id"])
             or not isinstance(resource["version_digest"], str)
             or not SHA256.fullmatch(resource["version_digest"].removeprefix("sha256:"))
@@ -122,11 +138,33 @@ class TicketVerifier:
             or expires > min(operation_expiry, grant_expiry)
         ):
             raise PublicError(403, "NO_PERMISSION")
+        if action == DOCX_PREVIEW:
+            return self._preview(claims, resource, tenant, principal, expires)
+        if resource["kind"] != "app-version" or "document_preview" in claims:
+            raise PublicError(403, "NO_PERMISSION")
         invocation = claims.get("document_invocation")
         request_id, created = self._invocation(invocation, action, claims["iat"])
         resource_hash = hashlib.sha256(json_bytes(resource)).hexdigest()
         binding_hash = hashlib.sha256(json_bytes([resource, invocation])).hexdigest()
         return Grant(self._issuer, self._caller, tenant, principal, request_id, resource_hash, binding_hash, created, expires)
+
+    def _preview(self, claims, resource, tenant, principal, expires):
+        identity = json_bytes([tenant, principal])
+        if (resource != {"kind": "platform-build", "id": hashlib.sha256(identity).hexdigest(),
+                         "version_digest": hashlib.sha256(b"platform-build.v1:" + identity).hexdigest()}
+                or claims["operation"].get("source_kind") != "PORTAL" or "document_invocation" in claims):
+            raise PublicError(403, "NO_PERMISSION")
+        preview = claims.get("document_preview")
+        if not isinstance(preview, dict) or preview.keys() != {"preview_id", "skill_code", "skill_version_id", "contract_sha256"}:
+            raise PublicError(403, "NO_PERMISSION")
+        request_id, skill = preview["preview_id"], preview["skill_code"]
+        version, digest = preview["skill_version_id"], preview["contract_sha256"]
+        if (not isinstance(request_id, str) or not PREVIEW_ID.fullmatch(request_id)
+                or skill not in ("doc_docx_read", "doc_docx_write")
+                or type(version) is not int or not 0 < version < 2**63
+                or not isinstance(digest, str) or not digest.startswith("sha256:") or not SHA256.fullmatch(digest[7:])):
+            raise PublicError(403, "NO_PERMISSION")
+        return PreviewGrant(self._issuer, self._caller, tenant, principal, request_id, skill, version, digest, expires)
 
     @staticmethod
     def _invocation(invocation, action, issued):

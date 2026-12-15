@@ -321,6 +321,12 @@ public class SkillExecution {
                 confirmation.put("args", arguments);
                 confirmation.put("callId", callId);
                 confirmation.put("skillVersionId", versionId);
+                if (documentWrite) {
+                    confirmation.put("skillContractSha256", registration.path("skill_contract_sha256").textValue());
+                    confirmation.put("approvalMode", SkillRules.APPROVAL_MODE_SINGLE_STEP);
+                    confirmation.put("risk", "STANDARD");
+                    confirmation.put("businessIntentInput", object(executionPolicy.get("approval")).get("businessIntentInput"));
+                }
                 if (prepareMode)
                     confirmation.put(
                             "actionPlan",

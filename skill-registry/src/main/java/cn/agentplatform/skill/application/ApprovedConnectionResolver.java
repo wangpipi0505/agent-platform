@@ -4,6 +4,7 @@ import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.authority.DocumentToolkitInvocation;
+import cn.agentplatform.common.authority.DocumentToolkitPreview;
 import cn.agentplatform.skill.infra.ConnectionResolutionReceipts;
 import cn.agentplatform.skill.infra.ApprovedConnectionExecution;
 import cn.agentplatform.skill.infra.DocumentToolkitAccess;
@@ -72,11 +73,11 @@ public class ApprovedConnectionResolver {
     }
 
     private Map<String, Object> facts(String skillCode, String profileId, int profileRev, String environment) {
-        return facts(skillCode, profileId, profileRev, environment, null, 0, null);
+        return facts(skillCode, profileId, profileRev, environment, null, 0, null, null);
     }
 
     private Map<String, Object> facts(String skillCode, String profileId, int profileRev, String environment,
-            String bindingId, int bindingRev, String grantee) {
+            String bindingId, int bindingRev, String grantee, DocumentToolkitPreview preview) {
         if (!SKILL_CODE.matcher(skillCode).matches())
             throw new PlatformException(400, "INVALID_INPUT", "技能编码格式不合法: " + skillCode);
         if (!ID.matcher(profileId).matches())
@@ -94,7 +95,8 @@ public class ApprovedConnectionResolver {
         if (bindingId != null) query.add("bindingId=" + encode(bindingId)).add("bindingRev=" + bindingRev)
                 .add("grantee=" + encode(grantee));
         if (query.length() > 0) url += "?" + query;
-        return shape(clients.get(url), profileId, profileRev);
+        var resolved = preview == null ? clients.get(url) : clients.getDocumentPreviewBinding(url, preview);
+        return shape(resolved, profileId, profileRev);
     }
 
     /**
@@ -109,9 +111,15 @@ public class ApprovedConnectionResolver {
      * 4) 调用方不能自带 tenantId：租户只来自已验票据，引用里出现租户字段即视为伪造。
      */
     public Map<String, Object> gate(Map<String, Object> contract, Map<String, Object> request, String skillCode) {
-        List<Map<String, Object>> refs = bindingRefs(request.get("bindingRefs"),
-                contract == null ? null : contract.get("bindingRefs"));
-        if (DocumentToolkitAccess.skill(skillCode)) refs = documentBinding(refs, skillCode);
+        return gate(contract, request, skillCode, null);
+    }
+
+    private Map<String, Object> gate(Map<String, Object> contract, Map<String, Object> request, String skillCode,
+                                     DocumentToolkitPreview preview) {
+        Object frozen = contract == null ? null : contract.get("bindingRefs");
+        List<Map<String, Object>> refs = DocumentToolkitAccess.skill(skillCode)
+                ? resolveDocumentBindings(frozen, request.get("bindingRefs"), skillCode)
+                : bindingRefs(request.get("bindingRefs"), frozen);
         if (refs.isEmpty()) return Map.of("refs", List.of());
         Actor actor = Actor.current();
         // code 已由 SkillExecution 与精确 skill_version 核对；请求/ref 自报身份与用途从不参与授权。
@@ -149,7 +157,7 @@ public class ApprovedConnectionResolver {
                     || bindingRevision.doubleValue() != bindingRevision.intValue())
                 throw new PlatformException(400, "CONNECTION_BINDING_REQUIRED", "受控执行必须固定 bindingId/bindingRev");
             Map<String, Object> facts = facts(skillCode, profileId, rev.intValue(), environment,
-                    bindingId, bindingRevision.intValue(), grantee);
+                    bindingId, bindingRevision.intValue(), grantee, preview);
             List<?> allow = facts.get("operationAllowlist") instanceof List<?> list ? list : List.of();
             if (!allow.contains(operation))
                 throw new PlatformException(400, "CONNECTION_OPERATION_NOT_ALLOWED",
@@ -202,7 +210,16 @@ public class ApprovedConnectionResolver {
     }
 
     public Map<String, Object> executionContract(Map<String, Object> contract, Map<String, Object> request, String code) {
-        List<?> checked = (List<?>) gate(contract, request, code).get("refs");
+        return applyApproved(contract, gate(contract, request, code));
+    }
+
+    Map<String, Object> previewContract(Map<String, Object> contract, Map<String, Object> binding,
+                                        DocumentToolkitPreview preview) {
+        return applyApproved(contract, gate(contract, Map.of("bindingRefs", List.of(binding)), preview.skillCode(), preview));
+    }
+
+    private static Map<String, Object> applyApproved(Map<String, Object> contract, Map<String, Object> facts) {
+        List<?> checked = (List<?>) facts.get("refs");
         if (checked.isEmpty()) return contract;
         if (checked.size() != 1)
             throw new PlatformException(400, "CONNECTION_BINDING_AMBIGUOUS", "单次技能执行必须精确固定一个连接");
@@ -211,7 +228,7 @@ public class ApprovedConnectionResolver {
     }
 
     static List<Map<String, Object>> documentBinding(List<Map<String, Object>> refs, String skillCode) {
-        String operation = DocumentToolkitInvocation.DOCX_WRITE.equals(skillCode) ? "docx.write" : "docx.read";
+        String operation = documentOperation(skillCode);
         // A published app can grant both operations. Only the selected exact skill's operation
         // goes to the runtime resolver, which still checks the retained profile and binding revision.
         var selected = refs.stream().filter(ref -> "doc-toolkit".equals(ref.get("profileId"))
@@ -219,6 +236,41 @@ public class ApprovedConnectionResolver {
         if (selected.size() != 1)
             throw new PlatformException(403, "DOCUMENT_TOOLKIT_SCOPE_DENIED", "文档技能需要唯一的已批准固定操作");
         return selected;
+    }
+
+    private static List<Map<String, Object>> resolveDocumentBindings(Object frozen, Object runtime, String skillCode) {
+        if (frozen == null) return documentBinding(bindingRefs(runtime, null), skillCode);
+        var selected = List.of(freezeDocumentBinding(frozen, skillCode));
+        var sameOperation = bindingRefs(runtime, null).stream()
+                .filter(ref -> documentOperation(skillCode).equals(ref.get("operation"))).toList();
+        if (!sameOperation.isEmpty() && !Json.canonical(selected).equals(Json.canonical(sameOperation)))
+            throw new PlatformException(409, "DOCUMENT_TOOLKIT_BINDING_CHANGED", "应用连接不得覆盖技能已发布的文档操作绑定");
+        return selected;
+    }
+
+    static Map<String, Object> freezeDocumentBinding(Object value, String skillCode) {
+        if (!(value instanceof List<?> refs) || refs.size() != 1 || !(refs.getFirst() instanceof Map<?, ?> ref))
+            throw new PlatformException(400, "DOCUMENT_TOOLKIT_BINDING_REQUIRED", "文档技能需要一个精确的连接版本");
+        var keys = Set.of("profileId", "profileRev", "bindingId", "bindingRev", "environment", "operation");
+        if (!ref.keySet().containsAll(keys) || ref.size() != keys.size() + (ref.containsKey("resolutionDigest") ? 1 : 0)
+                || !"doc-toolkit".equals(ref.get("profileId")) || !"doc-toolkit".equals(ref.get("bindingId"))
+                || !documentOperation(skillCode).equals(ref.get("operation"))
+                || !(ref.get("environment") instanceof String env) || !ENVIRONMENT.matcher(env).matches()
+                || !revision(ref.get("profileRev")) || !revision(ref.get("bindingRev"))
+                || ref.containsKey("resolutionDigest") && (!(ref.get("resolutionDigest") instanceof String sha) || !DIGEST.matcher(sha).matches()))
+            throw new PlatformException(400, "DOCUMENT_TOOLKIT_BINDING_INVALID", "文档技能连接版本或操作不匹配");
+        var binding = new LinkedHashMap<String, Object>();
+        ref.forEach((key, item) -> binding.put((String) key, item));
+        return binding;
+    }
+
+    private static boolean revision(Object raw) {
+        return raw instanceof Number number && number.doubleValue() == number.intValue()
+                && number.intValue() > 0 && number.intValue() <= 999999999;
+    }
+
+    private static String documentOperation(String code) {
+        return DocumentToolkitInvocation.DOCX_WRITE.equals(code) ? "docx.write" : "docx.read";
     }
 
     /** 多重来源合并：请求引用优先（引擎按调用冻结下发），契约声明只作缺省。 */

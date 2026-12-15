@@ -15,9 +15,26 @@
 
 两种写入以精确冻结技能的协议夹具取证。文档服务实际验了 Authority 发出的签名票和业务字节。平台上传下载和文档协议分别取证，尚待用同一次 Engine 真实调用串接两段。
 
-## 尚待验收
+## 正常预检、发布和真实读取
 
-- 普通门户 `connection-test` 读、写均返回 `403 SYS-AUTH-403`。Authority 已签发 `gateway → skill → engine` 的 `skill.draft-test.start` 票，Engine 的构建资源绑定拦截转入内部受控入口，DOCX 服务在这两项请求期间收到 0 次请求。恢复条件是正式 Engine 入场能仅接收已获准的精确草稿受控测试，并沿用该调用的独立写确认。
-- 正式计划的受保护运行尚需处理 Skill 返回的 `WAITING_APPROVAL`，登记并等待对原 `callId`、技能版本、参数摘要的独立批准，然后按租约恢复。现有计划批准的回执不具备这项发布验收所要求的写批准事实。待补正式权限、审批、防重和恢复实测后签收 22。
+| 路径 | 实测结果 |
+| --- | --- |
+| 草稿专用票与发布门 | 正常门户在本机无默认路由的命名空间完成一次读取及有模板、无模板两次写试渲染。三个同摘要预检均 200，两次越权预检均 403，新增文档调用、SQLite 写回执和 Engine 工具调用均为 0。Python HTTP 定向 9 项及套件 31 项通过。写预检票访问生产写入路由被拒绝。 |
+| 冻结文档连接 | 两个 v1 已通过正常发布，定义未含冻结连接。通过正常草稿升级冻结 `doc-toolkit@1` 档案、`doc-toolkit@1` 环境绑定及 `test` 环境，读写各固定其操作。v2 未生成同版本预检证据前各返回 409。生成精确预检及选型报告后均发布，v1 保持原摘要并由正常发版归档。 |
+| 正常门户模型选型 | 正常 `acceptance` 由真实授权的 `deepseek-flash` 完成，读写各 1/1。只发送标记为 `public` 的合成工具参数和选型问题。文档样本、写入内容和文件字节留在本机。 |
+| 连接与票据回归 | 打入已有 Goal Schema 的候选六模块同 reactor 打包。公共测试 2、Authority 7、Skill 78，共 87 项通过、0 失败、0 跳过。 |
+| 正式 App 评测与发布 | `docx_read_pilot_05f161@1` 冻结唯一 `doc_docx_read@2`，候选 `8f8cfab8efcfbd6c90875871466cc52993e16052c5afe77d27d292d040bbdbd3`，评测 `er_bcf3dd12-43bb-4f77-80a8-d4fb374ee08e` 状态 `ACCEPTED`。 |
+| 单次实际读取与主体隔离 | 经 Gateway 用已确认的精确计划启动 `task-6b0f330921f94adc9edb`，终态 `SUCCEEDED`。`callId=1`、`factId=sf:1:5`、`callKind=FORMAL`、`isMock=false`，同一签名读调用返回 200，五个结构化块逐项匹配 `docx-golden.json`。另一主体请求同任务结果返回 403 `TASK_OWNER_DENIED`。 |
 
-可复查日志位于当前 worktree 的 `.local/b1/platform-docx/`。其中 `build-final.log` 为候选打包，`targeted-commit.log` 记录最终定向测试。历史 `targeted-final.log` 有一项把服务票有效期误与短期决策有效期比较的断言失败。历史 `targeted-approved-connection.log` 在缺少测试环境租户凭据映射时有 6 项失败，补齐测试夹具后复跑全绿。`probe-docx-wire.log` 和 `probe-draft.log` 包含协议和草稿回执。连接配置和实际 APP 发布回执位于 `.local/b1/drafts-api-connected.log` 与 `.local/b1/docx-pilot-evaluate.log`。
+| 普通发布版本 | 技能版本 ID | 冻结候选 SHA-256 |
+| --- | ---: | --- |
+| `doc_docx_read@2` | 17 | `cd722c16160c3345c7b4423321a9716d390a01c7d3affb2c81119a668370b24e` |
+| `doc_docx_write@2` | 18 | `de167a309b5bf457611eba4d5d9a848661162de1f3553b2bd6ce27132ee1ba6d` |
+
+读取事实摘要为 `88d3a15bcb404bc09b69565d5a81fafcad863fadc3d004b746e1a1a8003e5464`。试点计划继承 App 已冻结的唯一技能范围，计划步骤仍以 `skill:code@version#digest` 表达。首轮精简测试快照漏带 `contracts/semantic-runtime-goal-v1.schema.json`，Engine 评测及 App 预检失败，按仓库原 POM 资源声明补入两模块后通过。重试为每个测试任务生成唯一 planId，符合本机 PostgreSQL 的租户内计划唯一约束。
+
+## 单独验收的正式写入
+
+读写技能的普通发布与读取已取证。正式计划独立写确认、按原调用领取、归档后下载，继续以同一候选的写入整链回执验收。预检成功与签名文档协议回执分别证明对应接口阶段。
+
+可复查日志位于当前 worktree 的 `.local/b1/platform-docx/`。`windows-preview-v2-verify.log` 记录候选打包和定向测试，`recovered-preview-isolation.log` 记录预检越权、回执和工具调用计数，`formal-docx-v2-read-retry.log` 与 `formal-docx-v2-write.log` 记录正式技能发布，`formal-docx-v2-app-retry.log` 和 `formal-docx-v2-read-golden.log` 记录正式 App 和读取。历史 `targeted-final.log` 有一项把服务票有效期误与短期决策有效期比较的断言失败。历史 `targeted-approved-connection.log` 在缺少测试环境租户凭据映射时有 6 项失败，补齐测试夹具后复跑通过。`probe-docx-wire.log` 包含 HTTP 协议回执。连接配置和早期试点 App 发布回执位于 `.local/b1/drafts-api-connected.log` 与 `.local/b1/docx-pilot-evaluate.log`。

@@ -298,7 +298,15 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
             AuthorityProtocol.same("platform-build-write", call.resource().kind());
         }
         boolean runAudit = "engine".equals(serviceId) && PlatformBuildRoutes.RUN_AUDIT.equals(template);
-        if ("platform-build".equals(call.resource().kind()) || requiresBuildLookup(request)
+        if (jwt.hasClaim(DocumentToolkitPreview.FIELD)) {
+            verifyDocumentPreviewLookup(jwt, call, mode, operation, request, template);
+        } else if (jwt.hasClaim(DocumentSkillSelection.FIELD)) {
+            if (!"model".equals(serviceId) || !DocumentSkillSelection.modelAction(call.target(), call.action())
+                    || !DocumentSkillSelection.MODEL_PATH.equals(template) || !"POST".equals(request.getMethod())
+                    || !DocumentSkillSelection.MODEL_PATH.equals(request.getRequestURI()) || request.getQueryString() != null)
+                throw AuthorityProtocol.denied();
+            requireDocumentBuildHop(jwt, call, mode, operation);
+        } else if ("platform-build".equals(call.resource().kind()) || requiresBuildLookup(request)
                 || PlatformBuildRoutes.SESSION.equals(template) || runAudit) {
             AuthorityProtocol.same("delegated", mode);
             AuthorityProtocol.same("PORTAL", operation.path("origin_kind").asText());
@@ -344,6 +352,40 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
             &&Objects.equals(jwt.getClaimAsString("caller"),row.caller())&&serviceId.equals(row.target())
             &&request.getMethod().equals(row.method())&&Objects.equals(template,row.template())
             &&call.action().equals(row.action())).findFirst().orElseThrow(AuthorityProtocol::denied);
+    }
+
+    private void verifyDocumentPreviewLookup(Jwt jwt, ServiceCall call, String mode, com.fasterxml.jackson.databind.JsonNode operation,
+                                             HttpServletRequest request, Object template) {
+        if (!"app".equals(serviceId) || !DocumentToolkitPreview.lookupAction(call.target(), call.action())
+                || !DocumentToolkitPreview.RESOLVE_TEMPLATE.equals(template) || !"GET".equals(request.getMethod())
+                || !request.getRequestURI().matches("/internal/connection-profiles/doc-toolkit/versions/[1-9][0-9]{0,8}/resolve")
+                || !request.getParameterMap().keySet().equals(Set.of("environment", "bindingId", "bindingRev", "grantee")))
+            throw AuthorityProtocol.denied();
+        var subject = requireDocumentBuildHop(jwt, call, mode, operation);
+        var preview = DocumentToolkitPreview.verify(Json.tree(jwt.getClaims().get(DocumentToolkitPreview.FIELD)),
+                subject, operation.path("operation_id").textValue());
+        if (!DocumentToolkitPreview.PROFILE.equals(previewParameter(request, "bindingId"))
+                || !previewParameter(request, "environment").matches("[a-z][a-z0-9-]{0,31}")
+                || !previewParameter(request, "bindingRev").matches("[1-9][0-9]{0,8}")
+                || !("skill." + preview.skillCode()).equals(previewParameter(request, "grantee")))
+            throw AuthorityProtocol.denied();
+    }
+
+    private static SubjectKey requireDocumentBuildHop(Jwt jwt, ServiceCall call, String mode,
+                                                       com.fasterxml.jackson.databind.JsonNode operation) {
+        AuthorityProtocol.same("delegated", mode);
+        AuthorityProtocol.same("skill", jwt.getClaimAsString("caller"));
+        AuthorityProtocol.same("PORTAL", operation.path("source_kind").textValue());
+        AuthorityProtocol.same("PORTAL", operation.path("origin_kind").textValue());
+        var subject = new SubjectKey(jwt.getClaimAsString("tenant_id"), jwt.getSubject());
+        AuthorityProtocol.same(PlatformBuildRoutes.resource(subject), call.resource());
+        return subject;
+    }
+
+    private static String previewParameter(HttpServletRequest request, String name) {
+        var values = request.getParameterValues(name);
+        if (values == null || values.length != 1 || values[0] == null) throw AuthorityProtocol.denied();
+        return values[0];
     }
     private static Jwt jwt() {
         var auth=SecurityContextHolder.getContext().getAuthentication();

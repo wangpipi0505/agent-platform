@@ -63,6 +63,8 @@ public final class OpenApiHttpMapping {
         if (multipartForm) {
             for (String inputName : MultipartFormMapping.inputNames(contract))
                 if (!names.add(inputName)) throw invalid("multipart参数名与path/query重复");
+            String intent = MultipartFormMapping.documentIntentInput(contract);
+            if (intent != null && !names.add(intent)) throw invalid("文档写入意图字段仅供平台批准和去重使用");
         }
         var uri = SkillRules.endpoint(replaced);
         if (uri.getRawQuery() != null
@@ -122,7 +124,14 @@ public final class OpenApiHttpMapping {
         Object bodySpec = mapping.get("body");
         String body = bodySpec == null ? "" : bodySpec.toString();
         if (!body.isEmpty()) allowed.add(body);
-        if (multipartForm) allowed.addAll(MultipartFormMapping.inputNames(contract));
+        if (multipartForm) {
+            allowed.addAll(MultipartFormMapping.inputNames(contract));
+            String intent = MultipartFormMapping.documentIntentInput(contract);
+            if (intent != null) {
+                if (!(args.get(intent) instanceof String value) || value.isBlank()) throw invalid("文档写入缺少稳定意图字段");
+                allowed.add(intent);
+            }
+        }
         if (!allowed.containsAll(args.keySet())) throw invalid("输入包含未映射参数");
         if (!query.toString().isEmpty()) endpoint += "?" + query;
         SkillRules.endpoint(endpoint);

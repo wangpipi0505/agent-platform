@@ -1,6 +1,7 @@
 package cn.agentplatform.skill.infra;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.authority.DocumentToolkitInvocation;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -24,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>设计不变量：</p>
  * <ul>
- *   <li>所有部分在调用时全部必填（缺失即PARAM_ERROR），不做可选部分——契约即完整请求形态；</li>
+ *   <li>表单字段必填。文件仅在映射声明 required=false 且输入 Schema 也允许省略时可选；</li>
  *   <li>文件字节数上限、Content-Type白名单在契约中显式声明，白名单禁止通配；</li>
  *   <li>filename由契约固定，禁止从参数或产物元数据注入，杜绝路径注入与不可预测表单形态；</li>
  *   <li>multipart仅支持同步HTTP调用：异步（SUBMIT_QUERY/CALLBACK）的恢复与幂等语义
@@ -69,6 +70,16 @@ public final class MultipartFormMapping {
             }
         }
         return names;
+    }
+
+    static String documentIntentInput(Map<String, Object> contract) {
+        if (!DocumentToolkitInvocation.DOCX_WRITE.equals(contract.get("code"))
+                || !(contract.get("execution") instanceof Map<?, ?> execution)
+                || !Boolean.TRUE.equals(execution.get("sideEffect"))
+                || !(execution.get("approval") instanceof Map<?, ?> approval)
+                || !(approval.get("businessIntentInput") instanceof String field)) return null;
+        if (!field.matches("[A-Za-z_][A-Za-z0-9_]{0,63}")) throw invalid("文档写入意图字段名称不合法");
+        return field;
     }
 
     /**
@@ -127,11 +138,15 @@ public final class MultipartFormMapping {
             var properties = object(schema.getOrDefault("properties", Map.of()));
             var expected = new HashSet<String>(pathQueryNames(mapping));
             expected.addAll(inputNames);
+            String intent = documentIntentInput(contract);
+            if (intent != null && !expected.add(intent)) throw invalid("文档写入意图字段仅供平台批准和去重使用");
             if (!"object".equals(schema.get("type")) || !properties.keySet().equals(expected))
                 throw invalid("输入Schema属性必须与path/query/multipart映射一致");
             var required = schema.getOrDefault("required", List.of());
             if (!(required instanceof List<?> requiredNames))
                 throw invalid("required必须为数组");
+            if (intent != null && (!requiredNames.contains(intent) || !"string".equals(object(properties.get(intent)).get("type"))))
+                throw invalid("文档写入意图字段必须为必填字符串");
             // 存量声明一律必填。显式可选文件必须与输入 Schema 一致。
             for (String name : inputNames)
                 if (requiredNames.contains(name) == optionalFiles.contains(name))

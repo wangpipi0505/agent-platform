@@ -21,6 +21,9 @@ import cn.agentplatform.common.authority.OperationBinding;
 import cn.agentplatform.common.authority.PortalEventsBinding;
 import cn.agentplatform.common.authority.ResourceBinding;
 import cn.agentplatform.common.authority.DocumentToolkitInvocation;
+import cn.agentplatform.common.authority.DocumentToolkitPreview;
+import cn.agentplatform.common.authority.DocumentSkillSelection;
+import cn.agentplatform.common.authority.PlatformBuildRoutes;
 import cn.agentplatform.common.authority.RunObservationSelectors;
 import cn.agentplatform.common.authority.ServiceCall;
 import cn.agentplatform.common.authority.ServiceRoutePolicy;
@@ -239,6 +242,18 @@ public final class DelegatedAuthority {
             if (DocumentToolkitInvocation.action(request.call().target(), request.call().action())) {
                 documentClaims = documentClaims(clientId, request, decision, now);
             }
+            if (request.raw().has(DocumentToolkitPreview.FIELD)) {
+                documentClaims = documentPreviewClaims(clientId, request, decision, operationId);
+            }
+            if (request.raw().has(DocumentSkillSelection.FIELD)) {
+                requireDocumentBuilder(clientId, request, decision, DocumentSkillSelection.ACCEPTANCE_ACTION);
+                try {
+                    var selection = DocumentSkillSelection.from(request.raw().get(DocumentSkillSelection.FIELD));
+                    documentClaims = Map.of(DocumentSkillSelection.FIELD, selection.specification());
+                } catch (IllegalArgumentException malformed) {
+                    throw AuthorityException.denied("DOCUMENT_SELECTION_INVALID");
+                }
+            }
             IssuedTicket ticket = ticket(decision, clientId, request.call(), now, newId("tkt"), documentClaims);
             DecisionStore.Decision hop = new DecisionStore.Decision(
                     newId("dec"), clientId, request.call().target(), request.call().action(),
@@ -282,6 +297,31 @@ public final class DelegatedAuthority {
         var actor = decision.actor();
         var subject = new SubjectKey(Objects.toString(actor.get("tenant_id"), ""), Objects.toString(actor.get("sub"), ""));
         return Map.of(DocumentToolkitInvocation.FIELD, invocation.claims(subject, request.call().resource()));
+    }
+
+    private static Map<String, Object> documentPreviewClaims(String caller, AuthorityRequest request,
+                                                             DecisionStore.Decision decision, String operationId) {
+        var subject = requireDocumentBuilder(caller, request, decision, DocumentToolkitPreview.DRAFT_ACTION);
+        try {
+            var preview = DocumentToolkitPreview.from(request.raw().get(DocumentToolkitPreview.FIELD));
+            return Map.of(DocumentToolkitPreview.FIELD, preview.claims(subject, operationId));
+        } catch (IllegalArgumentException malformed) {
+            throw AuthorityException.denied("DOCUMENT_PREVIEW_INVALID");
+        }
+    }
+
+    private static SubjectKey requireDocumentBuilder(String caller, AuthorityRequest request,
+                                                      DecisionStore.Decision decision, String parentAction) {
+        var actor = decision.actor();
+        var subject = new SubjectKey(Objects.toString(actor.get("tenant_id"), ""), Objects.toString(actor.get("sub"), ""));
+        if (!"skill".equals(caller) || !"skill".equals(decision.target()) || !"gateway".equals(decision.subjectCaller())
+                || !"PORTAL".equals(decision.operation().get("origin_kind"))
+                || !"PORTAL".equals(decision.operation().get("source_kind"))
+                || !parentAction.equals(decision.action())
+                || !PlatformBuildRoutes.resource(subject).equals(request.call().resource())) {
+            throw AuthorityException.denied("DOCUMENT_BUILDER_PARENT");
+        }
+        return subject;
     }
 
     public Map<String, Object> exchangeIntegration(String clientId, AuthorityRequest request) {

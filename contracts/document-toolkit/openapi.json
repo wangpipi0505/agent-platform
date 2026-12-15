@@ -22,6 +22,14 @@
         "responses": {"200": {"$ref": "#/components/responses/DocxOutput"}, "default": {"$ref": "#/components/responses/Error"}}
       }
     },
+    "/v1/docx/preview": {
+      "post": {
+        "operationId": "previewDocxDraft",
+        "description": "Requires the DOCX preview scope. Parses or renders in a private temporary directory and returns only validation metadata.",
+        "requestBody": {"$ref": "#/components/requestBodies/DocxPreview"},
+        "responses": {"200": {"$ref": "#/components/responses/DocxPreview"}, "default": {"$ref": "#/components/responses/Error"}}
+      }
+    },
     "/v1/xlsx/read": {
       "post": {
         "operationId": "doc_xlsx_read",
@@ -103,6 +111,7 @@
     "requestBodies": {
       "DocxRead": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/DocxReadParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}}}}},
       "DocxWrite": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/DocxWriteParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}}}}},
+      "DocxPreview": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/DocxPreviewParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}}}}},
       "XlsxRead": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/XlsxReadParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}}}}},
       "XlsxWrite": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/XlsxWriteParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}}}}},
       "PdfExtract": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/PdfExtractParts"}, "encoding": {"file": {"contentType": "application/pdf"}}}}},
@@ -114,6 +123,7 @@
       "PdfResult": {"description": "Embedded text for a bounded set of pages.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PdfResult"}}}},
       "PptxResult": {"description": "A bounded range of slide text and table shapes.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PptxResult"}}}},
       "DocxOutput": {"description": "The file and durable write receipt have been committed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DocxOutput"}}}},
+      "DocxPreview": {"description": "Validation evidence for the exact draft. Contains no generated file or write receipt identifier.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DocxPreview"}}}},
       "XlsxOutput": {"description": "The file and durable write receipt have been committed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/XlsxOutput"}}}},
       "WriteReceipt": {"description": "An observed write state within the authenticated original scope.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WriteReceipt"}}}},
       "Error": {"description": "A bounded public error. Missing receipt remains unknown to the caller.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
@@ -136,6 +146,27 @@
         "properties": {
           "params": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"$ref": "#/components/schemas/DocxWriteParams"}},
           "file": {"$ref": "#/components/schemas/FilePart"}
+        }
+      },
+      "DocxPreviewParts": {
+        "type": "object", "required": ["params"], "additionalProperties": false,
+        "properties": {
+          "params": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"anyOf": [
+            {"type": "object", "additionalProperties": false, "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 100}}},
+            {"$ref": "#/components/schemas/DocxWriteParams"}
+          ]}},
+          "file": {"$ref": "#/components/schemas/FilePart"}
+        }
+      },
+      "DocxPreview": {
+        "type": "object", "additionalProperties": false,
+        "required": ["ok", "previewId", "operation", "skillVersionId", "contractSha256"],
+        "properties": {
+          "ok": {"const": true},
+          "previewId": {"type": "string", "pattern": "^docprev_[a-f0-9]{64}$"},
+          "operation": {"enum": ["read", "write"]},
+          "skillVersionId": {"type": "integer", "minimum": 1},
+          "contractSha256": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"}
         }
       },
       "XlsxReadParts": {

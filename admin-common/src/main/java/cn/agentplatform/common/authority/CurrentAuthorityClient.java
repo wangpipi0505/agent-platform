@@ -25,6 +25,12 @@ public interface CurrentAuthorityClient {
  default ServiceTicket forwardDocument(VerifiedAuthority authority, String action, DocumentToolkitInvocation invocation) {
   throw AuthorityProtocol.denied();
  }
+ default ServiceTicket forwardDocumentPreview(VerifiedAuthority authority, String action, DocumentToolkitPreview preview) {
+     throw AuthorityProtocol.denied();
+ }
+ default ServiceTicket forwardDocumentSelection(VerifiedAuthority authority, DocumentSkillSelection selection) {
+     throw AuthorityProtocol.denied();
+ }
  VerifiedAuthority authorize(String serviceTicket,ServiceCall call);
  default HttpCurrentAuthorityClient.RetainedAuthorization authorizeRetained(String serviceTicket,ServiceCall call){
   return HttpCurrentAuthorityClient.RetainedAuthorization.currentOnly(authorize(serviceTicket,call));

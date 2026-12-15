@@ -1,6 +1,10 @@
 package cn.agentplatform.skill.infra;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.authority.AuthorityContext;
+import cn.agentplatform.common.authority.CurrentAuthorityClient;
+import cn.agentplatform.common.authority.DocumentSkillSelection;
+import cn.agentplatform.common.authority.DocumentToolkitPreview;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -21,11 +25,17 @@ public class SkillClients {
      * 手工 new 的夹具不注入也不改行为；只有容器把它换成 {@code AUTHORITY} 的实例才走授权模式。
      */
     private ServiceTickets serviceTickets = new ServiceTickets(ServiceTickets.LEGACY, null, null, null);
+    private CurrentAuthorityClient authority;
 
     /** 容器注入（设值注入，避免改动被多处夹具依赖的构造签名）。 */
     @Autowired
     void setServiceTickets(ServiceTickets serviceTickets) {
         this.serviceTickets = serviceTickets;
+    }
+
+    @Autowired(required = false)
+    void setCurrentAuthority(CurrentAuthorityClient authority) {
+        this.authority = authority;
     }
 
     public SkillClients() {
@@ -55,11 +65,29 @@ public class SkillClients {
         return request("POST", url, body, actor);
     }
 
+    public JsonNode getDocumentPreviewBinding(String url, DocumentToolkitPreview preview) {
+        if (authority == null) throw new PlatformException(503, "DOCUMENT_TOOLKIT_UNAVAILABLE", "文档预检授权未装配");
+        String ticket = authority.forwardDocumentPreview(AuthorityContext.current(),
+                DocumentToolkitPreview.APPROVED_CONNECTION_ACTION, preview).value();
+        return send("GET", url, Map.of(), ticket);
+    }
+
+    public JsonNode selectDocumentSkill(String url, Object body, DocumentToolkitPreview draft) {
+        if (authority == null) throw new PlatformException(503, "DOCUMENT_TOOLKIT_UNAVAILABLE", "文档选型授权未装配");
+        var selection = DocumentSkillSelection.bind(draft, Json.tree(body));
+        String ticket = authority.forwardDocumentSelection(AuthorityContext.current(), selection).value();
+        return send("POST", url, body, ticket);
+    }
+
     private JsonNode request(String method, String url, Object body, Actor actor) {
         // 票据先于传输签发：签发失败（LEGACY 的 403 AUTHORITY_CONTEXT_MISSING、AUTHORITY 的未绑定
         // 授权或目录未登记）是"当前没有可信授权"（Y-3/Y-8 根因），不是下游不可用；折成 502 会让
         // 运维误判依赖、重试策略也失去依据。因此签发放在传输 try 之外，授权/配置失败一律原样上抛。
         String ticket = serviceTickets.ticket(actor, "skill", method, url);
+        return send(method, url, body, ticket);
+    }
+
+    private JsonNode send(String method, String url, Object body, String ticket) {
         String response;
         try {
             var reply =

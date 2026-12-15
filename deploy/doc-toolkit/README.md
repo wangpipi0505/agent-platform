@@ -48,8 +48,11 @@ docker --host npipe:////./pipe/docker_engine compose -f deploy/doc-toolkit/compo
 | --- | --- |
 | `doc-toolkit.docx.read`，`POST /v1/docx/read` | `doc_docx_read`。表单必须有 `params` 和一个 DOCX `file`。游标绑定同主体、原 App 版本、输入文件摘要和页大小 |
 | `doc-toolkit.docx.write`，`POST /v1/docx/write` | `doc_docx_write`。 `Idempotency-Key` 等于签名请求 ID。无模板时提供 `blocks`，带模板时提供 `replacements` 和 DOCX `file` |
+| `doc-toolkit.docx.preview`，`POST /v1/docx/preview` | 仅精确 DOCX 草稿预检。专用票绑定经过核验的门户编辑主体、草稿版本和合同摘要。无需写入幂等键，临时解析或试渲染后返回验证元数据 |
 | `doc-toolkit.receipt.read`，`GET /v1/receipts/{requestId}` | `doc_docx_write`。路径 ID 等于签名请求 ID，回执与原应用版本、租户、主体及调用绑定 |
 | `doc-toolkit.file.read`，`GET /v1/files/{outputFileId}/download` | `doc_docx_write`。仅下载同一原请求成功回执中的产物，返回精确 DOCX MIME、长度和 `.docx` 文件名 |
+
+普通草稿预检由部署方固定 `agent.document-toolkit.preview.environment`、`agent.document-toolkit.preview.profile-rev` 与 `agent.document-toolkit.preview.binding-rev`，均指向 App 管理已批准的 `doc-toolkit` 档案和环境绑定。经受控导入且自带精确连接回执的草稿沿用导入绑定。Skill 每次核对当前连接授权后申请独立预检票。该票使用 `platform-build` 资源与签名的 `document_preview`，普通写入、回执查询和取件拒绝这类票。试渲染仅使用私有临时目录，释放时删除，写意图与回执表保持原状态。
 
 ## 写入恢复与维护
 

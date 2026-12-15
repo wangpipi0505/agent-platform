@@ -4632,6 +4632,18 @@
   },
   {
     "method": "POST",
+    "template": "/v1/docx/preview",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.docx.preview",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/DocumentToolkitAccess.java",
+    "reason": "经门户编辑权限验证指定 DOCX 草稿，预检票不授权业务写入、回执和取件"
+  },
+  {
+    "method": "POST",
     "template": "/v1/docx/write",
     "caller": "skill",
     "target": "doc-toolkit",

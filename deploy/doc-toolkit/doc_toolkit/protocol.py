@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 AUDIENCE = "urn:agent-platform:service:doc-toolkit"
 REQUEST_ID = re.compile(r"docx_[a-f0-9]{64}")
+PREVIEW_ID = re.compile(r"docprev_[a-f0-9]{64}")
+DOCX_PREVIEW = "doc-toolkit.docx.preview"
 FILE_ID = re.compile(r"f_[a-f0-9]{32}")
 SHA256 = re.compile(r"[a-f0-9]{64}")
 

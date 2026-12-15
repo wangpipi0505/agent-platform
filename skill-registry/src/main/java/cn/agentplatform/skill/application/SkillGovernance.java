@@ -3,6 +3,8 @@ package cn.agentplatform.skill.application;
 import static cn.agentplatform.skill.application.SkillCatalog.*;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.authority.DocumentSkillSelection;
+import cn.agentplatform.common.authority.DocumentToolkitPreview;
 import cn.agentplatform.skill.domain.SkillRules;
 import cn.agentplatform.skill.infra.*;
 
@@ -24,6 +26,10 @@ public class SkillGovernance {
     private OnboardingExecutionBindings onboardingBindings;
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     public void onboardingBindings(OnboardingExecutionBindings bindings){this.onboardingBindings=bindings;}
+    @Value("${agent.security.mode:}")
+    private String securityMode;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DocumentDraftConnection documentDraftConnection;
 
     public SkillGovernance(
             JdbcTemplate db,
@@ -55,7 +61,12 @@ public class SkillGovernance {
         long start = System.nanoTime();
         boolean passed = false;
         try {
-            {
+            if ("iam".equals(securityMode) && DocumentToolkitAccess.skill(code)) {
+                if (documentDraftConnection == null)
+                    throw new PlatformException(503, "DOCUMENT_PREVIEW_UNAVAILABLE", "文档预检未装配");
+                report.putAll(documentDraftConnection.test(candidate, body));
+                passed = true;
+            } else {
                 // 只读也登记真实DEBUG run：大结果有完整归属，错误/取消/恢复与上架证据走同一条执行链。
                 long call;
                 if (body.containsKey("controlledCallId")) call = number(body, "controlledCallId");
@@ -110,6 +121,13 @@ public class SkillGovernance {
 
     public Map<String, Object> acceptance(String code, int version, Map<String, Object> body) {
         var candidate = catalog.version(code, version);
+        DocumentToolkitPreview document = null;
+        if ("iam".equals(securityMode) && DocumentToolkitAccess.skill(code)) {
+            String digest = Digest.sha256(Json.canonical(candidate.get("definition")));
+            if (!"DRAFT".equals(candidate.get("status")) || !digest.equals(candidate.get("sha256")))
+                throw error(409, "DOCUMENT_SELECTION_DRAFT_REQUIRED", "文档选型验收需要当前精确草稿");
+            document = new DocumentToolkitPreview(code, number(candidate, "skillVersionId"), "sha256:" + digest);
+        }
         long model = number(body, "modelEntryId");
         if (!(body.get("cases") instanceof List<?> cases) || cases.isEmpty() || cases.size() > 100)
             throw error(400, "INVALID_ACCEPTANCE", "验收用例需1至100条");
@@ -146,10 +164,7 @@ public class SkillGovernance {
                                     candidate.get("description"),
                                     "parameters",
                                     candidate.get("inputSchema")));
-            var response =
-                    clients.post(
-                            modelUrl + "/internal/model/chat",
-                            Map.of(
+            var modelRequest = new LinkedHashMap<String, Object>(Map.of(
                                     "modelEntryId",
                                     model,
                                     "runId",
@@ -164,6 +179,10 @@ public class SkillGovernance {
                                     Map.of("temperature", 0, "maxOutputTokens", 512),
                                     "requiredLabels",
                                     labels));
+            String modelEndpoint = modelUrl + DocumentSkillSelection.MODEL_PATH;
+            if (document != null) modelRequest.put("callKind", "EVALUATION");
+            var response = document == null ? clients.post(modelEndpoint, modelRequest)
+                    : clients.selectDocumentSkill(modelEndpoint, modelRequest, document);
             var calls = response.path("toolCalls");
             String selected =
                     calls.isArray() && !calls.isEmpty() ? calls.get(0).path("name").asText() : "";

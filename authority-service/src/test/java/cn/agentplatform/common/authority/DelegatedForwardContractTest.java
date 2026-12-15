@@ -42,6 +42,65 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DelegatedForwardContractTest extends DelegatedTestSupport {
 
     @Test
+    void documentSelectionTicketBindsDraftAndModelRequestToTheAcceptanceParent() {
+        var subject = new SubjectKey(DelegatedTickets.TENANT_ID, DelegatedTickets.SUBJECT);
+        var root = PlatformBuildRoutes.resource(subject);
+        var parent = new ServiceCall(SKILL, DocumentSkillSelection.ACCEPTANCE_ACTION, root);
+        var draft = new DocumentToolkitPreview(DocumentToolkitInvocation.DOCX_READ, 19L, "sha256:" + "4".repeat(64));
+        var body = Json.tree(Map.of("modelEntryId", 4, "messages", List.of(Map.of("role", "user", "content", "read a document"))));
+        var selection = DocumentSkillSelection.bind(draft, body);
+        try (HttpCurrentAuthorityClient skill = client(SKILL, "env:AGENT_SECRET_IAM_SKILL_CLIENT", "docx-fixture-skill-client")) {
+            var current = skill.authorize(DelegatedTickets.bootstrap(keys, parent, GATEWAY), parent);
+            var ticket = skill.forwardDocumentSelection(current, selection);
+            var claims = TestJwt.verifiedClaims(ticket.value(), "at+jwt", publishedKey());
+            assertThat(claims.path("aud").asText()).isEqualTo("urn:agent-platform:service:model");
+            assertThat(claims.path("resource")).isEqualTo(claims.at("/operation/resource"));
+            assertThat(DocumentSkillSelection.from(claims.path(DocumentSkillSelection.FIELD))).isEqualTo(selection);
+
+            var wrongParent = new ServiceCall(SKILL, DocumentToolkitPreview.DRAFT_ACTION, root);
+            var preview = skill.authorize(DelegatedTickets.bootstrap(keys, wrongParent, GATEWAY), wrongParent);
+            var request = Map.of("operation", "forward", "nonce", "selection-wrong-parent", "target", "model",
+                    "action", DocumentSkillSelection.MODEL_ACTION, "decision_id", preview.decisionId(),
+                    "grant_ref", preview.delegation().value(), "operation_id", preview.operation().operationId(),
+                    "resource", Map.of("kind", root.kind(), "id", root.id(), "version_digest", root.versionDigest()),
+                    DocumentSkillSelection.FIELD, selection.specification());
+            assertThat(postJson("/oauth/token", basic(SKILL, "docx-fixture-skill-client"), Json.write(request)).getStatusCode())
+                    .isEqualTo(HttpStatus.FORBIDDEN);
+        }
+    }
+
+    @Test
+    void draftPreviewIsBoundToCurrentPortalBuildAuthorityAndCannotIssueWrite() {
+        var subject = new SubjectKey(DelegatedTickets.TENANT_ID, DelegatedTickets.SUBJECT);
+        var root = PlatformBuildRoutes.resource(subject);
+        var parent = new ServiceCall(SKILL, DocumentToolkitPreview.DRAFT_ACTION, root);
+        var preview = new DocumentToolkitPreview(DocumentToolkitInvocation.DOCX_WRITE, 17L, "sha256:" + "3".repeat(64));
+        try (HttpCurrentAuthorityClient skill = client(SKILL, "env:AGENT_SECRET_IAM_SKILL_CLIENT", "docx-fixture-skill-client")) {
+            var authority = skill.authorize(DelegatedTickets.bootstrap(keys, parent, GATEWAY), parent);
+            for (String action : List.of(DocumentToolkitPreview.ACTION, DocumentToolkitPreview.APPROVED_CONNECTION_ACTION)) {
+                var ticket = skill.forwardDocumentPreview(authority, action, preview);
+                var claims = TestJwt.verifiedClaims(ticket.value(), "at+jwt", publishedKey());
+                assertThat(claims.path("scope").asText()).isEqualTo(action);
+                assertThat(claims.path("resource")).isEqualTo(claims.at("/operation/resource"));
+                assertThat(claims.has(DocumentToolkitInvocation.FIELD)).isFalse();
+                assertThat(DocumentToolkitPreview.verify(claims.path(DocumentToolkitPreview.FIELD), subject,
+                        authority.operation().operationId())).isEqualTo(preview);
+            }
+
+            String nonce = "preview-denied-write";
+            var original = new DocumentToolkitInvocation("r_" + "0".repeat(32), 71, 17,
+                    DocumentToolkitInvocation.DOCX_WRITE, preview.contractSha256(), "8".repeat(64), Instant.now().getEpochSecond());
+            var write = Map.of("operation", "forward", "nonce", nonce, "target", DocumentToolkitInvocation.TARGET,
+                    "action", DocumentToolkitInvocation.WRITE, "decision_id", authority.decisionId(),
+                    "grant_ref", authority.delegation().value(), "operation_id", authority.operation().operationId(),
+                    "resource", Map.of("kind", root.kind(), "id", root.id(), "version_digest", root.versionDigest()),
+                    DocumentToolkitInvocation.FIELD, original.request());
+            assertThat(postJson("/oauth/token", basic(SKILL, "docx-fixture-skill-client"), Json.write(write)).getStatusCode())
+                    .isEqualTo(HttpStatus.FORBIDDEN);
+        }
+    }
+
+    @Test
     void documentForwardKeepsParentResourceAndSignsOnlyTheOriginalInvocation() {
         var root = new ResourceBinding("app-version", "documents@1", "4".repeat(64));
         var parent = new ServiceCall(SKILL, "skill.execute", root);

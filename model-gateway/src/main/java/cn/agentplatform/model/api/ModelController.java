@@ -2,6 +2,7 @@ package cn.agentplatform.model.api;
 
 import cn.agentplatform.common.*;
 import cn.agentplatform.common.authority.AuthorityContext;
+import cn.agentplatform.common.authority.DocumentSkillSelection;
 import cn.agentplatform.common.authority.PlatformBuildRoutes;
 import cn.agentplatform.common.authority.SubjectKey;
 import cn.agentplatform.model.application.ModelCalls;
@@ -145,6 +146,7 @@ public class ModelController {
 
     @PostMapping("/internal/model/chat")
     public Object chat(@RequestBody JsonNode body) {
+        DocumentSkillSelection.verifyModelRequest(body);
         return ApiResponse.ok(calls.call(body, Actor.current(), null));
     }
 

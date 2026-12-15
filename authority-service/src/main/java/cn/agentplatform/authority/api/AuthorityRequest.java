@@ -4,6 +4,8 @@ import cn.agentplatform.authority.AuthorityException;
 import cn.agentplatform.authority.StrictJson;
 import cn.agentplatform.common.authority.AuthorityProperties;
 import cn.agentplatform.common.authority.DocumentToolkitInvocation;
+import cn.agentplatform.common.authority.DocumentToolkitPreview;
+import cn.agentplatform.common.authority.DocumentSkillSelection;
 import cn.agentplatform.common.authority.ResourceBinding;
 import cn.agentplatform.common.authority.ServiceCall;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -82,8 +84,14 @@ public record AuthorityRequest(
             throw AuthorityException.invalidRequest("action 非法", "action=" + action);
         }
         boolean documentForward = "forward".equals(operation) && DocumentToolkitInvocation.action(target, action);
-        if (!AuthorityProperties.SERVICES.contains(target) && !documentForward
-                || documentForward != node.has(DocumentToolkitInvocation.FIELD)) {
+        boolean previewForward = "forward".equals(operation) && (DocumentToolkitPreview.previewAction(target, action)
+                || DocumentToolkitPreview.lookupAction(target, action) && node.has(DocumentToolkitPreview.FIELD));
+        boolean selectionForward = "forward".equals(operation) && DocumentSkillSelection.modelAction(target, action)
+                && node.has(DocumentSkillSelection.FIELD);
+        if (!AuthorityProperties.SERVICES.contains(target) && !documentForward && !previewForward
+                || documentForward != node.has(DocumentToolkitInvocation.FIELD)
+                || previewForward != node.has(DocumentToolkitPreview.FIELD)
+                || selectionForward != node.has(DocumentSkillSelection.FIELD)) {
             throw AuthorityException.invalidRequest("未支持的目标服务或文档票据范围", "target=" + target);
         }
         JsonNode resource = node.get("resource");

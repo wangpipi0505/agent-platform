@@ -23,7 +23,7 @@ DEPLOY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DEPLOY))
 
 from doc_toolkit.service import Config, create_application, load_limits
-from doc_toolkit.protocol import json_bytes
+from doc_toolkit.protocol import DOCX_PREVIEW, json_bytes
 
 
 CONTRACTS = DEPLOY.parents[1] / "contracts" / "document-toolkit"
@@ -150,6 +150,54 @@ class ServiceHttpTest(unittest.TestCase):
             return response.status, response_headers, payload
         finally:
             connection.close()
+
+    def preview_ticket(self, skill, *, wrong_resource=False):
+        claims = jwt.decode(self.ticket(DOCX_PREVIEW, "preview"), options={"verify_signature": False})
+        claims.pop("document_invocation")
+        identity = json_bytes([claims["tenant_id"], claims["sub"]])
+        resource = {"kind": "platform-build", "id": hashlib.sha256(identity).hexdigest(),
+                    "version_digest": hashlib.sha256(b"platform-build.v1:" + identity).hexdigest()}
+        if wrong_resource:
+            resource["id"] = "8" * 64
+        claims["resource"] = resource
+        claims["operation"]["resource"] = resource
+        claims["operation"]["source_kind"] = "PORTAL"
+        claims["document_preview"] = {"preview_id": "docprev_" + "a" * 64, "skill_code": skill,
+                                      "skill_version_id": 54, "contract_sha256": "sha256:" + "d" * 64}
+        return jwt.encode(claims, self.key, algorithm="RS256", headers={"typ": "at+jwt", "kid": "local-ephemeral-test"})
+
+    def test_draft_preview_uses_temporary_renderer_without_any_write_receipt(self):
+        preview_path = "/v1/docx/preview"
+        read = self.preview_ticket("doc_docx_read")
+        write = self.preview_ticket("doc_docx_write")
+        read_form = multipart({"limit": 3}, (FIXTURES / "source.docx").read_bytes())
+        write_form = multipart(self.case["source"])
+        template_form = multipart({"replacements": self.case["template"]["replacements"]},
+                                  (FIXTURES / "template.docx").read_bytes())
+        with TemporaryDirectory() as directory:
+            state = Path(directory)
+            with self.server(state=state) as port:
+                for operation, ticket, form in (("read", read, read_form), ("write", write, write_form),
+                                                  ("write", write, template_form)):
+                    status, _, receipt = self.request(port, "POST", preview_path, token=ticket, form=form)
+                    self.assertEqual((status, receipt), (200, {"ok": True, "previewId": "docprev_" + "a" * 64,
+                                                              "operation": operation, "skillVersionId": 54,
+                                                              "contractSha256": "sha256:" + "d" * 64}))
+                denied = self.request(port, "POST", "/v1/docx/write", token=write, form=write_form, key="real")
+                self.assertEqual((denied[0], denied[2]["code"]), (403, "NO_PERMISSION"))
+                denied = self.request(port, "POST", preview_path, token=self.ticket(WRITE, "real"), form=write_form)
+                self.assertEqual((denied[0], denied[2]["code"]), (403, "NO_PERMISSION"))
+                denied = self.request(port, "POST", preview_path, token=self.preview_ticket("doc_docx_write", wrong_resource=True),
+                                      form=write_form)
+                self.assertEqual((denied[0], denied[2]["code"]), (403, "NO_PERMISSION"))
+                status, _, _ = self.request(port, "POST", preview_path, token=write, form=write_form, key="real")
+                self.assertEqual(status, 400)
+                status, _, error = self.request(port, "POST", preview_path, token=read, form=multipart({"limit": 1}, b"invalid"))
+                self.assertEqual((status, error["code"]), (400, "DOCUMENT_INVALID"))
+                status, _, _ = self.request(port, "GET", "/v1/receipts/real", token=self.ticket(RECEIPT, "real"))
+                self.assertEqual(status, 404)
+            with closing(sqlite3.connect((state / "document-receipts.sqlite").as_uri() + "?mode=ro", uri=True)) as database:
+                self.assertEqual(database.execute("SELECT count(*) FROM document_receipt").fetchone(), (0,))
 
     def test_read_order_and_signed_cursor_stays_with_subject_and_file(self):
         request_id = "read-golden"

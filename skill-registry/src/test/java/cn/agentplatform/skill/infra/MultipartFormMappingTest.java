@@ -82,6 +82,22 @@ class MultipartFormMappingTest {
     }
 
     @Test
+    void documentWriteIntentStaysInRuntimeInputsAndOutOfMultipart() {
+        var definition = contract("POST", form(List.of(Map.of("name", "params", "from", "params")), List.of()),
+                schemaWith("params", "intentId"));
+        definition.put("code", "doc_docx_write");
+        definition.put("execution", Map.of("sideEffect", true, "approval", Map.of("businessIntentInput", "intentId")));
+        var arguments = Map.<String, Object>of("params", "{}", "intentId", "draft-42");
+        assertDoesNotThrow(() -> OpenApiHttpMapping.request(definition, arguments));
+        var parts = MultipartFormMapping.build(definition, arguments, id -> { throw new AssertionError("No file expected"); });
+        assertEquals(Set.of("params"), parts.keySet());
+        assertThrows(PlatformException.class, () -> OpenApiHttpMapping.request(definition, Map.of("params", "{}")));
+        definition.put("httpMapping", form(List.of(Map.of("name", "params", "from", "params"),
+                Map.of("name", "intentId", "from", "intentId")), List.of()));
+        assertThrows(PlatformException.class, () -> OpenApiHttpMapping.validate(definition));
+    }
+
+    @Test
     void multipart与JSON体互斥且必须落在multipart键下() {
         var mapping = form(List.of(), List.of(fileSpec("file", List.of("text/csv"))));
         mapping.put("body", "");

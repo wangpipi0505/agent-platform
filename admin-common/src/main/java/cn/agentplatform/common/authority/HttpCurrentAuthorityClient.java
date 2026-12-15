@@ -336,6 +336,47 @@ public final class HttpCurrentAuthorityClient implements CurrentAuthorityClient,
         AuthorityProtocol.requireCurrent(authority, clock);
         return verified.ticket();
     }
+    @Override public ServiceTicket forwardDocumentPreview(VerifiedAuthority authority, String action,
+                                                          DocumentToolkitPreview preview) {
+        var subject = requireDocumentBuilder(authority, DocumentToolkitPreview.DRAFT_ACTION);
+        var root = authority.call().resource();
+        String target = DocumentToolkitPreview.ACTION.equals(action) ? DocumentToolkitInvocation.TARGET : "app";
+        if (!DocumentToolkitPreview.previewAction(target, action) && !DocumentToolkitPreview.lookupAction(target, action))
+            throw AuthorityProtocol.denied();
+        var call = new ServiceCall(target, action, root);
+        String operationId = authority.operation().operationId();
+        var response = query("forward", call, Map.of("decision_id", authority.decisionId(),
+                "grant_ref", authority.delegation().value(), "operation_id", operationId,
+                DocumentToolkitPreview.FIELD, preview.request()), true);
+        var verified = verifiedTicket(response, call, "delegated", authority.actor(), authority.delegation());
+        AuthorityProtocol.same(authority.operation(), verified.ticket().operation());
+        AuthorityProtocol.same(preview, DocumentToolkitPreview.verify(verified.claims().get(DocumentToolkitPreview.FIELD),
+                subject, operationId));
+        AuthorityProtocol.requireCurrent(authority, clock);
+        return verified.ticket();
+    }
+    @Override public ServiceTicket forwardDocumentSelection(VerifiedAuthority authority, DocumentSkillSelection selection) {
+        requireDocumentBuilder(authority, DocumentSkillSelection.ACCEPTANCE_ACTION);
+        var call = new ServiceCall("model", DocumentSkillSelection.MODEL_ACTION, authority.call().resource());
+        var response = query("forward", call, Map.of("decision_id", authority.decisionId(),
+                "grant_ref", authority.delegation().value(), "operation_id", authority.operation().operationId(),
+                DocumentSkillSelection.FIELD, selection.specification()), true);
+        var verified = verifiedTicket(response, call, "delegated", authority.actor(), authority.delegation());
+        AuthorityProtocol.same(authority.operation(), verified.ticket().operation());
+        AuthorityProtocol.same(selection, DocumentSkillSelection.from(verified.claims().get(DocumentSkillSelection.FIELD)));
+        AuthorityProtocol.requireCurrent(authority, clock);
+        return verified.ticket();
+    }
+
+    private SubjectKey requireDocumentBuilder(VerifiedAuthority authority, String action) {
+        AuthorityProtocol.requireCurrent(authority, clock);
+        var subject = authority.delegation().subject();
+        if (!"skill".equals(config.serviceId()) || !"gateway".equals(authority.caller())
+                || !"skill".equals(authority.call().target()) || !action.equals(authority.call().action())
+                || !"PORTAL".equals(authority.operation().originKind()) || !"PORTAL".equals(authority.operation().sourceKind())
+                || !PlatformBuildRoutes.resource(subject).equals(authority.call().resource())) throw AuthorityProtocol.denied();
+        return subject;
+    }
     @Override public VerifiedAuthority authorize(String serviceTicket,ServiceCall call){
         return authorizeRetained(serviceTicket,call).current();
     }

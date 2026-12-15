@@ -15,7 +15,7 @@ from time import time
 
 from .docx_document import read_parameters, write_parameters
 from .multipart import read_form
-from .protocol import DOCX, FILE_ID, MESSAGES, REQUEST_ID, PublicError, json_bytes, json_object
+from .protocol import DOCX, DOCX_PREVIEW, FILE_ID, MESSAGES, REQUEST_ID, PublicError, json_bytes, json_object
 from .spool import Spool
 from .tickets import TicketVerifier
 
@@ -83,6 +83,8 @@ class DocumentService:
             raise PublicError(400, "DOCUMENT_INVALID")
         if method == "GET" and path == "/healthz":
             return _json_response({"status": "ready", "version": VERSION})
+        if method == "POST" and path == "/v1/docx/preview":
+            return self.process(environ, "preview", self._authorize(environ, DOCX_PREVIEW))
         if method == "POST" and path in {"/v1/docx/read", "/v1/docx/write"}:
             operation = path.rsplit("/", 1)[1]
             grant = self._authorize(environ, f"doc-toolkit.docx.{operation}")
@@ -107,6 +109,8 @@ class DocumentService:
         return grant
 
     def process(self, environ, operation, grant):
+        if operation == "preview" and "HTTP_IDEMPOTENCY_KEY" in environ:
+            raise PublicError(400, "DOCUMENT_INVALID")
         if operation == "write":
             request_id = environ.get("HTTP_IDEMPOTENCY_KEY", "")
             if not REQUEST_ID.fullmatch(request_id) or request_id != grant.request_id:
@@ -119,6 +123,8 @@ class DocumentService:
                 params, digest = read_form(environ, work / "upload.docx", self.limits["multipart"])
                 if operation == "write":
                     return _json_response(self._write(work, grant, params, digest))
+                if operation == "preview":
+                    return _json_response(self._preview(work, grant, params, digest))
                 return _json_response(self._read(work, grant, params, digest))
         finally:
             self.slots.release()
@@ -129,19 +135,39 @@ class DocumentService:
         cached = self.spool.claim(grant, fingerprint)
         if cached is not None:
             return cached
-        work_order = {"operation": "write", "params": params, "hasTemplate": digest is not None}
         try:
-            self._run_worker(work, grant, work_order, "longProcessingSeconds")
-            with (work / "output.docx").open("rb") as output:
-                content = output.read(self.limits["responses"]["maxOutputFileBytes"] + 1)
-            if not content or len(content) > self.limits["responses"]["maxOutputFileBytes"]:
-                raise PublicError(413, "LIMIT_EXCEEDED")
+            content = self._render_docx(work, grant, params, digest is not None)
         except PublicError:
             # The child can only write in the request's private directory and is now stopped.
             # This path still precedes the one transaction that can publish output.
             self.spool.not_applied(grant)
             raise
         return self.spool.complete(grant, content)
+
+    def _render_docx(self, work, grant, params, has_template):
+        work_order = {"operation": "write", "params": params, "hasTemplate": has_template}
+        self._run_worker(work, grant, work_order, "longProcessingSeconds")
+        with (work / "output.docx").open("rb") as output:
+            content = output.read(self.limits["responses"]["maxOutputFileBytes"] + 1)
+        if not content or len(content) > self.limits["responses"]["maxOutputFileBytes"]:
+            raise PublicError(413, "LIMIT_EXCEEDED")
+        return content
+
+    def _preview(self, work, grant, params, digest):
+        # Reuse the parser/renderer and limits, then discard all work with the private directory.
+        # Preview grants cannot claim a persisted write or issue a file or receipt identifier.
+        if grant.skill_code == "doc_docx_write":
+            write_parameters(params, digest is not None, self.limits)
+            self._render_docx(work, grant, params, digest is not None)
+            operation = "write"
+        else:
+            limit, cursor = read_parameters(params, self.limits)
+            if digest is None or cursor is not None:
+                raise PublicError(400, "DOCUMENT_INVALID")
+            self._run_worker(work, grant, {"operation": "read", "start": 0, "limit": limit}, "shortProcessingSeconds")
+            operation = "read"
+        return {"ok": True, "previewId": grant.request_id, "operation": operation,
+                "skillVersionId": grant.skill_version_id, "contractSha256": grant.contract_sha256}
 
     def _read(self, work, grant, params, digest):
         if digest is None:
