@@ -18,6 +18,7 @@ public final class RuntimeCli {
             "install", Set.of("config", "bundle", "delivery-root", "profile", "release-id", "archive-sha256"),
             "check", Set.of("config"),
             "backup", Set.of("config", "output"),
+            "write-status", Set.of("config"),
             "diagnose-export", Set.of("config", "run", "profile", "out"),
             "start", Set.of("config", "bundle"),
             "models", Set.of("config"),
@@ -81,6 +82,12 @@ public final class RuntimeCli {
                 yield Map.of("status", "BACKED_UP", "releaseId", state.installation().releaseId(),
                         "snapshot", snapshot);
             }
+            case "write-status" -> {
+                var installed = runtime.maintenanceState().installation();
+                var status = WriteLedger.readSummary(config.runtimeRoot(), installed.tenant(), installed.appCode(), Clock.systemUTC());
+                yield Map.of("releaseId", installed.releaseId(), "dispatched", status.dispatched(),
+                        "outcomeUnknown", status.unknown());
+            }
             case "diagnose-export" -> {
                 if (!"redacted".equals(options.getOrDefault("profile", "redacted"))) {
                     throw new InstallRejected("DIAGNOSTIC_PROFILE_UNAVAILABLE", "This exporter supports the redacted profile");
@@ -115,7 +122,8 @@ public final class RuntimeCli {
     private static InstallRejected usage() {
         return new InstallRejected("RUNTIME_CLI_USAGE", "Use install --config PATH --bundle PATH, check --config PATH, "
                 + "trust-update --config PATH --trust-list PATH --trust-signature PATH, "
-                + "diagnose export --config PATH --run ID --profile redacted --out PATH, or start/backup/models/model-apply/model-check");
+                + "diagnose export --config PATH --run ID --profile redacted --out PATH, "
+                + "or start/backup/write-status/models/model-apply/model-check");
     }
 
     private static void report(String code, String message) throws IOException {

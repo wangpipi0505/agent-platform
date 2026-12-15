@@ -56,6 +56,8 @@ final class LiteRuntime implements AutoCloseable {
         try {
             held = channel.tryLock();
             if (held == null) throw activeInstance();
+            var writes = WriteLedger.initialize(config.runtimeRoot(), installed.tenant(), installed.appCode(), clock);
+            writes.recoverInterrupted();
             selected.client().probe();
             var sessions = new SessionState(active.database(), installed.tenant(), definition, installed.releaseId(), clock);
             sessions.recoverInterrupted();
