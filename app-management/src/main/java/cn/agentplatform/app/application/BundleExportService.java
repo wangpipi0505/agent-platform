@@ -98,7 +98,7 @@ public class BundleExportService {
     }
 
     private Map<String, JsonNode> loadSkills(JsonNode snapshot, String prefix, String query, long deadline) {
-        var refs = snapshot.path("dependencyVersions").path("skillRefs");
+        var refs = FrozenBundleSource.skillPinsForDelivery(snapshot);
         if (!refs.isArray()) throw new PlatformException(409, "BUNDLE_SKILL_CLOSURE", "缺少冻结技能记录");
         boolean flow = "FLOW".equals(snapshot.path("type").asText());
         Map<String, JsonNode> pins = new LinkedHashMap<>();

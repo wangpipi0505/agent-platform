@@ -80,6 +80,20 @@ class AppBuiltinSkillsTest {
                         failure -> assertThat(failure.code()).isEqualTo("SKILL_VERSION_CONFLICT"));
     }
 
+    @Test
+    void builtinOnlyReferenceUsesPublishedRegistryMetadataWithoutPlanDeclaration() {
+        var port = mock(AppPublicationService.Port.class);
+        when(port.skillUrl()).thenReturn("skill");
+        when(port.remote("skill", "/internal/skills/document?version=1&requireRegistered=true&view=publication"))
+                .thenReturn(Map.of("code", "document", "versionNo", 1, "skillVersionId", 51,
+                        "sha256", SHA1, "status", "PUBLISHED", "registered", true));
+        var config = AppBuiltinSkills.refresh(Map.of(), Map.of(), directory(1, true));
+        var publication = new AppPublicationService(port);
+        publication.referenceChecks(config, Map.of(), true);
+        assertThat(publication.publicationSkills(Map.of("config", config, "definition", Map.of()))).singleElement()
+                .satisfies(pin -> assertThat(pin).containsEntry("skillVersionId", 51L).containsEntry("sha256", SHA1));
+    }
+
     private static Map<String, Object> packageConfig(Map<String, Object> ref, String sha) {
         var tool = Map.of("skillCode", "document", "version", 1, "skillVersionId", 51, "sha256", sha);
         return AppBuiltinSkills.refresh(Map.of(), Map.of("skillRefs", List.of(ref), "capabilityPackages",

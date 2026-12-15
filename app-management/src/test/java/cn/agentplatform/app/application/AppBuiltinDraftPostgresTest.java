@@ -67,6 +67,12 @@ class AppBuiltinDraftPostgresTest {
                 }
                 if (path.equals("/internal/skills/" + SKILL))
                     return Map.of("status", "PUBLISHED", "versions", List.of(skillVersion(1), skillVersion(2)));
+                if (path.equals("/internal/skills/" + SKILL + "?version=" + directoryVersion + "&requireRegistered=true&view=publication")) {
+                    var version = new java.util.LinkedHashMap<>(skillVersion(directoryVersion));
+                    version.put("code", SKILL);
+                    version.put("registered", true);
+                    return version;
+                }
                 if (path.equals("/internal/model-entries/1"))
                     return Map.of("id", 1, "provider", Map.of("status", "ENABLED"));
                 if (path.startsWith("/internal/evaluations/accepted?")) return evidence(get(app));

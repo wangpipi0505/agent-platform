@@ -17,6 +17,7 @@ import cn.agentplatform.app.domain.AppDigest;
 import cn.agentplatform.app.infra.AppAuthorityTransport;
 import cn.agentplatform.app.infra.BundleDeliveryStorage;
 import cn.agentplatform.bundle.BundleVerifier;
+import cn.agentplatform.bundle.PortableDocumentTool;
 import cn.agentplatform.bundle.ReleaseTrust;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Digest;
@@ -62,6 +63,43 @@ class FrozenBundleSourceTest {
         assertThat(materials.files().toString()).doesNotContain("localhost", "modelEntryId", "vault:", "actual-provider");
         assertThat(materials.files().get("evals/baseline/dataset.json").path("cases")).isEqualTo(fixture.dataset.path("cases"));
         assertThat(materials.files().get("evals/reports/platform.json").path("environment").asText()).isEqualTo("DEMO");
+    }
+
+    @Test
+    void projectsTheExactBuiltinDocxContractWithoutPortalBindingOrOriginMetadata() {
+        var definition = docxRead();
+        var fixture = new Fixture("doc_docx_read", definition, true);
+        var materials = fixture.materials();
+        var tool = materials.files().get("skills/doc_docx_read.json");
+        assertThat(tool.path("authScheme").asText()).isEqualTo(PortableDocumentTool.AUTH);
+        assertThat(tool.path("path").asText()).isEqualTo("/v1/docx/read");
+        assertThat(tool.path("documentSource").path("sha256").asText()).isEqualTo(hash(definition));
+        assertThat(tool.path("documentSource").path("skillVersionId").asInt()).isEqualTo(21);
+        assertThat(materials.manifest().path("runtime").path("requiredCapabilities").toString())
+                .contains("tool.document.docx");
+        var config = materials.files().get("app/definition.json").path("config");
+        assertThat(config.path("skillRefs").path(0).path("code").asText()).isEqualTo("doc_docx_read");
+        assertThat(materials.files().toString()).doesNotContain("8843", "bindingRefs", "builtinSkillRefs", "directoryRevision");
+        fixture.platformOrigins = Set.of("http://127.0.0.1:8843");
+        rejected(fixture, "BUNDLE_PLATFORM_DEPENDENCY");
+        definition.remove("bindingRefs");
+        rejected(new Fixture("doc_docx_read", definition, true), "BUNDLE_SKILL_UNSUPPORTED");
+    }
+
+    private static ObjectNode docxRead() {
+        return (ObjectNode) Json.read("""
+                {"type":"HTTP","invocationKind":"SYNC","httpMethod":"POST","riskLevel":"READ_ONLY",
+                 "endpoint":"http://127.0.0.1:8843/v1/docx/read","authScheme":"NONE","timeoutMs":30000,
+                 "bindingRefs":[{"profileId":"doc-toolkit","profileRev":1,"bindingId":"doc-toolkit",
+                                 "bindingRev":1,"operation":"docx.read","environment":"LOCAL"}],
+                 "guard":{},"execution":{"readonly":true,"sideEffect":false,"idempotent":true},
+                 "inputSchema":{"type":"object","required":["params","artifactId"],
+                                "properties":{"params":{"type":"string"},"artifactId":{"type":"string"}}},
+                 "outputSchema":{"type":"object"},
+                 "httpMapping":{"multipart":{"fields":[{"name":"params","from":"params"}],
+                    "files":[{"name":"file","from":"artifactId","filename":"input.docx","required":true,
+                              "maxBytes":16777216,"allowedContentTypes":["%s"]}]}}}
+                """.formatted(PortableDocumentTool.MIME));
     }
 
     @Test
@@ -366,6 +404,7 @@ class FrozenBundleSourceTest {
         private final ObjectNode dataset;
         private final ObjectNode skill;
         private final FrozenBundleSource.Selection selection;
+        private final String skillCode;
         private boolean omitSkill;
         private Set<String> platformOrigins = Set.of();
 
@@ -381,10 +420,28 @@ class FrozenBundleSourceTest {
             this(false, graph, false);
         }
 
+        Fixture(String skillCode, ObjectNode definition, boolean builtin) {
+            this(false, null, true, skillCode, definition, builtin);
+        }
+
         private Fixture(boolean structured, ObjectNode graph, boolean applicationTool) {
+            this(structured, graph, applicationTool, "check-approval", null, false);
+        }
+
+        private Fixture(boolean structured, ObjectNode graph, boolean applicationTool, String skillCode,
+                        ObjectNode overrideDefinition, boolean builtin) {
+            this.skillCode = skillCode;
             var config = new java.util.LinkedHashMap<String, Object>(Map.of("modelBinding", Map.of("modelEntryId", 4),
                     "systemPrompt", "Test prompt", "guard", Map.of("roles", List.of("REVIEWER")),
-                    "skillRefs", List.of(Map.of("code", "check-approval", "version", 2, "enabled", true))));
+                    "skillRefs", List.of(Map.of("code", skillCode, "version", 2, "enabled", true))));
+            if (builtin) {
+                config.remove("skillRefs");
+                config.put("builtinSkillRefs", List.of(Map.of("code", skillCode, "version", 2,
+                        "skillVersionId", 21, "sha256", hash(overrideDefinition), "directoryRevision", 1, "platformEnabled", true)));
+                if (overrideDefinition.has("bindingRefs")) {
+                    config.put("bindingRefs", Json.mapper().convertValue(overrideDefinition.path("bindingRefs"), List.class));
+                }
+            }
             if (structured) config.put("output", Map.of("format", Map.of("type", "json")));
             var template = Json.object().put("content", "Frozen flow prompt");
             template.putArray("variables");
@@ -424,7 +481,7 @@ class FrozenBundleSourceTest {
             testCase.putObject("inputs").put("recordRef", "example");
             testCase.putObject("expected").put("text", "sample");
 
-            skill = Json.object().put("code", "check-approval").put("versionNo", 2)
+            skill = Json.object().put("code", skillCode).put("versionNo", 2)
                     .put("skillVersionId", 21).put("registered", true).put("status", "PUBLISHED");
             var definition = skill.putObject("definition").put("type", "HTTP").put("invocationKind", "SYNC")
                     .put("httpMethod", "PUT").put("endpoint", "https://localhost:8943/records/%7Bref%7D")
@@ -432,6 +489,10 @@ class FrozenBundleSourceTest {
             definition.putObject("guard").putArray("roles").add("REVIEWER");
             definition.putObject("execution").put("readonly", false).put("sideEffect", true)
                     .put("idempotent", false).putObject("approval").put("mode", "SINGLE_STEP");
+            if (overrideDefinition != null) {
+                definition = overrideDefinition.deepCopy();
+                skill.set("definition", definition);
+            }
             skill.put("sha256", hash(definition));
             var deps = snapshot.putObject("dependencyVersions");
             var frozen = deps.putArray("modelRefs").addObject().put("modelEntryId", 4);
@@ -440,8 +501,12 @@ class FrozenBundleSourceTest {
             entry.putArray("capabilities").add("chat").add("tools");
             frozen.putObject("modelBindingRef").put("bindingId", 17).put("sha256", hash(entry));
             var pins = deps.putArray("skillRefs");
-            var pin = Json.object().put("code", "check-approval").put("version", 2).put("enabled", true)
+            var pin = Json.object().put("code", skillCode).put("version", 2).put("enabled", true)
                     .put("skillVersionId", 21).put("sha256", skill.path("sha256").asText());
+            if (builtin) {
+                pin.put("applicationVisible", true).putArray("origins").addObject()
+                        .put("kind", "BUILTIN").put("visibility", "APPLICATION").putObject("source").put("directoryRevision", 1);
+            }
             if (applicationTool) pins.add(pin.deepCopy());
             if (graph != null) {
                 for (var node : graph.path("nodes")) {
@@ -455,7 +520,7 @@ class FrozenBundleSourceTest {
 
         FrozenBundleSource.Materials materials() {
             return FrozenBundleSource.prepare(selection, snapshot, receipt, report, dataset,
-                    omitSkill ? Map.of() : Map.of("check-approval", skill), platformOrigins);
+                    omitSkill ? Map.of() : Map.of(skillCode, skill), platformOrigins);
         }
 
         void useChatOnlyModel() {

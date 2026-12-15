@@ -1,6 +1,7 @@
 package cn.agentplatform.app.application;
 
 import cn.agentplatform.app.domain.AppDigest;
+import cn.agentplatform.bundle.PortableDocumentTool;
 import cn.agentplatform.common.Digest;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
@@ -22,7 +23,7 @@ import java.util.TreeSet;
 final class FrozenBundleSource {
     private static final Set<String> PORTABLE_CONFIG = Set.of("guard", "inputs", "output", "skillRefs", "sampling",
             "params", "context", "timeout", "budgets", "maxOutputTokens", "requiredLabels");
-    private static final Set<String> PROJECTED_CONFIG = Set.of("modelBinding", "systemPrompt", "promptSource", "promptRefs");
+    private static final Set<String> PROJECTED_CONFIG = Set.of("modelBinding", "systemPrompt", "promptSource", "promptRefs", "bindingRefs");
     private static final Set<String> TOOL_FIELDS = Set.of("type", "invocationKind", "httpMethod", "description",
             "inputSchema", "outputSchema", "guard", "execution", "httpMapping", "returnSpec", "errorSemantics",
             "reconciliation", "timeoutMs", "outputMaxBytes", "riskLevel");
@@ -101,10 +102,12 @@ final class FrozenBundleSource {
         var graph = snapshot.path("definition");
         var deps = snapshot.path("dependencyVersions");
         boolean flow = "FLOW".equals(text(snapshot, "type"));
+        boolean builtin = config.has(AppBuiltinSkills.REFS);
         if ((!flow && !"CHAT".equals(text(snapshot, "type"))) || !graph.isObject()
                 || (!flow && !graph.isEmpty()) || !config.isObject()
                 || config.properties().stream().anyMatch(field ->
-                        !PORTABLE_CONFIG.contains(field.getKey()) && !PROJECTED_CONFIG.contains(field.getKey()))) {
+                        !PORTABLE_CONFIG.contains(field.getKey()) && !PROJECTED_CONFIG.contains(field.getKey())
+                                && !(builtin && Set.of(AppBuiltinSkills.REFS, AppBuiltinSkills.ORIGINS).contains(field.getKey())))) {
             throw rejected("BUNDLE_DEFINITION_UNSUPPORTED", "当前导出适配器不支持此应用定义或平台专属配置");
         }
         var flowTypes = flow ? requireFlow(graph, deps) : Set.<String>of();
@@ -134,14 +137,17 @@ final class FrozenBundleSource {
         smoke.putArray("cases").addObject().put("id", "offline-closure").put("path", "smoke/offline-closure.json");
 
         Map<String, JsonNode> files = new LinkedHashMap<>();
-        var expectedSkills = deps.path("skillRefs");
-        var flowBindings = flow ? freezeFlowSkills(config, graph, expectedSkills) : null;
-        var refs = flow ? flowBindings.declarations() : config.path("skillRefs");
+        var expectedSkills = skillPinsForDelivery(snapshot);
+        var projected = builtin ? freezeBuiltinSkills(config, graph, expectedSkills)
+                : flow ? freezeFlowSkills(config, graph, expectedSkills) : null;
+        var refs = projected == null ? config.path("skillRefs") : projected.declarations();
         boolean reads = false;
         boolean writes = false;
+        boolean documentTools = false;
         boolean modelTools = false;
         var inventory = Json.object();
         var toolSources = inventory.putArray("skills");
+        Set<JsonNode> documentBindings = new HashSet<>();
         if ((!refs.isMissingNode() && !refs.isArray()) || (!expectedSkills.isArray())
                 || (!flow && refs.size() != expectedSkills.size()) || skills.size() != refs.size()) {
             throw rejected("BUNDLE_SKILL_CLOSURE", "应用技能引用与冻结技能记录不一致");
@@ -149,7 +155,7 @@ final class FrozenBundleSource {
         Set<String> seen = new HashSet<>();
         for (var ref : refs) {
             String code = text(ref, "code");
-            var frozen = flow ? flowBindings.pins().get(code) : exactSkill(expectedSkills, code);
+            var frozen = projected == null ? exactSkill(expectedSkills, code) : projected.pins().get(code);
             var skill = skills.get(code);
             if (!code.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}") || !seen.add(code)
                     || skill == null || !code.equals(text(skill, "code")) || !same(frozen, ref, "version")
@@ -162,8 +168,12 @@ final class FrozenBundleSource {
                     || !hash(skill.path("definition")).equals(text(skill, "sha256"))) {
                 throw rejected("BUNDLE_SKILL_CLOSURE", "无法解析应用所引用的精确已发布技能版本");
             }
-            var contract = portableTool(code, skill.path("definition"), platformOrigins);
+            var contract = portableTool(code, skill.path("definition"), frozen, platformOrigins);
             boolean enabled = ref.path("enabled").asBoolean(true);
+            if (enabled && PortableDocumentTool.AUTH.equals(text(contract, "authScheme"))) {
+                documentTools = true;
+                documentBindings.add(skill.path("definition").path("bindingRefs").path(0));
+            }
             if (enabled && contract.has("secretRef")) secrets.add(text(contract, "secretRef"));
             if (enabled && contract.path("execution").path("sideEffect").asBoolean()) writes = true;
             if (enabled && contract.path("execution").path("readonly").asBoolean()) reads = true;
@@ -173,8 +183,10 @@ final class FrozenBundleSource {
             files.put("skills/" + code + ".json", contract);
             toolSources.add(frozen.deepCopy());
         }
+        requireDocumentBindings(config.path("bindingRefs"), documentBindings);
         if (reads || writes) caps.add("tool.http");
         if (writes) caps.add("confirm.local");
+        if (documentTools) caps.add(PortableDocumentTool.CAPABILITY);
         var model = freezeModel(config, deps, modelTools);
         files.put("models/requirements.json", model);
         inventory.set("modelSource", deps.path("modelRefs").path(0).path("modelBindingRef"));
@@ -183,7 +195,7 @@ final class FrozenBundleSource {
         app.set("definition", graph);
         var portableConfig = app.putObject("config");
         copy(config, portableConfig, PORTABLE_CONFIG);
-        if (flow) portableConfig.set("skillRefs", refs);
+        if (projected != null) portableConfig.set("skillRefs", refs);
         portableConfig.putObject("modelBinding").put("slotId", "primary");
         var prompt = freezePrompt(config, deps);
         if ((flowTypes.contains("LLM") || flowTypes.contains("AGENT"))
@@ -283,6 +295,54 @@ final class FrozenBundleSource {
         return new FlowSkills(projected, pins);
     }
 
+    static JsonNode skillPinsForDelivery(JsonNode snapshot) {
+        var frozen = snapshot.path("dependencyVersions").path("skillRefs");
+        var config = snapshot.path("config");
+        if (!config.has(AppBuiltinSkills.REFS)) return frozen;
+        if (!config.path(AppBuiltinSkills.REFS).isArray() || !frozen.isArray()) throw skillClosure();
+
+        var active = Json.mapper().createArrayNode();
+        var seen = new HashSet<String>();
+        for (var pin : frozen) {
+            if (!pin.isObject() || !pin.path("enabled").isBoolean() || !pin.path("applicationVisible").isBoolean()
+                    || !pin.path("origins").isArray() || pin.path("origins").isEmpty() || !seen.add(text(pin, "code"))) {
+                throw skillClosure();
+            }
+            if (pin.path("enabled").booleanValue()) active.add(pin);
+        }
+        return active;
+    }
+
+    private static FlowSkills freezeBuiltinSkills(JsonNode config, JsonNode graph, JsonNode frozen) {
+        var declarations = Json.mapper().createArrayNode();
+        Map<String, JsonNode> pins = new LinkedHashMap<>();
+        for (var snapshot : frozen) {
+            // The evaluated snapshot already merged all sources. Keep only the signed, effective tool contract.
+            var pin = Json.object();
+            copy(snapshot, pin, FLOW_SKILL_FIELDS);
+            pins.put(text(pin, "code"), pin);
+            var ref = pin.deepCopy();
+            if (!snapshot.path("applicationVisible").booleanValue()) ref.put("explicitNodeOnly", true);
+            declarations.add(ref);
+        }
+        var explicitRefs = config.path("skillRefs");
+        if (!explicitRefs.isMissingNode() && !explicitRefs.isArray()) throw skillClosure();
+        for (var ref : explicitRefs) {
+            if (ref.path("enabled").asBoolean(true)) requireProjectedSkill(ref, pins);
+        }
+        for (var node : graph.path("nodes")) {
+            if ("SKILL".equals(text(node, "type"))) requireProjectedSkill(node.path("skillRef"), pins);
+        }
+        return new FlowSkills(declarations, pins);
+    }
+
+    private static void requireProjectedSkill(JsonNode ref, Map<String, JsonNode> pins) {
+        var pin = pins.get(text(ref, "code"));
+        if (!ref.isObject() || pin == null || !same(ref, pin, "version")
+                || ref.has("sha256") && !same(ref, pin, "sha256")
+                || ref.has("skillVersionId") && !same(ref, pin, "skillVersionId")) throw skillClosure();
+    }
+
     static boolean sameSkillVersion(JsonNode first, JsonNode next) {
         return same(first, next, "version") && same(first, next, "skillVersionId") && same(first, next, "sha256");
     }
@@ -319,7 +379,17 @@ final class FrozenBundleSource {
         return match;
     }
 
-    private static ObjectNode portableTool(String code, JsonNode definition, Set<String> platformOrigins) {
+    private static ObjectNode portableTool(String code, JsonNode definition, JsonNode frozen, Set<String> platformOrigins) {
+        if (PortableDocumentTool.supports(code)) {
+            try {
+                if (platformOrigins.contains(origin(text(definition, "endpoint")))) {
+                    throw rejected("BUNDLE_PLATFORM_DEPENDENCY", "文档工具依赖平台服务，无法独立交付");
+                }
+                return PortableDocumentTool.freeze(code, definition, frozen);
+            } catch (IllegalArgumentException invalid) {
+                throw rejected("BUNDLE_SKILL_UNSUPPORTED", "文档技能缺少可移植的冻结连接、文件取件或原写入回执合同");
+            }
+        }
         var execution = definition.path("execution");
         String scheme = text(definition, "authScheme");
         if (!"HTTP".equals(text(definition, "type")) || !"SYNC".equals(text(definition, "invocationKind"))
@@ -327,6 +397,7 @@ final class FrozenBundleSource {
                 || !Set.of("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD").contains(text(definition, "httpMethod"))
                 || !execution.path("readonly").isBoolean() || !execution.path("sideEffect").isBoolean()
                 || execution.path("readonly").asBoolean() == execution.path("sideEffect").asBoolean()
+                || definition.path("httpMapping").hasNonNull("multipart")
                 || definition.path("returnSpec").hasNonNull("artifactSources")
                 || definition.path("reconciliation").hasNonNull("endpoint")
                 || definition.properties().stream().anyMatch(field -> !TOOL_FIELDS.contains(field.getKey())
@@ -353,6 +424,21 @@ final class FrozenBundleSource {
         if (!"NONE".equals(scheme)) result.put("secretRef", "tools." + code);
         copy(definition, result, TOOL_FIELDS);
         return result;
+    }
+
+    private static void requireDocumentBindings(JsonNode declared, Set<JsonNode> frozen) {
+        if (declared.isMissingNode()) return;
+        if (declared.isArray()) {
+            for (var ref : declared) {
+                if (!frozen.contains(ref)) throw unboundDocumentConnection();
+            }
+        } else {
+            throw unboundDocumentConnection();
+        }
+    }
+
+    private static PlatformException unboundDocumentConnection() {
+        return rejected("BUNDLE_PLATFORM_DEPENDENCY", "应用批准连接存在未随文档工具绑定的独立交付依赖");
     }
 
     static String origin(String address) {

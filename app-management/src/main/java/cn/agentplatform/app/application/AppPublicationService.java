@@ -881,7 +881,8 @@ public class AppPublicationService {
         for (var ref : AppBuiltinSkills.refs(config)) {
             var pin = AppBuiltinSkills.pin(ref);
             if (AppBuiltinSkills.enabled(ref)) {
-                var published = publishedSkill(ref);
+                var published = declarations.get(pin.skillCode());
+                if (published == null) published = publishedSkill(ref, registeredSkill(ref));
                 if (!pin.equals(AppBuiltinSkills.pin(published))) throw AppBuiltinSkills.conflict(pin.skillCode());
                 declarations.putIfAbsent(pin.skillCode(), published);
             }
@@ -935,7 +936,10 @@ public class AppPublicationService {
     }
 
     private Map<String, Object> publishedSkill(Map<String, Object> ref) {
-        var version = resolveSkill(ref);
+        return publishedSkill(ref, resolveSkill(ref));
+    }
+
+    private static Map<String, Object> publishedSkill(Map<String, Object> ref, Map<String, Object> version) {
         var id = Json.tree(version.get("skillVersionId"));
         var sha = Objects.toString(version.get("sha256"), "");
         if (!id.isIntegralNumber() || !id.canConvertToLong() || id.longValue() < 1 || !sha.matches("[a-f0-9]{64}"))
@@ -959,15 +963,7 @@ public class AppPublicationService {
     Map<String, Object> resolveSkill(Map<String, Object> ref) {
         String code = AppService.text(ref, "code");
         long version = AppService.number(ref, "version");
-        if ("PLAN".equals(ref.get("usage"))) {
-            cn.agentplatform.common.authority.MetadataSelectors.code(code);
-            var selected = port.remote(port.skillUrl(), "/internal/skills/" + code + "?version=" + version
-                    + "&requireRegistered=true&view=publication");
-            if (!code.equals(selected.get("code")) || version != AppService.number(selected, "versionNo")
-                    || !Boolean.TRUE.equals(selected.get("registered")) || !"PUBLISHED".equals(selected.get("status")))
-                throw new IllegalArgumentException("技能注册记录与计划指定版本不符");
-            return selected;
-        }
+        if ("PLAN".equals(ref.get("usage"))) return registeredSkill(ref);
         var skill = port.remote(port.skillUrl(), "/internal/skills/" + code);
         if ("DISABLED".equals(skill.get("status")))
             throw new IllegalArgumentException("技能已停用: " + code);
@@ -984,9 +980,22 @@ public class AppPublicationService {
                         () -> new IllegalArgumentException("技能版本未发布: " + code + "@" + version));
     }
 
+    private Map<String, Object> registeredSkill(Map<String, Object> ref) {
+        String code = AppService.text(ref, "code");
+        long version = AppService.number(ref, "version");
+        cn.agentplatform.common.authority.MetadataSelectors.code(code);
+        var selected = port.remote(port.skillUrl(), "/internal/skills/" + code + "?version=" + version
+                + "&requireRegistered=true&view=publication");
+        if (!code.equals(selected.get("code")) || version != AppService.number(selected, "versionNo")
+                || !Boolean.TRUE.equals(selected.get("registered")) || !"PUBLISHED".equals(selected.get("status")))
+            throw new IllegalArgumentException("技能注册记录与指定版本不符");
+        return selected;
+    }
+
     void referenceChecks(
             Map<String, Object> config, Map<String, Object> definition, boolean guards) {
-        referenceChecks(config, definition, guards, this::resolveSkill);
+        var builtin = AppBuiltinSkills.refs(config);
+        referenceChecks(config, definition, guards, ref -> builtin.contains(ref) ? registeredSkill(ref) : resolveSkill(ref));
     }
 
     void referenceChecks(Map<String, Object> config, Map<String, Object> definition, boolean guards,
