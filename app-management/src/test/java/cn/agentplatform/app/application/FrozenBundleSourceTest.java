@@ -46,6 +46,19 @@ class FrozenBundleSourceTest {
     }
 
     @Test
+    void comparesDraftRevisionAcrossJdbcBigintAndParsedSnapshotIntegers() {
+        var fixture = new Fixture();
+        fixture.receipt.put("draftRev", 5L);
+        assertThat(fixture.materials().manifest().path("source").path("publishRequestNo").asText())
+                .isEqualTo("publish-proof");
+
+        fixture.receipt.put("draftRev", 6L);
+        rejected(fixture, "BUNDLE_SOURCE_VERSION");
+        fixture.receipt.put("draftRev", 5.0);
+        rejected(fixture, "BUNDLE_SOURCE_VERSION");
+    }
+
+    @Test
     void rejectsEvidenceFromAnotherCandidateOrDatasetAndRejectsMissingDependencies() {
         var reportDrift = new Fixture();
         reportDrift.report.put("candidateSha256", "9".repeat(64));

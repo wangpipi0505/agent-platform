@@ -45,9 +45,12 @@ final class FrozenBundleSource {
         candidate.put("code", selected.appCode());
         String semantic = AppDigest.semantic(AppService.candidate(candidate));
         String receiptNo = text(receipt, "requestNo");
+        JsonNode frozenRevision = snapshot.path("draftRev");
+        // JDBC bigint and a parsed JSON revision can have different numeric node types.
+        JsonNode committedRevision = receipt.path("draftRev");
         if (!identifies(snapshot, selected) || !identifies(receipt, selected) || !"COMMITTED".equals(text(receipt, "status"))
-                || receiptNo.isBlank() || receiptNo.length() > 128 || !snapshot.path("draftRev").isIntegralNumber()
-                || snapshot.path("draftRev").asLong() < 1 || !receipt.path("draftRev").equals(snapshot.path("draftRev"))
+                || receiptNo.isBlank() || receiptNo.length() > 128 || !positive(frozenRevision) || !positive(committedRevision)
+                || frozenRevision.longValue() != committedRevision.longValue()
                 || !selected.candidateSha256().equals(AppService.sha(candidate))) {
             throw rejected("BUNDLE_SOURCE_VERSION", "发布收据与冻结应用版本不一致");
         }
