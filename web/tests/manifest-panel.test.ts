@@ -65,10 +65,27 @@ it("七分区字段编辑形状：合法 manifest 通过校验（零 issues）",
   expect(validateManifest(validManifest())).toEqual([]);
 });
 
+it("仅启用文档工具的插件清单可以保存空指导链", async () => {
+  const manifest = validManifest();
+  manifest.skills = { guideRefs: [], toolGrants: [{ skillCode: "doc_docx_read", version: 1 }] };
+  manifest.plugins = [{
+    pluginCode: "platform-docs", version: "1.0.0", capabilities: ["SKILL:doc_docx_read@1"],
+  }];
+  const current = await mockManifestGet("docx-plugin");
+  const saved = await mockManifestPut("docx-plugin", {
+    requestId: "docx-manifest", manifest, baseRevision: current.revision,
+  });
+  expect(saved.validation).toEqual({ ok: true, issues: [] });
+  const currentManifest = await mockManifestGet("docx-plugin");
+  expect(currentManifest.manifest.skills.guideRefs).toEqual([]);
+  expect(currentManifest.manifest.plugins).toEqual(manifest.plugins);
+});
+
 it("七分区逐项破坏：issues 指明 path/code（path/code/message 逐条）", () => {
   const cases: [string, (m: ManifestObject) => void, string, string][] = [
     ["模型", (m) => delete m.model.defaultBinding.providerCode, "/model/defaultBinding/providerCode", "MANIFEST_FIELD_REQUIRED"],
-    ["技能链-guideRefs", (m) => (m.skills.guideRefs = []), "/skills/guideRefs", "MANIFEST_FIELD_REQUIRED"],
+    ["技能链-guideRefs 缺失", (m) => delete m.skills.guideRefs, "/skills/guideRefs", "MANIFEST_FIELD_REQUIRED"],
+    ["技能链-guideRefs 非数组", (m) => (m.skills.guideRefs = "analyze-flow@2"), "/skills/guideRefs", "MANIFEST_FIELD_REQUIRED"],
     ["技能链-引用形状", (m) => (m.skills.guideRefs = ["analyze-flow"]), "/skills/guideRefs", "MANIFEST_FIELD_INVALID"],
     ["技能链-toolGrants", (m) => (m.skills.toolGrants = [{ skillCode: "detect-a" }]), "/skills/toolGrants/version", "MANIFEST_FIELD_INVALID"],
     ["插件", (m) => (m.plugins = [{ pluginCode: "mcp-orbit" }]), "/plugins/version", "MANIFEST_FIELD_REQUIRED"],

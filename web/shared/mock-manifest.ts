@@ -264,12 +264,12 @@ export function validateManifest(manifest: ManifestObject): ManifestIssue[] {
   const skills = manifest?.skills;
   if (skills && typeof skills === "object") {
     const guideRefs = skills.guideRefs;
-    if (!Array.isArray(guideRefs) || guideRefs.length === 0) {
+    if (!Array.isArray(guideRefs)) {
       issues.push(
         issue(
           "/skills/guideRefs",
           "MANIFEST_FIELD_REQUIRED",
-          "skills.guideRefs 必须是非空数组（指导链有序引用 code@version）",
+          "skills.guideRefs 必须是数组（指导链有序引用 code@version）",
         ),
       );
     } else {

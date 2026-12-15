@@ -242,9 +242,9 @@ public class WorkspaceManifests {
         if (!(manifest.get("skills") instanceof Map<?, ?> skills)) {
             return;
         }
-        if (!(skills.get("guideRefs") instanceof List<?> guideRefs) || guideRefs.isEmpty()) {
+        if (!(skills.get("guideRefs") instanceof List<?> guideRefs)) {
             issues.add(issue("/skills/guideRefs", "MANIFEST_FIELD_REQUIRED",
-                "skills.guideRefs 必须是非空数组（指导链有序引用 code@version）"));
+                "skills.guideRefs 必须是数组（指导链有序引用 code@version）"));
         } else {
             patternRefs(guideRefs, "/skills/guideRefs", issues);
         }

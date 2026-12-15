@@ -318,6 +318,35 @@ class WorkspaceManifestPostgresTest {
             () -> manifests.get(a, emptyApp)).code());
     }
 
+    @Test
+    void documentPluginManifestAllowsAnExplicitEmptyGuideChain() {
+        Actor a = actor();
+        String code = app(a);
+        var manifest = validManifest("analyze-flow@2", "no-direct-delete@1");
+        var grants = List.of(Map.of("skillCode", "doc_docx_read", "version", 1));
+        var plugins = List.of(Map.of("pluginCode", "platform-docs", "version", "1.0.0",
+            "capabilities", List.of("SKILL:doc_docx_read@1")));
+        manifest.put("plugins", plugins);
+        manifest.put("skills", Map.of("guideRefs", List.of(), "toolGrants", grants));
+
+        var saved = manifests.put(a, code, putBody(manifest, 0));
+        assertEquals(true, ((Map<?, ?>) saved.get("validation")).get("ok"));
+        var read = (Map<?, ?>) manifests.get(a, code).get("manifest");
+        assertEquals(List.of(), ((Map<?, ?>) read.get("skills")).get("guideRefs"));
+        assertEquals(plugins, read.get("plugins"));
+
+        var invalidSkills = List.of(Map.of("toolGrants", grants),
+            Map.of("guideRefs", "analyze-flow@2", "toolGrants", grants));
+        for (var skills : invalidSkills) {
+            manifest.put("skills", skills);
+            PlatformException invalid = assertThrows(PlatformException.class,
+                () -> manifests.put(a, code, putBody(manifest, 1)));
+            assertEquals(400, invalid.status());
+            assertTrue(invalid.getMessage().contains("/skills/guideRefs"));
+        }
+        assertEquals(1, ((List<?>) manifests.versions(a, code).get("revisions")).size());
+    }
+
     // ---------- digest 去重（同内容不重复出版本，UNIQUE 兜底） ----------
 
     @Test
