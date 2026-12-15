@@ -6,7 +6,7 @@ from time import time
 
 import jwt
 
-from .protocol import (AUDIENCE, DOCUMENT_PREVIEW, DOCX_PREVIEW, DOWNLOAD, OPERATIONS_BY_SKILL, PREVIEW_ID,
+from .protocol import (AUDIENCE, DOCUMENT_PREVIEW, DOCX_PREVIEW, DOWNLOAD, FILE_ID, OPERATIONS_BY_SKILL, PREVIEW_ID,
                        RECEIPT, REQUEST_ID, SHA256, PublicError, json_bytes, json_object)
 
 
@@ -27,6 +27,9 @@ class Grant:
     created_at: int
     expires_at: int
     skill_code: str
+    params_digest: str | None = None
+    input_digest: str | None = None
+    file_id: str | None = None
 
     def owner(self):
         return self.caller, self.tenant, self.principal, self.request_id
@@ -34,6 +37,10 @@ class Grant:
     def require_live(self):
         if self.expires_at <= int(time()):
             raise PublicError(401, "NO_PERMISSION")
+
+    def require_payload(self, params_digest, input_digest):
+        if self.params_digest is not None and (self.params_digest != params_digest or self.input_digest != input_digest):
+            raise PublicError(403, "NO_PERMISSION")
 
 
 @dataclass(frozen=True)
@@ -220,3 +227,58 @@ class TicketVerifier:
         except (jwt.PyJWTError, KeyError, ValueError, TypeError, RecursionError) as exc:
             raise PublicError(401, "NO_PERMISSION") from exc
         return claims
+
+
+class OfflineTicketVerifier(TicketVerifier):
+    _invocation_fields = {"request_id", "created_at", "skill_code", "skill_version_id", "contract_sha256",
+                          "session_id", "run_id", "params_sha256", "input_file_sha256"}
+
+    def __init__(self, issuer, caller, key_file, tenant, app):
+        if not _identifier(tenant) or not isinstance(app, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", app):
+            raise ValueError("offline authority requires a deployment tenant and app code")
+        super().__init__(issuer, caller, key_file)
+        self._tenant = tenant
+        self._app = app
+
+    def authorize(self, header, action):
+        claims = self._verify_jws(header)
+        resource = claims.get("resource")
+        principal = claims.get("sub")
+        file_id = claims.get("file_id")
+        issued, expires = claims["iat"], claims["exp"]
+        file_matches_action = self._matches(file_id, FILE_ID) if action == DOWNLOAD else "file_id" not in claims
+        if (claims.get("aud") != AUDIENCE or claims.get("target") != "doc-toolkit"
+                or claims.get("token_use") != "service" or claims.get("authority_mode") != "offline"
+                or claims.get("caller") != self._caller or claims.get("client_id") != self._caller
+                or claims.get("action") != action or claims.get("scope") != action
+                or claims.get("tenant_id") != self._tenant or claims["nbf"] != issued or expires > issued + 60
+                or not self._matches(principal, r"[!-~]{1,128}") or "," in principal
+                or {"document_preview", "operation", "grant_ref", "grant_expires_at"} & claims.keys()
+                or not isinstance(resource, dict) or resource.keys() != {"kind", "id", "version_digest"}
+                or resource["kind"] != "standalone-app-release" or resource["id"] != self._app
+                or not self._matches(resource["version_digest"], r"sha256:[a-f0-9]{64}") or not file_matches_action):
+            raise PublicError(403, "NO_PERMISSION")
+        invocation = claims.get("document_invocation")
+        if not isinstance(invocation, dict) or invocation.keys() != self._invocation_fields:
+            raise PublicError(403, "NO_PERMISSION")
+        request_id, created, skill = invocation["request_id"], invocation["created_at"], invocation["skill_code"]
+        params, source = invocation["params_sha256"], invocation["input_file_sha256"]
+        version, digest = invocation["skill_version_id"], invocation["contract_sha256"]
+        operation = OPERATIONS_BY_SKILL.get(skill) if isinstance(skill, str) else None
+        if (operation is None or operation.format != "docx"
+                or (not operation.writes if action in {RECEIPT, DOWNLOAD} else operation.action != action)
+                or not self._matches(request_id, r"docx_[a-f0-9]{64}")
+                or not _second(created) or not issued - 86400 < created <= issued
+                or not self._matches(invocation["session_id"], r"s_[a-f0-9]{32}")
+                or not self._matches(invocation["run_id"], r"r_[a-f0-9]{32}")
+                or type(version) is not int or not 0 < version < 2**63
+                or not self._matches(digest, r"sha256:[a-f0-9]{64}") or not self._matches(params, SHA256)
+                or ((source is not None or not operation.writes) and not self._matches(source, SHA256))):
+            raise PublicError(403, "NO_PERMISSION")
+        return Grant(self._issuer, self._caller, self._tenant, principal, request_id,
+                     hashlib.sha256(json_bytes(resource)).hexdigest(), hashlib.sha256(json_bytes([resource, invocation])).hexdigest(),
+                     created, expires, skill, params, source, file_id)
+
+    @staticmethod
+    def _matches(value, pattern):
+        return isinstance(value, str) and re.fullmatch(pattern, value) is not None

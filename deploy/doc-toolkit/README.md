@@ -28,6 +28,7 @@ HTTP 用例使用每次启动时生成的合成 RSA 测试私钥和仅进程内�
 | `DOC_TOOLKIT_STATE_DIR` | 单独的持久化目录，负责临时回执及文件，需服务运行主体可写 |
 | `DOC_TOOLKIT_BIND`、`DOC_TOOLKIT_PORT` | 直接运行默认 `127.0.0.1:18087`。镜像内为 `0.0.0.0:8080`，本机 Compose 映射回环端口 |
 | `DOC_TOOLKIT_LIMITS_FILE` | 默认使用仓库 [试点限额](../../contracts/document-toolkit/limits.json) |
+| `DOC_TOOLKIT_AUTHORITY_MODE` | 默认 `PORTAL`。独立 DOCX 试点服务设置 `OFFLINE` |
 
 启动前将可信公钥集、签发者及调用方登记好。PowerShell 本机候选设置上述变量后启动进程。
 
@@ -43,6 +44,8 @@ docker --host npipe:////./pipe/docker_engine compose -f deploy/doc-toolkit/compo
 ```
 
 服务检查 `typ=at+jwt`、RS256、固定 `iss`、`aud=urn:agent-platform:service:doc-toolkit`、`target=doc-toolkit`、`token_use=service`、`authority_mode=delegated`、调用方和有效期。主体来自签名的 `tenant_id/sub`，原批准资源为 `app-version`，与 `operation.resource` 完全相同且 `operation.origin_kind=PORTAL`。签名的 `document_invocation` 含 `request_id`、原受理时刻 `created_at`、`skill_code`、正整数 `skill_version_id` 和 `contract_sha256=sha256:+64 位小写十六进制`。DOCX 请求 ID 为 `docx_` 加 64 位小写十六进制，其余操作为 `doc_` 加同格式摘要。票据有效期最多 120 秒并受委派及操作有效期限制。平台负责为每个服务动作重新取得当前授权。
+
+独立 DOCX 使用单独服务进程、数据卷和部署公钥集。设置 `DOC_TOOLKIT_AUTHORITY_MODE=OFFLINE`、`DOC_TOOLKIT_OFFLINE_TENANT` 和 `DOC_TOOLKIT_OFFLINE_APP`，签发者与调用方和 `runtime.yaml` 完全匹配。用 Compose 时为独立部署指定单独项目名和回环端口。每次调用校验签名的 Bundle 发布标识、会话与运行、原始参数及文件摘要。写入回执和下载分别使用 GET 专用票据，试点仅开放两项 DOCX 固定动作及关联查证。 [独立 DOCX 配置](../../contracts/agent-runtime/offline-docx.md)
 
 | 动作与路径 | 精确约束 |
 | --- | --- |

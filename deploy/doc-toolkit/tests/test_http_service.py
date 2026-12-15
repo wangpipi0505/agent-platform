@@ -75,13 +75,14 @@ class ServiceHttpTest(unittest.TestCase):
         cls.case = json.loads((FIXTURES / "docx-golden.json").read_text(encoding="utf-8"))
 
     @contextmanager
-    def server(self, limits=None, state=None):
+    def server(self, limits=None, state=None, *, offline=False):
         with TemporaryDirectory() as directory:
             work = Path(directory)
             jwks = work / "public-jwks.json"
             jwks.write_text(json.dumps(self.keys), encoding="utf-8")
             selected = self.limits if limits is None else limits
-            config = Config(issuer=ISSUER, caller=CALLER, jwks_file=jwks, state_dir=state or work / "state")
+            mode = {"authority_mode": "OFFLINE", "offline_tenant": "tenant", "offline_app": "documents"} if offline else {}
+            config = Config(issuer=ISSUER, caller=CALLER, jwks_file=jwks, state_dir=state or work / "state", **mode)
             sockets = {}
             listener = create_server(
                 create_application(config, selected), map=sockets, host="127.0.0.1", port=0, threads=8
@@ -171,6 +172,66 @@ class ServiceHttpTest(unittest.TestCase):
         claims["document_preview"] = {"preview_id": "docprev_" + "a" * 64, "skill_code": skill,
                                       "skill_version_id": 54, "contract_sha256": "sha256:" + "d" * 64}
         return jwt.encode(claims, self.key, algorithm="RS256", headers={"typ": "at+jwt", "kid": "local-ephemeral-test"})
+
+    def offline_ticket(self, action, key, params, *, document=None, file_id=None, subject="alice", skill="doc_docx_write", **overrides):
+        now = int(time())
+        claims = {
+            "iss": ISSUER, "aud": AUDIENCE, "sub": subject, "tenant_id": "tenant",
+            "iat": now, "nbf": now, "exp": now + 60, "jti": "offline-test",
+            "target": "doc-toolkit", "caller": CALLER, "client_id": CALLER,
+            "action": action, "scope": action, "token_use": "service", "authority_mode": "offline",
+            "resource": {"kind": "standalone-app-release", "id": "documents", "version_digest": "sha256:" + RESOURCE_DIGEST},
+            "document_invocation": {
+                "request_id": invocation_id(key), "created_at": self.created_at.setdefault(key, now), "skill_version_id": 9,
+                "skill_code": skill, "contract_sha256": "sha256:" + "c" * 64,
+                "session_id": "s_" + "6" * 32, "run_id": "r_" + "7" * 32,
+                "params_sha256": hashlib.sha256(json.dumps(params, ensure_ascii=False).encode()).hexdigest(),
+                "input_file_sha256": hashlib.sha256(document).hexdigest() if document is not None else None,
+            },
+        }
+        if file_id is not None:
+            claims["file_id"] = file_id
+        claims.update(overrides)
+        return jwt.encode(claims, self.key, algorithm="RS256", headers={"typ": "at+jwt", "kid": "local-ephemeral-test"})
+
+    def test_offline_receipt_and_file_require_original_release_owner_and_raw_payload(self):
+        key, params = "offline-write", {"blocks": [{"type": "paragraph", "text": "Local write"}]}
+        write = self.offline_ticket(WRITE, key, params)
+        with self.server(offline=True) as port:
+            for token, form in ((self.ticket(WRITE, key), multipart(params)),
+                                (write, multipart({"content": []})),
+                                (self.offline_ticket(WRITE, key, params, tenant_id="other"), multipart(params))):
+                status, _, _ = self.request(port, "POST", "/v1/docx/write", token=token, form=form, key=key)
+                self.assertEqual(status, 403)
+            query = self.offline_ticket(RECEIPT, key, params)
+            self.assertEqual(self.request(port, "GET", f"/v1/receipts/{key}", token=query)[0], 404)
+
+            status, _, result = self.request(port, "POST", "/v1/docx/write", token=write, form=multipart(params), key=key)
+            self.assertEqual(status, 200, result)
+            self.assertEqual(self.request(port, "POST", "/v1/docx/write", token=write, form=multipart(params), key=key)[2], result)
+            self.assertEqual(self.request(port, "GET", f"/v1/receipts/{key}", token=query)[2]["result"], result)
+            file_id = result["outputFileId"]
+            download = f"/v1/files/{file_id}/download"
+            file_token = self.offline_ticket(DOWNLOAD, key, params, file_id=file_id)
+            status, headers, blob = self.request(port, "GET", download, token=file_token)
+            self.assertEqual((status, headers["Content-Type"]), (200, DOCX))
+            self.assertTrue(blob.startswith(b"PK"))
+            self.assertEqual(self.request(port, "GET", download, token=query)[0], 403)
+            self.assertEqual(self.request(port, "GET", download, token=self.offline_ticket(DOWNLOAD, key, params))[0], 403)
+            other_file = file_id[:-1] + ("b" if file_id[-1] == "a" else "a")
+            self.assertEqual(self.request(port, "GET", f"/v1/files/{other_file}/download", token=file_token)[0], 403)
+            other_user = self.offline_ticket(DOWNLOAD, key, params, file_id=file_id, subject="bob")
+            self.assertEqual(self.request(port, "GET", download, token=other_user)[0], 404)
+            other_release = {"kind": "standalone-app-release", "id": "documents", "version_digest": "sha256:" + "a" * 64}
+            wrong_release = self.offline_ticket(DOWNLOAD, key, params, file_id=file_id, resource=other_release)
+            self.assertEqual(self.request(port, "GET", download, token=wrong_release)[0], 404)
+            read = self.offline_ticket(READ, "offline-read", {}, document=blob, skill="doc_docx_read")
+            self.assertEqual(self.request(port, "POST", "/v1/docx/read", token=read, form=multipart({}, blob + b"tampered"))[0], 403)
+            status, _, contents = self.request(port, "POST", "/v1/docx/read", token=read, form=multipart({}, blob))
+            self.assertEqual(status, 200, contents)
+            self.assertIn("Local write", str(contents.get("blocks")))
+        with self.server() as port:
+            self.assertEqual(self.request(port, "POST", "/v1/docx/write", token=write, form=multipart(params), key=key)[0], 403)
 
     def test_draft_preview_uses_temporary_renderer_without_any_write_receipt(self):
         preview_path = "/v1/docx/preview"

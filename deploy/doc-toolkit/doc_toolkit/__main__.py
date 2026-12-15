@@ -22,6 +22,9 @@ def main():
         caller=os.environ["DOC_TOOLKIT_ALLOWED_CALLER"],
         jwks_file=Path(os.environ["DOC_TOOLKIT_JWKS_FILE"]),
         state_dir=Path(os.environ["DOC_TOOLKIT_STATE_DIR"]),
+        authority_mode=os.environ.get("DOC_TOOLKIT_AUTHORITY_MODE", "PORTAL"),
+        offline_tenant=os.environ.get("DOC_TOOLKIT_OFFLINE_TENANT"),
+        offline_app=os.environ.get("DOC_TOOLKIT_OFFLINE_APP"),
     )
     application = create_application(config, limits)
     if options.prune_expired_files:

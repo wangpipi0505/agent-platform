@@ -149,6 +149,7 @@ def read_form(environ, upload, limits, file_type):
                 raise PublicError(400, "DOCUMENT_INVALID")
             parsed = json_object(bytes(form.params))
             digest = form.file_hash.hexdigest() if form.file_hash else None
+            params_digest = hashlib.sha256(form.params).hexdigest()
     except (MultipartParseError, ValueError, UnicodeError, RecursionError) as exc:
         raise PublicError(400, "DOCUMENT_INVALID") from exc
-    return parsed, digest
+    return parsed, digest, params_digest

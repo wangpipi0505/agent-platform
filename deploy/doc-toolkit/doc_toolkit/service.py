@@ -18,7 +18,7 @@ from .multipart import read_form
 from .protocol import (DOCUMENT_PREVIEW, DOCX_PREVIEW, DOWNLOAD, FILE_ID, MESSAGES, OPERATIONS_BY_PATH,
                        OPERATIONS_BY_SKILL, RECEIPT, REQUEST_ID, PublicError, json_bytes, json_object)
 from .spool import Spool
-from .tickets import TicketVerifier
+from .tickets import OfflineTicketVerifier, TicketVerifier
 
 
 VERSION = "1.0.0"
@@ -36,6 +36,9 @@ class Config:
     caller: str
     jwks_file: Path
     state_dir: Path
+    authority_mode: str = "PORTAL"
+    offline_tenant: str | None = None
+    offline_app: str | None = None
 
 
 def load_limits(path):
@@ -49,7 +52,12 @@ def create_application(config, limits):
 class DocumentService:
     def __init__(self, config, limits):
         self.limits = limits
-        self.tickets = TicketVerifier(config.issuer, config.caller, config.jwks_file)
+        if config.authority_mode == "OFFLINE":
+            self.tickets = OfflineTicketVerifier(config.issuer, config.caller, config.jwks_file, config.offline_tenant, config.offline_app)
+        elif config.authority_mode == "PORTAL":
+            self.tickets = TicketVerifier(config.issuer, config.caller, config.jwks_file)
+        else:
+            raise ValueError("DOC_TOOLKIT_AUTHORITY_MODE must be PORTAL or OFFLINE")
         self.spool = Spool(config.state_dir, config.issuer, config.caller, limits)
         self.slots = BoundedSemaphore(limits["worker"]["maxConcurrentOperations"])
 
@@ -99,6 +107,8 @@ class DocumentService:
             file = FILE_PATH.fullmatch(path)
             if file:
                 grant = self._authorize(environ, DOWNLOAD)
+                if grant.file_id is not None and grant.file_id != file[1]:
+                    raise PublicError(403, "NO_PERMISSION")
                 operation = OPERATIONS_BY_SKILL[grant.skill_code]
                 disposition = f'attachment; filename="{operation.filename}"'
                 return 200, operation.mime, self.spool.download(grant, file[1]), [("Content-Disposition", disposition)]
@@ -124,9 +134,10 @@ class DocumentService:
             with TemporaryDirectory(prefix="doc-toolkit-") as directory:
                 work = Path(directory)
                 upload = work / ("upload." + operation.format)
-                params, digest = read_form(environ, upload, self.limits["multipart"], operation.mime)
+                params, digest, params_digest = read_form(environ, upload, self.limits["multipart"], operation.mime)
                 if preview:
                     return _json_response(self._preview(work, grant, operation, params, digest))
+                grant.require_payload(params_digest, digest)
                 if operation.writes:
                     return _json_response(self._write(work, grant, operation, params, digest))
                 return _json_response(self._read(work, grant, operation, params, digest))
