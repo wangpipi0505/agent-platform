@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import cn.agentplatform.common.*;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -14,13 +15,24 @@ import java.util.concurrent.*;
 class RuntimeStreamTest {
     @Test
     void deliversProviderChunksBeforeFinalResponse() throws Exception {
+        var env = new MockEnvironment()
+                .withProperty("agent.security.mode", "test")
+                .withProperty("agent.security.service-id", "engine")
+                .withProperty("server.address", "127.0.0.1");
+        env.setActiveProfiles("test");
+        SecurityConfiguration.bindDeployment(env);
+        String priorSecret = System.getProperty("agent.jwt.secret");
         System.setProperty("agent.jwt.secret", "engine-test-only-jwt-key-at-least-32-characters");
-        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
-                var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+        // Close the listen socket before waiting on the executor so an early failure releases accept().
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor();
+                ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
+                var clients = new RuntimeClients()) {
+            server.setSoTimeout(5_000);
             Future<String> fixture =
                     executor.submit(
                             () -> {
                                 try (Socket socket = server.accept()) {
+                                    socket.setSoTimeout(5_000);
                                     var input = socket.getInputStream();
                                     var headers = new java.io.ByteArrayOutputStream();
                                     int state = 0;
@@ -60,7 +72,6 @@ class RuntimeStreamTest {
                                     return body;
                                 }
                             });
-            var clients = new RuntimeClients();
             clients.model = "http://127.0.0.1:" + server.getLocalPort();
             List<String> chunks = new ArrayList<>();
             var response =
@@ -71,6 +82,12 @@ class RuntimeStreamTest {
             assertEquals(List.of("first", " second"), chunks);
             assertEquals("first second", response.path("text").asText());
             assertTrue(fixture.get(5, TimeUnit.SECONDS).contains("hello"));
+        } finally {
+            if (priorSecret == null) {
+                System.clearProperty("agent.jwt.secret");
+            } else {
+                System.setProperty("agent.jwt.secret", priorSecret);
+            }
         }
     }
 }

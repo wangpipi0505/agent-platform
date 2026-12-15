@@ -2,6 +2,12 @@ package cn.agentplatform.common.authority;
 
 import cn.agentplatform.app.api.*;
 import cn.agentplatform.app.application.*;
+import cn.agentplatform.app.infra.AssistantExperienceRepository;
+import cn.agentplatform.app.infra.ConfigReleaseRepository;
+import cn.agentplatform.app.infra.ConfigWriteLog;
+import cn.agentplatform.app.infra.ConnectionProfileRepository;
+import cn.agentplatform.app.infra.IntegrationProfileRepository;
+import cn.agentplatform.app.infra.SemanticBindingRepository;
 import cn.agentplatform.common.*;
 
 import org.flywaydb.core.Flyway;
@@ -62,6 +68,19 @@ public final class PublishedAdmissionFixtureMain {
         PlatformAccessService.class,
         AppController.class,
         TemplateService.class,
+        // AppService checks the active config release with the child fixture's real PostgreSQL.
+        IntegrationConfigReleases.class,
+        ConfigReleaseRepository.class,
+        AssistantExperiences.class,
+        AssistantExperienceRepository.class,
+        IntegrationProfiles.class,
+        IntegrationProfileRepository.class,
+        ConnectionProfileRepository.class,
+        SemanticBindings.class,
+        SemanticBindingRepository.class,
+        ConfigWriteLog.class,
+        ReleaseGate.class,
+        HostVersionReports.class,
         PlatformErrors.class
     })
     static class Receiver {
