@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
@@ -18,6 +19,41 @@ import java.util.List;
 final class LocalSessionAssets {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int MAX_ARTIFACT_BYTES = 1024 * 1024;
+    static final int FULL_EVENT_WINDOW = 8192;
+    static final int FULL_MESSAGE_WINDOW = 2048;
+    static final int FULL_MESSAGE_BYTES = 128 * 1024;
+    static final int FULL_RETRIEVAL_BYTES = 16 * 1024;
+    static final String FULL_RETRIEVAL_SQL = """
+            WITH event_window AS MATERIALIZED (
+                SELECT session_id,seq,type,occurred_at FROM runtime_event
+                WHERE session_id=? ORDER BY seq DESC LIMIT %d
+            ), message_window AS MATERIALIZED (
+                SELECT session_id,seq,type,occurred_at FROM event_window
+                WHERE type IN ('user/message','assistant/message') ORDER BY seq DESC LIMIT %d
+            ), matched AS (
+                SELECT candidate.seq,candidate.type,candidate.occurred_at,decoded.message->>'text' AS text,
+                       strpos(lower(decoded.message->>'text'),lower(?)) AS match_at
+                FROM message_window candidate CROSS JOIN LATERAL (
+                    SELECT CASE WHEN octet_length(event.data)<=%d THEN event.data::jsonb END AS message
+                    FROM runtime_event event WHERE event.session_id=candidate.session_id AND event.seq=candidate.seq LIMIT 1
+                ) decoded
+                WHERE jsonb_typeof(decoded.message->'text')='string'
+            )
+            SELECT seq,type,occurred_at,substr(text,greatest(1,match_at-64),384)
+            FROM matched WHERE match_at>0 ORDER BY seq DESC LIMIT ?
+            """.formatted(FULL_EVENT_WINDOW, FULL_MESSAGE_WINDOW, FULL_MESSAGE_BYTES);
+    private static final String LITE_RETRIEVAL_SQL = """
+            WITH recent AS (
+                SELECT seq,type,occurred_at,json_extract(data,'$.text') AS text
+                FROM runtime_event WHERE session_id=?
+                    AND type IN ('user/message','assistant/message') AND json_type(data,'$.text')='text'
+                ORDER BY seq DESC LIMIT 200
+            ), matched AS (
+                SELECT seq,type,occurred_at,text,instr(lower(text),lower(?)) AS match_at FROM recent
+            )
+            SELECT seq,type,occurred_at,substr(text,max(1,match_at-64),384)
+            FROM matched WHERE match_at>0 ORDER BY seq DESC LIMIT ?
+            """;
     private static final String NOT_FOUND = "RESOURCE_NOT_FOUND";
     private final Path database;
     private final FullPostgres postgres;
@@ -70,33 +106,33 @@ final class LocalSessionAssets {
             requireSession(connection, user, session, run);
             var result = JSON.createObjectNode().put("sessionId", session);
             var items = result.putArray("items");
-            try (var query = connection.prepareStatement("""
-                    WITH recent AS (
-                        SELECT seq,type,occurred_at,%s AS text
-                        FROM runtime_event WHERE session_id=?
-                            AND type IN ('user/message','assistant/message') AND %s
-                        ORDER BY seq DESC LIMIT 200
-                    ), matched AS (
-                        SELECT seq,type,occurred_at,text,%s(lower(text),lower(?)) AS match_at FROM recent
-                    )
-                    SELECT seq,type,occurred_at,substr(text,%s(1,match_at-64),384)
-                    FROM matched WHERE match_at>0 ORDER BY seq DESC LIMIT ?
-                    """.formatted(messageText(), textMessage(), postgres == null ? "instr" : "strpos",
-                            postgres == null ? "max" : "greatest"))) {
+            // PostgreSQL first bounds the backward scan on the existing (session_id, seq) primary key.
+            boolean full = postgres != null;
+            try (var query = connection.prepareStatement(full ? FULL_RETRIEVAL_SQL : LITE_RETRIEVAL_SQL)) {
                 query.setString(1, session);
                 query.setString(2, text);
                 query.setInt(3, limit);
                 try (var rows = query.executeQuery()) {
+                    int bytes = full ? result.toString().getBytes(UTF_8).length : 0;
                     while (rows.next()) {
-                        items.addObject().put("seq", rows.getLong(1))
-                                .put("role", "assistant/message".equals(rows.getString(2)) ? "assistant" : "user")
-                                .put("occurredAt", Instant.ofEpochMilli(rows.getLong(3)).toString())
-                                .put("text", rows.getString(4));
+                        var item = messageItem(rows);
+                        if (full) {
+                            bytes += item.toString().getBytes(UTF_8).length + (items.isEmpty() ? 0 : 1);
+                            if (bytes > FULL_RETRIEVAL_BYTES) break;
+                        }
+                        items.add(item);
                     }
                 }
             }
             return result;
         }
+    }
+
+    private static ObjectNode messageItem(ResultSet row) throws SQLException {
+        return JSON.createObjectNode().put("seq", row.getLong(1))
+                .put("role", "assistant/message".equals(row.getString(2)) ? "assistant" : "user")
+                .put("occurredAt", Instant.ofEpochMilli(row.getLong(3)).toString())
+                .put("text", row.getString(4));
     }
 
     List<ArtifactInfo> artifacts(String user, String runId) throws SQLException {
