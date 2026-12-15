@@ -93,6 +93,8 @@
 
 配置不得自行提供 `capabilityPackages`、`capabilityBindings`、`skillRefs`、`tools`、`frozenPrompts`、`dependencyVersions`、`ontologyContext` 等服务端来源或冻结字段；skillRefs 从解析映射生成。FLOW 显式技能节点必须与该映射的 code/version 一致。首版不在这个入口接受工具档案切换、停用或隐式重绑。
 
+已解析的 `platform-docs` 来源使用六项固定文档操作和批准的 `doc-toolkit` 连接。EX-10 新建草稿时由服务端在关联来源写入 `skillUsage: PLAN`，按解析顺序投影六项精确 `config.skillRefs`。应用编辑不能移除 `usage`、改写版本、注入引用或把这些计划操作直接写入流程节点。普通能力包及原有未带该标记的来源沿原契约读取。候选评测和发布预检按来源的版本、注册记录 ID 和契约 SHA 核对六项依赖。
+
 全部草稿、逐应用来源关联和首次创建收据在同一 app PG 事务写入。返回 `applications:[{appId,appCode,draftRev,status}]`、`appCreated=true`、`reused`、`verificationStatus=NOT_EVALUATED`；首次状态为 DRAFT。同一完整计划重试读取原应用当前草稿信息，不覆盖其后编辑，也不再创建应用；不同计划为 `409 CAPABILITY_IMPORT_PLAN_CONFLICT`。目标已删除或同名应用已换身份为 `409 CAPABILITY_APPLICATION_MISSING`，不会通过重试复活。
 
 服务端 `config.capabilityPackages` 保存包版本/摘要、软件、环境、路线、映射摘要和逐工具精确来源，PG 关联为权威校验源。普通 save（含 FLOW 图）不能删除/伪造来源、改绑定版本或改变已固定工具策略，否则 `409 CAPABILITY_SOURCE_CONFLICT`；无包旧应用不新增此字段、原构造及保存行为保持。copy 在原事务为新应用复制来源关系，不复制发布/评测许可；删除从未发布草稿时，仅本应用关联随外键删除，包版本、其他应用和发布版本保留。precheck/commit 再核来源关系，发布快照沿原完整 config 固化并进入候选摘要。
@@ -103,7 +105,7 @@
 
 本子批补充上一节保留的运行冻结缺口，不改变执行器或 PG 事实权威。带 `config.capabilityPackages` 的新运行先核包身份、环境/路线、原映射摘要及全部逻辑 tool 引用，再以 `requireRegistered=true` 读取精确发布技能；返回 code/version/versionNo/id/skillVersionId、契约 SHA 与原映射必须一致，扁平执行/guard/Schema 字段也必须与同摘要 definition 一致。失败为 `409 CAPABILITY_SNAPSHOT_CONFLICT`，在 run/节点写入和模型冻结之前拒绝。旧无包应用的原读取与冻结形状保持。
 
-运行 `snapshot.capabilityBindings` 保存原包版本、软件版本、环境声明、路线和逐工具精确绑定，并记录本次实际选择 `SELECTED`、`GUARD_DENIED`、`DISABLED` 或 `PROFILE_NOT_MEMBER`。同 code/version 只取一次技能，但保留每个逻辑 tool 的来源；相同技能引用的 enabled/profiles 策略冲突时拒绝，不能靠去重吞掉差异。选中 `config.tools[]` 增加 `capabilityOrigins[]`，`version_refs.capabilityPackages` 保存同一冻结来源；未选工具不伪装成已装载。
+运行 `snapshot.capabilityBindings` 保存原包版本、软件版本、环境声明、路线和逐工具精确绑定，并记录本次实际选择 `SELECTED`、`GUARD_DENIED`、`DISABLED` 或 `PROFILE_NOT_MEMBER`。同 code/version 只取一次技能，但保留每个逻辑 tool 的来源；相同技能引用的 enabled/profiles 策略冲突时拒绝，不能靠去重吞掉差异。选中 `config.tools[]` 增加 `capabilityOrigins[]`，`version_refs.capabilityPackages` 保存同一冻结来源；未选工具不伪装成已装载。已固定为计划专用的文档操作记录 `PLAN_ONLY`。运行和受控回放用已冻结候选或发布快照中的同一技能版本、注册 ID 和 SHA 核对 `PLAN_ONLY`，该状态不生成模型工具。实际文档调用由正式计划与各操作的原有授权门决定。
 
 所有新运行在入库前核冻结来源与 tools 的 ID、契约摘要及 origins 自洽。受控录制回放仅检查原快照，不读当前包/技能目录、不重新解释历史选择；损坏或缺失的包冻结材料明确拒绝。已有 requestId 保持原幂等读取，不重写原记录；重新执行仍沿原目录解析规则核对冻结来源。无包旧回放不新增来源键。IAM 原入口对不支持的技能/包配置继续拒绝，本子批不宣称实际模型/工具调用、容量或完整 EX-10 联验完成。
 

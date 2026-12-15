@@ -220,6 +220,7 @@ public class RunSnapshotService {
         CapabilitySources capability = capabilitySources(snapshot);
         if (capability != null && controlledDraftId != null) throw capabilityConflict();
         var capabilitySelections = new HashMap<String, String>();
+        if (capability != null) capability.planVersions().forEach(key -> capabilitySelections.put(key, "PLAN_ONLY"));
         if (iamEnabled()) {
             // Published empty dependency containers carry no external references. Normalize only
             // these known empty fields before the existing preparation code enumerates them.
@@ -422,7 +423,7 @@ public class RunSnapshotService {
         return snapshot;
     }
     private record CapabilitySources(List<JsonNode> packages, Map<String, JsonNode> versions,
-            Map<String, com.fasterxml.jackson.databind.node.ArrayNode> origins) {}
+            Map<String, com.fasterxml.jackson.databind.node.ArrayNode> origins, Set<String> planVersions) {}
 
     private static PlatformException capabilityConflict() {
         return new PlatformException(409, "CAPABILITY_SNAPSHOT_CONFLICT", "能力包来源、路线或精确技能版本与运行快照不一致");
@@ -451,6 +452,7 @@ public class RunSnapshotService {
         var packageIds = new HashSet<Long>();
         var packageVersions = new HashSet<String>();
         var codeVersions = new HashMap<String, Integer>();
+        var planVersions = new HashSet<String>();
         for (JsonNode pkg : raw) {
             if (!pkg.isObject() || !capabilityId(pkg.path("packageVersionId")) || !packageIds.add(pkg.path("packageVersionId").asLong())) throw capabilityConflict();
             if (pkg.has("sessionSourceId")) {
@@ -469,6 +471,9 @@ public class RunSnapshotService {
             var mapping = Json.object();
             for (String key : List.of("environment", "environmentDeclaration", "routeProfileId", "bindings")) mapping.set(key, pkg.path(key));
             if (!pkg.path("mappingSha256").asText().equals(Digest.sha256(Json.canonical(mapping)))) throw capabilityConflict();
+            boolean planOnly = "PLAN".equals(pkg.path("skillUsage").asText());
+            if (pkg.has("skillUsage") && (!planOnly || !"platform-docs".equals(pkg.path("packageId").asText())))
+                throw capabilityConflict();
             var toolIds = new HashSet<String>();
             for (JsonNode binding : pkg.path("bindings")) {
                 if (!binding.isObject() || !capabilityText(binding.path("toolId")) || !toolIds.add(binding.path("toolId").asText())
@@ -481,7 +486,15 @@ public class RunSnapshotService {
                 if (priorVersion != null && priorVersion != binding.path("version").asInt()) throw capabilityConflict();
                 JsonNode previous = versions.putIfAbsent(key, binding);
                 if (previous != null && (previous.path("skillVersionId").asLong() != binding.path("skillVersionId").asLong()
-                        || !previous.path("sha256").equals(binding.path("sha256")))) throw capabilityConflict();
+                        || !previous.path("sha256").equals(binding.path("sha256"))
+                        || planOnly != planVersions.contains(key))) throw capabilityConflict();
+                if (planOnly) {
+                    var operation = DocumentToolkitOperations.forSkill(code);
+                    if (operation == null || !operation.connectionOperation().equals(binding.path("documentOperation").asText())
+                            || !"doc-toolkit".equals(binding.at("/documentConnection/profileId").asText())
+                            || !"doc-toolkit".equals(binding.at("/documentConnection/bindingId").asText())) throw capabilityConflict();
+                    planVersions.add(key);
+                }
                 var origin = Json.object();
                 for (String field : List.of("packageVersionId", "packageId", "softwareId", "softwareVersion", "environment", "environmentDeclaration", "routeProfileId", "mappingSha256"))
                     if (pkg.has(field)) origin.set(field, pkg.path(field).deepCopy());
@@ -506,8 +519,11 @@ public class RunSnapshotService {
             if (!ref.isObject() || !capabilityVersion(ref.path("version"))) throw capabilityConflict();
             String key = ref.path("code").asText() + ":" + ref.path("version").asInt();
             JsonNode expected = versions.get(key);
-            if (expected == null || (ref.has("skillVersionId") && ref.path("skillVersionId").asLong() != expected.path("skillVersionId").asLong())
+            boolean planOnly = planVersions.contains(key);
+            if (expected == null || planOnly != "PLAN".equals(ref.path("usage").asText())
+                    || (ref.has("skillVersionId") && ref.path("skillVersionId").asLong() != expected.path("skillVersionId").asLong())
                     || (ref.has("enabled") && !ref.path("enabled").isBoolean()) || (ref.has("profiles") && !ref.path("profiles").isArray())) throw capabilityConflict();
+            if (planOnly) requirePlanCapability(snapshot, ref, expected);
             var profiles = new TreeSet<String>();
             for (JsonNode profile : ref.path("profiles")) {
                 if (!capabilityText(profile)) throw capabilityConflict(); profiles.add(profile.asText());
@@ -516,7 +532,23 @@ public class RunSnapshotService {
             String prior = policies.putIfAbsent(key, policy);
             if (prior != null && !prior.equals(policy)) throw capabilityConflict();
         }
-        return new CapabilitySources(packages, versions, origins);
+        return new CapabilitySources(packages, versions, origins, planVersions);
+    }
+
+    // Plan-only releases keep the same registered identity and require a separately approved step.
+    // Neither a normal run nor a replay may convert their frozen provenance into a model tool.
+    private static void requirePlanCapability(JsonNode snapshot, JsonNode ref, JsonNode expected) {
+        String target = "skill:" + ref.path("code").asText() + "@" + ref.path("version").asInt()
+                + "#" + expected.path("sha256").asText();
+        JsonNode pin;
+        try {
+            pin = PlanSkill.pin(snapshot, target);
+        } catch (PlatformException invalid) {
+            throw capabilityConflict();
+        }
+        if (pin.path("skillVersionId").asLong() != expected.path("skillVersionId").asLong()
+                || !ref.path("enabled").asBoolean(true)
+                || ref.has("guard") && !ref.path("guard").equals(pin.path("guard"))) throw capabilityConflict();
     }
 
     /** 仅有包的首次冻结走 requireRegistered；旧无包历史读取 ARCHIVED 等行为不全局收紧。 */
@@ -575,10 +607,12 @@ public class RunSnapshotService {
             var expected = (com.fasterxml.jackson.databind.node.ObjectNode) original.deepCopy();
             for (int b = 0; b < saved.path("bindings").size(); b++) {
                 String state = saved.path("bindings").get(b).path("selection").asText();
-                if (!Set.of("SELECTED", "GUARD_DENIED", "DISABLED", "PROFILE_NOT_MEMBER").contains(state)) throw capabilityConflict();
                 var binding = (com.fasterxml.jackson.databind.node.ObjectNode) expected.path("bindings").get(b);
-                binding.put("selection", state);
                 String key = binding.path("skillCode").asText() + ":" + binding.path("version").asInt();
+                if (sources.planVersions().contains(key) ? !"PLAN_ONLY".equals(state)
+                        : !Set.of("SELECTED", "GUARD_DENIED", "DISABLED", "PROFILE_NOT_MEMBER").contains(state))
+                    throw capabilityConflict();
+                binding.put("selection", state);
                 String previous = selections.putIfAbsent(key, state);
                 if (previous != null && !previous.equals(state)) throw capabilityConflict();
             }

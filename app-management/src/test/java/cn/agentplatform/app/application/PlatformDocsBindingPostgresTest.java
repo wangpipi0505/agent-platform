@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static cn.agentplatform.app.domain.PlatformDocsFixtures.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -88,6 +89,58 @@ class PlatformDocsBindingPostgresTest {
         assertThat(AppService.objects(resolved.get("bindings"))).hasSize(6);
         var stored = packageRepository.bindingSource(publishedPackage, tenant).get("resolvedMapping");
         assertThat(Json.tree(stored).path("bindings")).isEqualTo(Json.tree(resolved.get("bindings")));
+
+        var registryDigestDrift = new AtomicBoolean();
+        var apps = new AppService(db, tx, ORIGIN, ORIGIN, ORIGIN, ORIGIN) {
+            @Override public Map<String, Object> remote(String base, String path) {
+                if (!path.startsWith("/internal/skills/")
+                        || !path.endsWith("?version=2&requireRegistered=true&view=publication"))
+                    throw new AssertionError("Unexpected evaluation dependency " + path);
+                String code = path.substring("/internal/skills/".length(), path.indexOf('?'));
+                var version = versions.get(code);
+                var reply = new LinkedHashMap<>(version);
+                reply.putAll(AppService.object(version.get("definition")));
+                if (registryDigestDrift.get() && "doc_docx_read".equals(code)) reply.put("sha256", "9".repeat(64));
+                return reply;
+            }
+        };
+        var assembler = new CapabilityPackageApplicationsService(packageRepository, apps, metadata, tx);
+        var documentGuard = Map.of("roles", List.of("EDITOR"), "attributes", Map.of());
+        var request = new LinkedHashMap<String, Object>(Map.of("appCode", "platform_docs_plan", "name", "文档计划",
+                "type", "FLOW", "routeProfileId", "doc-toolkit",
+                "config", Map.of("guard", documentGuard), "definition", Map.of(
+                        "nodes", List.of(Map.of("id", "start", "type", "START"), Map.of("id", "end", "type", "END")),
+                        "edges", List.of(Map.of("from", "start", "to", "end")), "entry", "start")));
+        var supplied = new LinkedHashMap<>(request);
+        supplied.put("config", Map.of("guard", documentGuard, "skillRefs", List.of(Map.of(
+                "code", "doc_docx_read", "version", 2, "usage", "PLAN"))));
+        assertThatThrownBy(() -> assembler.create(publishedPackage, Map.of("applications", List.of(supplied))))
+                .isInstanceOfSatisfying(PlatformException.class, error -> assertThat(error.code()).isEqualTo("INVALID_INPUT"));
+        assembler.create(publishedPackage, Map.of("applications", List.of(request)));
+        var draft = apps.get("platform_docs_plan");
+        var config = AppService.object(draft.get("config"));
+        assertThat(AppService.objects(config.get("skillRefs"))).hasSize(6)
+                .allSatisfy(ref -> assertThat(ref).containsEntry("usage", "PLAN")
+                        .containsOnlyKeys("code", "version", "usage"));
+        long currentRev = AppService.number(draft, "draftRev");
+        var candidate = apps.frozenCandidate("platform_docs_plan", currentRev, AppService.text(draft, "candidateSha256"));
+        var pins = AppService.objects(AppService.object(candidate.get("dependencyVersions")).get("skillRefs"));
+        assertThat(pins).hasSize(6).allSatisfy(pin -> {
+            var exact = versions.get(pin.get("code"));
+            assertThat(pin).containsEntry("usage", "PLAN").containsEntry("sha256", exact.get("sha256"));
+            assertThat(AppService.number(pin, "skillVersionId")).isEqualTo(AppService.number(exact, "skillVersionId"));
+        });
+        registryDigestDrift.set(true);
+        assertThatThrownBy(() -> apps.frozenCandidate("platform_docs_plan", currentRev, AppService.text(draft, "candidateSha256")))
+                .isInstanceOfSatisfying(PlatformException.class,
+                        error -> assertThat(error.code()).isEqualTo("CAPABILITY_BINDING_CONFLICT"));
+        var clientEdit = new LinkedHashMap<>(config);
+        clientEdit.put("skillRefs", AppService.objects(config.get("skillRefs")).stream()
+                .map(ref -> Map.of("code", ref.get("code"), "version", ref.get("version"))).toList());
+        assertThatThrownBy(() -> apps.save("platform_docs_plan", Map.of(
+                "draftRev", draft.get("draftRev"), "config", clientEdit), false))
+                .isInstanceOfSatisfying(PlatformException.class,
+                        error -> assertThat(error.code()).isEqualTo("CAPABILITY_SOURCE_CONFLICT"));
 
         connectionGrants.revoke("doc-toolkit", 1, writeGrant, Map.of("reason", "确认撤权回执"));
         long nextPackage = AppService.number(scope.importPackage(Map.of("package",

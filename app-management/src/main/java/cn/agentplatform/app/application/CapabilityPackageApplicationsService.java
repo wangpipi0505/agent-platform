@@ -183,6 +183,7 @@ public class CapabilityPackageApplicationsService {
         var mapping = AppService.object(stored.get("resolvedMapping"));
         result.putAll(mapping);
         result.put("mappingSha256", Digest.sha256(Json.canonical(mapping)));
+        CapabilityPlanReferences.markDocumentPlan(result);
         return result;
     }
 
@@ -196,9 +197,7 @@ public class CapabilityPackageApplicationsService {
         var config = new LinkedHashMap<>(AppService.object(input.get("config")));
         if (!Collections.disjoint(config.keySet(), Set.of("capabilityPackages", "capabilityBindings", "skillRefs", "tools",
                 "frozenPrompts", "dependencyVersions", "ontologyContext"))) throw bad("不得提供服务端来源或冻结字段");
-        var refs = new LinkedHashMap<String, Map<String, Object>>();
-        for (var binding : AppService.objects(source.get("bindings")))
-            refs.putIfAbsent(binding.get("skillCode").toString(), Map.of("code", binding.get("skillCode"), "version", binding.get("version")));
+        var refs = CapabilityPlanReferences.from(List.of(source));
         config.put("skillRefs", new ArrayList<>(refs.values()));
         config.put("capabilityPackages", List.of(source));
         var definition = "FLOW".equals(type) ? AppService.object(input.get("definition"))

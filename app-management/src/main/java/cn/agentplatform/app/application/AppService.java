@@ -764,6 +764,7 @@ public class AppService {
         var app = get(code);
         if (rev != ((Number) app.get("draftRev")).longValue() || !sha(app).equals(hash))
             throw error(412, "CANDIDATE_CHANGED", "草稿已变更，请重新评测");
+        if (object(app.get("config")).containsKey("capabilityPackages")) assertCapabilitySource(app);
         AppBuiltinSkills.checkVersions(object(app.get("config")), object(app.get("definition")));
         var result = candidate(app);
         // 语义摘要必须在加 draftRev/versionNo 这些调用上下文之前算：它只描述候选内容本身。
@@ -1089,25 +1090,12 @@ public class AppService {
 
     /** 工具策略、版本和来源作为一个整体保留；首版不隐式重绑、停用或更改工具档案。 */
     public static void checkCapabilityReferences(Map<String, Object> config, Map<String, Object> definition) {
-        var refs = new LinkedHashMap<String, Map<String, Object>>();
-        for (var source : objects(config.get("capabilityPackages")))
-            for (var binding : objects(source.get("bindings"))) {
-                String code = text(binding, "skillCode");
-                var ref = Map.<String, Object>of("code", code, "version", binding.get("version"));
-                var prior = refs.putIfAbsent(code, ref);
-                if (prior != null && !Json.canonical(prior).equals(Json.canonical(ref)))
-                    throw error(409, "CAPABILITY_SOURCE_CONFLICT", "相同技能存在不同来源版本");
-            }
+        var refs = CapabilityPlanReferences.from(objects(config.get("capabilityPackages")));
         if (!Json.canonical(new ArrayList<>(refs.values())).equals(Json.canonical(config.get("skillRefs")))
                 || !Collections.disjoint(config.keySet(), Set.of("tools", "frozenPrompts", "capabilityBindings", "toolProfile")))
             throw error(409, "CAPABILITY_SOURCE_CONFLICT", "不能改写已绑定工具或来源策略");
         for (var node : objects(definition.get("nodes")))
-            if (node.get("skillRef") instanceof Map<?, ?> raw) {
-                var ref = object(raw);
-                var expected = refs.get(text(ref, "code"));
-                if (expected == null || !Json.canonical(expected).equals(Json.canonical(ref)))
-                    throw error(409, "CAPABILITY_SOURCE_CONFLICT", "流程技能必须使用已绑定的精确版本");
-            }
+            if (node.get("skillRef") instanceof Map<?, ?> raw) CapabilityPlanReferences.requireNodeReference(refs, raw);
     }
 
     // ---------------------------------------------------------------- 发布（MNT-06 发布子步）

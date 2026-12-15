@@ -7,6 +7,7 @@ import cn.agentplatform.app.domain.PublishWaiver;
 import cn.agentplatform.app.infra.AppPublicationStore;
 import cn.agentplatform.app.infra.ReleasePins;
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.graph.FlowGraphValidation;
 import cn.agentplatform.common.schema.SchemaDialect;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -132,14 +133,16 @@ public class AppPublicationService {
                         var errors = AppRules.graphErrors(definition);
                         if (!errors.isEmpty())
                             throw new IllegalArgumentException(String.join("; ", errors));
-                        var engineCheck =
-                                port.remotePost(
-                                        port.engineUrl(),
-                                        "/internal/graphs/validate",
-                                        Map.of("definition", definition));
-                        if (!Boolean.TRUE.equals(engineCheck.get("valid")))
-                            throw new IllegalArgumentException(
-                                    Json.write(engineCheck.get("errors")));
+                        if (AppService.objects(config.get("capabilityPackages")).stream()
+                                .anyMatch(CapabilityPlanReferences::planOnly)) {
+                            var issues = FlowGraphValidation.validate(Json.tree(definition));
+                            if (!issues.isEmpty()) throw new IllegalArgumentException(Json.write(issues));
+                        } else {
+                            var engineCheck = port.remotePost(port.engineUrl(), "/internal/graphs/validate",
+                                    Map.of("definition", definition));
+                            if (!Boolean.TRUE.equals(engineCheck.get("valid")))
+                                throw new IllegalArgumentException(Json.write(engineCheck.get("errors")));
+                        }
                     }
                 });
         check(checks, "参数", () -> parameterChecks(app, config, definition));
@@ -728,7 +731,7 @@ public class AppPublicationService {
 
     void parameterChecks(
             Map<String, Object> app, Map<String, Object> config, Map<String, Object> definition) {
-        parameterChecks(app, config, definition, this::resolveSkill);
+        parameterChecks(app, config, definition, publicationSkillLookup(config));
     }
 
     void parameterChecks(Map<String, Object> app, Map<String, Object> config, Map<String, Object> definition,
@@ -842,14 +845,15 @@ public class AppPublicationService {
     List<Map<String, Object>> publicationSkills(Map<String, Object> app) {
         var config = AppService.object(app.get("config"));
         var definition = AppService.object(app.get("definition"));
+        var packages = packageSkillOrigins(config);
+        var lookup = publicationSkillLookup(config, packages);
         if (!AppBuiltinSkills.managed(config))
-            return legacySkillRefs(config, definition).stream().map(this::publishedSkill).toList();
+            return legacySkillRefs(config, definition).stream().map(ref -> publishedSkill(ref, lookup.apply(ref))).toList();
         AppBuiltinSkills.checkVersions(config, definition);
         var sources = new ArrayList<BuiltinSkillSources.Contribution>();
         var declarations = new LinkedHashMap<String, Map<String, Object>>();
-        var packages = packageSkillOrigins(config);
         for (var ref : AppService.objects(config.get("skillRefs"))) {
-            var published = publishedSkill(ref);
+            var published = publishedSkill(ref, lookup.apply(ref));
             var pin = AppBuiltinSkills.pin(published);
             declarations.putIfAbsent(pin.skillCode(), published);
             var packageSources = packages.get(pin.skillCode());
@@ -868,7 +872,7 @@ public class AppPublicationService {
         for (var node : AppService.objects(definition.get("nodes"))) {
             if (node.get("skillRef") instanceof Map<?, ?> binding) {
                 var ref = AppService.object(binding);
-                var published = publishedSkill(ref);
+                var published = publishedSkill(ref, lookup.apply(ref));
                 var pin = AppBuiltinSkills.pin(published);
                 declarations.putIfAbsent(pin.skillCode(), published);
                 var origin = new LinkedHashMap<>(ref);
@@ -934,11 +938,6 @@ public class AppPublicationService {
         return new BuiltinSkillSources.Contribution(pin,
                 new BuiltinSkillSources.Origin(kind, visibility, Json.tree(provenance).deepCopy(), decision));
     }
-
-    private Map<String, Object> publishedSkill(Map<String, Object> ref) {
-        return publishedSkill(ref, resolveSkill(ref));
-    }
-
     private static Map<String, Object> publishedSkill(Map<String, Object> ref, Map<String, Object> version) {
         var id = Json.tree(version.get("skillVersionId"));
         var sha = Objects.toString(version.get("sha256"), "");
@@ -992,10 +991,33 @@ public class AppPublicationService {
         return selected;
     }
 
+    private java.util.function.Function<Map<String, Object>, Map<String, Object>> publicationSkillLookup(Map<String, Object> config) {
+        return publicationSkillLookup(config, packageSkillOrigins(config));
+    }
+
+    private java.util.function.Function<Map<String, Object>, Map<String, Object>> publicationSkillLookup(
+            Map<String, Object> config, Map<String, List<Map<String, Object>>> packages) {
+        var builtin = AppBuiltinSkills.refs(config);
+        return ref -> {
+            var origins = packages.get(AppService.text(ref, "code"));
+            if (origins == null || origins.stream().noneMatch(
+                    origin -> CapabilityPlanReferences.isDocumentOperation(origin.get("packageId"), origin)))
+                return builtin.contains(ref) ? registeredSkill(ref) : resolveSkill(ref);
+            // A portal candidate may read only the registered publication view for the bound skill.
+            var selected = registeredSkill(ref);
+            long version = AppService.number(ref, "version");
+            long id = AppService.number(selected, "skillVersionId");
+            String sha = AppService.text(selected, "sha256");
+            if (origins.stream().anyMatch(origin -> AppService.number(origin, "version") != version
+                    || AppService.number(origin, "skillVersionId") != id || !sha.equals(origin.get("sha256"))))
+                throw new PlatformException(409, "CAPABILITY_BINDING_CONFLICT", "已批准的能力包技能版本或合同摘要已变化");
+            return selected;
+        };
+    }
+
     void referenceChecks(
             Map<String, Object> config, Map<String, Object> definition, boolean guards) {
-        var builtin = AppBuiltinSkills.refs(config);
-        referenceChecks(config, definition, guards, ref -> builtin.contains(ref) ? registeredSkill(ref) : resolveSkill(ref));
+        referenceChecks(config, definition, guards, publicationSkillLookup(config));
     }
 
     void referenceChecks(Map<String, Object> config, Map<String, Object> definition, boolean guards,

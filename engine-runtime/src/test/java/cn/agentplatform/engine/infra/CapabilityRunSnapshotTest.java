@@ -174,6 +174,47 @@ class CapabilityRunSnapshotTest {
         application.set(wrongRef); mismatch(() -> create("wrong-reference"));
     }
 
+    @Test void planOnlyDocumentPackageUsesTheAlreadyFrozenRegistryFactsWithoutLoadingModelTools() {
+        var published = source();
+        var config = (ObjectNode) published.path("config");
+        var pkg = (ObjectNode) config.path("capabilityPackages").get(0);
+        pkg.put("packageId", "platform-docs").put("skillUsage", "PLAN");
+        var binding = (ObjectNode) pkg.path("bindings").get(0);
+        binding.put("skillCode", "doc_docx_read").put("documentOperation", "docx.read");
+        binding.putObject("documentConnection").put("profileId", "doc-toolkit").put("bindingId", "doc-toolkit");
+        pkg.putArray("bindings").add(binding);
+        var mapping = Json.object();
+        for (String field : List.of("environment", "environmentDeclaration", "routeProfileId", "bindings"))
+            mapping.set(field, pkg.path(field));
+        pkg.put("mappingSha256", Digest.sha256(Json.canonical(mapping)));
+        var ref = config.putArray("skillRefs").addObject();
+        ref.put("code", "doc_docx_read").put("version", 1).put("usage", "PLAN");
+        var registered = ref.deepCopy().put("enabled", true).put("skillVersionId", 31)
+                .put("sha256", binding.path("sha256").asText());
+        published.putObject("dependencyVersions").putArray("skillRefs").add(registered);
+        registered.put("sha256", Digest.sha256("different-frozen-contract"));
+        application.set(published);
+        mismatch(() -> create("plan-drift"));
+        assertEquals(0, skillReads.get());
+        registered.put("sha256", binding.path("sha256").asText());
+
+        String run = create("plan-only");
+        var frozen = snapshot(run);
+        assertEquals("PLAN_ONLY", frozen.at("/capabilityBindings/0/bindings/0/selection").asText());
+        assertTrue(frozen.path("config").path("tools").isEmpty());
+        assertEquals(0, skillReads.get());
+        assertEquals(frozen.path("capabilityBindings"), refs(run).path("capabilityPackages"));
+
+        var changed = (ObjectNode) frozen.deepCopy();
+        ((ObjectNode) changed.at("/capabilityBindings/0/bindings/0")).put("selection", "DISABLED");
+        db.update("update engine.run set snapshot=?::jsonb where tenant_id=? and public_id=?", Json.write(changed), actor.tenantId(), run);
+        var rejected = assertThrows(PlatformException.class, () -> runs.reproduceFrozen(run, Json.tree(Map.of(
+                "requestId", "wrong-plan-state", "sourceDigest", Digest.sha256(Json.canonical(changed)))), actor));
+        assertEquals("CAPABILITY_SNAPSHOT_CONFLICT", rejected.code());
+        assertEquals(1, count());
+        assertEquals(0, skillReads.get());
+    }
+
     @Test void frozenReplayUsesOriginalSourcesRejectsCorruptionAndLeavesLegacyUntouched() {
         String original = create("source"); JsonNode frozen = snapshot(original); int beforeReads = reads.get();
         skill.set(metadata().put("id", 99).put("skillVersionId", 99)); application.set(source().put("versionNo", 7));
