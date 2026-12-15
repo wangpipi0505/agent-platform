@@ -1,5 +1,7 @@
 # 能力包来源发现的本机正式 IAM 回执
 
+六项文档技能通过正常发布后，在同一正式 IAM 候选实测 `platform-docs@1.0.0`、`@1.1.0`。两个包绑定版本行 1、3，声明摘要为 `80efb503ca1db24f6669f63975c515c583470e5ccc9cb5e4cdff82a0302c4dc5` 和 `33a5b640c0e6da6aaf5e815564c30f9754cb77b7fea06e6e9979b85fefc870c1`。批次 `disc_ff6e6783bc7745a88a06f7b06c6fb5ec` 新增插件版本行 2，批次 `disc_9cda10f9e5dd477fbebfbc2c7b3c67e7` 记录 `1.0.0` 升到 `1.1.0` 并保留六个能力引用。批次 `disc_caacdaa29e5545af9a9838b95648dda9` 重扫旧版，新增、变更及移除均为空。
+
 12 号台账 25，候选 `8127ab531696077074eefe5009f6dc8493f9a8dd`。本机临时 PostgreSQL、Authority、App Management、Skill Registry 和 Gateway 位于仅回环的独立 Linux 网络命名空间。按本机合成 EX-10 回执装载两个已解析包版本和一个待解析版本。回执对应发现与授权传输，正式 `platform-docs` 仍由事项 24 交接。
 
 | 验证 | 实测 |

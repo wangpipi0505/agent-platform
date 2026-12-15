@@ -17,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Generates the EX-10 declaration from six exact registered-version replies; performs no requests. */
+/** Generates the EX-10 declaration from six published-version replies; performs no requests. */
 public final class PlatformDocsDeclaration {
     private PlatformDocsDeclaration() {}
 
@@ -32,7 +32,7 @@ public final class PlatformDocsDeclaration {
             try (var in = Files.newInputStream(path)) {
                 var input = Json.mapper().reader().with(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
                         .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(in);
-                String declaration = Json.write(generate(input, args[1], args[2], args[3], args[4]));
+                String declaration = Json.canonical(generate(input, args[1], args[2], args[3], args[4]));
                 System.out.write((declaration + "\n").getBytes(StandardCharsets.UTF_8));
             }
         } catch (IOException ex) {
@@ -69,7 +69,7 @@ public final class PlatformDocsDeclaration {
         for (var operation : PlatformDocumentRoute.OPERATIONS) {
             var receipt = receipts.get(operation.skillCode());
             if (receipt == null) throw invalid("缺少技能元数据 " + operation.skillCode());
-            connections.add(PlatformDocumentRoute.verify(operation, receipt, origin, environment));
+            connections.add(PlatformDocumentRoute.verify(operation, receipt, origin, environment, false));
             var definition = receipt.path("definition");
             if (guard == null) guard = definition.path("guard");
             if (!guard.equals(definition.path("guard"))) throw invalid("六项文档技能必须使用同一声明守卫");

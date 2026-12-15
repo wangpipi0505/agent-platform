@@ -3,6 +3,7 @@ package cn.agentplatform.app.domain;
 import cn.agentplatform.common.Digest;
 import cn.agentplatform.common.DocumentToolkitOperations;
 import cn.agentplatform.common.DocumentToolkitOperations.Operation;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.RoleGuard;
@@ -84,7 +85,7 @@ final class PlatformDocumentRoute {
     Map<String, Object> binding(Map<String, Object> tool, Map<String, Object> ref, Map<String, Object> actual,
                                 Object declaredGuard) {
         var operation = operationById(tool.get("id"));
-        var verified = verify(operation, Json.tree(actual), origin, environment);
+        var verified = verify(operation, Json.tree(actual), origin, environment, true);
         var definition = Json.tree(actual).path("definition");
         if (!operation.skillCode().equals(ref.get("code"))
                 || !Json.tree(ref.get("version")).equals(Json.tree(actual.get("version")))
@@ -97,15 +98,23 @@ final class PlatformDocumentRoute {
         return binding;
     }
 
-    static Map<String, Object> verify(Operation operation, JsonNode actual, String origin, String environment) {
+    static Map<String, Object> verify(Operation operation, JsonNode actual, String origin, String environment,
+                                      boolean requireRegistered) {
         var definition = actual.path("definition");
+        if (!requireRegistered && definition instanceof ObjectNode publicDefinition
+                && !definition.has("authRef") && flag(definition.path("authConfigured"), false)) {
+            // The normal publish response replaces an empty authRef with authConfigured=false.
+            var original = publicDefinition.deepCopy();
+            original.remove("authConfigured");
+            definition = original.put("authRef", "");
+        }
         var version = actual.path("version");
         String digest = actual.path("sha256").asText();
         var skillId = actual.path("skillVersionId");
         if (!operation.skillCode().equals(actual.path("code").asText()) || !positiveVersion(version)
                 || !version.equals(actual.path("versionNo")) || !positiveId(skillId) || !skillId.equals(actual.path("id"))
-                || !"PUBLISHED".equals(actual.path("status").asText()) || !actual.path("registered").isBoolean()
-                || !actual.path("registered").booleanValue() || !definition.isObject()
+                || !"PUBLISHED".equals(actual.path("status").asText()) || !definition.isObject()
+                || ((requireRegistered || actual.has("registered")) && !flag(actual.path("registered"), true))
                 || !Set.of("DRAFT", "PUBLISHED").contains(actual.path("skillStatus").asText()))
             throw bindingConflict("缺少当前已发布且注册的精确技能回执");
         if (!validDigest(digest) || !digest.equals(actual.path("digest").asText())

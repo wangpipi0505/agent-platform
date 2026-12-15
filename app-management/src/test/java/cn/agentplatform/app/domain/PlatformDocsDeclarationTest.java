@@ -77,6 +77,26 @@ class PlatformDocsDeclarationTest {
     }
 
     @Test
+    void normalPublishResponseSupportsDeclarationWhileBindingStillRequiresRegistration() {
+        var published = receipts();
+        for (var value : published) {
+            var reply = (ObjectNode) value;
+            reply.remove("registered");
+            var definition = (ObjectNode) reply.path("definition");
+            definition.put("authRef", "");
+            rehash(reply);
+            definition.remove("authRef");
+            definition.put("authConfigured", false);
+        }
+        var declaration = Json.tree(generate(published));
+        assertThat(declaration.path("tools").size()).isEqualTo(6);
+        assertCode("CAPABILITY_BINDING_CONFLICT", () -> resolve(select(declaration), published));
+
+        ((ObjectNode) published.path(0).path("definition")).put("authConfigured", true);
+        assertCode("CAPABILITY_BINDING_DIGEST_MISMATCH", () -> generate(published));
+    }
+
+    @Test
     void publishedPathGuardAndConnectionRevisionAreRecheckedAtResolution() {
         var data = receipts();
         var declaration = declarationTree();
