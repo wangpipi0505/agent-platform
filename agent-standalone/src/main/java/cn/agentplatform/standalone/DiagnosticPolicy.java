@@ -91,9 +91,18 @@ final class DiagnosticPolicy {
         for (String field : Set.of("fullFields", "customPolicies", "signing")) {
             if (section.has(field)) authorization.set(field, section.get(field));
         }
-        byte[] canonical = JSON.writer().with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
-                .writeValueAsBytes(JSON.convertValue(authorization, Object.class));
-        return new Deployment(configuration.toRealPath().toString(), digest(canonical));
+        return new Deployment(configuration.toRealPath().toString(), digest(canonical(authorization)));
+    }
+
+    static Deployment fullDeployment(JsonNode root) throws IOException {
+        var settings = root.path("diagnostics");
+        var policy = settings.isMissingNode() ? JSON.createObjectNode() : settings;
+        return new Deployment("full-postgres", digest(canonical(policy)));
+    }
+
+    private static byte[] canonical(JsonNode settings) throws IOException {
+        return JSON.writer().with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+                .writeValueAsBytes(JSON.convertValue(settings, Object.class));
     }
 
     Limits limits(JsonNode frozen) {

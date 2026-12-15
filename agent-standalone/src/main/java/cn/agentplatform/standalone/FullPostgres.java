@@ -28,11 +28,11 @@ final class FullPostgres {
     private static final String RESOURCE_DIR = "/db/agent-runtime/";
     private static final List<String> MIGRATION_FILES = List.of(
             "V001__full_deployment.sql", "V002__full_task_journal.sql", "V003__full_session_state.sql",
-            "V004__full_write_approval.sql");
-    private static final String[] TABLES = {
-        "full_schema_migration", "full_deployment", "full_task", "full_task_step", "full_write_attempt", "full_write_approval",
-        "runtime_session", "runtime_turn", "runtime_event", "runtime_task", "runtime_plan"
-    };
+            "V004__full_write_approval.sql", "V005__full_diagnostics.sql");
+    private static final List<String> V4_TABLES = List.of(
+            "full_schema_migration", "full_deployment", "full_task", "full_task_step", "full_write_attempt", "full_write_approval",
+            "runtime_session", "runtime_turn", "runtime_event", "runtime_task", "runtime_plan");
+    private static final List<String> DIAGNOSTIC_TABLES = List.of("diagnostic_scope", "diagnostic_run", "diagnostic_export_audit");
     private static final Set<String> CONFIG_FIELDS = Set.of(
             "host", "port", "database", "user", "secretRef", "sslMode", "sslRootCert");
     private static final String DB_NAME = "[A-Za-z0-9_][A-Za-z0-9_-]{0,62}";
@@ -110,7 +110,11 @@ final class FullPostgres {
                     statement.execute("SELECT pg_catalog.pg_advisory_xact_lock(" + SCHEMA_LOCK + "::bigint)");
                 }
                 requireDedicatedDatabase(connection);
-                if (!hasSchema(connection)) createSchema(connection, expected, migrations);
+                if (hasSchema(connection)) {
+                    advanceDiagnostics(connection, expected, migrations);
+                } else {
+                    createSchema(connection, expected, migrations);
+                }
                 requirePrepared(connection, prepared);
                 connection.commit();
             } catch (SQLException | InstallRejected failure) {
@@ -278,18 +282,7 @@ final class FullPostgres {
     private static void createSchema(Connection connection, Deployment owner, List<Migration> migrations)
             throws SQLException {
         // Schema changes and their receipts share one transaction. A database receipt cannot activate a Bundle.
-        for (var migration : migrations) {
-            try (var statement = connection.createStatement()) {
-                statement.execute(migration.sql());
-            }
-            try (var insert = connection.prepareStatement("""
-                    INSERT INTO agent_runtime.full_schema_migration (version, checksum) VALUES (?, ?)
-                    """)) {
-                insert.setInt(1, migration.version());
-                insert.setString(2, migration.checksum());
-                insert.executeUpdate();
-            }
-        }
+        for (var migration : migrations) applyMigration(connection, migration);
         try (var insert = connection.prepareStatement("""
                 INSERT INTO agent_runtime.full_deployment (tenant, app_code, release_id, content_digest, archive_sha256)
                 VALUES (?, ?, ?, ?, ?)
@@ -299,6 +292,28 @@ final class FullPostgres {
             insert.setString(3, owner.releaseId());
             insert.setString(4, owner.contentDigest());
             insert.setString(5, owner.archiveSha256());
+            insert.executeUpdate();
+        }
+    }
+
+    private static void advanceDiagnostics(Connection connection, Deployment deployment, List<Migration> migrations)
+            throws SQLException {
+        if (tableCount(connection, DIAGNOSTIC_TABLES) != 0) return;
+        if (tableCount(connection, V4_TABLES) != V4_TABLES.size()) throw incompatible();
+        // Match all four recorded checksums and the exact signed deployment before running the additive migration.
+        requireDeployment(connection, new Prepared(deployment, migrationReceipt(migrations.subList(0, 4))));
+        applyMigration(connection, migrations.get(4));
+    }
+
+    private static void applyMigration(Connection connection, Migration migration) throws SQLException {
+        try (var statement = connection.createStatement()) {
+            statement.execute(migration.sql());
+        }
+        try (var insert = connection.prepareStatement("""
+                INSERT INTO agent_runtime.full_schema_migration (version, checksum) VALUES (?, ?)
+                """)) {
+            insert.setInt(1, migration.version());
+            insert.setString(2, migration.checksum());
             insert.executeUpdate();
         }
     }
@@ -330,16 +345,22 @@ final class FullPostgres {
 
     private static void requirePrepared(Connection connection, Prepared prepared) throws SQLException {
         if (!hasSchema(connection)) throw unprepared();
+        if (tableCount(connection, V4_TABLES) != V4_TABLES.size()
+                || tableCount(connection, DIAGNOSTIC_TABLES) != DIAGNOSTIC_TABLES.size()) throw incompatible();
+        requireDeployment(connection, prepared);
+    }
+
+    private static int tableCount(Connection connection, List<String> tables) throws SQLException {
         try (var query = connection.prepareStatement("""
                 SELECT count(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname='agent_runtime' AND c.relkind IN ('r', 'p') AND c.relname::text=ANY(?)
                 """)) {
-            query.setArray(1, connection.createArrayOf("text", TABLES));
+            query.setArray(1, connection.createArrayOf("text", tables.toArray(String[]::new)));
             try (var result = query.executeQuery()) {
-                if (!result.next() || result.getInt(1) != TABLES.length) throw incompatible();
+                if (!result.next()) throw incompatible();
+                return result.getInt(1);
             }
         }
-        requireDeployment(connection, prepared);
     }
 
     private static void requireDeployment(Connection connection, Prepared prepared) throws SQLException {

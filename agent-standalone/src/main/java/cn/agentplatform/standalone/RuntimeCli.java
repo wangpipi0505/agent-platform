@@ -22,12 +22,16 @@ public final class RuntimeCli {
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
     private static final Set<String> FULL_HANDOFF_OPTIONS =
             Set.of("config", "bundle", "delivery-root", "release-id", "archive-sha256");
+    private static final Set<String> DIAGNOSTIC_HANDOFF_COMMANDS =
+            Set.of("diagnose-export", "diagnose-list", "diagnose-show", "diagnose-import-conclusion", "logs-purge");
     private static final Map<String, Set<String>> OPTIONS = Map.ofEntries(
             Map.entry("install", Set.of("config", "bundle", "delivery-root", "profile", "release-id", "archive-sha256")),
             Map.entry("check", Set.of("config")),
             Map.entry("full-prepare", FULL_HANDOFF_OPTIONS),
             Map.entry("full-check", FULL_HANDOFF_OPTIONS),
             Map.entry("full-start", fullOptions("confirmation-spool")),
+            Map.entry("full-backup", fullOptions("pg-bin", "out")),
+            Map.entry("full-restore-candidate", fullOptions("pg-bin", "snapshot", "receipt-sha256", "target-config")),
             Map.entry("full-models", FULL_HANDOFF_OPTIONS),
             Map.entry("full-model-check", FULL_HANDOFF_OPTIONS),
             Map.entry("full-model-apply", fullOptions("settings")),
@@ -43,10 +47,12 @@ public final class RuntimeCli {
             Map.entry("write-confirm", Set.of("config", "id", "confirmation-spool")),
             Map.entry("write-reconcile", Set.of("config", "id", "evidence-sha256", "confirmation-spool")),
             Map.entry("write-submit", Set.of("config", "receipt", "confirmation-spool")),
-            Map.entry("diagnose-export", Set.of("config", "run", "last", "profile", "policy", "fields", "out", "ack-sensitive-data")),
-            Map.entry("diagnose-list", Set.of("config", "status", "since")),
-            Map.entry("diagnose-show", Set.of("config", "report")),
-            Map.entry("logs-purge", Set.of("config", "before")),
+            Map.entry("diagnose-export", fullOptions("run", "last", "profile", "policy", "fields", "out", "ack-sensitive-data")),
+            Map.entry("diagnose-list", fullOptions("status", "since")),
+            Map.entry("diagnose-show", fullOptions("report")),
+            Map.entry("diagnose-import-conclusion", fullOptions("conclusion", "diagnostic", "trust-key", "key-id")),
+            Map.entry("diagnose-show-conclusion", Set.of("config", "id", "trust-key", "key-id")),
+            Map.entry("logs-purge", fullOptions("before")),
             Map.entry("start", Set.of("config", "bundle", "confirmation-spool")),
             Map.entry("upgrade", Set.of("config", "bundle", "delivery-root", "release-id", "archive-sha256", "drain-seconds")),
             Map.entry("rollback", Set.of("config", "drain-seconds")),
@@ -101,9 +107,14 @@ public final class RuntimeCli {
         Path configFile = path(options, "config").toAbsolutePath().normalize();
         var settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
         var config = InstallConfiguration.from(configFile, settings);
-        if ("full".equals(config.profile()) && !args[0].startsWith("full-") && !"trust-update".equals(args[0])) {
+        boolean fullProfile = "full".equals(config.profile());
+        boolean diagnostic = DIAGNOSTIC_HANDOFF_COMMANDS.contains(args[0]);
+        if (fullProfile && !args[0].startsWith("full-") && !diagnostic
+                && !Set.of("trust-update", "diagnose-show-conclusion").contains(args[0])) {
             throw new InstallRejected("RUNTIME_PROFILE_UNSUPPORTED", "Use the full command group for a full deployment");
         }
+        if (!fullProfile && diagnostic && options.keySet().stream().anyMatch(
+                Set.of("bundle", "delivery-root", "release-id", "archive-sha256")::contains)) throw usage();
         Clock clock = Clock.systemUTC();
         var runtime = new RuntimeInstaller(config, clock);
         return switch (args[0]) {
@@ -124,11 +135,13 @@ public final class RuntimeCli {
                 Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().unstarted(process::close));
                 yield Map.of("status", "READY", "port", process.port(), "installation", full.installation());
             }
+            case "full-backup", "full-restore-candidate" ->
+                fullSnapshot("full-backup".equals(args[0]), configFile, settings, config, runtime, options);
             case "full-models", "full-model-check", "full-model-apply" -> {
                 var full = fullRuntimeBundle(runtime, options);
                 var models = new RuntimeModels(configFile, full.bundle().models(), clock);
                 if ("full-model-check".equals(args[0])) {
-                    models.check();
+                    models.routing().probe();
                     yield Map.of("status", "OK");
                 }
                 yield Map.of("connections", "full-model-apply".equals(args[0])
@@ -171,8 +184,12 @@ public final class RuntimeCli {
             }
             case "write-pending", "write-confirm", "write-reconcile", "write-submit" ->
                 writeApproval(args[0], configFile, config, runtime, options, clock);
-            case "diagnose-export", "diagnose-list", "diagnose-show", "logs-purge" ->
-                DiagnosticCommands.execute(args[0], configFile, config, runtime, options, clock);
+            case "diagnose-export", "diagnose-list", "diagnose-show", "diagnose-import-conclusion", "logs-purge" ->
+                fullProfile ? fullDiagnostic(args[0], configFile, settings, config, runtime, options, clock)
+                        : DiagnosticCommands.execute(args[0], configFile, config, runtime, options, clock);
+            case "diagnose-show-conclusion" ->
+                Map.of("conclusion", DiagnosticConclusionArchive.show(config.runtimeRoot(), required(options, "id"),
+                        path(options, "trust-key"), required(options, "key-id")));
             case "models" -> Map.of("connections", models(options, runtime).list());
             case "model-apply" -> Map.of("connections", models(options, runtime).apply(path(options, "settings")));
             case "model-check" -> {
@@ -223,6 +240,42 @@ public final class RuntimeCli {
         }
     }
 
+    private static Map<String, Object> fullDiagnostic(String command, Path configFile, JsonNode settings,
+            InstallConfiguration config, RuntimeInstaller runtime, Map<String, String> options, Clock clock) throws IOException {
+        var full = fullRuntimeBundle(runtime, options);
+        try {
+            return DiagnosticCommands.executeFull(command, configFile, config, full, postgres(settings, configFile), options, clock);
+        } catch (SQLException failure) {
+            throw new InstallRejected("FULL_STATE_UNAVAILABLE", "Cannot access PostgreSQL diagnostic evidence");
+        }
+    }
+
+    private static Map<String, Object> fullSnapshot(boolean backup, Path configFile, JsonNode settings,
+            InstallConfiguration config, RuntimeInstaller runtime, Map<String, String> options) throws IOException {
+        Path archive = path(options, "bundle").toAbsolutePath().normalize();
+        var handoff = new FullPostgresSnapshot.Handoff(archive, deliveryRoot(options, archive), options.get("release-id"),
+                options.get("archive-sha256"));
+        var pgBin = path(options, "pg-bin");
+        try {
+            if (backup) {
+                var snapshot = FullPostgresSnapshot.backup(runtime, handoff, postgres(settings, configFile), pgBin,
+                        path(options, "out"));
+                return Map.of("status", "BACKED_UP", "snapshot", snapshot);
+            }
+            Path target = path(options, "target-config").toAbsolutePath().normalize();
+            var targetSettings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(target));
+            var targetConfig = InstallConfiguration.from(target, targetSettings);
+            if (!"full".equals(targetConfig.profile()) || !config.tenant().equals(targetConfig.tenant())) {
+                throw new InstallRejected("FULL_POSTGRES_SCOPE_MISMATCH", "The restore candidate must match the current deployment tenant");
+            }
+            var candidate = FullPostgresSnapshot.restoreCandidate(runtime, handoff, postgres(targetSettings, target), pgBin,
+                    path(options, "snapshot"), required(options, "receipt-sha256"));
+            return Map.of("status", "RESTORE_CANDIDATE_VERIFIED", "candidate", candidate);
+        } catch (SQLException failure) {
+            throw new InstallRejected("FULL_STATE_UNAVAILABLE", "Cannot validate the PostgreSQL backup or restore candidate");
+        }
+    }
+
     private static JsonNode observedResult(Map<String, String> options) throws IOException {
         if (!options.containsKey("result-file")) return null;
         try (var input = Files.newInputStream(path(options, "result-file"), LinkOption.NOFOLLOW_LINKS)) {
@@ -266,7 +319,8 @@ public final class RuntimeCli {
     }
 
     private static String[] normalize(String[] args) {
-        if (args.length < 2 || !(("diagnose".equals(args[0]) && Set.of("export", "show", "list").contains(args[1]))
+        if (args.length < 2 || !(("diagnose".equals(args[0])
+                && Set.of("export", "show", "list", "import-conclusion", "show-conclusion").contains(args[1]))
                 || ("logs".equals(args[0]) && "purge".equals(args[1]))
                 || ("full".equals(args[0]) && OPTIONS.containsKey("full-" + args[1])))) {
             return args;
@@ -274,8 +328,9 @@ public final class RuntimeCli {
         var normalized = new ArrayList<String>();
         normalized.add(args[0] + "-" + args[1]);
         int start = 2;
-        if ("diagnose-show".equals(normalized.getFirst()) && args.length > 2 && !args[2].startsWith("--")) {
-            normalized.add("--report");
+        if (Set.of("diagnose-show", "diagnose-show-conclusion").contains(normalized.getFirst())
+                && args.length > 2 && !args[2].startsWith("--")) {
+            normalized.add("diagnose-show".equals(normalized.getFirst()) ? "--report" : "--id");
             normalized.add(args[2]);
             start++;
         }

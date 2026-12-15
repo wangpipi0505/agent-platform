@@ -19,6 +19,7 @@ final class DiagnosticStore {
     private static final String FILE_NAME = "diagnostic-evidence.sqlite";
     private static final int MAX_STORED_RUN_BYTES = 32 * 1024 * 1024;
     private final Path database;
+    private final FullPostgres postgres;
     private final String tenant;
     private final String app;
     private final DiagnosticPolicy.Limits limits;
@@ -31,7 +32,18 @@ final class DiagnosticStore {
                  boolean exported, String recordedAt) {}
 
     DiagnosticStore(Path root, RuntimeInstaller.Installation installation, DiagnosticPolicy.Limits limits, Clock clock) {
-        this.database = root.resolve(FILE_NAME);
+        this(root.resolve(FILE_NAME), null, installation, limits, clock);
+    }
+
+    DiagnosticStore(FullPostgres postgres, RuntimeInstaller.Installation installation, DiagnosticPolicy.Limits limits,
+                    Clock clock) {
+        this(null, postgres, installation, limits, clock);
+    }
+
+    private DiagnosticStore(Path database, FullPostgres postgres, RuntimeInstaller.Installation installation,
+                            DiagnosticPolicy.Limits limits, Clock clock) {
+        this.database = database;
+        this.postgres = postgres;
         this.tenant = installation.tenant();
         this.app = installation.appCode();
         this.limits = limits;
@@ -43,6 +55,10 @@ final class DiagnosticStore {
     }
 
     void initialize(boolean managed, DiagnosticPolicy.Deployment deployment) throws SQLException, IOException {
+        if (postgres != null) {
+            initializePostgres(managed, deployment);
+            return;
+        }
         checkLocation();
         Files.createDirectories(database.getParent());
         try (var db = writeConnection(); var sql = db.createStatement()) {
@@ -91,23 +107,54 @@ final class DiagnosticStore {
         }
     }
 
+    private void initializePostgres(boolean managed, DiagnosticPolicy.Deployment deployment) throws SQLException {
+        try (var db = writeConnection()) {
+            db.setAutoCommit(false);
+            try (var add = db.prepareStatement("""
+                    INSERT INTO diagnostic_scope(id,tenant,app,managed,configuration,policy_digest)
+                    VALUES(1,?,?,?,?,?) ON CONFLICT(id) DO NOTHING
+                    """)) {
+                add.setString(1, tenant);
+                add.setString(2, app);
+                add.setBoolean(3, managed);
+                add.setString(4, deployment == null ? null : deployment.configuration());
+                add.setString(5, deployment == null ? null : deployment.policyDigest());
+                add.executeUpdate();
+            }
+            lockScope(db);
+            var active = scope(db).deployment;
+            if (managed) {
+                // All workers share one policy. A second process cannot silently change its export allowlist.
+                if (active != null && !active.equals(deployment)) throw policyDenied();
+                try (var bind = db.prepareStatement("""
+                        UPDATE diagnostic_scope SET managed=true,configuration=?,policy_digest=? WHERE id=1
+                        """)) {
+                    bind.setString(1, deployment == null ? null : deployment.configuration());
+                    bind.setString(2, deployment == null ? null : deployment.policyDigest());
+                    bind.executeUpdate();
+                }
+            }
+            db.commit();
+        }
+    }
+
     boolean managed() throws SQLException {
         if (!exists()) return false;
-        try (var db = DiagnosticEvidence.readOnly(database)) {
+        try (var db = readConnection()) {
             return scope(db).managed;
         }
     }
 
     boolean paused() throws SQLException {
         if (!exists()) return false;
-        try (var db = DiagnosticEvidence.readOnly(database)) {
+        try (var db = readConnection()) {
             return scope(db).paused;
         }
     }
 
     boolean checkDeployment(DiagnosticPolicy.Deployment deployment) throws SQLException {
         if (!exists()) return false;
-        try (var db = DiagnosticEvidence.readOnly(database)) {
+        try (var db = readConnection()) {
             var binding = scope(db).deployment;
             if (binding == null) return false;
             if (!binding.equals(deployment)) throw policyDenied();
@@ -118,7 +165,8 @@ final class DiagnosticStore {
     private record Scope(boolean managed, boolean paused, long purgedBefore, DiagnosticPolicy.Deployment deployment) {}
 
     private Scope scope(Connection db) throws SQLException {
-        boolean hasBinding = hasScopeColumn(db, "configuration") && hasScopeColumn(db, "policy_digest");
+        boolean hasBinding = postgres != null
+                || hasScopeColumn(db, "configuration") && hasScopeColumn(db, "policy_digest");
         String sql = "SELECT tenant,app,managed,paused,purged_before"
                 + (hasBinding ? ",configuration,policy_digest" : ",NULL,NULL") + " FROM diagnostic_scope WHERE id=1";
         try (var query = db.prepareStatement(sql);
@@ -162,7 +210,7 @@ final class DiagnosticStore {
     boolean isExpiredOrPurged(long recordedAt) throws SQLException {
         if (recordedAt < cutoff()) return true;
         if (!exists()) return false;
-        try (var db = DiagnosticEvidence.readOnly(database)) {
+        try (var db = readConnection()) {
             return recordedAt < scope(db).purgedBefore;
         }
     }
@@ -173,10 +221,7 @@ final class DiagnosticStore {
         if (payload.length > limits.evidenceBytes()) throw DiagnosticEvidence.tooLarge();
         try (var db = writeConnection()) {
             db.setAutoCommit(false);
-            // Reserve a SQLite write transaction before checking pause and total size.
-            try (var lock = db.createStatement()) {
-                lock.executeUpdate("UPDATE diagnostic_scope SET paused=paused WHERE id=1");
-            }
+            lockScope(db);
             var scope = scope(db);
             if (scope.paused) {
                 db.rollback();
@@ -191,7 +236,7 @@ final class DiagnosticStore {
             }
             if (retainedBytes(db) > limits.totalBytes() - payload.length) {
                 try (var update = db.createStatement()) {
-                    update.executeUpdate("UPDATE diagnostic_scope SET paused=1 WHERE id=1");
+                    update.executeUpdate("UPDATE diagnostic_scope SET paused=true WHERE id=1");
                 }
                 db.commit();
                 return Capture.CAPACITY_REACHED;
@@ -217,7 +262,7 @@ final class DiagnosticStore {
     DiagnosticEvidence.Run load(String runId) throws IOException, SQLException {
         DiagnosticEvidence.requireId(runId);
         if (!exists()) throw DiagnosticEvidence.missing();
-        try (var db = DiagnosticEvidence.readOnly(database); var query = db.prepareStatement("""
+        try (var db = readConnection(); var query = db.prepareStatement("""
                 SELECT payload FROM diagnostic_run
                 WHERE run_id=? AND recorded_at>=? AND expires_at>? AND bytes<=? AND length(payload)=bytes
                 """)) {
@@ -239,9 +284,9 @@ final class DiagnosticStore {
 
     List<Preview> list(String status, Instant since, int limit) throws SQLException {
         if (!exists()) return List.of();
-        try (var db = DiagnosticEvidence.readOnly(database); var query = db.prepareStatement("""
+        try (var db = readConnection(); var query = db.prepareStatement("""
                 SELECT run_id,release_id,status,recorded_at,bytes FROM diagnostic_run
-                WHERE recorded_at>=? AND expires_at>? AND (? IS NULL OR status=?)
+                WHERE recorded_at>=? AND expires_at>? AND (CAST(? AS TEXT) IS NULL OR status=?)
                 ORDER BY recorded_at DESC,run_id LIMIT ?
                 """)) {
             scope(db);
@@ -264,8 +309,9 @@ final class DiagnosticStore {
     Purge purge(Instant before) throws SQLException, IOException {
         if (!exists()) initialize(false);
         try (var db = writeConnection()) {
-            scope(db);
             db.setAutoCommit(false);
+            lockScope(db);
+            var retained = scope(db);
             int removed;
             try (var delete = db.prepareStatement("DELETE FROM diagnostic_run WHERE recorded_at<?")) {
                 delete.setLong(1, before.toEpochMilli());
@@ -275,18 +321,18 @@ final class DiagnosticStore {
             boolean paused = bytes >= limits.totalBytes();
             try (var update = db.prepareStatement("""
                     UPDATE diagnostic_scope
-                    SET paused=?, purged_before=max(coalesce(purged_before,?),?) WHERE id=1
+                    SET paused=?, purged_before=? WHERE id=1
                     """)) {
                 update.setBoolean(1, paused);
-                update.setLong(2, before.toEpochMilli());
-                update.setLong(3, before.toEpochMilli());
+                update.setLong(2, Math.max(retained.purgedBefore(), before.toEpochMilli()));
                 update.executeUpdate();
             }
             db.commit();
-            db.setAutoCommit(true);
-            // Keep physical storage reusable after the explicit, deployment-scoped evidence purge commits.
-            try (var vacuum = db.createStatement()) {
-                vacuum.execute("PRAGMA incremental_vacuum");
+            if (postgres == null) {
+                db.setAutoCommit(true);
+                try (var vacuum = db.createStatement()) {
+                    vacuum.execute("PRAGMA incremental_vacuum");
+                }
             }
             return new Purge(removed, bytes, paused);
         }
@@ -312,7 +358,7 @@ final class DiagnosticStore {
 
     void exported(String reportId) throws SQLException {
         try (var db = writeConnection(); var update = db.prepareStatement("""
-                UPDATE diagnostic_export_audit SET exported=1 WHERE report_id=?
+                UPDATE diagnostic_export_audit SET exported=true WHERE report_id=?
                 """)) {
             scope(db);
             update.setString(1, reportId);
@@ -322,7 +368,7 @@ final class DiagnosticStore {
 
     Map<String, Object> show(String reportId) throws SQLException {
         if (!exists() || !DiagnosticPolicy.isIdentifier(reportId)) throw DiagnosticEvidence.missing();
-        try (var db = DiagnosticEvidence.readOnly(database); var query = db.prepareStatement("""
+        try (var db = readConnection(); var query = db.prepareStatement("""
                 SELECT run_id,operator,profile,policy_id,decision,exported,recorded_at
                 FROM diagnostic_export_audit WHERE report_id=?
                 """)) {
@@ -347,7 +393,13 @@ final class DiagnosticStore {
         }
     }
 
-    private boolean exists() {
+    private boolean exists() throws SQLException {
+        if (postgres != null) {
+            try (var db = readConnection(); var rows = db.createStatement();
+                 var result = rows.executeQuery("SELECT 1 FROM diagnostic_scope WHERE id=1")) {
+                return result.next();
+            }
+        }
         checkLocation();
         return Files.isRegularFile(database, NOFOLLOW_LINKS);
     }
@@ -358,7 +410,27 @@ final class DiagnosticStore {
         }
     }
 
+    private void lockScope(Connection db) throws SQLException {
+        // Serialize the capacity check and purge across collectors, including workers on separate hosts.
+        try (var lock = db.createStatement()) {
+            lock.executeUpdate("UPDATE diagnostic_scope SET paused=paused WHERE id=1");
+        }
+    }
+
+    private Connection readConnection() throws SQLException {
+        if (postgres == null) return DiagnosticEvidence.readOnly(database);
+        var db = postgres.open();
+        try {
+            db.setReadOnly(true);
+            return db;
+        } catch (SQLException failure) {
+            db.close();
+            throw failure;
+        }
+    }
+
     private Connection writeConnection() throws SQLException {
+        if (postgres != null) return postgres.open();
         checkLocation();
         var db = DriverManager.getConnection("jdbc:sqlite:" + database.toUri().toASCIIString() + "?mode=rwc");
         try (var sql = db.createStatement()) {

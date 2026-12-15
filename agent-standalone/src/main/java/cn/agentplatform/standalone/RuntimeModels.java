@@ -21,10 +21,12 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -37,7 +39,7 @@ final class RuntimeModels {
 
     record Connection(String id, String displayName, String protocol, URI endpoint, String modelName,
                       String secretRef, boolean enabled, Set<String> capabilities, long contextWindow, String checkedDigest) {}
-    record Selection(String defaultConnectionId, Map<String, Connection> connections) {}
+    record Selection(String defaultConnectionId, Map<String, Connection> connections, List<String> fallbacks) {}
     record Choice(String id, String displayName, boolean selected) {}
     record ActiveModel(String id, String digest, OpenAiModel client) {}
 
@@ -62,6 +64,7 @@ final class RuntimeModels {
         Selection proposal = read(settings);
         Connection selected = requireDefault(proposal);
         requirements.checkConnection(selected.capabilities(), selected.contextWindow());
+        validateFallbacks(root, proposal);
         for (JsonNode item : settings.path("connections")) {
             ObjectNode row = (ObjectNode) item;
             Connection connection = proposal.connections().get(row.path("id").textValue());
@@ -83,9 +86,39 @@ final class RuntimeModels {
 
     ActiveModel active() throws IOException {
         Selection settings = read(InstallConfiguration.parse(InstallConfiguration.configurationBytes(config)).path("models"));
-        var selected = requireDefault(settings);
+        return checked(requireDefault(settings));
+    }
+
+    FullModelRoute routing() throws IOException {
+        var root = InstallConfiguration.parse(InstallConfiguration.configurationBytes(config));
+        var selected = read(root.path("models"));
+        var route = new ArrayList<ActiveModel>();
+        route.add(checked(requireDefault(selected)));
+        for (var fallback : validateFallbacks(root, selected)) {
+            route.add(checked(fallback));
+        }
+        return new FullModelRoute(route);
+    }
+
+    private List<Connection> validateFallbacks(JsonNode root, Selection selection) {
+        if (!selection.fallbacks().isEmpty() && !"full".equals(root.path("profile").asText())) {
+            throw new InstallRejected("MODEL_ROUTE_PROFILE_UNSUPPORTED", "Automatic model fallback requires the full profile");
+        }
+        var used = new LinkedHashSet<String>();
+        used.add(selection.defaultConnectionId());
+        var result = new ArrayList<Connection>();
+        for (String id : selection.fallbacks()) {
+            var connection = selection.connections().get(id);
+            if (!used.add(id) || connection == null || !connection.enabled()) throw invalidRoute();
+            requirements.checkConnection(connection.capabilities(), connection.contextWindow());
+            result.add(connection);
+        }
+        return result;
+    }
+
+    private ActiveModel checked(Connection selected) throws IOException {
         if (!digest(selected).equals(selected.checkedDigest())) {
-            throw new InstallRejected("MODEL_CONNECTION_NOT_CHECKED", "Verify and save the default connection first");
+            throw new InstallRejected("MODEL_CONNECTION_NOT_CHECKED", "Verify and save the selected connection first");
         }
         requirements.checkConnection(selected.capabilities(), selected.contextWindow());
         return new ActiveModel(selected.id(), selected.checkedDigest(), new OpenAiModel(selected, config.getParent()));
@@ -120,7 +153,7 @@ final class RuntimeModels {
     }
 
     private static Selection read(JsonNode settings) {
-        if (settings.isMissingNode()) return new Selection("", Map.of());
+        if (settings.isMissingNode()) return new Selection("", Map.of(), List.of());
         JsonNode rows = settings.path("connections");
         if (!settings.isObject() || !rows.isArray()) throw invalid();
         String defaultId = settings.path("defaultConnectionId").asText("");
@@ -156,7 +189,18 @@ final class RuntimeModels {
                     context.asLong(0), row.path("checkedDigest").asText(""));
             if (connections.putIfAbsent(id, connection) != null) throw invalid();
         }
-        return new Selection(defaultId, Collections.unmodifiableMap(connections));
+        var fallbacks = new ArrayList<String>();
+        var configured = settings.path("fallbackConnectionIds");
+        if (!configured.isMissingNode() && (!configured.isArray() || configured.size() > 3)) throw invalidRoute();
+        for (var id : configured) {
+            if (!id.isTextual() || !id.textValue().matches("[A-Za-z][A-Za-z0-9_.-]{0,63}")) throw invalidRoute();
+            fallbacks.add(id.textValue());
+        }
+        return new Selection(defaultId, Collections.unmodifiableMap(connections), List.copyOf(fallbacks));
+    }
+
+    private static InstallRejected invalidRoute() {
+        return new InstallRejected("MODEL_ROUTE_INVALID", "The full model fallback order must use distinct, enabled connections");
     }
 
     private static URI endpoint(String value) {

@@ -36,7 +36,8 @@ import java.util.zip.ZipOutputStream;
 
 final class RedactedDiagnostics {
     private static final Set<String> EVENTS = Set.of("turn/start", "user/message", "assistant/message", "turn/end",
-            "plan/ready", "plan/approved", "tool/start", "tool/end", "tool/failed");
+            "plan/ready", "plan/approved", "plan/denied", "tool/start", "tool/end", "tool/failed");
+    private static final Set<String> FULL_TRACE_EVENTS = Set.of("flow/node-start", "flow/node-end", "model/connection");
     private static final Set<String> REQUIRED = Set.of("reportId", "createdAt", "app.appCode", "app.releaseId",
             "app.contentDigest", "runtime.profile", "runtime.version", "environment.fingerprint.mode",
             "run.runId", "run.status");
@@ -132,13 +133,15 @@ final class RedactedDiagnostics {
         var timeline = json.createArrayNode();
         var logs = new StringBuilder();
         for (var event : run.events()) {
-            if (!EVENTS.contains(event.type()) || !metadata(run, "logs." + event.type())) continue;
+            boolean fullTrace = "full".equals(run.profile()) && FULL_TRACE_EVENTS.contains(event.type());
+            if ((!fullTrace && !EVENTS.contains(event.type())) || !metadata(run, "logs." + event.type())) continue;
             var envelope = json.createObjectNode().put("seq", event.seq()).put("event", event.type())
                     .put("ts", Instant.ofEpochMilli(event.occurredAt()).toString()).put("turn", run.turn());
             addToolMetadata(run, event, envelope, tools);
+            if (fullTrace) addFullTraceMetadata(run, event, envelope);
             scrubber.verify(envelope);
             logs.append(json.writeValueAsString(envelope)).append('\n');
-            if (event.type().startsWith("plan/") || event.type().startsWith("tool/") || event.type().startsWith("turn/")) {
+            if (fullTrace || event.type().startsWith("plan/") || event.type().startsWith("tool/") || event.type().startsWith("turn/")) {
                 timeline.add(envelope);
             }
         }
@@ -203,6 +206,17 @@ final class RedactedDiagnostics {
             if (metadata(run, "run.endedAt")) summary.put("endedAt", Instant.ofEpochMilli(ended).toString());
             if (metadata(run, "run.durationMs")) summary.put("durationMs", Math.max(0, ended - started));
         }
+    }
+
+    private static void addFullTraceMetadata(DiagnosticEvidence.Run run, DiagnosticEvidence.Event event, ObjectNode envelope) {
+        String field = switch (event.type()) {
+            case "flow/node-start", "flow/node-end" -> "nodeId";
+            case "model/connection" -> "connectionId";
+            default -> null;
+        };
+        if (field == null || !metadata(run, "timeline." + field)) return;
+        String id = event.data().path(field).textValue();
+        if (DiagnosticPolicy.isIdentifier(id)) envelope.put(field, id);
     }
 
     private static void addToolMetadata(DiagnosticEvidence.Run run, DiagnosticEvidence.Event event,

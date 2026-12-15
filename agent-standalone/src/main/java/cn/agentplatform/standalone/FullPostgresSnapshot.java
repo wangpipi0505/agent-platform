@@ -67,6 +67,7 @@ final class FullPostgresSnapshot {
                 // The exporting transaction owns the snapshot until pg_dump finishes its independent read.
                 nativeProcess(source, db, pgDump, "FULL_SNAPSHOT_DUMP_FAILED",
                         "--no-password", "--format=custom", "--schema=agent_runtime", "--strict-names",
+                        "--exclude-table-data=agent_runtime.diagnostic_run",
                         "--no-owner", "--no-privileges", "--no-tablespaces", "--no-comments",
                         "--snapshot=" + exported.id(), "--file=" + archive);
                 connection.rollback();

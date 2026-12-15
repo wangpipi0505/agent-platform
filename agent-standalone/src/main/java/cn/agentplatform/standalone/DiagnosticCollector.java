@@ -17,8 +17,13 @@ import java.util.concurrent.atomic.AtomicReference;
 final class DiagnosticCollector implements AutoCloseable {
     private static final int QUEUE_LIMIT = 64;
     private static final int PRIVATE_BUFFER_BYTES = 16 * 1024 * 1024;
-    private final RuntimeInstaller.MaintenanceState state;
-    private final Path runtimeRoot;
+    @FunctionalInterface
+    private interface Reader {
+        DiagnosticEvidence.Run read(String runId, int bytes, JsonNode frozen, List<DiagnosticEvidence.PrivateTool> tools)
+                throws IOException, SQLException;
+    }
+
+    private final Reader reader;
     private final DiagnosticStore store;
     private final DiagnosticPolicy.Limits limits;
     private final JsonNode frozen;
@@ -34,17 +39,27 @@ final class DiagnosticCollector implements AutoCloseable {
         Path directory = configFile.toAbsolutePath().normalize().getParent();
         var source = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
         var limits = DiagnosticPolicy.parse(source, directory).limits(frozen);
-        return new DiagnosticCollector(config.runtimeRoot(), state, limits, clock, frozen,
-                limits.enabled() ? DiagnosticPolicy.deployment(configFile, source) : null);
+        return new DiagnosticCollector(new DiagnosticStore(config.runtimeRoot(), state.installation(), limits, clock),
+                (run, bytes, policy, tools) -> DiagnosticEvidence.read(state, config.runtimeRoot(), run, bytes, policy, tools),
+                limits, frozen, limits.enabled() ? DiagnosticPolicy.deployment(configFile, source) : null);
     }
 
-    private DiagnosticCollector(Path runtimeRoot, RuntimeInstaller.MaintenanceState state, DiagnosticPolicy.Limits limits,
-                                Clock clock, JsonNode frozen, DiagnosticPolicy.Deployment deployment) {
-        this.runtimeRoot = runtimeRoot;
-        this.state = state;
+    static DiagnosticCollector openFull(Path config, JsonNode settings, RuntimeInstaller.FullInstall full,
+                                        FullPostgres postgres, Clock clock) throws IOException {
+        var frozen = full.bundle().diagnosticSettings();
+        var limits = DiagnosticPolicy.parse(settings, config.getParent()).limits(frozen);
+        var installation = full.installation();
+        return new DiagnosticCollector(new DiagnosticStore(postgres, installation, limits, clock),
+                (run, bytes, policy, tools) -> DiagnosticEvidence.read(postgres, installation, run, bytes, policy, tools),
+                limits, frozen, limits.enabled() ? DiagnosticPolicy.fullDeployment(settings) : null);
+    }
+
+    private DiagnosticCollector(DiagnosticStore store, Reader reader, DiagnosticPolicy.Limits limits, JsonNode frozen,
+                                DiagnosticPolicy.Deployment deployment) {
+        this.reader = reader;
         this.limits = limits;
         this.frozen = frozen.deepCopy();
-        this.store = new DiagnosticStore(runtimeRoot, state.installation(), limits, clock);
+        this.store = store;
         this.executor = limits.enabled() ? startWorker(deployment) : null;
     }
 
@@ -91,7 +106,7 @@ final class DiagnosticCollector implements AutoCloseable {
             if (runtimeBytes != null) pendingBytes -= runtimeBytes;
             try {
                 if (store.paused()) return;
-                var run = DiagnosticEvidence.read(state, runtimeRoot, runId, limits.evidenceBytes(), frozen,
+                var run = reader.read(runId, limits.evidenceBytes(), frozen,
                         toolEvidence == null ? List.of() : toolEvidence);
                 if ("RUNNING".equals(run.status())) return;
                 switch (store.retain(run)) {

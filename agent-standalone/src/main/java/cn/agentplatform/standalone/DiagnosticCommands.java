@@ -27,27 +27,42 @@ final class DiagnosticCommands {
     private final JsonNode settings;
     private final DiagnosticPolicy policy;
     private final RuntimeInstaller.MaintenanceState state;
+    private final RuntimeInstaller.Installation installation;
+    private final RuntimeInstaller.FullInstall full;
+    private final FullPostgres postgres;
     private final DiagnosticStore store;
     private final boolean deployed;
 
     static Map<String, Object> execute(String command, Path configFile, InstallConfiguration config,
                                        RuntimeInstaller runtime, Map<String, String> options, Clock clock)
             throws IOException, SQLException {
-        return new DiagnosticCommands(configFile, config, runtime, clock).execute(command, options);
+        return new DiagnosticCommands(configFile, config, runtime, clock, null, null).execute(command, options);
     }
 
-    private DiagnosticCommands(Path configFile, InstallConfiguration config, RuntimeInstaller runtime, Clock clock)
+    static Map<String, Object> executeFull(String command, Path configFile, InstallConfiguration config,
+            RuntimeInstaller.FullInstall full, FullPostgres postgres, Map<String, String> options, Clock clock)
             throws IOException, SQLException {
+        postgres.check(full.installation());
+        return new DiagnosticCommands(configFile, config, null, clock, full, postgres).execute(command, options);
+    }
+
+    private DiagnosticCommands(Path configFile, InstallConfiguration config, RuntimeInstaller runtime, Clock clock,
+                               RuntimeInstaller.FullInstall full, FullPostgres postgres) throws IOException, SQLException {
         this.base = configFile.toAbsolutePath().normalize().getParent();
         this.config = config;
         this.runtime = runtime;
         this.clock = clock;
         this.settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
         this.policy = DiagnosticPolicy.parse(settings, base);
-        this.state = runtime.maintenanceState();
-        this.store = new DiagnosticStore(config.runtimeRoot(), state.installation(),
-                policy.limits(DiagnosticPolicy.JSON.createObjectNode()), clock);
-        this.deployed = store.checkDeployment(DiagnosticPolicy.deployment(configFile, settings));
+        this.state = runtime == null ? null : runtime.maintenanceState();
+        this.full = full;
+        this.postgres = postgres;
+        this.installation = full == null ? state.installation() : full.installation();
+        var defaults = policy.limits(full == null ? DiagnosticPolicy.JSON.createObjectNode() : full.bundle().diagnosticSettings());
+        this.store = full == null ? new DiagnosticStore(config.runtimeRoot(), installation, defaults, clock)
+                : new DiagnosticStore(postgres, installation, defaults, clock);
+        this.deployed = store.checkDeployment(full == null ? DiagnosticPolicy.deployment(configFile, settings)
+                : DiagnosticPolicy.fullDeployment(settings));
     }
 
     private Map<String, Object> execute(String command, Map<String, String> options) throws IOException, SQLException {
@@ -56,6 +71,10 @@ final class DiagnosticCommands {
             case "diagnose-list" -> Map.of("runs", store.list(status(options.get("status")), date(options.get("since")), 100),
                     "capturePaused", store.paused());
             case "diagnose-show" -> store.show(required(options, "report"));
+            case "diagnose-import-conclusion" -> Map.of("status", "ARCHIVED", "conclusion",
+                    DiagnosticConclusionArchive.archive(config.runtimeRoot(), installation, store,
+                            Path.of(required(options, "conclusion")), Path.of(required(options, "diagnostic")),
+                            Path.of(required(options, "trust-key")), required(options, "key-id")));
             case "logs-purge" -> Map.of("status", "PURGED", "evidence", store.purge(date(required(options, "before"))));
             default -> usage();
         };
@@ -97,6 +116,7 @@ final class DiagnosticCommands {
 
     private DiagnosticEvidence.Run evidence(String runId) throws IOException, SQLException {
         DiagnosticEvidence.requireId(runId);
+        if (full != null) return fullEvidence(runId);
         if (store.managed()) return store.load(runId);
         // Support databases created before the asynchronous collector was available.
         var defaults = policy.limits(DiagnosticPolicy.JSON.createObjectNode());
@@ -112,6 +132,26 @@ final class DiagnosticCommands {
         var evidenceStore = new DiagnosticStore(config.runtimeRoot(), state.installation(), limits, clock);
         if (evidenceStore.isExpiredOrPurged(run.recordedAt())) throw DiagnosticEvidence.missing();
         return run;
+    }
+
+    private DiagnosticEvidence.Run fullEvidence(String runId) throws IOException, SQLException {
+        try {
+            return store.load(runId);
+        } catch (InstallRejected failure) {
+            if (!"DIAGNOSTIC_RUN_NOT_FOUND".equals(failure.code()) || !deployed) throw failure;
+        }
+        var frozen = full.bundle().diagnosticSettings();
+        var limits = policy.limits(frozen);
+        if (!limits.enabled() || store.paused()) throw DiagnosticEvidence.missing();
+        // A worker can stop after committing the terminal state but before its asynchronous collector runs.
+        var run = DiagnosticEvidence.read(postgres, installation, runId, limits.evidenceBytes(), frozen, List.of());
+        if ("RUNNING".equals(run.status()) || run.recordedAt() > clock.millis() - 10_000
+                || store.isExpiredOrPurged(run.recordedAt())) throw DiagnosticEvidence.missing();
+        return switch (store.retain(run)) {
+            case SAVED -> run;
+            case ALREADY_RETAINED -> store.load(runId);
+            default -> throw DiagnosticEvidence.missing();
+        };
     }
 
     private Map<String, Object> batch(Path output, int count) throws IOException, SQLException {

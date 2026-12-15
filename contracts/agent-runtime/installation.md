@@ -98,3 +98,8 @@ agent-runtime full start --config runtime.yaml --bundle bundle.tar.zst \
 ```
 
 任务和发布内的会话、计划及 SSE 使用原 API。受权的宿主可以用同一任务请求号向另一实例重提并按原游标续读。写操作使用受租约保护的 full 任务入口，审批与结果核对以 PostgreSQL 记录为准。受权操作员使用 `full write-pending`、`full write-confirm`、`full write-submit` 或 `full write-reconcile`，同样提供上述签名包和双摘要。确认或核对已生效结果的材料详情见[作业及确认契约](full-task-journal.md)。
+
+
+full 的诊断命令与 lite 使用相同的 CLI 入口和档位。向 `diagnose list`、`show`、`export`、`import-conclusion` 及 `logs purge` 同时提供 `--bundle`、`--release-id` 和 `--archive-sha256`，从当前可信交付物和专用 PG 确定操作范围。full 的运行事件、确认摘要和已留存的诊断证据由同一专库共享。每个实例的监听端口和配置文件路径可以不同，诊断配置内容需一致。首次启动的授权策略摘要被记录为本部署的策略，其他节点或导出 CLI 的同段配置发生偏差时，诊断采集或导出拒绝使用该配置。业务请求继续按原授权路径运行。
+
+完成运行时，采集器按运行 ID 从 PostgreSQL 读取结构化轨迹和写确认事实，记录到有界证据区。已提交终态后进程突停时，导出可在短暂等待后从当前证据保留范围内补取已持久的轨迹。进程记忆中尚未留存的私有工具正文可能缺失。任何档位都执行已部署策略、凭据清理、文件摘要及启用的签名校验。支持显式清理与继续留存。业务备份的范围见[快照契约](full-postgres-snapshot.md)。

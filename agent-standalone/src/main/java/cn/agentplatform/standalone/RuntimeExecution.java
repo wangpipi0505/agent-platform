@@ -420,13 +420,21 @@ final class RuntimeExecution {
     }
 
     private ChatExecution.ModelPort executionModel(Context context, String phase) {
-        if (context.checkpoints() == null) return model;
+        ChatExecution.ModelPort observed = (round, request, output) -> {
+            var reply = model.complete(round, request, output);
+            if (reply != null && reply.path("actualConnectionId").isTextual()) {
+                signals.event(context, "model/connection", Map.of("slot", request.slot(), "round", round,
+                        "connectionId", reply.path("actualConnectionId").textValue()));
+            }
+            return reply;
+        };
+        if (context.checkpoints() == null) return observed;
         return context.checkpoints().model(context, phase,
-                () -> context.grant().tools().forEach(code -> context.grant().require(code, clock)), model);
+                () -> context.grant().tools().forEach(code -> context.grant().require(code, clock)), observed);
     }
 
     private ChatExecution.ModelPort flowModel(Context context, String node) {
-        if (context.checkpoints() == null) return model;
+        if (context.checkpoints() == null) return executionModel(context, "flow:" + node);
         var port = executionModel(context, "flow:" + node);
         return (round, request, chunks) -> {
             try {

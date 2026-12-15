@@ -12,7 +12,22 @@ import java.util.Map;
 final class FullRuntime {
     private FullRuntime() {}
 
-    static RuntimeHttp start(Path config, JsonNode settings, RuntimeInstaller.FullInstall full, FullPostgres postgres,
+    record Process(RuntimeHttp http, DiagnosticCollector collector) implements AutoCloseable {
+        int port() {
+            return http.port();
+        }
+
+        @Override
+        public void close() {
+            try {
+                http.close();
+            } finally {
+                collector.close();
+            }
+        }
+    }
+
+    static Process start(Path config, JsonNode settings, RuntimeInstaller.FullInstall full, FullPostgres postgres,
             Path spool, Clock clock) throws IOException, SQLException {
         var install = full.installation();
         var bundle = full.bundle();
@@ -24,12 +39,21 @@ final class FullRuntime {
                 && reviewerSettings.isEmpty()) {
             throw new InstallRejected("WRITE_CONFIRMATION_UNAVAILABLE", "Configure a local reviewer for the signed write skills");
         }
-        wiring.model().client().probe();
+        var modelRoute = new RuntimeModels(config, bundle.models(), clock).routing();
+        modelRoute.probe();
         var journal = new FullTaskJournal(postgres::open);
         var sessions = new SessionState(postgres, install, bundle.app(), clock);
         var assets = new LocalSessionAssets(postgres, install, clock);
+        var server = HttpServer.create(wiring.guard().listener(), 32);
+        DiagnosticCollector collector;
+        try {
+            collector = DiagnosticCollector.openFull(config, settings, full, postgres, clock);
+        } catch (IOException | RuntimeException failure) {
+            server.stop(0);
+            throw failure;
+        }
         var execution = new RuntimeExecution(bundle.app().systemPrompt(), wiring.slot(), wiring.requirements(),
-                wiring.tools(), bundle.skillIdentities(), wiring.model().client(), clock,
+                wiring.tools(), bundle.skillIdentities(), modelRoute.client(), clock,
                 (context, tool, args, callId) -> {
                     throw new InstallRejected("FULL_WRITE_TASK_REQUIRED", "Full write execution requires a durable task lease");
                 }, new RuntimeExecution.Signals() {
@@ -43,16 +67,21 @@ final class FullRuntime {
                             throw new InstallRejected("FULL_CHECKPOINT_UNAVAILABLE", "Cannot persist the scoped runtime event");
                         }
                     }
+
+                    @Override
+                    public void evidence(RuntimeExecution.Context context, String tool, JsonNode args, JsonNode result) {
+                        collector.toolEvidence(context.run(), tool, args, result);
+                    }
                 }, wiring.flow(), bundle.frozenDefinition().path("definition"), assets, wiring.nodeOnlyTools());
 
-        var http = new RuntimeHttp(HttpServer.create(wiring.guard().listener(), 32), wiring.guard(), sessions,
-                install.appCode(), wiring.model().id(), wiring.model().digest(), bundle.planMode(), execution, clock,
-                null, assets, ignored -> {}, journal, writes);
+        var http = new RuntimeHttp(server, wiring.guard(), sessions, install.appCode(), modelRoute.primaryId(),
+                modelRoute.digest(), bundle.planMode(), execution, clock, null, assets, collector::completed, journal, writes);
+        var process = new Process(http, collector);
         try {
             http.start();
-            return http;
+            return process;
         } catch (RuntimeException failure) {
-            http.close();
+            process.close();
             throw failure;
         }
     }

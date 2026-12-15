@@ -115,7 +115,7 @@ final class OpenAiModel implements ChatExecution.ModelPort {
                 throw new InstallRejected("MODEL_AUTH_FAILED", "The model provider rejected the configured credential");
             }
             if (status < 200 || status >= 300) {
-                throw new InstallRejected("MODEL_HTTP_FAILED", "Model connection returned HTTP " + status);
+                throw new InstallRejected("MODEL_HTTP_FAILED", "Model connection returned HTTP " + status, status);
             }
             try (var incoming = http.getInputStream()) {
                 byte[] bytes = incoming.readNBytes(MAX_RESPONSE_BYTES + 1);

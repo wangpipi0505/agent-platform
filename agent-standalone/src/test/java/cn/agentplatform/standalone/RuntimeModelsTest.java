@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import cn.agentplatform.bundle.BundleModels;
+import cn.agentplatform.execution.ChatExecution;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -17,6 +18,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -73,6 +76,40 @@ class RuntimeModelsTest {
         }
     }
 
+    @Test
+    void fullRoutesTransientModelFailuresOnlyToCheckedCompatibleConnections() throws Exception {
+        var primaryCalls = new AtomicInteger();
+        var secondaryCalls = new AtomicInteger();
+        var primaryStatus = new AtomicInteger(503);
+        try (var primary = model(primaryCalls, primaryStatus); var secondary = model(secondaryCalls, new AtomicInteger(200))) {
+            var config = createRuntimeConfig();
+            Files.writeString(config, Files.readString(config) + "profile: full\n");
+            var models = runtime(config);
+            String entries = entry("primary", primary, "credential.txt") + entry("secondary", secondary, "credential.txt");
+            var proposed = proposal("primary", entries);
+            Files.writeString(proposed, Files.readString(proposed) + "fallbackConnectionIds: [secondary]\n");
+            models.apply(proposed);
+            var route = models.routing();
+            var request = new ChatExecution.ModelRequest("primary", Set.of("chat", "tools"),
+                    List.of(Map.of("role", "user", "content", "a stable request")), List.of());
+            assertEquals("secondary", route.client().complete(0, request, ignored -> {}).path("actualConnectionId").textValue());
+            assertEquals(2, primaryCalls.get());
+            assertEquals(2, secondaryCalls.get());
+
+            primaryStatus.set(401);
+            assertEquals("MODEL_AUTH_FAILED", assertThrows(InstallRejected.class,
+                    () -> route.client().complete(0, request, ignored -> {})).code());
+            assertEquals(3, primaryCalls.get());
+            assertEquals(2, secondaryCalls.get());
+
+            byte[] saved = Files.readAllBytes(config);
+            Files.writeString(proposed, Files.readString(proposed).replace("fallbackConnectionIds: [secondary]",
+                    "fallbackConnectionIds: [notRegistered]"));
+            assertEquals("MODEL_ROUTE_INVALID", assertThrows(InstallRejected.class, () -> models.apply(proposed)).code());
+            assertArrayEquals(saved, Files.readAllBytes(config));
+        }
+    }
+
     private Path createRuntimeConfig() throws IOException {
         Files.writeString(work.resolve("credential.txt"), "synthetic-test-secret");
         return Files.writeString(work.resolve("runtime.yaml"), """
@@ -110,6 +147,10 @@ class RuntimeModelsTest {
     }
 
     private static ModelServer model(AtomicInteger calls) throws IOException {
+        return model(calls, new AtomicInteger(400));
+    }
+
+    private static ModelServer model(AtomicInteger calls, AtomicInteger chatStatus) throws IOException {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/chat/completions", exchange -> {
             try (exchange) {
@@ -120,7 +161,14 @@ class RuntimeModelsTest {
                 }
                 String submitted = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                 if (!submitted.contains("verify_connection")) {
-                    exchange.sendResponseHeaders(400, -1);
+                    int status = chatStatus.get();
+                    if (status == 200) {
+                        byte[] body = "{\"choices\":[{\"message\":{\"content\":\"known answer\"}}]}".getBytes(StandardCharsets.UTF_8);
+                        exchange.sendResponseHeaders(200, body.length);
+                        exchange.getResponseBody().write(body);
+                    } else {
+                        exchange.sendResponseHeaders(status, -1);
+                    }
                     return;
                 }
                 respond(exchange);
