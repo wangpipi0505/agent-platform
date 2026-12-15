@@ -18,7 +18,10 @@ record InstallConfiguration(String tenant, Path runtimeRoot, Path trustRoot, Pat
 
     static InstallConfiguration read(Path filename) throws IOException {
         var path = filename.toAbsolutePath().normalize();
-        JsonNode config = parse(configurationBytes(path));
+        return from(path, parse(configurationBytes(path)));
+    }
+
+    static InstallConfiguration from(Path path, JsonNode config) {
         var trust = config.path("trust");
         var root = path.getParent().resolve(required(config, "runtimeRoot")).normalize();
         var trustRoot = path.getParent().resolve(required(trust, "rootPublicKey")).normalize();
@@ -26,8 +29,11 @@ record InstallConfiguration(String tenant, Path runtimeRoot, Path trustRoot, Pat
         if (trustState.startsWith(root.resolve("releases")) || trustRoot.startsWith(root.resolve("releases"))) {
             throw new InstallRejected("RUNTIME_CONFIG_INVALID", "Release files and trust state must use separate paths");
         }
-        return new InstallConfiguration(required(config, "tenant"), root, trustRoot, trustState,
-                config.path("profile").asText("lite"));
+        String profile = config.has("profile") ? required(config, "profile") : "lite";
+        if (!"lite".equals(profile) && !"full".equals(profile)) {
+            throw new InstallRejected("RUNTIME_CONFIG_INVALID", "Profile must be lite or full");
+        }
+        return new InstallConfiguration(required(config, "tenant"), root, trustRoot, trustState, profile);
     }
 
     static byte[] configurationBytes(Path path) throws IOException {

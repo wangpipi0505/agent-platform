@@ -20,6 +20,7 @@ final class LocalSessionAssets {
     private static final int MAX_ARTIFACT_BYTES = 1024 * 1024;
     private static final String NOT_FOUND = "RESOURCE_NOT_FOUND";
     private final Path database;
+    private final FullPostgres postgres;
     private final String tenant;
     private final String application;
     private final Clock clock;
@@ -45,7 +46,16 @@ final class LocalSessionAssets {
     private record Run(String session, int turn, String state, String publishedDigest) {}
 
     LocalSessionAssets(Path database, String tenant, String application, Clock clock) {
+        this(database, null, tenant, application, clock);
+    }
+
+    LocalSessionAssets(FullPostgres postgres, RuntimeInstaller.Installation candidate, Clock clock) {
+        this(null, postgres, candidate.tenant(), candidate.appCode(), clock);
+    }
+
+    private LocalSessionAssets(Path database, FullPostgres postgres, String tenant, String application, Clock clock) {
         this.database = database;
+        this.postgres = postgres;
         this.tenant = tenant;
         this.application = application;
         this.clock = clock;
@@ -62,16 +72,17 @@ final class LocalSessionAssets {
             var items = result.putArray("items");
             try (var query = connection.prepareStatement("""
                     WITH recent AS (
-                        SELECT seq,type,occurred_at,json_extract(data,'$.text') AS text
+                        SELECT seq,type,occurred_at,%s AS text
                         FROM runtime_event WHERE session_id=?
-                            AND type IN ('user/message','assistant/message') AND json_type(data,'$.text')='text'
+                            AND type IN ('user/message','assistant/message') AND %s
                         ORDER BY seq DESC LIMIT 200
                     ), matched AS (
-                        SELECT seq,type,occurred_at,text,instr(lower(text),lower(?)) AS match_at FROM recent
+                        SELECT seq,type,occurred_at,text,%s(lower(text),lower(?)) AS match_at FROM recent
                     )
-                    SELECT seq,type,occurred_at,substr(text,max(1,match_at-64),384)
+                    SELECT seq,type,occurred_at,substr(text,%s(1,match_at-64),384)
                     FROM matched WHERE match_at>0 ORDER BY seq DESC LIMIT ?
-                    """)) {
+                    """.formatted(messageText(), textMessage(), postgres == null ? "instr" : "strpos",
+                            postgres == null ? "max" : "greatest"))) {
                 query.setString(1, session);
                 query.setString(2, text);
                 query.setInt(3, limit);
@@ -108,14 +119,15 @@ final class LocalSessionAssets {
 
     private Attachment result(Connection connection, String runId, Run run) throws SQLException {
         if (!"SUCCEEDED".equals(run.state()) || run.publishedDigest() == null) return null;
-        // The run transition and its assistant message commit in the same SQLite transaction.
+        // The run transition and its assistant message commit in the same state transaction.
+        String turn = postgres == null ? "json_extract(data,'$.turn')=?" : "data::jsonb->'turn'=to_jsonb(CAST(? AS INTEGER))";
+        String bytes = postgres == null ? "length(CAST(json_extract(data,'$.text') AS BLOB))"
+                : "octet_length(data::jsonb->>'text')";
         try (var query = connection.prepareStatement("""
-                SELECT CASE WHEN length(CAST(json_extract(data,'$.text') AS BLOB))<=?
-                    THEN json_extract(data,'$.text') ELSE NULL END FROM runtime_event
-                WHERE session_id=? AND type='assistant/message' AND json_extract(data,'$.turn')=?
-                    AND json_type(data,'$.text')='text'
+                SELECT CASE WHEN %s<=? THEN %s ELSE NULL END FROM runtime_event
+                WHERE session_id=? AND type='assistant/message' AND %s AND %s
                 ORDER BY seq LIMIT 2
-                """)) {
+                """.formatted(bytes, messageText(), turn, textMessage()))) {
             query.setInt(1, MAX_ARTIFACT_BYTES);
             query.setString(2, run.session());
             query.setInt(3, run.turn());
@@ -131,6 +143,14 @@ final class LocalSessionAssets {
                 return new Attachment(info, content);
             }
         }
+    }
+
+    private String messageText() {
+        return postgres == null ? "json_extract(data,'$.text')" : "data::jsonb->>'text'";
+    }
+
+    private String textMessage() {
+        return postgres == null ? "json_type(data,'$.text')='text'" : "jsonb_typeof(data::jsonb->'text')='string'";
     }
 
     private void requireSession(Connection connection, String user, String session, String run) throws SQLException {
@@ -176,9 +196,14 @@ final class LocalSessionAssets {
     }
 
     private Connection readOnly() throws SQLException {
-        if (!Files.isRegularFile(database, NOFOLLOW_LINKS)) throw new SQLException("Missing runtime state");
-        var connection = DriverManager.getConnection("jdbc:sqlite:" + database.toUri().toASCIIString() + "?mode=ro");
+        if (postgres == null && !Files.isRegularFile(database, NOFOLLOW_LINKS)) throw new SQLException("Missing runtime state");
+        var connection = postgres == null
+                ? DriverManager.getConnection("jdbc:sqlite:" + database.toUri().toASCIIString() + "?mode=ro") : postgres.open();
         try {
+            if (postgres != null) {
+                connection.setReadOnly(true);
+                connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            }
             connection.setAutoCommit(false);
             return connection;
         } catch (SQLException broken) {

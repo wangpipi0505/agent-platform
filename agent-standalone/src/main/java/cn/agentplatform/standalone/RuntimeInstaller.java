@@ -158,6 +158,27 @@ final class RuntimeInstaller {
         return verifiedInstall(false).installation();
     }
 
+    Installation verifyFullHandoff(Path source, Path deliveryRoot, String expectedRelease, String expectedArchive)
+            throws IOException {
+        Path bundle = source.toAbsolutePath().normalize();
+        if (!"full".equals(config.profile())) {
+            throw new InstallRejected("RUNTIME_PROFILE_UNSUPPORTED", "The full state preparation requires profile full");
+        }
+        if (!isDigest(expectedRelease) || !isDigest(expectedArchive) || !Files.isRegularFile(bundle, NOFOLLOW_LINKS)) {
+            throw new InstallRejected("BUNDLE_HANDOFF_REQUIRED",
+                    "Full state preparation requires the signed archive and both handoff digests");
+        }
+        var verified = verify(bundle, deliveryRoot.toAbsolutePath().normalize(), "full", expectedArchive);
+        if (!expectedRelease.equals(verified.result().releaseId())) {
+            throw new InstallRejected("BUNDLE_RELEASE_ID_MISMATCH", "Bundle releaseId differs from the handoff receipt");
+        }
+        return from(verified, true);
+    }
+
+    private static boolean isDigest(String value) {
+        return value != null && value.matches("sha256:[0-9a-f]{64}");
+    }
+
     BundleModels modelRequirements() throws IOException, SQLException {
         return verifiedInstall(false).bundle().models();
     }

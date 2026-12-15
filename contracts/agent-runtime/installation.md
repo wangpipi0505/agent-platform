@@ -55,3 +55,35 @@ agent-runtime maintenance-resume --config runtime.yaml
 5. 回滚沿用同样的停接、排空和核对流程，从成功升级时登记的上一 Bundle 和配套快照恢复。收到 `ROLLED_BACK` 后重新启动并核对状态。快照校验或上一包按当前信任清单验签失败时拒绝切换。
 
 会话快照存放在部署目录的 `checkpoints/`，已派发业务操作的核对记录在独立的部署级写库。切换发布或会话快照时沿用当前信任清单与写记录。升级命令对同一已生效发布可重试。进程在活动指针切换后中断时，重试同一维护命令会复核活动状态并完成解除停接。
+
+## full 的 PostgreSQL 16 准备
+
+full 使用独立的 PostgreSQL 16 数据库。随包初始化的单实例与部署方提供的实例使用相同连接字段。外接实例先创建专用数据库及有权初始化该数据库的运行账号。每一个数据库绑定一个部署租户和应用，业务表的固定 Schema 为 `agent_runtime`。
+
+```yaml
+tenant: local-v12
+profile: full
+runtimeRoot: ./runtime-data
+trust:
+  rootPublicKey: ./trusted/root.pub
+  stateDir: ./trusted/state
+postgres:
+  host: postgres.customer.example
+  port: 5432
+  database: standalone_agent
+  user: standalone_runtime
+  secretRef: file:./secrets/postgres-password
+  sslMode: verify-full
+  sslRootCert: ./trusted/postgres-ca.pem
+```
+
+连接默认使用 TLS 和主机身份校验，端口默认 5432。`sslRootCert` 是配置目录下的 CA 文件路径。仅本机隔离验证可在回环地址显式指定 `sslMode: disable`。凭据由部署方使用 `file:` 或 `env:` 引用提供。
+
+```sh
+agent-runtime full prepare --config runtime.yaml --bundle bundle.tar.zst \
+  --release-id "$RELEASE_ID" --archive-sha256 "$ARCHIVE_SHA256"
+agent-runtime full check --config runtime.yaml --bundle bundle.tar.zst \
+  --release-id "$RELEASE_ID" --archive-sha256 "$ARCHIVE_SHA256"
+```
+
+两个命令先按当前信任和 full 档能力核对归档及双摘要，再连接专用 PG。空库初始化在一个事务内完成，重复准备同一部署和发布时复用已核对的元数据。`full prepare` 返回 `PREPARED` 表示数据库准备完成。`full check` 返回 `VERIFIED` 表示只读复核已登记的部署、Schema 及本次签名包一致。启动 full 服务及恢复业务状态按后续装配与验收步骤办理。

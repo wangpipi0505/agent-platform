@@ -37,6 +37,7 @@ final class SessionState {
               AND q.tenant=s.tenant AND q.app_code=s.app_code AND q.user_key=s.user_key
             """;
     private final Path database;
+    private final FullPostgres postgres;
     private final String tenant;
     private final BundleVerifier.AppInfo app;
     private final String releaseId;
@@ -65,12 +66,29 @@ final class SessionState {
 
     SessionState(Path database, String tenant, BundleVerifier.AppInfo app, String releaseId, String releaseContentDigest,
                  Clock clock) throws SQLException {
+        this(database, null, tenant, app, releaseId, releaseContentDigest, clock);
+        initializeSqlite();
+    }
+
+    SessionState(FullPostgres postgres, RuntimeInstaller.Installation candidate, BundleVerifier.AppInfo app, Clock clock) {
+        this(null, postgres, candidate.tenant(), app, candidate.releaseId(), candidate.contentDigest(), clock);
+        if (!"full".equals(candidate.profile()) || !candidate.appCode().equals(app.code())) {
+            throw new InstallRejected("FULL_STATE_BINDING_MISMATCH", "Session state must match the verified full application");
+        }
+    }
+
+    private SessionState(Path database, FullPostgres postgres, String tenant, BundleVerifier.AppInfo app,
+            String releaseId, String releaseContentDigest, Clock clock) {
         this.database = database;
+        this.postgres = postgres;
         this.tenant = tenant;
         this.app = app;
         this.releaseId = releaseId;
         this.releaseContentDigest = releaseContentDigest;
         this.clock = clock;
+    }
+
+    private void initializeSqlite() throws SQLException {
         write(connection -> {
             try (var sql = connection.createStatement()) {
                 sql.executeUpdate("""
@@ -200,8 +218,7 @@ final class SessionState {
     }
 
     Session get(String id, String user) throws SQLException {
-        try (var connection = open()) {
-            connection.setAutoCommit(false);
+        try (var connection = openSnapshot()) {
             long created = owned(connection, id, user, false);
             var turns = new ArrayList<Map<String, Object>>();
             try (var query = connection.prepareStatement("""
@@ -240,7 +257,7 @@ final class SessionState {
 
             int number;
             try (var query = connection.prepareStatement("""
-                    SELECT COALESCE(MAX(turn_no),0)+1, COALESCE(SUM(status='RUNNING'),0)
+                    SELECT COALESCE(MAX(turn_no),0)+1, COALESCE(SUM(CASE WHEN status='RUNNING' THEN 1 ELSE 0 END),0)
                     FROM runtime_turn WHERE session_id=?
                     """)) {
                 query.setString(1, id);
@@ -346,8 +363,7 @@ final class SessionState {
     }
 
     Map<String, Object> listTasks(String user, String state, int page, int pageSize) throws SQLException {
-        try (var connection = open()) {
-            connection.setAutoCommit(false);
+        try (var connection = openSnapshot()) {
             String filtered = OWNED_TASKS + " AND (? IS NULL OR (" + VISIBLE_TASK_STATE + ")=?)";
             long total;
             try (var count = taskQuery(connection, "SELECT count(*) " + filtered, user)) {
@@ -390,8 +406,7 @@ final class SessionState {
     }
 
     Map<String, Object> taskResult(String id, String user) throws SQLException {
-        try (var connection = open()) {
-            connection.setAutoCommit(false);
+        try (var connection = openSnapshot()) {
             var task = ownTask(connection, id, user);
             var result = new LinkedHashMap<String, Object>();
             result.put("taskId", id);
@@ -419,8 +434,7 @@ final class SessionState {
     }
 
     List<Event> taskEvents(String id, String user, long after, int limit) throws SQLException {
-        try (var connection = open()) {
-            connection.setAutoCommit(false);
+        try (var connection = openSnapshot()) {
             var task = ownTask(connection, id, user);
             return events(connection, task.sessionId(), after, limit).stream().map(event -> taskEvent(task, event)).toList();
         }
@@ -694,6 +708,9 @@ final class SessionState {
     }
 
     void recoverInterrupted() throws SQLException {
+        if (postgres != null) {
+            throw new InstallRejected("FULL_RECOVERY_REQUIRES_LEASES", "Full recovery requires the owner and lease generation");
+        }
         write(connection -> {
             record Pending(String run, String session, int turn) {}
             var pending = new ArrayList<Pending>();
@@ -794,6 +811,7 @@ final class SessionState {
     }
 
     private Connection open() throws SQLException {
+        if (postgres != null) return postgres.open();
         var connection = DriverManager.getConnection("jdbc:sqlite:" + database);
         try (var config = connection.createStatement()) {
             config.execute("PRAGMA foreign_keys=ON");
@@ -805,10 +823,26 @@ final class SessionState {
         return connection;
     }
 
+    private Connection openSnapshot() throws SQLException {
+        var connection = open();
+        try {
+            if (postgres != null) {
+                connection.setReadOnly(true);
+                connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            }
+            connection.setAutoCommit(false);
+            return connection;
+        } catch (SQLException failure) {
+            connection.close();
+            throw failure;
+        }
+    }
+
     private synchronized <T> T write(Work<T> work) throws SQLException {
         try (var connection = open()) {
             connection.setAutoCommit(false);
             try {
+                if (postgres != null) lockDeployment(connection);
                 T result = work.perform(connection);
                 connection.commit();
                 return result;
@@ -820,6 +854,16 @@ final class SessionState {
                 }
                 throw failure;
             }
+        }
+    }
+
+    private void lockDeployment(Connection connection) throws SQLException {
+        // Turn admission uses a deployment-wide limit, and event sequence allocation must be committed
+        // with the associated state change. The transaction lock covers both decisions across instances.
+        try (var lock = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtext(?),hashtext(?))")) {
+            lock.setString(1, tenant);
+            lock.setString(2, app.code());
+            lock.execute();
         }
     }
 

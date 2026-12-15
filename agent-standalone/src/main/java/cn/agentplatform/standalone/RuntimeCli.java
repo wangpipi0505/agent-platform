@@ -1,6 +1,7 @@
 package cn.agentplatform.standalone;
 
 import cn.agentplatform.bundle.BundleRejectedException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import java.io.IOException;
@@ -16,9 +17,13 @@ import java.util.Set;
 
 public final class RuntimeCli {
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
+    private static final Set<String> FULL_HANDOFF_OPTIONS =
+            Set.of("config", "bundle", "delivery-root", "release-id", "archive-sha256");
     private static final Map<String, Set<String>> OPTIONS = Map.ofEntries(
             Map.entry("install", Set.of("config", "bundle", "delivery-root", "profile", "release-id", "archive-sha256")),
             Map.entry("check", Set.of("config")),
+            Map.entry("full-prepare", FULL_HANDOFF_OPTIONS),
+            Map.entry("full-check", FULL_HANDOFF_OPTIONS),
             Map.entry("backup", Set.of("config", "output")),
             Map.entry("restore", Set.of("config", "snapshot", "sha256")),
             Map.entry("write-status", Set.of("config")),
@@ -75,8 +80,12 @@ public final class RuntimeCli {
             }
             if (options.putIfAbsent(arg.substring(2), value) != null) throw usage();
         }
-        Path configFile = path(options, "config");
-        var config = InstallConfiguration.read(configFile);
+        Path configFile = path(options, "config").toAbsolutePath().normalize();
+        var settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
+        var config = InstallConfiguration.from(configFile, settings);
+        if ("full".equals(config.profile()) && !Set.of("full-prepare", "full-check", "trust-update").contains(args[0])) {
+            throw new InstallRejected("RUNTIME_PROFILE_UNSUPPORTED", "Use full prepare or full check for a full deployment");
+        }
         Clock clock = Clock.systemUTC();
         var runtime = new RuntimeInstaller(config, clock);
         return switch (args[0]) {
@@ -88,6 +97,8 @@ public final class RuntimeCli {
                 yield Map.of("status", "ACTIVE", "installation", installed);
             }
             case "check" -> Map.of("status", "ACTIVE", "installation", runtime.installed());
+            case "full-prepare", "full-check" ->
+                fullDatabase("full-prepare".equals(args[0]), configFile, settings, runtime, options);
             case "start" -> {
                 var process = LiteRuntime.start(configFile, config, runtime, optionalPath(options, "bundle"),
                         optionalPath(options, "confirmation-spool"), clock);
@@ -137,6 +148,22 @@ public final class RuntimeCli {
         };
     }
 
+    private static Map<String, Object> fullDatabase(boolean prepare, Path configFile, JsonNode settings,
+            RuntimeInstaller runtime, Map<String, String> options) throws IOException {
+        var bundle = path(options, "bundle").toAbsolutePath().normalize();
+        Path deliveryRoot = options.containsKey("delivery-root") ? path(options, "delivery-root") : bundle.getParent();
+        var candidate = runtime.verifyFullHandoff(bundle, deliveryRoot, options.get("release-id"), options.get("archive-sha256"));
+        // The signed target and both handoff digests must match before the command contacts the database.
+        var postgres = FullPostgres.read(settings.path("postgres"), configFile.getParent());
+        try {
+            if (prepare) postgres.prepare(candidate);
+            else postgres.check(candidate);
+        } catch (SQLException failure) {
+            throw new InstallRejected("FULL_STATE_UNAVAILABLE", "Cannot prepare or verify the PostgreSQL runtime state");
+        }
+        return Map.of("status", prepare ? "PREPARED" : "VERIFIED", "candidate", candidate);
+    }
+
     private static Map<String, Object> writeApproval(String command, Path configFile, InstallConfiguration config,
             RuntimeInstaller runtime, Map<String, String> options, Clock clock) throws IOException, SQLException {
         var settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
@@ -156,7 +183,8 @@ public final class RuntimeCli {
 
     private static String[] normalize(String[] args) {
         if (args.length < 2 || !(("diagnose".equals(args[0]) && Set.of("export", "show", "list").contains(args[1]))
-                || ("logs".equals(args[0]) && "purge".equals(args[1])))) {
+                || ("logs".equals(args[0]) && "purge".equals(args[1]))
+                || ("full".equals(args[0]) && Set.of("prepare", "check").contains(args[1])))) {
             return args;
         }
         var normalized = new ArrayList<String>();
@@ -196,6 +224,7 @@ public final class RuntimeCli {
     private static InstallRejected usage() {
         return new InstallRejected("RUNTIME_CLI_USAGE", "Use install --config PATH --bundle PATH, check --config PATH, "
                 + "trust-update --config PATH --trust-list PATH --trust-signature PATH, "
+                + "full prepare/check --config PATH --bundle PATH --release-id DIGEST --archive-sha256 DIGEST, "
                 + "diagnose export --config PATH --run ID --profile redacted --out PATH, "
                 + "or start/backup/restore/upgrade/rollback/maintenance-status/write-pending/write-confirm/models");
     }

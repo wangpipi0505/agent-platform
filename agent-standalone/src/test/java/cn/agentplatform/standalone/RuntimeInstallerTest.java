@@ -124,6 +124,42 @@ class RuntimeInstallerTest {
     }
 
     @Test
+    void verifiesTheSameSignedArchiveForFullWithoutActivatingLite() throws Exception {
+        var proof = delivery("proof-full");
+        var install = fullInstaller().verifyFullHandoff(proof.archive(), proof.archive().getParent(),
+                proof.verified().releaseId(), proof.verified().archiveSha256());
+        assertEquals("full", install.profile());
+        assertEquals(proof.verified().releaseId(), install.releaseId());
+        assertEquals(proof.verified().archiveSha256(), install.archiveSha256());
+        assertEquals(proof.verified().contentDigest(), install.contentDigest());
+        assertFalse(Files.exists(work.resolve("full-runtime")));
+    }
+
+    @Test
+    void refusesUnboundFullHandoffsAndRechecksCurrentTrust() throws Exception {
+        var proof = delivery("proof-full");
+        Path archive = proof.archive();
+        Path sidecars = archive.getParent();
+        var full = fullInstaller();
+        assertEquals("BUNDLE_HANDOFF_REQUIRED", assertThrows(InstallRejected.class, () ->
+                full.verifyFullHandoff(archive, sidecars, proof.verified().releaseId(), null)).code());
+        assertEquals("BUNDLE_ARCHIVE_DIGEST_MISMATCH", assertThrows(BundleRejectedException.class, () ->
+                full.verifyFullHandoff(archive, sidecars, proof.verified().releaseId(), "sha256:" + "0".repeat(64))).code());
+        assertEquals("BUNDLE_RELEASE_ID_MISMATCH", assertThrows(InstallRejected.class, () ->
+                full.verifyFullHandoff(archive, sidecars, "sha256:" + "0".repeat(64),
+                        proof.verified().archiveSha256())).code());
+        publishTrust(2, "REVOKED");
+        assertThrows(BundleRejectedException.class, () ->
+                full.verifyFullHandoff(archive, sidecars, proof.verified().releaseId(), proof.verified().archiveSha256()));
+        assertFalse(Files.exists(work.resolve("full-runtime")));
+    }
+
+    private RuntimeInstaller fullInstaller() throws Exception {
+        return new RuntimeInstaller(new InstallConfiguration("test-tenant", work.resolve("full-runtime"),
+                work.resolve("root.pub"), work.resolve("trust"), "full"), Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
     void restoresOnlyVerifiedSnapshotAndPreservesWriteHistory() throws Exception {
         var installed = install(delivery("proof"));
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
