@@ -1,0 +1,10 @@
+{
+  "inputs": [
+    "{\"runtime\":{\"profile\":\"lite\"},\"releaseId\":\"placeholder\",\"schemaVersion\":1,\"appName\":\"A\\u00e9\"}",
+    "{ \"schemaVersion\": 1, \"appName\": \"Aé\", \"runtime\": { \"profile\": \"lite\" } }"
+  ],
+  "preimage": "{\"appName\":\"Aé\",\"runtime\":{\"profile\":\"lite\"},\"schemaVersion\":1}",
+  "releaseId": "sha256:382d3fe248c291021f40c88883e7867245d41f356102f3ffc2cb61648810a875",
+  "signingInput": "{\"appName\":\"Aé\",\"releaseId\":\"sha256:382d3fe248c291021f40c88883e7867245d41f356102f3ffc2cb61648810a875\",\"runtime\":{\"profile\":\"lite\"},\"schemaVersion\":1}",
+  "signingInputSha256": "1fa758132518d962152d0c663ff976f070054d746e6355c7471f4ceeea1b0b2c"
+}

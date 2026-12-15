@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {verifyRoutes} from './verify-routes.mjs';
+import './verify-bundle-vectors.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const freeze=JSON.parse(await readFile(path.join(root,'contracts/freeze.json'),'utf8'));

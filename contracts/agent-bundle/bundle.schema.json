@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-platform:bundle:1",
+  "title": "Agent Bundle v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "appCode", "appName", "source", "contentDigest", "releaseId",
+    "createdAt", "createdBy", "runtime", "runtimePolicy", "files", "artifacts",
+    "secrets", "diagnostics", "smoke", "signature"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "appCode": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$" },
+    "appName": { "$ref": "#/$defs/nonempty" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["versionNo", "candidateSha256", "semanticDigest"],
+      "anyOf": [{ "required": ["publishRequestNo"] }, { "required": ["publishPinId"] }],
+      "properties": {
+        "versionNo": { "$ref": "#/$defs/positiveInteger" },
+        "candidateSha256": { "$ref": "#/$defs/platformSha256" },
+        "semanticDigest": { "$ref": "#/$defs/platformSha256" },
+        "publishRequestNo": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "publishPinId": { "$ref": "#/$defs/nonempty" }
+      }
+    },
+    "contentDigest": { "$ref": "#/$defs/digest" },
+    "releaseId": { "$ref": "#/$defs/digest" },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?Z(?![\\s\\S])"
+    },
+    "createdBy": { "$ref": "#/$defs/nonempty" },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "minVersion", "maxVersion", "requiredCapabilities"],
+      "properties": {
+        "profile": { "enum": ["lite", "full"] },
+        "minVersion": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+        "maxVersion": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(x|(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*))$" },
+        "requiredCapabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/capability" }
+        }
+      }
+    },
+    "runtimePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["planMode", "session"],
+      "properties": {
+        "planMode": { "enum": ["off", "auto", "confirm"] },
+        "session": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ttlHours", "maxConcurrent"],
+          "properties": {
+            "ttlHours": { "$ref": "#/$defs/positiveInteger" },
+            "maxConcurrent": { "$ref": "#/$defs/positiveInteger" }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "size", "sha256"],
+        "properties": {
+          "path": {
+            "allOf": [{ "$ref": "#/$defs/relativeFile" }],
+            "not": { "enum": ["bundle.json", "signatures/bundle.sig"] }
+          },
+          "size": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "sha256": { "$ref": "#/$defs/digest" }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["artifactId", "type", "contentDigest", "sha256", "location"],
+        "properties": {
+          "artifactId": { "$ref": "#/$defs/nonempty" },
+          "type": { "$ref": "#/$defs/nonempty" },
+          "contentDigest": { "$ref": "#/$defs/digest" },
+          "sha256": { "$ref": "#/$defs/digest" },
+          "location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "path"],
+            "properties": {
+              "kind": { "enum": ["bundle", "sidecar"] },
+              "path": { "$ref": "#/$defs/relativeFile" }
+            }
+          }
+        }
+      }
+    },
+    "secrets": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$" }
+    },
+    "diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["retentionDays", "defaultExport", "fieldClassification"],
+      "properties": {
+        "retentionDays": { "$ref": "#/$defs/positiveInteger" },
+        "defaultExport": { "enum": ["redacted", "full", "custom"] },
+        "fieldClassification": {
+          "type": "object",
+          "additionalProperties": { "enum": ["metadata", "pii", "body", "credential"] }
+        }
+      }
+    },
+    "smoke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cases"],
+      "properties": {
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "path"],
+            "properties": {
+              "id": { "$ref": "#/$defs/nonempty" },
+              "path": {
+                "allOf": [{ "$ref": "#/$defs/relativeFile" }],
+                "pattern": "^smoke/"
+              }
+            }
+          }
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keyId", "algorithm", "fingerprint"],
+      "properties": {
+        "keyId": { "$ref": "#/$defs/keyId" },
+        "algorithm": { "const": "Ed25519" },
+        "fingerprint": { "$ref": "#/$defs/digest" }
+      }
+    }
+  },
+  "$defs": {
+    "nonempty": { "type": "string", "minLength": 1 },
+    "capability": { "type": "string", "pattern": "^[a-z][a-z0-9.-]*$" },
+    "positiveInteger": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "platformSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64 },
+    "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "minLength": 71, "maxLength": 71 },
+    "keyId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$" },
+    "relativeFile": {
+      "type": "string",
+      "pattern": "^[^/\\\\:]+(?:/[^/\\\\:]+)*$",
+      "not": { "pattern": "(?:^|/)\\.{1,2}(?:/|$)|[\\u0000-\\u001f\\u007f]" }
+    }
+  }
+}
