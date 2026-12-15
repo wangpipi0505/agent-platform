@@ -4655,6 +4655,66 @@
     "reason": "经授权及写入确认后执行精确 DOCX 调用"
   },
   {
+    "method": "POST",
+    "template": "/v1/preview",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.preview",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/DocumentToolkitAccess.java",
+    "reason": "验证准确的 XLSX、PDF 或 PPTX 草稿并返回原合同验证回执"
+  },
+  {
+    "method": "POST",
+    "template": "/v1/xlsx/read",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.xlsx.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/SkillAdapters.java",
+    "reason": "按同一应用版本与精确 XLSX 读取授权解析产物"
+  },
+  {
+    "method": "POST",
+    "template": "/v1/xlsx/write",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.xlsx.write",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/SkillAdapters.java",
+    "reason": "按精确授权及独立确认生成 XLSX 产物"
+  },
+  {
+    "method": "POST",
+    "template": "/v1/pdf/extract",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.pdf.extract",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/SkillAdapters.java",
+    "reason": "按同一应用版本与精确 PDF 授权提取纯文本"
+  },
+  {
+    "method": "POST",
+    "template": "/v1/pptx/read",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.pptx.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/SkillAdapters.java",
+    "reason": "按同一应用版本与精确 PPTX 授权读取演示结构"
+  },
+  {
     "method": "GET",
     "template": "/v1/receipts/{requestId}",
     "caller": "skill",

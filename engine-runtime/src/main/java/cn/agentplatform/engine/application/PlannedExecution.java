@@ -90,8 +90,7 @@ public class PlannedExecution {
                     String target = step.get("target_ref").toString();
                     if (task.get("tool_policy") != null) {
                         var allowed = Tasks.allowedTaskTools(TraceStore.json(task.get("tool_policy")));
-                        String code = target.startsWith("skill:") ? target.substring(6).split("@", 2)[0] : "";
-                        if (allowed != null && !allowed.contains(code))
+                        if (!permitsSkill(allowed, target))
                             throw new PlatformException(403, "TASK_TOOL_DENIED", "任务工具策略不允许该技能");
                     }
                     try {
@@ -130,6 +129,14 @@ public class PlannedExecution {
                 return null;
             });
         }
+    }
+
+    static boolean permitsSkill(Set<String> allowed, String target) {
+        if (allowed == null) return true;
+        if (!target.startsWith("skill:")) return false;
+        String code = target.substring("skill:".length()).split("@", 2)[0];
+        // An explicit versioned reference must match in full. Older task policies may list a bare skill code.
+        return allowed.contains(target) || allowed.contains(code);
     }
 
     private void attach(Map<String, Object> task, String step, String kind, String target, JsonNode inputs, long runId) {

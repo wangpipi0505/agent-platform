@@ -101,6 +101,32 @@ class DelegatedForwardContractTest extends DelegatedTestSupport {
     }
 
     @Test
+    void formatPreviewKeepsItsOwnActionAndFrozenDraft() {
+        var subject = new SubjectKey(DelegatedTickets.TENANT_ID, DelegatedTickets.SUBJECT);
+        var root = PlatformBuildRoutes.resource(subject);
+        var parent = new ServiceCall(SKILL, DocumentToolkitPreview.DRAFT_ACTION, root);
+        var preview = new DocumentToolkitPreview("doc_xlsx_write", 21L, "sha256:" + "6".repeat(64));
+        try (HttpCurrentAuthorityClient skill = client(SKILL, "env:AGENT_SECRET_IAM_SKILL_CLIENT", "docx-fixture-skill-client")) {
+            var authority = skill.authorize(DelegatedTickets.bootstrap(keys, parent, GATEWAY), parent);
+            var ticket = skill.forwardDocumentPreview(authority, DocumentToolkitPreview.FORMAT_ACTION, preview);
+            var claims = TestJwt.verifiedClaims(ticket.value(), "at+jwt", publishedKey());
+            assertThat(claims.path("scope").asText()).isEqualTo(DocumentToolkitPreview.FORMAT_ACTION);
+            assertThat(claims.has(DocumentToolkitInvocation.FIELD)).isFalse();
+            assertThat(DocumentToolkitPreview.verify(claims.path(DocumentToolkitPreview.FIELD), subject,
+                    authority.operation().operationId())).isEqualTo(preview);
+
+            var wrongFormat = Map.of("operation", "forward", "nonce", "format-preview-wrong-action",
+                    "target", DocumentToolkitInvocation.TARGET, "action", DocumentToolkitPreview.ACTION,
+                    "decision_id", authority.decisionId(), "grant_ref", authority.delegation().value(),
+                    "operation_id", authority.operation().operationId(),
+                    "resource", Map.of("kind", root.kind(), "id", root.id(), "version_digest", root.versionDigest()),
+                    DocumentToolkitPreview.FIELD, preview.request());
+            assertThat(postJson("/oauth/token", basic(SKILL, "docx-fixture-skill-client"), Json.write(wrongFormat))
+                    .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        }
+    }
+
+    @Test
     void documentForwardKeepsParentResourceAndSignsOnlyTheOriginalInvocation() {
         var root = new ResourceBinding("app-version", "documents@1", "4".repeat(64));
         var parent = new ServiceCall(SKILL, "skill.execute", root);

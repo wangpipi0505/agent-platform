@@ -33,4 +33,19 @@ class DocumentToolkitInvocationTest {
         assertThatThrownBy(() -> new DocumentToolkitInvocation("r_" + "b".repeat(32),
                 1, 2, "unrelated", "sha256:" + SHA, SHA, 100)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void additionalFormatsKeepEachReadOrWriteTicketBoundToItsExactOperation() {
+        var xlsx = new DocumentToolkitInvocation("r_" + "a".repeat(32), 19, 29, "doc_xlsx_write", "sha256:" + SHA, SHA, 100);
+        var pdf = new DocumentToolkitInvocation("r_" + "a".repeat(32), 20, 30, "doc_pdf_extract", "sha256:" + SHA, SHA, 100);
+        assertThat(xlsx.requestId(OWNER, APP)).matches("doc_[0-9a-f]{64}");
+        assertThat(xlsx.permits("skill.execute", "doc-toolkit.xlsx.write", 101)).isTrue();
+        assertThat(xlsx.permits("skill.execute", "doc-toolkit.xlsx.read", 101)).isFalse();
+        assertThat(xlsx.permits("skill.fact.read", "doc-toolkit.xlsx.write", 101)).isFalse();
+        assertThat(xlsx.permits("skill.fact.read", DocumentToolkitInvocation.RECEIPT, 101)).isTrue();
+        assertThat(pdf.permits("skill.execute", "doc-toolkit.pdf.extract", 101)).isTrue();
+        assertThat(pdf.permits("skill.execute", "doc-toolkit.pptx.read", 101)).isFalse();
+        assertThat(pdf.permits("skill.fact.read", DocumentToolkitInvocation.RECEIPT, 101)).isFalse();
+        assertThat(WRITE.permits("skill.execute", "doc-toolkit.xlsx.write", 101)).isFalse();
+    }
 }

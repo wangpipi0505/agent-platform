@@ -30,6 +30,14 @@
         "responses": {"200": {"$ref": "#/components/responses/DocxPreview"}, "default": {"$ref": "#/components/responses/Error"}}
       }
     },
+    "/v1/preview": {
+      "post": {
+        "operationId": "previewDocumentFormatDraft",
+        "description": "Requires the format preview scope and the specific signed XLSX, PDF or PPTX operation. The response contains validation metadata only.",
+        "requestBody": {"$ref": "#/components/requestBodies/FormatPreview"},
+        "responses": {"200": {"$ref": "#/components/responses/FormatPreview"}, "default": {"$ref": "#/components/responses/Error"}}
+      }
+    },
     "/v1/xlsx/read": {
       "post": {
         "operationId": "doc_xlsx_read",
@@ -112,6 +120,7 @@
       "DocxRead": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/DocxReadParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}}}}},
       "DocxWrite": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/DocxWriteParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}}}}},
       "DocxPreview": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/DocxPreviewParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}}}}},
+      "FormatPreview": {"required": true, "content": {"multipart/form-data": {"schema": {"anyOf": [{"$ref": "#/components/schemas/XlsxReadParts"}, {"$ref": "#/components/schemas/XlsxWriteParts"}, {"$ref": "#/components/schemas/PdfExtractParts"}, {"$ref": "#/components/schemas/PptxReadParts"}]}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/pdf, application/vnd.openxmlformats-officedocument.presentationml.presentation"}}}}},
       "XlsxRead": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/XlsxReadParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}}}}},
       "XlsxWrite": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/XlsxWriteParts"}, "encoding": {"file": {"contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}}}}},
       "PdfExtract": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/PdfExtractParts"}, "encoding": {"file": {"contentType": "application/pdf"}}}}},
@@ -124,6 +133,7 @@
       "PptxResult": {"description": "A bounded range of slide text and table shapes.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PptxResult"}}}},
       "DocxOutput": {"description": "The file and durable write receipt have been committed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DocxOutput"}}}},
       "DocxPreview": {"description": "Validation evidence for the exact draft. Contains no generated file or write receipt identifier.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DocxPreview"}}}},
+      "FormatPreview": {"description": "Validation evidence for the exact draft. Contains no generated file or write receipt identifier.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FormatPreview"}}}},
       "XlsxOutput": {"description": "The file and durable write receipt have been committed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/XlsxOutput"}}}},
       "WriteReceipt": {"description": "An observed write state within the authenticated original scope.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WriteReceipt"}}}},
       "Error": {"description": "A bounded public error. Missing receipt remains unknown to the caller.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
@@ -167,6 +177,17 @@
           "operation": {"enum": ["read", "write"]},
           "skillVersionId": {"type": "integer", "minimum": 1},
           "contractSha256": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"}
+        }
+      },
+      "FormatPreview": {
+        "type": "object", "additionalProperties": false,
+        "required": ["ok", "previewId", "operation", "skillVersionId", "contractSha256"],
+        "properties": {
+          "ok": {"const": true},
+          "previewId": {"type": "string", "pattern": "^docprev_[a-f0-9]{64}$"},
+          "operation": {"enum": ["read", "write", "extract"]},
+          "skillVersionId": {"type": "integer", "minimum": 1},
+          "contractSha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
         }
       },
       "XlsxReadParts": {

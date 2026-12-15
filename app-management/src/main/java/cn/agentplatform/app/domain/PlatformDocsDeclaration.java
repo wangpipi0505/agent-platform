@@ -1,5 +1,7 @@
 package cn.agentplatform.app.domain;
 
+import cn.agentplatform.common.DocumentToolkitOperations.Operation;
+
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import com.fasterxml.jackson.core.JsonParser;
@@ -95,12 +97,12 @@ public final class PlatformDocsDeclaration {
         declaration.put("operations", Map.of("notes", "按文档服务配置执行资源限额、回执留存和取件校验"));
         declaration.put("routeProfiles", List.of(Map.of("id", PlatformDocumentRoute.CONNECTION,
                 "execution", PlatformDocumentRoute.OPERATIONS.getFirst().id(), "ontology", "none",
-                "tools", PlatformDocumentRoute.OPERATIONS.stream().map(PlatformDocumentRoute.Operation::id).toList())));
+                "tools", PlatformDocumentRoute.OPERATIONS.stream().map(Operation::id).toList())));
         CapabilityPackage.parse(declaration);
         return declaration;
     }
 
-    private static Map<String, Object> tool(PlatformDocumentRoute.Operation operation, JsonNode receipt) {
+    private static Map<String, Object> tool(Operation operation, JsonNode receipt) {
         var definition = receipt.path("definition");
         var execution = definition.path("execution");
         var tool = new LinkedHashMap<String, Object>();

@@ -242,7 +242,8 @@ public final class DelegatedAuthority {
             if (DocumentToolkitInvocation.action(request.call().target(), request.call().action())) {
                 documentClaims = documentClaims(clientId, request, decision, now);
             }
-            if (request.raw().has(DocumentToolkitPreview.FIELD)) {
+            if (request.raw().has(DocumentToolkitPreview.FIELD)
+                    || DocumentToolkitPreview.previewAction(request.call().target(), request.call().action())) {
                 documentClaims = documentPreviewClaims(clientId, request, decision, operationId);
             }
             if (request.raw().has(DocumentSkillSelection.FIELD)) {
@@ -304,6 +305,8 @@ public final class DelegatedAuthority {
         var subject = requireDocumentBuilder(caller, request, decision, DocumentToolkitPreview.DRAFT_ACTION);
         try {
             var preview = DocumentToolkitPreview.from(request.raw().get(DocumentToolkitPreview.FIELD));
+            if (!preview.acceptsDestination(request.call().target(), request.call().action()))
+                throw AuthorityException.denied("DOCUMENT_PREVIEW_ACTION");
             return Map.of(DocumentToolkitPreview.FIELD, preview.claims(subject, operationId));
         } catch (IllegalArgumentException malformed) {
             throw AuthorityException.denied("DOCUMENT_PREVIEW_INVALID");

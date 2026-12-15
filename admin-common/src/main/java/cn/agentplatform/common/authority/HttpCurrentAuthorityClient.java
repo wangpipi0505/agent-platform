@@ -340,8 +340,9 @@ public final class HttpCurrentAuthorityClient implements CurrentAuthorityClient,
                                                           DocumentToolkitPreview preview) {
         var subject = requireDocumentBuilder(authority, DocumentToolkitPreview.DRAFT_ACTION);
         var root = authority.call().resource();
-        String target = DocumentToolkitPreview.ACTION.equals(action) ? DocumentToolkitInvocation.TARGET : "app";
-        if (!DocumentToolkitPreview.previewAction(target, action) && !DocumentToolkitPreview.lookupAction(target, action))
+        String target = DocumentToolkitPreview.previewAction(DocumentToolkitInvocation.TARGET, action)
+                ? DocumentToolkitInvocation.TARGET : "app";
+        if (!preview.acceptsDestination(target, action))
             throw AuthorityProtocol.denied();
         var call = new ServiceCall(target, action, root);
         String operationId = authority.operation().operationId();

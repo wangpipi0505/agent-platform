@@ -1,6 +1,8 @@
 package cn.agentplatform.app.domain;
 
 import cn.agentplatform.common.Digest;
+import cn.agentplatform.common.DocumentToolkitOperations;
+import cn.agentplatform.common.DocumentToolkitOperations.Operation;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.RoleGuard;
@@ -18,19 +20,7 @@ import java.util.Set;
 final class PlatformDocumentRoute {
     static final String PACKAGE = "platform-docs";
     static final String CONNECTION = "doc-toolkit";
-    static final List<Operation> OPERATIONS = List.of(
-            new Operation("doc_docx_read",  "/v1/docx/read",   "docx.read",   false, 30_000),
-            new Operation("doc_docx_write", "/v1/docx/write",  "docx.write",  true,  60_000),
-            new Operation("doc_xlsx_read",  "/v1/xlsx/read",   "xlsx.read",   false, 30_000),
-            new Operation("doc_xlsx_write", "/v1/xlsx/write",  "xlsx.write",  true,  60_000),
-            new Operation("doc_pdf_extract", "/v1/pdf/extract", "pdf.extract", false, 60_000),
-            new Operation("doc_pptx_read", "/v1/pptx/read", "pptx.read", false, 30_000));
-
-    record Operation(String skillCode, String path, String connectionOperation, boolean writes, int timeoutMs) {
-        String id() {
-            return skillCode.replace('_', '-');
-        }
-    }
+    static final List<Operation> OPERATIONS = DocumentToolkitOperations.ALL;
 
     private final String environment;
     private final String origin;

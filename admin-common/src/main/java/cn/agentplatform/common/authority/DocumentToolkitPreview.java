@@ -1,6 +1,7 @@
 package cn.agentplatform.common.authority;
 
 import cn.agentplatform.common.Digest;
+import cn.agentplatform.common.DocumentToolkitOperations;
 import cn.agentplatform.common.Json;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -8,11 +9,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** A portal editor's validation of one exact DOCX draft, before production execution is enabled. */
+/** A portal editor's validation of one exact document draft, before production execution is enabled. */
 public record DocumentToolkitPreview(String skillCode, long skillVersionId, String contractSha256) {
     public static final String FIELD = "document_preview";
     public static final String PATH = "/v1/docx/preview";
     public static final String ACTION = "doc-toolkit.docx.preview";
+    public static final String FORMAT_PATH = "/v1/preview";
+    public static final String FORMAT_ACTION = "doc-toolkit.preview";
     public static final String DRAFT_ACTION = "proxy.skill.post.SkillController.connection";
     public static final String APPROVED_CONNECTION_ACTION = "app.connection.resolve";
     public static final String RESOLVE_TEMPLATE = "/internal/connection-profiles/{profileId}/versions/{profileRev}/resolve";
@@ -20,17 +23,32 @@ public record DocumentToolkitPreview(String skillCode, long skillVersionId, Stri
     private static final Set<String> FIELDS = Set.of("skill_code", "skill_version_id", "contract_sha256");
 
     public DocumentToolkitPreview {
-        if (!(DocumentToolkitInvocation.DOCX_READ.equals(skillCode) || DocumentToolkitInvocation.DOCX_WRITE.equals(skillCode))
+        if (DocumentToolkitOperations.forSkill(skillCode) == null
                 || skillVersionId < 1 || contractSha256 == null || !contractSha256.matches("sha256:[0-9a-f]{64}"))
             throw new IllegalArgumentException("DOCUMENT_PREVIEW_INVALID");
     }
 
     public String operation() {
-        return DocumentToolkitInvocation.DOCX_WRITE.equals(skillCode) ? "write" : "read";
+        var operation = DocumentToolkitOperations.forSkill(skillCode);
+        var name = operation.connectionOperation();
+        return name.substring(name.indexOf('.') + 1);
+    }
+
+    public String endpointPath() {
+        return DocumentToolkitOperations.forSkill(skillCode).docx() ? PATH : FORMAT_PATH;
+    }
+
+    public String action() {
+        return DocumentToolkitOperations.forSkill(skillCode).docx() ? ACTION : FORMAT_ACTION;
+    }
+
+    public boolean acceptsDestination(String target, String action) {
+        return lookupAction(target, action)
+                || (DocumentToolkitInvocation.TARGET.equals(target) && action().equals(action));
     }
 
     public static boolean previewAction(String target, String action) {
-        return DocumentToolkitInvocation.TARGET.equals(target) && ACTION.equals(action);
+        return DocumentToolkitInvocation.TARGET.equals(target) && (ACTION.equals(action) || FORMAT_ACTION.equals(action));
     }
 
     public static boolean lookupAction(String target, String action) {
@@ -38,8 +56,9 @@ public record DocumentToolkitPreview(String skillCode, long skillVersionId, Stri
     }
 
     public static boolean route(ServiceRoutePolicy.Route route) {
+        String path = ACTION.equals(route.action()) ? PATH : FORMAT_PATH;
         return previewAction(route.target(), route.action()) && "POST".equals(route.method())
-                && PATH.equals(route.template()) && "skill".equals(route.caller())
+                && path.equals(route.template()) && "skill".equals(route.caller())
                 && "delegated".equals(route.mode()) && !route.integrationAllowed();
     }
 
