@@ -57,9 +57,15 @@ public final class InitialChatRules {
         var config=snapshot.path("config");if(!config.isObject())throw denied();
         promptConfig(snapshot);
         if(config.has("promptRefs")&&!config.has("promptSource"))throw denied();
-        boolean independentSkills = config.path("skillRefs").isArray() && !config.path("skillRefs").isEmpty()
-                && GraphRules.planSkillsOnly(snapshot);
-        config.fieldNames().forEachRemaining(k->{if(!CONFIG.contains(k) && !(independentSkills && k.equals("skillRefs")))throw denied();});
+        boolean builtinSkills = config.has("builtinSkillRefs");
+        if (!builtinSkills && snapshot.has("builtinOrigins")) throw denied();
+        boolean independentSkills = builtinSkills
+                || config.path("skillRefs").isArray() && !config.path("skillRefs").isEmpty();
+        if (independentSkills && !GraphRules.planSkillsOnly(snapshot)) throw denied();
+        config.fieldNames().forEachRemaining(k->{
+            if (!CONFIG.contains(k) && !(independentSkills && k.equals("skillRefs"))
+                    && !(builtinSkills && k.equals("builtinSkillRefs"))) throw denied();
+        });
         rejectExternal(config,0);rejectExternal(inputs,0);
         for(String k:List.of("prompt","systemPrompt"))if(config.has(k)&&!config.path(k).isTextual())throw denied();
         for(String k:List.of("params","sampling","output","context","timeout","budgets"))if(config.has(k)&&!config.path(k).isObject())throw denied();
@@ -149,6 +155,16 @@ public final class InitialChatRules {
     }
     public static long entryId(JsonNode snapshot){var c=snapshot.path("config");return positive(c.has("modelEntryId")?c.path("modelEntryId"):c.path("modelBinding").path("modelEntryId"));}
 
+    /** The first model call uses the prompt and parameters. Independently planned tools stay on the run snapshot. */
+    public static JsonNode modelConfig(JsonNode snapshot) {
+        var config = promptConfig(snapshot);
+        if (!config.has("skillRefs") && !config.has("builtinSkillRefs")) return config;
+        if (!GraphRules.planSkillsOnly(snapshot)) throw denied();
+        var projected = (com.fasterxml.jackson.databind.node.ObjectNode) config.deepCopy();
+        projected.remove(List.of("skillRefs", "builtinSkillRefs"));
+        return projected;
+    }
+
     /** 模型输入仅从已绑定摘要的引用及其核验后的持久正文派生。 */
     public static JsonNode promptConfig(JsonNode snapshot) {
         var config=snapshot.path("config");
@@ -178,11 +194,15 @@ public final class InitialChatRules {
         return result;
     }
     private static void requireCandidateDigest(JsonNode snapshot) {
+        if (!candidateDigest(snapshot).equals(snapshot.path("candidateSha256").asText())) throw promptMismatch();
+    }
+
+    public static String candidateDigest(JsonNode snapshot) {
         var candidate = new LinkedHashMap<String, Object>();
         for (String key : List.of("appCode", "type", "name", "description", "domain", "bizCategory", "tags", "config", "definition"))
             candidate.put(key, snapshot.path(key));
-        if (!Digest.sha256(Json.canonical(candidate)).equals(snapshot.path("candidateSha256").asText()))
-            throw promptMismatch();
+        if (snapshot.has("builtinOrigins")) candidate.put("builtinOrigins", snapshot.path("builtinOrigins"));
+        return Digest.sha256(Json.canonical(candidate));
     }
     private static PlatformException promptMismatch(){return new PlatformException(409,"PROMPT_TEMPLATE_SNAPSHOT_MISMATCH","冻结模板正文与候选中的精确版本摘要不一致");}
     public static void requireAgent(JsonNode definition,Object nodeDef,Object nodeType,long step){

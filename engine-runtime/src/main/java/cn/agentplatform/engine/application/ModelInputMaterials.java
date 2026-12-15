@@ -187,7 +187,7 @@ public class ModelInputMaterials {
     var snapshot = (JsonNode) source.snapshot().payload();
     var inputs = (JsonNode) source.inputs().payload();
     var declaredConfig = snapshot.path("config");
-    var config = cn.agentplatform.engine.domain.InitialChatRules.promptConfig(snapshot);
+    var config = cn.agentplatform.engine.domain.InitialChatRules.modelConfig(snapshot);
     boolean evaluation = EvaluationCandidateBinding.KIND.equals(source.binding().root().kind());
     boolean portal = cn.agentplatform.common.authority.PortalRuntimeRoutes.SESSION_KIND.equals(source.binding().root().kind());
     if (!"CHAT".equals(snapshot.path("type").asText()) || !config.isObject() || !inputs.isObject())

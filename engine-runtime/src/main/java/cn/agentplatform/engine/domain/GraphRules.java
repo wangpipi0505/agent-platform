@@ -4,6 +4,7 @@ import cn.agentplatform.common.Json;
 import cn.agentplatform.common.graph.FlowGraphValidation;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.util.*;
 
@@ -142,6 +143,9 @@ public final class GraphRules {
     }
     private static boolean dependency(JsonNode value){return value!=null&&!value.isMissingNode()&&!value.isNull()&&(!value.isContainerNode()||!value.isEmpty());}
     static boolean planSkillsOnly(JsonNode snapshot) {
+        var builtin = snapshot.at("/config/builtinSkillRefs");
+        if ("CHAT".equals(snapshot.path("type").asText()) && !builtin.isMissingNode())
+            return frozenChatSkills(snapshot, builtin);
         var declared = snapshot.path("config").path("skillRefs");
         var pinned = snapshot.path("dependencyVersions").path("skillRefs");
         if (!dependency(declared) && !dependency(pinned)) return true;
@@ -163,6 +167,116 @@ public final class GraphRules {
                 return false;
         }
         return true;
+    }
+
+    private static final Set<String> PLAN_REF = Set.of(
+            "code", "version", "usage", "guard", "enabled", "skillVersionId", "sha256");
+    private static final Set<String> PLAN_PIN = Set.of(
+            "code", "version", "usage", "guard", "enabled", "skillVersionId", "sha256",
+            "applicationVisible", "origins");
+    private static final Set<String> BUILTIN_REF = Set.of(
+            "code", "version", "skillVersionId", "sha256", "directoryRevision", "displayOrder",
+            "platformEnabled", "disabledReason", "disabledBy", "disabledDraftRev");
+
+    private static boolean frozenChatSkills(JsonNode snapshot, JsonNode builtinRefs) {
+        var declared = bySkillCode(snapshot.at("/config/skillRefs"));
+        var pins = bySkillCode(snapshot.at("/dependencyVersions/skillRefs"));
+        var builtins = bySkillCode(builtinRefs);
+        if (declared == null || pins == null || builtins == null || !builtinRefs.isArray()) return false;
+
+        var directory = Json.mapper().createArrayNode();
+        for (var builtin : builtins.values()) {
+            if (!frozenBuiltin(builtin)) return false;
+            directory.add(builtinOrigin(builtin));
+        }
+        if (!directory.equals(snapshot.path("builtinOrigins"))) return false;
+        var codes = new LinkedHashSet<>(declared.keySet());
+        codes.addAll(builtins.keySet());
+        if (!codes.containsAll(pins.keySet())) return false;
+        for (var code : codes) {
+            var ref = declared.get(code);
+            var builtin = builtins.get(code);
+            var pin = pins.get(code);
+            boolean activeBuiltin = builtin != null && enabledBuiltin(builtin);
+            if (ref == null && !activeBuiltin) {
+                if (pin != null) return false;
+                continue;
+            }
+            if (pin == null || !fieldsOnly(pin, PLAN_PIN) || !exactPin(pin)) return false;
+            if (builtin != null && !matchesPin(builtin, pin)) return false;
+            if (ref != null && (!fieldsOnly(ref, PLAN_REF) || !"PLAN".equals(ref.path("usage").asText())
+                    || !ref.path("usage").equals(pin.path("usage")) || !matchesPin(ref, pin)
+                    || ref.has("guard") && (!ref.path("guard").isObject() || !ref.path("guard").equals(pin.path("guard")))
+                    || ref.has("enabled") && !ref.path("enabled").isBoolean())) return false;
+            if (ref == null && (pin.has("usage") || pin.has("guard"))) return false;
+            boolean active = activeBuiltin || ref != null && ref.path("enabled").asBoolean(true);
+            if (!pin.path("enabled").isBoolean() || pin.path("enabled").booleanValue() != active
+                    || !pin.path("applicationVisible").isBoolean()
+                    || pin.path("applicationVisible").booleanValue() != active) return false;
+
+            var origins = Json.mapper().createArrayNode();
+            if (ref != null) origins.addObject().put("kind", "APP_SELECTED").put("visibility", "APPLICATION")
+                    .set("source", ref);
+            if (builtin != null) origins.addObject().put("kind", "BUILTIN").put("visibility", "APPLICATION")
+                    .set("source", builtinOrigin(builtin).put("enabled", activeBuiltin));
+            if (!origins.equals(pin.path("origins"))) return false;
+        }
+        return true;
+    }
+
+    private static Map<String, JsonNode> bySkillCode(JsonNode refs) {
+        var result = new LinkedHashMap<String, JsonNode>();
+        if (!refs.isArray()) return refs.isMissingNode() ? result : null;
+        for (var ref : refs) {
+            var code = ref.path("code").textValue();
+            var version = ref.path("version");
+            if (code == null || !code.matches("[A-Za-z][A-Za-z0-9_-]{0,63}")
+                    || !version.isIntegralNumber() || !version.canConvertToInt() || version.intValue() < 1
+                    || result.putIfAbsent(code, ref) != null) return null;
+        }
+        return result;
+    }
+
+    private static boolean fieldsOnly(JsonNode value, Set<String> fields) {
+        return value.isObject() && value.properties().stream().allMatch(field -> fields.contains(field.getKey()));
+    }
+
+    private static boolean exactPin(JsonNode pin) {
+        return positiveLong(pin.path("skillVersionId")) && pin.path("sha256").isTextual()
+                && pin.path("sha256").textValue().matches("[a-f0-9]{64}");
+    }
+
+    private static boolean positiveLong(JsonNode value) {
+        return value.isIntegralNumber() && value.canConvertToLong() && value.longValue() > 0;
+    }
+
+    private static boolean matchesPin(JsonNode ref, JsonNode pin) {
+        return ref.path("version").intValue() == pin.path("version").intValue()
+                && (!ref.has("skillVersionId") || positiveLong(ref.path("skillVersionId"))
+                    && ref.path("skillVersionId").longValue() == pin.path("skillVersionId").longValue())
+                && (!ref.has("sha256") || ref.path("sha256").equals(pin.path("sha256")));
+    }
+
+    private static boolean frozenBuiltin(JsonNode ref) {
+        var order = ref.path("displayOrder");
+        if (!fieldsOnly(ref, BUILTIN_REF) || !exactPin(ref) || !positiveLong(ref.path("directoryRevision"))
+                || !order.isIntegralNumber() || !order.canConvertToInt() || order.intValue() < 0
+                || !ref.path("platformEnabled").isBoolean()) return false;
+        if (!ref.has("disabledReason")) return !ref.has("disabledBy") && !ref.has("disabledDraftRev");
+        var reason = ref.path("disabledReason").textValue();
+        var actor = ref.path("disabledBy").textValue();
+        return reason != null && !reason.isBlank() && reason.length() <= 512
+                && actor != null && !actor.isBlank() && actor.length() <= 128
+                && positiveLong(ref.path("disabledDraftRev"));
+    }
+
+    private static boolean enabledBuiltin(JsonNode ref) {
+        return ref.path("platformEnabled").booleanValue() && !ref.has("disabledReason");
+    }
+
+    private static ObjectNode builtinOrigin(JsonNode ref) {
+        return ((ObjectNode) ref).deepCopy().put("platformBuiltin", true)
+                .put("state", enabledBuiltin(ref) ? "ACTIVE" : "DISABLED");
     }
 
     public static void requirePublishedFlow(JsonNode snapshot) {

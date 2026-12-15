@@ -85,22 +85,9 @@ public class RunSnapshotService {
     }
 
     JsonNode verifyCandidate(JsonNode snapshot, JsonNode req, String code) {
-        Map<String, Object> content = new LinkedHashMap<>();
-        for (String key :
-                List.of(
-                        "appCode",
-                        "type",
-                        "name",
-                        "description",
-                        "domain",
-                        "bizCategory",
-                        "tags",
-                        "config",
-                        "definition")) content.put(key, snapshot.path(key));
         if (!snapshot.path("appCode").asText().equals(code)
                 || snapshot.path("draftRev").asLong() != req.path("draftRev").asLong()
-                || !Digest.sha256(Json.canonical(content))
-                        .equals(req.path("candidateSha256").asText()))
+                || !InitialChatRules.candidateDigest(snapshot).equals(req.path("candidateSha256").asText()))
             throw new PlatformException(409, "CANDIDATE_MISMATCH", "冻结候选内容或摘要不匹配");
         return snapshot;
     }
