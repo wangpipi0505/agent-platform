@@ -34,6 +34,10 @@ public class RunScheduleRepository {
         return claim(id, queue, owner, lease);
     }
 
+    /**
+     * 这里领取的是 run 的派发权。持锁递增 dispatchGeneration 后，续租和落账须带当前的 owner 与代次。
+     * 单个 node 的 attempt 和执行租约由 TraceStore 单独领取。接管 run 后仍须通过节点租约检查。
+     */
     private RunDispatch claim(Long id, Queue queue, String owner, Duration lease) {
         return store.atomic(
                 () -> {
@@ -83,7 +87,8 @@ public class RunScheduleRepository {
                                                     + " or (n.status='RUNNING' and (n.lease_until"
                                                     + " is null or"
                                                     + " n.lease_until<=clock_timestamp())))) or"
-                                                    // 拒绝最后一个审批时没有 READY 节点，普通运行仍需一次调度聚合终态。
+                                                    // 没有 READY 节点也可能需要聚合。受保护运行或最后一个审批
+                                                    // 已拒绝、超时的普通运行，在所有节点终止后还需一次派发推进 run 终态。
                                                     + " ((a.run_id is not null or exists(select 1 from engine.node_instance rejected"
                                                     + " where rejected.run_id=r.id and rejected.status='FAILED'"
                                                     + " and (rejected.error->>'semantic'='APPROVAL_REJECTED' or (rejected.error->>'semantic'='APPROVAL_TIMEOUT'"

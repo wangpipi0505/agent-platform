@@ -221,6 +221,13 @@ public class RunSnapshotService {
         return prepareSnapshot(original, actor, null);
     }
 
+    /**
+     * 受理阶段从选定发布或受控调试材料读取工具引用，按 code 与精确版本固定契约。
+     * 能力包引用还须与其冻结摘要和注册版本一致。App 守卫先于依赖读取，技能角色与属性
+     * 守卫通过后才允许启用且属于当前档案的工具进入模型词表。PLAN 专用引用由已确认步骤处理。
+     * 发布保存来源材料，受理保存本次运行的工具词表。恢复和只读回放从已保存的运行快照出发，
+     * 调用级授权复核可收窄该词表。
+     */
     JsonNode prepareSnapshot(JsonNode original, Actor actor, Long controlledDraftId) {
         var snapshot = (com.fasterxml.jackson.databind.node.ObjectNode) original.deepCopy();
         CapabilitySources capability = capabilitySources(snapshot);

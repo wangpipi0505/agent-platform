@@ -1513,6 +1513,10 @@ public class TraceStore {
                 Boolean.class, owner, node))) throw new DispatchLost();
     }
 
+    /**
+     * 初次模型请求、响应和恢复落账沿用同一栅栏。当前授权、run 派发代次、node 租约及 attempt 归属
+     * 在本地事务内检查一次，提交前再检查一次。提交前换主或到期会回滚旧工作者的写入。
+     */
     private void initialCommitFence(RunDispatch dispatch, long node, long attempt, String owner, RetainedAuthorization proof) {
         initialLease(dispatch, node, attempt, owner, proof);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

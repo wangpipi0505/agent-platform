@@ -224,6 +224,8 @@ public class AgentDriver {
                                         request.get("invocationRef"))),
                         null);
             }
+            // 实时查数、历史复述和权威待办答复要等只读结果或范围校验才能向客户端发出结论。
+            // 提供商原始答复仍写本轮检查点。终态路径根据校验结果选用原答复、受控替代文本或错误。
             boolean holdChunks = refresh || restatement!=null || fixedAnswer!=null || accountQuestion;
             JsonNode answer =
                     new ModelExchange(store, clients)

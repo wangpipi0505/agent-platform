@@ -276,6 +276,11 @@ public class AlgorithmAdapter {
                 .raw();
     }
 
+    /**
+     * 先按原调用绑定读取 Job。只有查得 404、当前调用可发送且原子领取发送权后才首次创建。
+     * 只读对账跳过创建，未发送栅栏及结果未知均禁止补发。按原 Job UID 核验身份和完成态后采集
+     * 输出。这里产生观察证据，采纳由完成事务持 execution_fact，再锁 external_job_binding。
+     */
     public Observation observe(
             Map<String, Object> contract,
             Map<String, Object> arguments,

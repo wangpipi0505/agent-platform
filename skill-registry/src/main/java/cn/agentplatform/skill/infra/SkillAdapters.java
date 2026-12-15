@@ -1128,6 +1128,11 @@ public class SkillAdapters {
         return read(input, contract, callId, runId, 1L, deadline);
     }
 
+    /**
+     * 读取阈值加一字节后可判定是否转存。超限时原始完整 JSON 随流写入产物，并按原输出
+     * Schema 核验。正常大小先校验原 JSON 再做摘要和产物投影。投影中途失败只回收本次按
+     * run、call、attempt 转存的文件，已有受控产物引用继续可用。
+     */
     public Raw read(
             InputStream input,
             Map<String, Object> contract,

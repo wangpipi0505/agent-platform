@@ -470,6 +470,10 @@ public class ArtifactStore implements AutoCloseable {
         }
     }
 
+    /**
+     * 所有读取都要求当前租户和主体拥有 READY 且未过期的产物。管理端按 ID 下载时 runId 为空；
+     * 带 runId 的使用端及执行入口还要命中原 run，避免同主体跨运行复用受限文件。
+     */
     private Map<String, Object> owned(String id, String runId) {
         var actor = Actor.current();
         if (id == null || !id.matches("art_[a-f0-9]{32}") || db == null) throw denied();
