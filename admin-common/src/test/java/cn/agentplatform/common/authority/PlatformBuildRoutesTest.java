@@ -92,6 +92,29 @@ class PlatformBuildRoutesTest {
         assertThat(call.resource()).isEqualTo(PlatformBuildRoutes.resource(subject));
     }
 
+    @Test
+    void onlyRegisteredConnectionWritesReachTheAdministratorGate() {
+        var routes = new ServiceRoutePolicy();
+        var subject = new SubjectKey("local", "operator");
+        for (String path : java.util.List.of("/admin/connection-profiles",
+                "/admin/connection-profiles/doc-toolkit/versions",
+                "/admin/connection-profiles/doc-toolkit/approve",
+                "/admin/connection-profiles/doc-toolkit/disable",
+                "/admin/connection-profiles/doc-toolkit/versions/1/grants",
+                "/admin/connection-profiles/doc-toolkit/versions/1/grants/2/revoke",
+                "/admin/environment-bindings", "/admin/environment-bindings/doc-toolkit/versions",
+                "/admin/environment-bindings/doc-toolkit/approve", "/admin/environment-bindings/doc-toolkit/disable")) {
+            var template = PlatformBuildRoutes.template("POST", path);
+            assertThat(template).as(path).isNotNull();
+            assertThat(PlatformBuildRoutes.auditedCapability("POST", template)).isEqualTo("auth.grant");
+            assertThat(PlatformBuildRoutes.call(routes, "POST", template, subject).target()).isEqualTo("app");
+            assertThat(PlatformBuildRoutes.template("PUT", path)).isNull();
+        }
+        assertThat(PlatformBuildRoutes.template("POST", "/admin/connection-profiles/doc-toolkit/rotate")).isNull();
+        assertThat(PlatformBuildRoutes.template("POST", "/admin/connection-profiles/doc-toolkit/versions/0/grants")).isNull();
+        assertThat(PlatformBuildRoutes.template("POST", "/v1/connection-profiles")).isNull();
+    }
+
     private static void assertRoute(String method, String path, String template, String capability) {
         assertThat(PlatformBuildRoutes.template(method, path)).isEqualTo(template);
         assertThat(PlatformBuildRoutes.requiredCapability(method, template)).isEqualTo(capability);

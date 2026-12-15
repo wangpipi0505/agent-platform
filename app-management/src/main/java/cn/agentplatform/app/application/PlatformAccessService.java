@@ -5,6 +5,8 @@ import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.TraceContextFilter;
 import cn.agentplatform.common.authority.PlatformBuildRoutes;
+import cn.agentplatform.common.authority.AuthorityContext;
+import cn.agentplatform.common.authority.SubjectKey;
 import cn.agentplatform.common.authority.ConsoleReadRoutes;
 import cn.agentplatform.common.authority.PortalTaskRoutes;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -104,6 +106,15 @@ public class PlatformAccessService {
         String capability = PlatformBuildRoutes.auditedCapability(method, template);
         if (scope(identity, capability).all()) return;
         deny(identity, capability, method, template);
+    }
+
+    public void requireConnectionAdministration(Actor actor) {
+        var subject = new SubjectKey(actor.tenantId(), actor.principalId());
+        AuthorityContext.requireFor(actor, PlatformBuildRoutes.resource(subject));
+        var access = session(actor);
+        if (!access.globalRoles().contains("ADMIN") || !access.capabilities().contains(GRANT)) {
+            throw new PlatformException(403, "PLATFORM_CAPABILITY_DENIED", "连接档案需要当前租户的管理员授权");
+        }
     }
 
     public void requireConsoleRead(Actor identity, ConsoleReadRoutes.Route route, String appCode) {

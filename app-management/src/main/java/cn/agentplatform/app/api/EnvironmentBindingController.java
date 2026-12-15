@@ -1,6 +1,8 @@
 package cn.agentplatform.app.api;
 
 import cn.agentplatform.app.application.EnvironmentBindings;
+import cn.agentplatform.app.application.PlatformAccessService;
+import cn.agentplatform.common.authority.AuthorityProperties;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.ApiResponse;
 
@@ -20,12 +22,26 @@ public class EnvironmentBindingController {
 
     private final EnvironmentBindings bindings;
 
-    public EnvironmentBindingController(EnvironmentBindings bindings) {
+    private final PlatformAccessService access;
+    private final AuthorityProperties authority;
+
+    public EnvironmentBindingController(EnvironmentBindings bindings, PlatformAccessService access,
+                                        AuthorityProperties authority) {
         this.bindings = bindings;
+        this.access = access;
+        this.authority = authority;
     }
 
     private void admin() {
         Actor.current().requireRole("ADMIN");
+    }
+
+    private void administer() {
+        if ("iam".equals(authority.mode())) {
+            access.requireConnectionAdministration(Actor.current());
+        } else {
+            admin();
+        }
     }
 
     @GetMapping
@@ -36,7 +52,7 @@ public class EnvironmentBindingController {
 
     @PostMapping
     public Object create(@RequestBody Map<String, Object> body) {
-        admin();
+        administer();
         return ApiResponse.ok(bindings.create(body));
     }
 
@@ -48,19 +64,19 @@ public class EnvironmentBindingController {
 
     @PostMapping("/{bindingId}/versions")
     public Object revise(@PathVariable String bindingId, @RequestBody Map<String, Object> body) {
-        admin();
+        administer();
         return ApiResponse.ok(bindings.revise(bindingId, body));
     }
 
     @PostMapping("/{bindingId}/approve")
     public Object approve(@PathVariable String bindingId, @RequestBody Map<String, Object> body) {
-        admin();
+        administer();
         return ApiResponse.ok(bindings.approve(bindingId, body));
     }
 
     @PostMapping("/{bindingId}/disable")
     public Object disable(@PathVariable String bindingId, @RequestBody Map<String, Object> body) {
-        admin();
+        administer();
         return ApiResponse.ok(bindings.disable(bindingId, body));
     }
 }

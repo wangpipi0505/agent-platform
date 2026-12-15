@@ -62,6 +62,18 @@ public final class PlatformBuildRoutes {
                     "/admin/prompt-templates/{code}/versions"),
             rule("POST", "/admin/prompt-templates/" + CODE + "/versions/[1-9][0-9]*/publish",
                     "/admin/prompt-templates/{code}/versions/{version}/publish"),
+            connection("/admin/connection-profiles", "/admin/connection-profiles"),
+            connection("/admin/connection-profiles/" + CODE + "/versions", "/admin/connection-profiles/{profileId}/versions"),
+            connection("/admin/connection-profiles/" + CODE + "/approve", "/admin/connection-profiles/{profileId}/approve"),
+            connection("/admin/connection-profiles/" + CODE + "/disable", "/admin/connection-profiles/{profileId}/disable"),
+            connection("/admin/connection-profiles/" + CODE + "/versions/" + NUMBER + "/grants",
+                    "/admin/connection-profiles/{profileId}/versions/{profileRev}/grants"),
+            connection("/admin/connection-profiles/" + CODE + "/versions/" + NUMBER + "/grants/" + NUMBER + "/revoke",
+                    "/admin/connection-profiles/{profileId}/versions/{profileRev}/grants/{grantId}/revoke"),
+            connection("/admin/environment-bindings", "/admin/environment-bindings"),
+            connection("/admin/environment-bindings/" + CODE + "/versions", "/admin/environment-bindings/{bindingId}/versions"),
+            connection("/admin/environment-bindings/" + CODE + "/approve", "/admin/environment-bindings/{bindingId}/approve"),
+            connection("/admin/environment-bindings/" + CODE + "/disable", "/admin/environment-bindings/{bindingId}/disable"),
             rule("GET", "/admin/platform-authorization/users", "/admin/platform-authorization/users"),
             rule("GET,PUT,DELETE", "/admin/platform-authorization/grants", "/admin/platform-authorization/grants"),
             rule("GET", "/admin/platform-authorization/audit", "/admin/platform-authorization/audit"),
@@ -126,6 +138,10 @@ public final class PlatformBuildRoutes {
 
     private static Rule rule(String methods, String path, String template) {
         return new Rule(Set.of(methods.split(",")), Pattern.compile(path), template, "app", null);
+    }
+
+    private static Rule connection(String path, String template) {
+        return new Rule(Set.of("POST"), Pattern.compile(path), template, "app", "auth.grant");
     }
 
     private static Rule model(String methods, String path, String template) {
