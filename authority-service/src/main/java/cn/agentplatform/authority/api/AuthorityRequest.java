@@ -3,6 +3,7 @@ package cn.agentplatform.authority.api;
 import cn.agentplatform.authority.AuthorityException;
 import cn.agentplatform.authority.StrictJson;
 import cn.agentplatform.common.authority.AuthorityProperties;
+import cn.agentplatform.common.authority.DocumentToolkitInvocation;
 import cn.agentplatform.common.authority.ResourceBinding;
 import cn.agentplatform.common.authority.ServiceCall;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -76,12 +77,14 @@ public record AuthorityRequest(
             throw AuthorityException.invalidRequest("operation 非法", "operation=" + operation);
         }
         String target = requiredText(node, "target", 64);
-        if (!AuthorityProperties.SERVICES.contains(target)) {
-            throw AuthorityException.invalidRequest("target 不是平台服务", "target=" + target);
-        }
         String action = requiredText(node, "action", 128);
         if (!ACTION.matcher(action).matches()) {
             throw AuthorityException.invalidRequest("action 非法", "action=" + action);
+        }
+        boolean documentForward = "forward".equals(operation) && DocumentToolkitInvocation.action(target, action);
+        if (!AuthorityProperties.SERVICES.contains(target) && !documentForward
+                || documentForward != node.has(DocumentToolkitInvocation.FIELD)) {
+            throw AuthorityException.invalidRequest("未支持的目标服务或文档票据范围", "target=" + target);
         }
         JsonNode resource = node.get("resource");
         if (resource == null || !resource.isObject()) {

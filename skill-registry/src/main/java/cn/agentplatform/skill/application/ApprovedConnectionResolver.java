@@ -3,8 +3,10 @@ package cn.agentplatform.skill.application;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.common.authority.DocumentToolkitInvocation;
 import cn.agentplatform.skill.infra.ConnectionResolutionReceipts;
 import cn.agentplatform.skill.infra.ApprovedConnectionExecution;
+import cn.agentplatform.skill.infra.DocumentToolkitAccess;
 import cn.agentplatform.skill.infra.SkillClients;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -109,6 +111,7 @@ public class ApprovedConnectionResolver {
     public Map<String, Object> gate(Map<String, Object> contract, Map<String, Object> request, String skillCode) {
         List<Map<String, Object>> refs = bindingRefs(request.get("bindingRefs"),
                 contract == null ? null : contract.get("bindingRefs"));
+        if (DocumentToolkitAccess.skill(skillCode)) refs = documentBinding(refs, skillCode);
         if (refs.isEmpty()) return Map.of("refs", List.of());
         Actor actor = Actor.current();
         // code 已由 SkillExecution 与精确 skill_version 核对；请求/ref 自报身份与用途从不参与授权。
@@ -205,6 +208,17 @@ public class ApprovedConnectionResolver {
             throw new PlatformException(400, "CONNECTION_BINDING_AMBIGUOUS", "单次技能执行必须精确固定一个连接");
         var entry = (Map<?, ?>) checked.getFirst();
         return ((ApprovedConnectionExecution) entry.get("executionContext")).apply(contract);
+    }
+
+    static List<Map<String, Object>> documentBinding(List<Map<String, Object>> refs, String skillCode) {
+        String operation = DocumentToolkitInvocation.DOCX_WRITE.equals(skillCode) ? "docx.write" : "docx.read";
+        // A published app can grant both operations. Only the selected exact skill's operation
+        // goes to the runtime resolver, which still checks the retained profile and binding revision.
+        var selected = refs.stream().filter(ref -> "doc-toolkit".equals(ref.get("profileId"))
+                && "doc-toolkit".equals(ref.get("bindingId")) && operation.equals(ref.get("operation"))).toList();
+        if (selected.size() != 1)
+            throw new PlatformException(403, "DOCUMENT_TOOLKIT_SCOPE_DENIED", "文档技能需要唯一的已批准固定操作");
+        return selected;
     }
 
     /** 多重来源合并：请求引用优先（引擎按调用冻结下发），契约声明只作缺省。 */

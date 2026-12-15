@@ -22,6 +22,9 @@ public interface CurrentAuthorityClient {
  default HttpCurrentAuthorityClient.GatewayStatusAuthorization exchangeGatewayRunStatus(String originalPortalToken,ResourceBinding runSnapshot){throw AuthorityProtocol.denied();}
  ServiceTicket resume(DelegationRef delegation,ServiceCall call);
  ServiceTicket forward(VerifiedAuthority authority,ServiceCall call);
+ default ServiceTicket forwardDocument(VerifiedAuthority authority, String action, DocumentToolkitInvocation invocation) {
+  throw AuthorityProtocol.denied();
+ }
  VerifiedAuthority authorize(String serviceTicket,ServiceCall call);
  default HttpCurrentAuthorityClient.RetainedAuthorization authorizeRetained(String serviceTicket,ServiceCall call){
   return HttpCurrentAuthorityClient.RetainedAuthorization.currentOnly(authorize(serviceTicket,call));

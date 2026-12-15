@@ -20,6 +20,7 @@ import cn.agentplatform.common.authority.IntegrationSource;
 import cn.agentplatform.common.authority.OperationBinding;
 import cn.agentplatform.common.authority.PortalEventsBinding;
 import cn.agentplatform.common.authority.ResourceBinding;
+import cn.agentplatform.common.authority.DocumentToolkitInvocation;
 import cn.agentplatform.common.authority.RunObservationSelectors;
 import cn.agentplatform.common.authority.ServiceCall;
 import cn.agentplatform.common.authority.ServiceRoutePolicy;
@@ -228,7 +229,11 @@ public final class DelegatedAuthority {
                     throw AuthorityException.denied("INTEGRATION_PATH_FORBIDDEN");
                 requireIntegratedTask(decision);
             }
-            IssuedTicket ticket = ticket(decision, clientId, request.call(), now);
+            Map<String, Object> documentClaims = null;
+            if (DocumentToolkitInvocation.action(request.call().target(), request.call().action())) {
+                documentClaims = documentClaims(clientId, request, decision, now);
+            }
+            IssuedTicket ticket = ticket(decision, clientId, request.call(), now, newId("tkt"), documentClaims);
             DecisionStore.Decision hop = new DecisionStore.Decision(
                     newId("dec"), clientId, request.call().target(), request.call().action(),
                     decision.resource(), decision.actor(), decision.ceiling(), decision.operation(),
@@ -250,6 +255,27 @@ public final class DelegatedAuthority {
             deny("decision", FORWARD, clientId, request, denied);
             throw denied;
         }
+    }
+
+    private static Map<String, Object> documentClaims(String clientId, AuthorityRequest request,
+                                                       DecisionStore.Decision decision, long now) {
+        if (!"skill".equals(clientId) || !"skill".equals(decision.target()) || !"engine".equals(decision.subjectCaller())
+                || !"PORTAL".equals(decision.operation().get("origin_kind"))
+                || !IntegrationTaskRoutes.versionRoot(request.call().resource())) {
+            throw AuthorityException.denied("DOCUMENT_INVOCATION_PARENT");
+        }
+        final DocumentToolkitInvocation invocation;
+        try {
+            invocation = DocumentToolkitInvocation.from(request.raw().get(DocumentToolkitInvocation.FIELD));
+        } catch (IllegalArgumentException malformed) {
+            throw AuthorityException.denied("DOCUMENT_INVOCATION_INVALID");
+        }
+        if (!invocation.permits(decision.action(), request.call().action(), now)) {
+            throw AuthorityException.denied("DOCUMENT_INVOCATION_ACTION");
+        }
+        var actor = decision.actor();
+        var subject = new SubjectKey(Objects.toString(actor.get("tenant_id"), ""), Objects.toString(actor.get("sub"), ""));
+        return Map.of(DocumentToolkitInvocation.FIELD, invocation.claims(subject, request.call().resource()));
     }
 
     public Map<String, Object> exchangeIntegration(String clientId, AuthorityRequest request) {

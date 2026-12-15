@@ -2739,17 +2739,15 @@ public class RunService {
                 }
             }
             var receipt = clients.planSkill(runAuthority.currentRetained(run), code, callId, null);
-            var canonical = (com.fasterxml.jackson.databind.node.ObjectNode) receipt.deepCopy();
-            var sha = canonical.remove("factSha256");
-            if (sha == null || !Digest.sha256(Json.canonical(canonical)).equals(sha.textValue())
-                    || callId != receipt.path("callId").asLong() || node != receipt.path("nodeInstanceId").asLong()
-                    || TraceStore.number(call,"attemptId") != receipt.path("attemptId").asLong()
-                    || TraceStore.number(call,"skillVersionId") != receipt.path("skillVersionId").asLong()
-                    || !call.get("runId").equals(receipt.path("runId").textValue())
-                    || !call.get("skillContractSha256").equals(receipt.path("skillContractSha256").textValue())
-                    || !call.get("argsDigest").equals(receipt.path("argsDigest").textValue())
-                    || receipt.path("isMock").asBoolean(true) || !"FORMAL".equals(receipt.path("callKind").asText()))
-                throw new RuntimeFault("SKILL_FACT_MISMATCH", "plan", "执行事实与计划登记不符");
+            requirePlanSkillFact(call, callId, node, receipt);
+            if (cn.agentplatform.common.authority.DocumentToolkitInvocation.DOCX_WRITE.equals(code)
+                    && "UNKNOWN".equals(receipt.path("status").asText())) {
+                clients.reconcileDocumentSkill(runAuthority.currentRetained(run), callId);
+                receipt = clients.planSkill(runAuthority.currentRetained(run), code, callId, null);
+                requirePlanSkillFact(call, callId, node, receipt);
+                if ("UNKNOWN".equals(receipt.path("status").asText()))
+                    throw new RuntimeFault("WRITE_OUTCOME_UNKNOWN", "plan", "原文档写入结果仍待核对");
+            }
             if (!"SUCCEEDED".equals(receipt.path("status").asText()))
                 throw new RuntimeFault("SKILL_EXECUTION_FAILED", "plan", "技能事实未报告成功");
             return receipt;
@@ -2757,6 +2755,21 @@ public class RunService {
             throw new RuntimeFault(error.status()==403 ? "AUTHORITY_DENIED" : "SKILL_FACT_UNAVAILABLE",
                     "plan", "技能执行或回读失败：" + error.code());
         }
+    }
+
+    private static void requirePlanSkillFact(Map<String, Object> call, long callId, long node, JsonNode receipt) {
+        if (!receipt.isObject()) throw new RuntimeFault("SKILL_FACT_MISMATCH", "plan", "执行事实不是有效对象");
+        var canonical = (com.fasterxml.jackson.databind.node.ObjectNode) receipt.deepCopy();
+        var sha = canonical.remove("factSha256");
+        if (sha == null || !Digest.sha256(Json.canonical(canonical)).equals(sha.textValue())
+                || callId != receipt.path("callId").asLong() || node != receipt.path("nodeInstanceId").asLong()
+                || TraceStore.number(call, "attemptId") != receipt.path("attemptId").asLong()
+                || TraceStore.number(call, "skillVersionId") != receipt.path("skillVersionId").asLong()
+                || !call.get("runId").equals(receipt.path("runId").textValue())
+                || !call.get("skillContractSha256").equals(receipt.path("skillContractSha256").textValue())
+                || !call.get("argsDigest").equals(receipt.path("argsDigest").textValue())
+                || receipt.path("isMock").asBoolean(true) || !"FORMAL".equals(receipt.path("callKind").asText()))
+            throw new RuntimeFault("SKILL_FACT_MISMATCH", "plan", "执行事实与计划登记不符");
     }
 
     private void driveOwnedFlow(long id) {

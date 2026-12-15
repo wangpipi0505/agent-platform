@@ -4,6 +4,7 @@ import cn.agentplatform.authority.AuthorityApplication;
 import cn.agentplatform.authority.AuthorityTestSupport;
 import cn.agentplatform.authority.DelegatedTestSupport;
 import cn.agentplatform.authority.TestJwt;
+import cn.agentplatform.common.Json;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,8 +37,54 @@ import static org.assertj.core.api.Assertions.assertThat;
                 AuthorityTestSupport.P_GATEWAY,
                 AuthorityTestSupport.P_APP,
                 DelegatedTestSupport.P_ENGINE,
+                "agent.authority.clients.skill=docx-fixture-skill-client",
                 DelegatedTestSupport.P_DELEGATION_ON})
 class DelegatedForwardContractTest extends DelegatedTestSupport {
+
+    @Test
+    void documentForwardKeepsParentResourceAndSignsOnlyTheOriginalInvocation() {
+        var root = new ResourceBinding("app-version", "documents@1", "4".repeat(64));
+        var parent = new ServiceCall(SKILL, "skill.execute", root);
+        var invocation = new DocumentToolkitInvocation("r_" + "0".repeat(32), 71, 12,
+                DocumentToolkitInvocation.DOCX_WRITE, "sha256:" + "2".repeat(64), "3".repeat(64),
+                Instant.now().minusSeconds(2).getEpochSecond());
+        try (HttpCurrentAuthorityClient skill = client(SKILL, "env:AGENT_SECRET_IAM_SKILL_CLIENT", "docx-fixture-skill-client")) {
+            var authority = skill.authorize(DelegatedTickets.bootstrap(keys, parent, ENGINE), parent);
+            var ticket = skill.forwardDocument(authority, DocumentToolkitInvocation.WRITE, invocation);
+            var claims = TestJwt.verifiedClaims(ticket.value(), "at+jwt", publishedKey());
+            assertThat(claims.path("aud").asText()).isEqualTo("urn:agent-platform:service:doc-toolkit");
+            assertThat(claims.path("resource")).isEqualTo(claims.at("/operation/resource"));
+            assertThat(Json.canonical(claims.path(DocumentToolkitInvocation.FIELD)))
+                    .isEqualTo(Json.canonical(invocation.claims(authority.delegation().subject(), root)));
+            assertThat(claims.path("exp").asLong()).isLessThanOrEqualTo(authority.operation().expiresAt().getEpochSecond());
+
+            var request = new LinkedHashMap<String, Object>();
+            request.put("operation", "forward");
+            request.put("target", DocumentToolkitInvocation.TARGET);
+            request.put("action", DocumentToolkitInvocation.WRITE);
+            request.put("nonce", "document-cross-resource");
+            request.put("resource", Map.of("kind", "app-version", "id", "documents@2", "version_digest", root.versionDigest()));
+            request.put("decision_id", authority.decisionId());
+            request.put("grant_ref", authority.delegation().value());
+            request.put("operation_id", authority.operation().operationId());
+            request.put(DocumentToolkitInvocation.FIELD, invocation.request());
+            var denied = postJson("/oauth/token", basic(SKILL, "docx-fixture-skill-client"), Json.write(request));
+            assertThat(denied.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+            var recovery = new ServiceCall(SKILL, DocumentToolkitInvocation.RECONCILE, root);
+            var receiptParent = skill.authorize(DelegatedTickets.bootstrap(keys, recovery, ENGINE), recovery);
+            request.put("resource", claims.path("resource"));
+            request.put("decision_id", receiptParent.decisionId());
+            request.put("grant_ref", receiptParent.delegation().value());
+            request.put("operation_id", receiptParent.operation().operationId());
+            request.put("nonce", "document-recovery-write");
+            var deniedWrite = postJson("/oauth/token", basic(SKILL, "docx-fixture-skill-client"), Json.write(request));
+            assertThat(deniedWrite.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            var query = skill.forwardDocument(receiptParent, DocumentToolkitInvocation.RECEIPT, invocation);
+            assertThat(TestJwt.verifiedClaims(query.value(), "at+jwt", publishedKey())
+                    .path(DocumentToolkitInvocation.FIELD)).isEqualTo(claims.path(DocumentToolkitInvocation.FIELD));
+        }
+    }
 
     @Test
     void delegatedTicketIsAuthorizedThenForwardedToTheNextTarget() {

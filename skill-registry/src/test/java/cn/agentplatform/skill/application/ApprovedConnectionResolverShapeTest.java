@@ -2,10 +2,12 @@ package cn.agentplatform.skill.application;
 
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.common.authority.DocumentToolkitInvocation;
 
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,6 +30,16 @@ class ApprovedConnectionResolverShapeTest {
         assertEquals("API_KEY", facts.get("authKind"));
         assertEquals(List.of("customers.read"), facts.get("operationAllowlist"));
         assertEquals(DIGEST, facts.get("resolutionDigest"));
+    }
+
+    @Test
+    void exactDocumentOperationIsSelectedFromReadAndWriteBindings() {
+        Map<String, Object> read = Map.of("profileId", "doc-toolkit", "bindingId", "doc-toolkit", "operation", "docx.read");
+        Map<String, Object> write = Map.of("profileId", "doc-toolkit", "bindingId", "doc-toolkit", "operation", "docx.write");
+        assertEquals(List.of(read), ApprovedConnectionResolver.documentBinding(List.of(read, write), DocumentToolkitInvocation.DOCX_READ));
+        assertEquals(List.of(write), ApprovedConnectionResolver.documentBinding(List.of(read, write), DocumentToolkitInvocation.DOCX_WRITE));
+        assertThrows(PlatformException.class, () -> ApprovedConnectionResolver.documentBinding(List.of(write), DocumentToolkitInvocation.DOCX_READ));
+        assertThrows(PlatformException.class, () -> ApprovedConnectionResolver.documentBinding(List.of(write, write), DocumentToolkitInvocation.DOCX_WRITE));
     }
 
     @Test

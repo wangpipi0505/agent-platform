@@ -598,6 +598,20 @@ public class ArtifactStore implements AutoCloseable {
     Map<String, Object> storeProcessOutput(
             String contentType, long size, String expectedSha256, InputStream source,
             String runId, long callId, long attempt) {
+        return storeProcessOutput(contentType, size, expectedSha256, source, runId, callId, attempt, null);
+    }
+
+    Map<String, Object> storeDocumentOutput(
+            String contentType, long size, String expectedSha256, InputStream source,
+            String runId, long callId, long attempt, String requestId) {
+        if (requestId == null || !requestId.matches("docx_[a-f0-9]{64}"))
+            throw new IllegalArgumentException("DOCUMENT_REQUEST_ID_INVALID");
+        return storeProcessOutput(contentType, size, expectedSha256, source, runId, callId, attempt, requestId);
+    }
+
+    private Map<String, Object> storeProcessOutput(
+            String contentType, long size, String expectedSha256, InputStream source,
+            String runId, long callId, long attempt, String documentRequestId) {
         var actor = Actor.current();
         if (db == null) throw new PlatformException(503, "ARTIFACT_STORAGE_UNAVAILABLE", "输出存储未装配");
         if (runId == null || !runId.matches("r_[A-Za-z0-9_-]{1,125}") || callId < 1 || attempt < 1
@@ -605,19 +619,40 @@ public class ArtifactStore implements AutoCloseable {
                 || contentType.isBlank() || contentType.length() > 128 || expectedSha256 == null
                 || !expectedSha256.matches("[0-9a-f]{64}"))
             throw new PlatformException(502, "PROCESS_OUTPUT_INVALID", "输出文件缺少有效执行归属或声明");
-        String id = "art_" + UUID.randomUUID().toString().replace("-", "");
+        String id = "art_" + (documentRequestId == null ? UUID.randomUUID().toString().replace("-", "")
+                : Digest.sha256(Json.canonical(List.of("docx-artifact.v1", actor.tenantId(), actor.principalId(),
+                        runId, callId, attempt, documentRequestId))).substring(0, 32));
         String bucket = configuration.get("AGENT_MINIO_BUCKET");
         String key = processOutputPrefix(actor.tenantId(), runId, callId, attempt) + id + ".bin";
         boolean registered = false;
         try (InputStream ownedSource = source) {
             if (algorithmIo != null) algorithmIo.checkActive();
             var client = algorithmIo == null ? client() : null;
-            db.update(
+            String reservation = documentRequestId == null ? "" : """
+                    ON CONFLICT (artifact_id) DO UPDATE SET state='UPLOADING', expires_at=excluded.expires_at,
+                        cleanup_after=excluded.cleanup_after, updated_at=now(), deleted_at=NULL, last_error_code=NULL,
+                        sha256=NULL, size_bytes=NULL
+                    WHERE skill.artifact.state='DELETED' AND skill.artifact.tenant_id=excluded.tenant_id
+                      AND skill.artifact.principal_id=excluded.principal_id AND skill.artifact.run_id=excluded.run_id
+                      AND skill.artifact.call_id=excluded.call_id AND skill.artifact.bucket=excluded.bucket
+                      AND skill.artifact.object_key=excluded.object_key
+                      AND skill.artifact.content_type=excluded.content_type
+                    """;
+            int reserved = db.update(
                     "insert into skill.artifact"
                             + "(artifact_id,tenant_id,principal_id,run_id,call_id,bucket,object_key,state,"
                             + "content_type,expires_at,cleanup_after)"
-                            + " values(?,?,?,?,?,?,?,'UPLOADING',?,now()+interval '7 days',now()+interval '1 hour')",
+                            + " values(?,?,?,?,?,?,?,'UPLOADING',?,now()+interval '7 days',now()+interval '1 hour') "
+                            + reservation,
                     id, actor.tenantId(), actor.principalId(), runId, callId, bucket, key, contentType);
+            if (reserved == 0) {
+                var prior = owned(id, runId);
+                if (!expectedSha256.equals(prior.get("sha256")) || !contentType.equals(prior.get("content_type"))
+                        || ((Number) prior.get("size_bytes")).longValue() != size
+                        || ((Number) prior.get("call_id")).longValue() != callId || !key.equals(prior.get("object_key")))
+                    throw new PlatformException(409, "DOCUMENT_ARTIFACT_CONFLICT", "原调用的文档归档与回执不一致");
+                return reference(prior);
+            }
             registered = true;
             var digest = MessageDigest.getInstance("SHA-256");
             var bounded = new BoundedStream(ownedSource, MAX_ARTIFACT_BYTES);

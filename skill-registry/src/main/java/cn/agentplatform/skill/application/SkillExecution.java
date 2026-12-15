@@ -3,6 +3,7 @@ package cn.agentplatform.skill.application;
 import static cn.agentplatform.skill.application.SkillCatalog.*;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.authority.DocumentToolkitInvocation;
 import cn.agentplatform.skill.domain.ErrorSemantics;
 import cn.agentplatform.skill.domain.SkillRules;
 import cn.agentplatform.skill.infra.*;
@@ -263,7 +264,11 @@ public class SkillExecution {
         // INT-02（契约 §5.2）：受控调用在进入任何适配器之前统一复核连接事实——首次分发、
         // PREPARE/EXECUTE、只读重试都经过这里；已经结束的事实走上面的 deliver（观察历史结果
         // 不产生新的外部调用，不应因事后撤权而读不出来）。
-        var runtimeContract = gateApproved(contract, request, code);
+        var approvedContract = gateApproved(contract, request, code);
+        var document = DocumentToolkitAccess.skill(code)
+                ? documentInvocation(code, callId, versionId, registration, contract) : null;
+        var runtimeContract = document == null ? approvedContract : adapters.bindDocument(approvedContract, document);
+        boolean documentWrite = document != null && DocumentToolkitInvocation.DOCX_WRITE.equals(code);
         gateSemantic(contract);
         String failure = null, reason = null;
         // PLAT-05：远端业务码与有界原文由适配器失败携带，终经 envelope 落成七字段错误对象。
@@ -342,7 +347,9 @@ public class SkillExecution {
         // 先完成参数/守卫判断，再认领失败事实或实际执行的交付权；校验失败绝不会发送SUBMITTED或触发外部调用。
         // 两键均由 engine.action_plan 下发；新业务协议仅稳定业务出站键，claim 仍绑定当前计划。
         // 未声明意图的旧单步协议沿用调用键。
-        String businessKey = stampedKey.isEmpty() ? text(request, "idempotencyKey") : stampedKey;
+        String businessKey = document == null
+                ? stampedKey.isEmpty() ? text(request, "idempotencyKey") : stampedKey
+                : adapters.documentRequestId(document);
         var claimBody = new LinkedHashMap<String, Object>();
         claimBody.put("owner", owner);
         claimBody.put("attemptId", attempt);
@@ -420,10 +427,11 @@ public class SkillExecution {
                     reason = "Mock输出不符合Schema";
                 }
             } else {
-                if (adapters.persistentBinding(contract)) {
+                if (adapters.persistentBinding(contract) || documentWrite) {
                     var pendingRequest = new LinkedHashMap<String, Object>(request);
                     pendingRequest.put("guardedArguments", secured);
                     pendingRequest.put("authorityTriggerType", authorityTrigger);
+                    if (documentWrite) pendingRequest.put("businessIdempotencyKey", businessKey);
                     var pendingEnvelope =
                             envelope(
                                     request,
@@ -452,8 +460,8 @@ public class SkillExecution {
                                             kind);
                                     return;
                                 }
-                                adapters.bind(runtimeContract, pendingRequest);
-                                db.update(
+                                if (!documentWrite) adapters.bind(runtimeContract, pendingRequest);
+                                int registered = db.update(
                                         "insert into"
                                             + " skill.execution_fact(tenant_id,call_id,skill_version_id,principal_id,run_id,attempt_id,execution_owner,args_digest,skill_contract_sha256,request_snapshot,status,result,duration_ms,attempt_duration_ms,is_mock,call_kind,callback_state)"
                                             + " values(?,?,?,?,?,?,?,?,?,?::jsonb,'UNKNOWN',?::jsonb,0,0,false,?,'PREPARING')"
@@ -468,8 +476,10 @@ public class SkillExecution {
                                         digest,
                                         contract.get("sha256"),
                                         Json.write(pendingRequest),
-                                        Json.write(pendingEnvelope),
-                                        kind);
+                                            Json.write(pendingEnvelope),
+                                            kind);
+                                if (documentWrite && registered != 1)
+                                    throw error(409, "DOCUMENT_WRITE_REGISTERED", "原文档调用已登记，只能查询结果");
                             });
                     if ("ALGORITHM".equals(contract.get("type"))) algorithmFact = fact(callId);
                 }
@@ -584,12 +594,13 @@ public class SkillExecution {
                                 actualDuration,
                                 actualMock,
                                 kind);
-                        if (adapters.asynchronous(contract))
+                        if (adapters.asynchronous(contract) || documentWrite)
                             db.update(
                                     "update skill.execution_fact set"
                                         + " status=?,result=?::jsonb,duration_ms=?,attempt_duration_ms=?,callback_state='PENDING',updated_at=now()"
                                         + " where tenant_id=? and call_id=? and attempt_id=? and"
-                                        + " status='UNKNOWN'",
+                                        + " status='UNKNOWN'"
+                                        + (documentWrite ? " and callback_state='PREPARING'" : ""),
                                     finalStatus,
                                     Json.write(envelope),
                                     actualDuration,
@@ -628,6 +639,24 @@ public class SkillExecution {
                     }
                 });
         return deliver(Objects.requireNonNull(fact(callId)));
+    }
+
+    private static DocumentToolkitInvocation documentInvocation(String code, long callId, long versionId,
+                                                                 JsonNode registration, Map<String, Object> contract) {
+        var created = registration.path("documentInvocationCreatedAt");
+        if (!created.isIntegralNumber() || !created.canConvertToLong()
+                || !Set.of("PUBLISHED", "ARCHIVED").contains(contract.get("status"))
+                || !code.equals(registration.path("skill_code").textValue())
+                || versionId != registration.path("skill_version_id").asLong()
+                || !Objects.equals(contract.get("sha256"), registration.path("skill_contract_sha256").textValue()))
+            throw error(403, "DOCUMENT_INVOCATION_SCOPE_DENIED", "缺少原文档调用的运行和冻结合同");
+        try {
+            return new DocumentToolkitInvocation(registration.path("runId").textValue(), callId, versionId,
+                    code, "sha256:" + contract.get("sha256"), registration.path("args_digest").textValue(),
+                    created.longValue());
+        } catch (IllegalArgumentException invalid) {
+            throw error(403, "DOCUMENT_INVOCATION_SCOPE_DENIED", "原文档调用的标识或摘要无效");
+        }
     }
 
     private SkillAdapters.Raw recordedMock(
@@ -1056,8 +1085,99 @@ public class SkillExecution {
         return deliver(recorded);
     }
 
+    private Map<String, Object> reconcileDocument(long callId) {
+        requireEngine(DocumentToolkitInvocation.RECONCILE);
+        var recorded = fact(callId);
+        if (recorded == null) throw error(404, "FACT_NOT_FOUND", "执行事实不存在");
+        long version = ((Number) recorded.get("skill_version_id")).longValue();
+        var contract = catalog.versionId(version);
+        if (!DocumentToolkitInvocation.DOCX_WRITE.equals(contract.get("code")))
+            throw error(403, "DOCUMENT_RECONCILE_SCOPE_DENIED", "此授权只覆盖原 DOCX 写入对账");
+        var registration = clients.get(engineUrl + "/internal/tool-calls/" + callId);
+        var invocation = documentInvocation(DocumentToolkitInvocation.DOCX_WRITE, callId, version, registration, contract);
+        requireDocumentRegistration(recorded, invocation, registration);
+        if (!"UNKNOWN".equals(recorded.get("status"))) return deliver(recorded);
+        var original = Json.read(recorded.get("request_snapshot").toString(), Map.class);
+        original.remove("bindingRefs");
+        if (registration.path("bindingRefs").isArray() && !registration.path("bindingRefs").isEmpty()) {
+            original.put("bindingRefs", Json.mapper().convertValue(registration.path("bindingRefs"), List.class));
+        }
+        var runtimeContract = adapters.bindDocument(gateApproved(contract, original, invocation.skillCode()), invocation);
+        var secured = SkillRules.guard(Actor.current(), object(contract.get("guard")), object(original.get("arguments")));
+        SkillRules.validate(contract.get("inputSchema"), secured);
+        requireHistoricalScope(original.get("guardedArguments"), secured, object(contract.get("guard")));
+        String key = adapters.documentRequestId(invocation);
+        if (!key.equals(original.get("businessIdempotencyKey")))
+            throw error(409, "RECONCILE_OWNERSHIP", "原文档调用的回执键不一致");
+        var policy = object(runtimeContract.get("reconciliation"));
+        var query = new LinkedHashMap<>(runtimeContract);
+        query.put("endpoint", text(policy, "endpoint").replace("{idempotencyKey}", key));
+        query.put("httpMethod", "GET");
+        query.put("outputSchema", Map.of("type", "object"));
+        query.put("execution", Map.of("readonly", true, "sideEffect", false));
+        query.remove("httpMapping");
+        query.remove("returnSpec");
+        long started = System.nanoTime();
+        String outcome = "UNKNOWN";
+        try {
+            long attempt = ((Number) recorded.get("attempt_id")).longValue();
+            var response = adapters.invoke(query, Map.of(), key, callId, true, invocation.runId(), attempt).structured();
+            if (!key.equals(response.path("requestId").textValue()))
+                throw error(409, "RECONCILE_OWNERSHIP", "服务回执未证明原文档调用归属");
+            if (!"SUCCEEDED".equals(response.path("state").textValue())) {
+                if ("NOT_APPLIED".equals(response.path("state").textValue())) outcome = "NOT_APPLIED";
+                return Map.of("status", "UNKNOWN", "outcome", outcome, "callId", callId, "retryBusinessAllowed", false);
+            }
+            var raw = adapters.archiveDocumentReceipt(response.path("result"), runtimeContract, callId,
+                    invocation.runId(), attempt);
+            var current = clients.get(engineUrl + "/internal/tool-calls/" + callId);
+            requireDocumentRegistration(recorded, invocation, current);
+            requireEngine(DocumentToolkitInvocation.RECONCILE);
+            var envelope = envelope(original, contract, "SUCCEEDED", null, null, null, null, raw, false, secured);
+            envelope.put("sourceEvidence", retainedPublicationSource(recorded));
+            int changed = db.update("""
+                    update skill.execution_fact
+                    set status='SUCCEEDED', result=?::jsonb, callback_state='PENDING', next_delivery_at=now(), updated_at=now()
+                    where tenant_id=? and principal_id=? and run_id=? and call_id=? and attempt_id=?
+                      and status='UNKNOWN' and skill_version_id=? and skill_contract_sha256=?
+                      and args_digest=? and request_snapshot=?::jsonb
+                    """, Json.write(envelope), tenant(), Actor.current().principalId(), invocation.runId(), callId,
+                    attempt, version, contract.get("sha256"), invocation.argumentsSha256(), recorded.get("request_snapshot").toString());
+            var adopted = fact(callId);
+            if (changed == 0 && (adopted == null || !"SUCCEEDED".equals(adopted.get("status"))))
+                throw error(409, "RECONCILE_FACT_STALE", "原文档事实已改变，拒绝采纳查询结果");
+            outcome = "APPLIED";
+            return deliver(Objects.requireNonNull(adopted));
+        } catch (SkillAdapters.Failure | java.io.IOException unavailable) {
+            return Map.of("status", "UNKNOWN", "outcome", outcome, "callId", callId, "retryBusinessAllowed", false);
+        } finally {
+            db.update("""
+                    insert into skill.reconciliation_note(tenant_id,call_id,principal_id,outcome,query_duration_ms,detail)
+                    values(?,?,?,?,?,?::jsonb)
+                    """, tenant(), callId, Actor.current().principalId(), outcome,
+                    Math.max(0, (System.nanoTime() - started) / 1_000_000),
+                    Json.write(Map.of("idempotencyKeyDigest", Digest.sha256(key))));
+        }
+    }
+
+    private static void requireDocumentRegistration(Map<String, Object> recorded, DocumentToolkitInvocation invocation,
+                                                    JsonNode registration) {
+        if (!Objects.equals(recorded.get("principal_id"), Actor.current().principalId())
+                || !Objects.equals(recorded.get("run_id"), invocation.runId())
+                || !invocation.runId().equals(registration.path("runId").textValue())
+                || ((Number) recorded.get("attempt_id")).longValue() != registration.path("attempt_id").asLong()
+                || !invocation.argumentsSha256().equals(registration.path("args_digest").textValue())
+                || !Objects.equals(invocation.argumentsSha256(), recorded.get("args_digest"))
+                || !invocation.contractSha256().equals("sha256:" + recorded.get("skill_contract_sha256"))
+                || !invocation.contractSha256().equals("sha256:" + registration.path("skill_contract_sha256").textValue())
+                || !Set.of("RUNNING", "WAITING_EXTERNAL").contains(registration.path("runStatus").asText())
+                || !Set.of("SUBMITTED", "EXECUTING", "UNKNOWN", "SUCCEEDED").contains(registration.path("status").asText()))
+            throw error(403, "DOCUMENT_RECONCILE_SCOPE_DENIED", "当前授权与原文档调用记录不一致");
+    }
+
     /** 对账只查询原始幂等键关联的外部事实，绝不把UNKNOWN当作重发业务的许可。 */
     public Map<String, Object> reconcile(long callId) {
+        if ("iam".equals(securityMode)) return reconcileDocument(callId);
         ReconciliationProofs.service();
         var recorded = fact(callId);
         if (recorded == null) throw error(404, "FACT_NOT_FOUND", "执行事实不存在");

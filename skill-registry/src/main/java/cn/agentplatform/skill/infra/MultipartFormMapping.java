@@ -90,6 +90,7 @@ public final class MultipartFormMapping {
         if ("GET".equals(contract.get("httpMethod"))) throw invalid("GET不能携带multipart表单");
         var partNames = new HashSet<String>();
         var inputNames = new HashSet<String>();
+        var optionalFiles = new HashSet<String>();
         for (Object spec : fields) {
             var field = object(spec);
             if (!field.keySet().equals(Set.of("name", "from")))
@@ -98,9 +99,13 @@ public final class MultipartFormMapping {
         }
         for (Object spec : files) {
             var file = object(spec);
-            if (!file.keySet().equals(Set.of("name", "from", "filename", "maxBytes", "allowedContentTypes")))
-                throw invalid("files只能包含name/from/filename/maxBytes/allowedContentTypes");
+            var requiredKeys = Set.of("name", "from", "filename", "maxBytes", "allowedContentTypes");
+            if (!file.keySet().containsAll(requiredKeys)
+                    || file.size() != requiredKeys.size()
+                        && (file.size() != requiredKeys.size() + 1 || !(file.get("required") instanceof Boolean)))
+                throw invalid("files只能包含name/from/filename/maxBytes/allowedContentTypes及可选required");
             partName(file, partNames, inputNames);
+            if (Boolean.FALSE.equals(file.get("required"))) optionalFiles.add(file.get("from").toString());
             String filename = file.get("filename").toString();
             if (!filename.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,127}") || filename.contains(".."))
                 throw invalid("filename必须为安全文件名");
@@ -127,10 +132,10 @@ public final class MultipartFormMapping {
             var required = schema.getOrDefault("required", List.of());
             if (!(required instanceof List<?> requiredNames))
                 throw invalid("required必须为数组");
-            // 所有部分在构建时全部必填，required必须覆盖multipart输入与path参数。
+            // 存量声明一律必填。显式可选文件必须与输入 Schema 一致。
             for (String name : inputNames)
-                if (!requiredNames.contains(name))
-                    throw invalid("multipart映射要求required参数");
+                if (requiredNames.contains(name) == optionalFiles.contains(name))
+                    throw invalid("multipart 映射的 required 声明与输入 Schema 不一致");
             for (String kind : List.of("fields", "files"))
                 for (Object spec : specs(form, kind)) {
                     var parameter = object(properties.get(object(spec).get("from")));
@@ -165,7 +170,10 @@ public final class MultipartFormMapping {
             for (Object spec : specs(form, "files")) {
                 var file = object(spec);
                 String name = file.get("from").toString();
-                if (!args.containsKey(name)) throw missing(name);
+                if (!args.containsKey(name)) {
+                    if (Boolean.FALSE.equals(file.get("required"))) continue;
+                    throw missing(name);
+                }
                 Object value = args.get(name);
                 if (!(value instanceof String reference))
                     throw new SkillAdapters.Failure("PARAM_ERROR", false, "文件参数必须为产物引用字符串");

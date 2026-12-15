@@ -316,6 +316,26 @@ public final class HttpCurrentAuthorityClient implements CurrentAuthorityClient,
         AuthorityProtocol.same(authority.operation(),result.operation());
         return result;
     }
+    @Override public ServiceTicket forwardDocument(VerifiedAuthority authority, String action,
+                                                   DocumentToolkitInvocation invocation) {
+        AuthorityProtocol.requireCurrent(authority, clock);
+        var root = authority.call().resource();
+        if (!"skill".equals(config.serviceId()) || !"engine".equals(authority.caller())
+                || !"PORTAL".equals(authority.operation().originKind())
+                || !invocation.permits(authority.call().action(), action, clock.instant().getEpochSecond())) {
+            throw AuthorityProtocol.denied();
+        }
+        var call = new ServiceCall(DocumentToolkitInvocation.TARGET, action, root);
+        var response = query("forward", call, Map.of("decision_id", authority.decisionId(),
+                "grant_ref", authority.delegation().value(), "operation_id", authority.operation().operationId(),
+                DocumentToolkitInvocation.FIELD, invocation.request()), true);
+        var verified = verifiedTicket(response, call, "delegated", authority.actor(), authority.delegation());
+        AuthorityProtocol.same(authority.operation(), verified.ticket().operation());
+        AuthorityProtocol.same(Json.canonical(invocation.claims(authority.delegation().subject(), root)),
+                Json.canonical(verified.claims().path(DocumentToolkitInvocation.FIELD)));
+        AuthorityProtocol.requireCurrent(authority, clock);
+        return verified.ticket();
+    }
     @Override public VerifiedAuthority authorize(String serviceTicket,ServiceCall call){
         return authorizeRetained(serviceTicket,call).current();
     }

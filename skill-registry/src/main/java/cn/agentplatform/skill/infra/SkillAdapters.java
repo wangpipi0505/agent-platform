@@ -228,6 +228,29 @@ public class SkillAdapters {
     private final AdapterRegistry registry;
     private final SkillRules.SchemaMode schemaMode;
     private final long maxExpandedWork;
+    private DocumentToolkitAccess documents;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setDocumentToolkitAccess(DocumentToolkitAccess documents) {
+        this.documents = documents;
+    }
+
+    public Map<String, Object> bindDocument(Map<String, Object> approved,
+            cn.agentplatform.common.authority.DocumentToolkitInvocation invocation) {
+        if (documents == null) throw new PlatformException(503, "DOCUMENT_TOOLKIT_UNAVAILABLE", "文档服务授权未装配");
+        return documents.bind(approved, invocation);
+    }
+
+    public String documentRequestId(cn.agentplatform.common.authority.DocumentToolkitInvocation invocation) {
+        if (documents == null) throw new PlatformException(503, "DOCUMENT_TOOLKIT_UNAVAILABLE", "文档服务授权未装配");
+        return documents.requestId(invocation);
+    }
+
+    public Raw archiveDocumentReceipt(JsonNode receipt, Map<String, Object> contract,
+                                      long callId, String runId, long attempt) throws IOException {
+        return read(new ByteArrayInputStream(Json.write(receipt).getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                contract, callId, runId, attempt, System.nanoTime() + Duration.ofSeconds(30).toNanos());
+    }
 
     public SkillAdapters(ArtifactStore artifacts, AlgorithmAdapter algorithm) {
         this(artifacts, algorithm, null, null);
@@ -988,6 +1011,8 @@ public class SkillAdapters {
         Map<String, String> mappedIdentity = mappedIdentityHeaders(contract);
         boolean sideEffect =
                 Boolean.TRUE.equals(object(contract.get("execution")).get("sideEffect"));
+        var document = DocumentToolkitAccess.invocation(contract);
+        boolean documentWrite = document != null && sideEffect;
         long timeoutMs =
                 contract.get("timeoutMs") instanceof Number n ? Math.max(1L, n.longValue()) : 30_000L;
         long callDeadline = System.nanoTime() + Duration.ofMillis(timeoutMs).toNanos();
@@ -1004,6 +1029,7 @@ public class SkillAdapters {
                         .followRedirects(java.net.http.HttpClient.Redirect.NEVER)
                         .build();
         org.springframework.util.MultiValueMap<String, Object> multipart = null;
+        boolean dispatched = false;
         try {
             long remainingReadNanos = callDeadline - System.nanoTime();
             if (remainingReadNanos <= 0)
@@ -1035,6 +1061,14 @@ public class SkillAdapters {
             else if (!method.equals("GET") && requestBody != null)
                 request.contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .body(Json.tree(requestBody));
+            if (document != null) {
+                String bearer = documents.bearer(contract, java.net.URI.create(endpoint), method);
+                request.headers(headers -> {
+                    headers.set("Authorization", bearer);
+                    headers.set("Idempotency-Key", documents.requestId(document));
+                });
+            }
+            dispatched = true;
             return request.exchange(
                     (sent, response) -> {
                         int code = response.getStatusCode().value();
@@ -1045,7 +1079,7 @@ public class SkillAdapters {
                             // 是否已生效”洗成“已确认失败”。
                             var remote = remoteRejection(contract, response.getBody());
                             var declared = declaredMapping(contract);
-                            boolean undetermined = sideEffect && code >= 500;
+                            boolean undetermined = sideEffect && code >= 500 || documentWrite && code == 409;
                             throw new Failure(
                                     code == 403 || code == 401
                                             ? "NO_PERMISSION"
@@ -1055,7 +1089,7 @@ public class SkillAdapters {
                                             ? "RETRYABLE_FAILURE"
                                             : code == 429
                                                     ? "QUOTA"
-                                                    : code < 500
+                                                    : code < 500 && !undetermined
                                                             ? "PARAM_ERROR"
                                                             : undetermined
                                                                     ? "RESULT_UNKNOWN"
@@ -1065,16 +1099,20 @@ public class SkillAdapters {
                                     remote.code(),
                                     remote.message());
                         }
-                        return read(
-                                response.getBody(),
-                                contract,
-                                callId,
-                                runId,
-                                expectedAttempt,
-                                callDeadline);
+                        try {
+                            return read(response.getBody(), contract, callId, runId, expectedAttempt, callDeadline);
+                        } catch (Failure rejected) {
+                            if (documentWrite) throw new Failure("RESULT_UNKNOWN", true, "文档响应或产物待核对");
+                            throw rejected;
+                        }
                     });
         } catch (Failure ex) {
             throw ex;
+        } catch (PlatformException ex) {
+            if (document != null && !dispatched)
+                throw new Failure("NO_PERMISSION", false, "文档调用在发送前被授权策略拒绝");
+            throw new Failure(sideEffect ? "RESULT_UNKNOWN" : "RETRYABLE_FAILURE", sideEffect,
+                    "外部端点连接、超时或结果接收失败");
         } catch (Exception ex) {
             throw new Failure(
                     sideEffect ? "RESULT_UNKNOWN" : "RETRYABLE_FAILURE",
@@ -1150,6 +1188,8 @@ public class SkillAdapters {
         int limit = ((Number) contract.get("outputMaxBytes")).intValue();
         byte[] prefix = input.readNBytes(limit + 1);
         if (prefix.length > limit) {
+            if (DocumentToolkitAccess.invocation(contract) != null)
+                throw new Failure("OUTPUT_INVALID", false, "文档服务 JSON 响应超过合同上限");
             Map<String, Object> ref;
             var scoped = artifacts.forAlgorithmDeadline(effectiveDeadline);
             if (scoped != null) {
@@ -1211,6 +1251,15 @@ public class SkillAdapters {
                             effectiveAttempt,
                             effectiveDeadline,
                             archivedByThisRead));
+            var document = DocumentToolkitAccess.invocation(contract);
+            if (document != null && cn.agentplatform.common.authority.DocumentToolkitInvocation.DOCX_WRITE.equals(document.skillCode())
+                    && contract.containsKey("returnSpec")) {
+                if (refs.size() != 1) throw new Failure("OUTPUT_INVALID", false, "文档回执须交付一份受控产物");
+                var ref = refs.getFirst();
+                structured = Json.tree(Map.of("artifactId", ref.get("artifactId"), "mime", ref.get("contentType"),
+                        "size", ref.get("bytes"), "sha256", ref.get("sha256")));
+                summary = "文档已生成并登记为受控产物";
+            }
             String card = "";
             if (spec.containsKey("cardTemplate")) {
                 Object template = spec.get("cardTemplate");
@@ -1466,6 +1515,15 @@ public class SkillAdapters {
             List<Map<String, Object>> archivedOut) {
         var declared = declaredArtifactSources(spec);
         if (declared.isEmpty()) return List.of();
+        var document = DocumentToolkitAccess.invocation(contract);
+        if (document != null && (!declared.keySet().equals(Set.of("$.outputFileId"))
+                || !documents.requestId(document).equals(output.path("requestId").textValue())
+                || !DocumentToolkitAccess.DOCX_MIME.equals(output.path("mime").textValue())
+                || !output.path("filename").asText("").matches("[A-Za-z0-9][A-Za-z0-9._-]{0,120}\\.docx")
+                || !output.path("size").isIntegralNumber() || !output.path("size").canConvertToLong()
+                || output.path("size").longValue() < 1 || output.path("size").longValue() > 16L * 1024 * 1024
+                || !output.path("sha256").asText("").matches("[a-f0-9]{64}")))
+            throw new Failure("OUTPUT_INVALID", false, "文档产物回执的请求、类型、大小或摘要无效");
         if (runId == null || runId.isBlank())
             throw new Failure("OUTPUT_INVALID", false, "外部产物交接缺少有效运行归属");
         var refs = new ArrayList<Map<String, Object>>();
@@ -1510,6 +1568,7 @@ public class SkillAdapters {
                                     Objects.toString(retrieve.get("authRef"), ""))
                             .entrySet())
                 requestBuilder.header(header.getKey(), header.getValue());
+            if (document != null) requestBuilder.setHeader("Authorization", documents.bearer(contract, uri, "GET"));
             var request = requestBuilder.build();
             java.net.http.HttpClient client =
                     java.net.http.HttpClient.newBuilder()
@@ -1548,6 +1607,10 @@ public class SkillAdapters {
                             false,
                             "外部产物获取返回" + response.statusCode() + ": " + path);
                 var declaredLength = response.headers().firstValueAsLong("Content-Length");
+                if (document != null && (!DocumentToolkitAccess.DOCX_MIME.equals(
+                        response.headers().firstValue("Content-Type").orElse(""))
+                        || declaredLength.isEmpty() || declaredLength.getAsLong() != output.path("size").longValue()))
+                    throw new Failure("OUTPUT_INVALID", false, "文档下载的 MIME 或长度与回执不一致");
                 if (declaredLength.isPresent()
                         && declaredLength.getAsLong() > ArtifactStore.MAX_ARTIFACT_BYTES)
                     throw new Failure("OUTPUT_INVALID", false, "外部产物超过64MB上限: " + path);
@@ -1562,7 +1625,7 @@ public class SkillAdapters {
                             throw new Failure("RETRYABLE_FAILURE", false, "外部产物获取超时: " + path);
                         if (n == 0) continue;
                         totalBytes += n;
-                        if (totalBytes > ArtifactStore.MAX_ARTIFACT_BYTES)
+                        if (totalBytes > (document == null ? ArtifactStore.MAX_ARTIFACT_BYTES : output.path("size").longValue()))
                             throw new Failure("OUTPUT_INVALID", false, "外部产物超过64MB上限: " + path);
                         digest.update(buffer, 0, n);
                         if (fileOut != null) {
@@ -1590,6 +1653,9 @@ public class SkillAdapters {
                 }
                 remainingBudget(effectiveDeadline, path);
                 String sha256 = HexFormat.of().formatHex(digest.digest());
+                if (document != null && (totalBytes != output.path("size").longValue()
+                        || !sha256.equals(output.path("sha256").textValue())))
+                    throw new Failure("OUTPUT_INVALID", false, "文档下载实得长度或摘要与回执不一致");
                 String contentType =
                         Objects.toString(
                                 retrieve.get("contentType") == null
@@ -1600,7 +1666,8 @@ public class SkillAdapters {
                                         .orElse("application/octet-stream")
                                         .split(";")[0]
                                         .trim());
-                if (contentType.isBlank() || contentType.length() > 128)
+                if (document != null) contentType = DocumentToolkitAccess.DOCX_MIME;
+                else if (contentType.isBlank() || contentType.length() > 128)
                     contentType = "application/octet-stream";
                 InputStream archiveStream =
                         tempFile != null
@@ -1610,8 +1677,10 @@ public class SkillAdapters {
                 var scoped = artifacts.forAlgorithmDeadline(effectiveDeadline);
                 if (scoped != null) {
                     try (var operation = scoped) {
-                        stored =
-                                operation.storeProcessOutput(
+                        stored = document != null
+                                ? operation.storeDocumentOutput(contentType, totalBytes, sha256, archiveStream,
+                                        runId, callId, effectiveAttempt, documents.requestId(document))
+                                : operation.storeProcessOutput(
                                         contentType,
                                         totalBytes,
                                         sha256,
@@ -1626,8 +1695,10 @@ public class SkillAdapters {
                         throw ex;
                     }
                 } else {
-                    stored =
-                            artifacts.storeProcessOutput(
+                    stored = document != null
+                            ? artifacts.storeDocumentOutput(contentType, totalBytes, sha256, archiveStream,
+                                    runId, callId, effectiveAttempt, documents.requestId(document))
+                            : artifacts.storeProcessOutput(
                                     contentType,
                                     totalBytes,
                                     sha256,

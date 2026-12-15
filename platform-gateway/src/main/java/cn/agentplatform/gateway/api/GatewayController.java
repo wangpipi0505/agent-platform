@@ -13,6 +13,7 @@ import cn.agentplatform.common.authority.IntegrationRuntimeRoutes;
 import cn.agentplatform.common.authority.IntegrationTaskRoutes;
 import cn.agentplatform.common.authority.SubjectKey;
 import cn.agentplatform.common.authority.PortalRuntimeRoutes;
+import cn.agentplatform.common.authority.PortalArtifactBinding;
 import cn.agentplatform.common.authority.PortalTaskRoutes;
 import cn.agentplatform.common.authority.ServiceCall;
 import cn.agentplatform.common.authority.ServiceRoutePolicy;
@@ -155,6 +156,16 @@ public class GatewayController {
             String diagnosticTemplate = DiagnosticImportBinding.template(req.getMethod(), req.getRequestURI());
             if (diagnosticTemplate != null) {
                 diagnostic(req, res, DiagnosticImportBinding.UPLOAD_TEMPLATE.equals(diagnosticTemplate));
+                return;
+            }
+            if (PortalArtifactBinding.template(req.getMethod(), req.getRequestURI()) != null) {
+                var source = GatewayIngressBoundary.claimRuntime(req);
+                var call = PortalArtifactBinding.call(serviceRoutes, source.subject(), req.getMethod(),
+                        req.getRequestURI(), req.getQueryString());
+                var ticket = authority.orElseThrow().exchange(source.sourceToken(), call);
+                res.setHeader("Cache-Control", "private, no-store");
+                res.setHeader("X-Content-Type-Options", "nosniff");
+                forward(req, res, call.target(), ticket.value());
                 return;
             }
             var consoleRead = ConsoleReadRoutes.match(req.getMethod(), req.getRequestURI());

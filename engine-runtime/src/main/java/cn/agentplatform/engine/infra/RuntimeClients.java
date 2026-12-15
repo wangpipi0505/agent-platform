@@ -629,6 +629,16 @@ public class RuntimeClients implements AutoCloseable {
     String model;
 
     public JsonNode planSkill(RetainedAuthorization proof, String code, long callId, Object body) {
+        return planSkill(proof, code, callId, body, false);
+    }
+
+    public JsonNode reconcileDocumentSkill(RetainedAuthorization proof, long callId) {
+        return planSkill(proof, cn.agentplatform.common.authority.DocumentToolkitInvocation.DOCX_WRITE,
+                callId, java.util.Map.of(), true);
+    }
+
+    private JsonNode planSkill(RetainedAuthorization proof, String code, long callId, Object body,
+                               boolean reconcileDocument) {
         if (!iam || callId < 1) throw RunAuthorityStore.denied();
         proof.requireVerified();
         var current = proof.current();
@@ -637,9 +647,11 @@ public class RuntimeClients implements AutoCloseable {
             throw RunAuthorityStore.denied();
         MetadataSelectors.code(code);
         boolean read = body == null;
-        String path = read ? "/internal/skill-facts/" + callId : "/internal/skills/" + code + "/execute";
-        var ticket = authority.forward(current, new ServiceCall("skill", read ? "skill.fact.read" : "skill.execute",
-                current.call().resource()));
+        String path = reconcileDocument ? "/internal/skill-facts/" + callId + "/reconcile"
+                : read ? "/internal/skill-facts/" + callId : "/internal/skills/" + code + "/execute";
+        String action = reconcileDocument ? cn.agentplatform.common.authority.DocumentToolkitInvocation.RECONCILE
+                : read ? "skill.fact.read" : "skill.execute";
+        var ticket = authority.forward(current, new ServiceCall("skill", action, current.call().resource()));
         var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(skill).resolve(path))
                 .timeout(java.time.Duration.ofSeconds(30)).header("Authorization", "Bearer " + ticket.value())
                 .header("Content-Type", "application/json").header(TraceContextFilter.HEADER, TraceContextFilter.current());

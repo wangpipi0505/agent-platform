@@ -838,6 +838,10 @@ public class ToolCalls {
                         "node_instance_id",
                         "attempt_id",
                         "run_id")) result.put(field, call.get(field));
+        if (("doc_docx_read".equals(call.get("skill_code")) || "doc_docx_write".equals(call.get("skill_code")))
+                && call.get("created_at") instanceof java.sql.Timestamp timestamp) {
+            result.put("documentInvocationCreatedAt", timestamp.toInstant().getEpochSecond());
+        }
         var run =
                 store.db()
                         .queryForMap(

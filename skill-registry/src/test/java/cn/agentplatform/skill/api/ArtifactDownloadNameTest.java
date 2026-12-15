@@ -65,4 +65,22 @@ class ArtifactDownloadNameTest {
             verify(store).download("art_csv", runId);
         }
     }
+
+    @Test
+    void docxKeepsItsMimeAndGetsTheSameSafeFilenameOnEitherRoute() {
+        String mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        for (String runId : new String[]{null, "r_external"}) {
+            var response = download(mime, runId);
+            assertEquals(mime, response.getHeaders().getContentType().toString());
+            assertTrue(response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).endsWith("art_csv.docx\""));
+        }
+    }
+    @Test
+    void zipTemplatesKeepTheirMediaTypeAndSafeExtensionOnEitherRoute() {
+        for (String runId : new String[]{null, "r_external"}) {
+            var response = download("application/zip", runId);
+            assertEquals("application/zip", response.getHeaders().getContentType().toString());
+            assertTrue(response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).endsWith("art_csv.zip\""));
+        }
+    }
 }

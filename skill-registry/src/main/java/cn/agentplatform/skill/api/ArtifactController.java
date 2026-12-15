@@ -60,7 +60,9 @@ public class ArtifactController {
         var base = contentType == null ? "" : contentType.toLowerCase(java.util.Locale.ROOT).split(";", 2)[0].trim();
         return switch (base) {
             case "application/json" -> ".json";
+            case "application/zip" -> ".zip";
             case "text/csv", "application/csv" -> ".csv";
+            case "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> ".docx";
             default -> ".bin";
         };
     }

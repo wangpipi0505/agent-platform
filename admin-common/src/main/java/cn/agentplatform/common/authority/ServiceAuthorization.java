@@ -65,7 +65,9 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
                     || PortalTaskRoutes.match(method, path) != null
                     || PortalRuntimeRoutes.matches(method, path) || IntegrationRuntimeRoutes.taskRead(method, path)
                     || IntegrationRuntimeRoutes.taskCancel(method, path) || IntegrationRuntimeRoutes.resultFileRead(method, path);
-            case "model", "skill" -> PlatformBuildRoutes.serves(serviceId, method, path);
+            case "model" -> PlatformBuildRoutes.serves(serviceId, method, path);
+            case "skill" -> PlatformBuildRoutes.serves(serviceId, method, path)
+                    || PortalArtifactBinding.template(method, path) != null;
             case "monitor" -> EvaluationCandidateBinding.portalTemplate(method, path) != null
                     || DiagnosticImportBinding.template(method, path) != null
                     || PlatformBuildRoutes.serves(serviceId, method, path);
@@ -201,6 +203,17 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
                     || !call.resource().id().startsWith(publishedApp + "@")) throw AuthorityProtocol.denied();
         }
         boolean integration = "INTEGRATION".equals(operation.path("origin_kind").textValue());
+        String artifactTemplate = PortalArtifactBinding.template(request.getMethod(), request.getRequestURI());
+        if ("skill".equals(serviceId) && !integration && artifactTemplate != null) {
+            AuthorityProtocol.same(template, artifactTemplate);
+            AuthorityProtocol.same("delegated", mode);
+            AuthorityProtocol.same("gateway", jwt.getClaimAsString("caller"));
+            AuthorityProtocol.same("PORTAL", operation.path("source_kind").textValue());
+            AuthorityProtocol.same("PORTAL", operation.path("origin_kind").textValue());
+            var owner = new SubjectKey(jwt.getClaimAsString("tenant_id"), jwt.getSubject());
+            AuthorityProtocol.same(PortalArtifactBinding.call(routes, owner, request.getMethod(),
+                    request.getRequestURI(), request.getQueryString()), call);
+        }
         String integrationApp = IntegrationTaskRoutes.application(request.getMethod(), request.getRequestURI());
         if (IntegrationRuntimeRoutes.isScopedRuntimeSelector(call.resource())
                 || ("engine".equals(serviceId) && integration

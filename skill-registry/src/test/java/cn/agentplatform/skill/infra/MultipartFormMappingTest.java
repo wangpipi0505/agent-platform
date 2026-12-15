@@ -64,6 +64,24 @@ class MultipartFormMappingTest {
     }
 
     @Test
+    void explicitOptionalFileCanBeAbsentButStillChecksAProvidedReference() {
+        var part = fileSpec("templateArtifactId", List.of("application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+        part.put("required", false);
+        var schema = schemaWith("params", "templateArtifactId");
+        schema.put("required", List.of("params"));
+        var declaration = contract("POST", form(List.of(Map.of("name", "params", "from", "params")),
+                List.of(part)), schema);
+        assertDoesNotThrow(() -> OpenApiHttpMapping.validate(declaration));
+        var form = MultipartFormMapping.build(declaration, Map.of("params", "{}"), id -> {
+            fail("No artifact should be looked up for an omitted template");
+            return null;
+        });
+        assertEquals(Set.of("params"), form.keySet());
+        assertThrows(SkillAdapters.Failure.class, () -> MultipartFormMapping.build(declaration,
+                Map.of("params", "{}", "templateArtifactId", ""), source("text/plain", 1)));
+    }
+
+    @Test
     void multipart与JSON体互斥且必须落在multipart键下() {
         var mapping = form(List.of(), List.of(fileSpec("file", List.of("text/csv"))));
         mapping.put("body", "");

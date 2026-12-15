@@ -2161,14 +2161,14 @@
   {
     "method": "POST",
     "template": "/internal/skill-facts/{callId}/reconcile",
-    "caller": null,
+    "caller": "engine",
     "target": "skill",
-    "action": "skill.reconcile",
-    "mode": "disabled",
+    "action": "skill.docx.reconcile",
+    "mode": "delegated",
     "integrationAllowed": false,
     "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/SkillController.java:169",
-    "callerSource": "",
-    "reason": "No main-source caller; later caller migration requires review"
+    "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java",
+    "reason": "在原应用版本授权下只核对原始 DOCX 写入回执"
   },
   {
     "method": "POST",
@@ -4593,5 +4593,53 @@
     "source": "monitor/src/main/java/cn/agentplatform/monitor/api/DiagnosticConclusionController.java",
     "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
     "reason": "门户主体按来源、导入记录和精确结论修订下载签名包"
+  },
+  {
+    "method": "POST",
+    "template": "/v1/docx/read",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.docx.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/SkillAdapters.java",
+    "reason": "按同一应用版本及精确 DOCX 调用授权读取"
+  },
+  {
+    "method": "POST",
+    "template": "/v1/docx/write",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.docx.write",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/SkillAdapters.java",
+    "reason": "经授权及写入确认后执行精确 DOCX 调用"
+  },
+  {
+    "method": "GET",
+    "template": "/v1/receipts/{requestId}",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.receipt.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/SkillAdapters.java",
+    "reason": "以原主体和原文档写入绑定只读核对"
+  },
+  {
+    "method": "GET",
+    "template": "/v1/files/{outputFileId}/download",
+    "caller": "skill",
+    "target": "doc-toolkit",
+    "action": "doc-toolkit.file.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "contracts/document-toolkit/openapi.json",
+    "callerSource": "skill-registry/src/main/java/cn/agentplatform/skill/infra/SkillAdapters.java",
+    "reason": "以原文档写入绑定取回已核验产物"
   }
 ]
