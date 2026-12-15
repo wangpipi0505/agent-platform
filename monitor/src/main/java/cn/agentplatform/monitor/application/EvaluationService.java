@@ -734,6 +734,32 @@ public class EvaluationService {
         return current;
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true,
+            isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Map<String, Object> exportSource(String code, int versionNo, String candidateSha, long draftRev,
+                                             String reportId) {
+        var binding = cn.agentplatform.common.authority.BundleExportBinding.EVALUATION_ACTION;
+        cn.agentplatform.common.authority.BundleExportBinding.require("app", "monitor", binding,
+                code, versionNo, candidateSha);
+        if (draftRev < 1 || !reportId.matches("er_[a-f0-9-]{36}")) throw evaluationDenied();
+        var reports = db.query("select * from monitor.evaluation_report where tenant_id=? and id=?"
+                        + " and app_code=? and draft_rev=? and candidate_sha256=? and status='ACCEPTED'",
+                this::reportRow, tenant(), reportId, code, draftRev, candidateSha);
+        if (reports.size() != 1) throw fail(409, "BUNDLE_SOURCE_EVALUATION", "找不到该候选的接受评测");
+        var exact = reports.getFirst();
+        var rows = db.queryForList("select cases::text,sha256 from monitor.dataset where tenant_id=? and app_code=? and dataset_version=?",
+                tenant(), code, exact.get("datasetVersion"));
+        if (rows.size() != 1) throw fail(409, "BUNDLE_SOURCE_EVALUATION", "该评测缺少同一版本的冻结数据集");
+        var row = rows.getFirst();
+        var material = new LinkedHashMap<String, Object>();
+        for (String key : List.of("evalReportId", "appCode", "draftRev", "candidateSha256", "candidateSemanticDigest",
+                "datasetVersion", "status", "accepted")) material.put(key, exact.get(key));
+        material.put("publicationEvidence", publicationEvidence(exact, row));
+        // 历史摘要由原冻结服务产生。通过 JSONB 读回的用例另由 Bundle 清单记录实际交付字节的摘要。
+        return Map.of("report", material, "dataset", Map.of("datasetVersion", exact.get("datasetVersion"),
+                "datasetSha256", row.get("sha256"), "cases", Json.read(row.get("cases").toString())));
+    }
+
     public Map<String, Object> report(String id) {
         var rows =
                 db.query(

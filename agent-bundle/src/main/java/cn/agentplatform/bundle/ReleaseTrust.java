@@ -92,6 +92,15 @@ public final class ReleaseTrust {
         return version;
     }
 
+    public String signingFingerprint(String keyId, Instant trustedTime) {
+        requireCurrent(trustedTime);
+        var key = requireKey(keyId, trustedTime);
+        if (key.status != Status.ACTIVE) {
+            throw new BundleRejectedException("RELEASE_KEY_NOT_SIGNING", "This release key can only verify");
+        }
+        return key.fingerprint;
+    }
+
     /** 上一份清单可以过期，仍保留版本下限与吊销记录。 */
     public void checkUpdateFrom(ReleaseTrust previous, Instant trustedTime) {
         requireCurrent(trustedTime);
@@ -149,13 +158,17 @@ public final class ReleaseTrust {
         if (!ED25519.equals(info.path("algorithm").textValue())) {
             throw new BundleRejectedException("RELEASE_KEY_MISMATCH", "Unsupported release signature algorithm");
         }
-        String id = info.path("keyId").textValue();
+        var key = requireKey(info.path("keyId").textValue(), time);
+        if (!key.fingerprint.equals(info.path("fingerprint").textValue())) {
+            throw new BundleRejectedException("RELEASE_KEY_MISMATCH", "Release key fingerprint does not match");
+        }
+        return key;
+    }
+
+    private Key requireKey(String id, Instant time) {
         Key key = id == null ? null : keys.get(id);
         if (key == null) {
             throw new BundleRejectedException("RELEASE_KEY_UNKNOWN", "Release keyId is absent from the trust list");
-        }
-        if (!key.fingerprint.equals(info.path("fingerprint").textValue())) {
-            throw new BundleRejectedException("RELEASE_KEY_MISMATCH", "Release key fingerprint does not match");
         }
         if (key.status == Status.REVOKED) {
             throw new BundleRejectedException("RELEASE_KEY_REVOKED", "The release key was revoked");

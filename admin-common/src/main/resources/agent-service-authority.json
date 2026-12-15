@@ -4473,5 +4473,53 @@
     "source": "model-gateway/src/main/java/cn/agentplatform/model/api/ModelController.java:133",
     "callerSource": "monitor/src/main/java/cn/agentplatform/monitor/application/PortraitService.java:141",
     "reason": "U15：按模型条目的计量台账聚合（SEND_FACT_FILTER 口径）"
+  },
+  {
+    "method": "POST",
+    "template": "/admin/apps/{code}/versions/{versionNo}/bundles",
+    "caller": "gateway",
+    "target": "app",
+    "action": "bundle.export.create",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "app-management/src/main/java/cn/agentplatform/app/api/BundleExportController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "已发布版本离线签发"
+  },
+  {
+    "method": "GET",
+    "template": "/admin/apps/{code}/versions/{versionNo}/bundles/{releaseDigest}/{filename}",
+    "caller": "gateway",
+    "target": "app",
+    "action": "bundle.export.download",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "app-management/src/main/java/cn/agentplatform/app/api/BundleExportController.java",
+    "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java",
+    "reason": "已签发交付物受权下载"
+  },
+  {
+    "method": "GET",
+    "template": "/internal/agent-bundles/{appCode}/versions/{versionNo}/evaluation",
+    "caller": "app",
+    "target": "monitor",
+    "action": "bundle.dependency.evaluation.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "monitor/src/main/java/cn/agentplatform/monitor/api/EvaluationController.java",
+    "callerSource": "app-management/src/main/java/cn/agentplatform/app/application/BundleExportService.java",
+    "reason": "只读取绑定发布候选的接受评测与原始数据集"
+  },
+  {
+    "method": "GET",
+    "template": "/internal/agent-bundles/{appCode}/versions/{versionNo}/skills/{code}/{skillVersion}",
+    "caller": "app",
+    "target": "skill",
+    "action": "bundle.dependency.skill.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/SkillController.java",
+    "callerSource": "app-management/src/main/java/cn/agentplatform/app/application/BundleExportService.java",
+    "reason": "核验已发布技能的精确版本、内容摘要与注册状态"
   }
 ]

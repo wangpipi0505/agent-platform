@@ -176,6 +176,12 @@ public class GatewayController {
                     String code = req.getRequestURI().split("/")[3];
                     call = new ServiceCall(call.target(), call.action(), EvaluationCandidateBinding.publication(code));
                 }
+                if (cn.agentplatform.common.authority.BundleExportBinding.portalTemplate(buildTemplate)) {
+                    call = new ServiceCall(call.target(), call.action(),
+                            cn.agentplatform.common.authority.BundleExportBinding.portalResource(
+                                    req.getRequestURI(), req.getParameterValues("candidateSha256")));
+                    res.setHeader("Cache-Control", "no-store");
+                }
                 var client = authority.orElseThrow(() -> new PlatformException(
                         503, "DEPENDENCY_UNAVAILABLE", "门户构建授权服务暂不可用"));
                 String capability = PlatformBuildRoutes.requiredCapability(req.getMethod(), buildTemplate);

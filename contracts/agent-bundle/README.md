@@ -25,3 +25,26 @@ java -jar agent-bundle/target/agent-bundle-0.1.0-SNAPSHOT-cli.jar bundle verify 
   --bundle bundle.tar.zst --delivery-root . --trust-root root.pub --trust-state trust-state \
   --archive-sha256 "sha256:${ARCHIVE_SHA256}"
 ```
+
+## 平台版本导出
+
+部署方显式启用 `agent.bundle.enabled`。签发和下载从正式 IAM 门户进入，当前主体需有对应 App 的 `agent.publish` 权限。请求和服务间转发均绑定 `appCode`、`versionNo`、`candidateSha256`。
+
+| 方法和路径 | 输入与返回 |
+| --- | --- |
+| `POST /admin/apps/{code}/versions/{versionNo}/bundles` | 查询参数 `candidateSha256` 为 64 位小写十六进制。可选 JSON `{"profile":"lite"}`，可选档位为 `lite`、`full`。成功回执标识来源环境、发布号、报告 ID、`contentDigest`、`releaseId`、归档 SHA-256、信任版本、根公钥指纹和可下载文件名。 |
+| `GET /admin/apps/{code}/versions/{versionNo}/bundles/{releaseDigest}/{filename}` | 同一候选查询参数及去掉 `sha256:` 前缀的 `releaseDigest`。文件名固定为 `bundle.tar.zst`、`release-trust.json`、`release-trust.sig`、`SHA256SUMS` 之一。以当前公钥清单和原回执复验后返回附件。 |
+
+导出器支持已发布 CHAT 定义、内嵌或冻结模板提示词、一个模型用途及已注册的同步 HTTP 技能。技能保留原方法、相对路由、输入输出契约、访问守卫及执行语义。实际主机和凭据由部署方通过 `endpointRef` 和 `secretRef` 绑定。需要平台能力、未实现的适配器或未闭包制品时拒绝导出。接受评测和数据集来自同一候选，测试环境确认的 DEMO 结论在发布目标为 `NON_PRODUCTION` 时可用于验证。导出 dry-run 复读组装后的材料并生成内容摘要绑定回执，运行时 smoke 由安装候选执行。
+
+## M1 至 M2 安装交接
+
+| 状态 | 进入条件和失败处置 |
+| --- | --- |
+| 待验证 | 取得归档、回执、当前信任列表及分离签名，通过已有可信渠道取得根公钥。核对验收提交、归档 SHA-256 与 `releaseId`。 |
+| 已验证 | 当前信任根和公钥授权有效，档位及版本相容，清单、所有文件和随附材料完整。拒绝、过期或文件缺失时停止，保持既有激活指针。 |
+| 已暂存 | 运行时将已验内容写入独立暂存目录，在该目录初始化状态库、读取部署绑定，再复验实际文件。写入或迁移失败回收本次暂存。 |
+| 自检通过 | 用只读或 mock 自检，记录目标档、实际结果及唯一发布标识。失败时回收本次暂存。 |
+| 已激活 | 原子切换当前指针，保留已核验的前一发布和状态恢复材料。回滚沿用当前信任；回滚材料不满足时保持只读并人工核对。 |
+
+交接材料保留目标档、可信根的独立获取方式、验包命令和用例。独立验包 CLI 从“待验证”走到“已验证”，随后状态由安装运行时接手。

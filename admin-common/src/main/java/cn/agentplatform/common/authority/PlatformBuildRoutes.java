@@ -34,6 +34,10 @@ public final class PlatformBuildRoutes {
             rule("GET", "/admin/apps/" + CODE + "/versions", "/admin/apps/{code}/versions"),
             rule("GET", "/admin/apps/" + CODE + "/versions/diff", "/admin/apps/{code}/versions/diff"),
             rule("GET", "/admin/apps/" + CODE + "/versions/[1-9][0-9]*", "/admin/apps/{code}/versions/{versionNo}"),
+            rule("POST", "/admin/apps/" + CODE + "/versions/" + NUMBER + "/bundles", BundleExportBinding.EXPORT_TEMPLATE),
+            rule("GET", "/admin/apps/" + CODE + "/versions/" + NUMBER
+                    + "/bundles/[0-9a-f]{64}/(?:bundle\\.tar\\.zst|release-trust\\.(?:json|sig)|SHA256SUMS)",
+                    BundleExportBinding.DOWNLOAD_TEMPLATE),
             rule("POST", "/admin/apps/" + CODE + "/versions/" + NUMBER + "/restore", "/admin/apps/{code}/versions/{versionNo}/restore"),
             rule("POST", "/admin/apps/" + CODE + "/model-bindings/refreeze", EvaluationCandidateBinding.REFREEZE_TEMPLATE),
             rule("POST", "/admin/apps/" + CODE + "/publish/precheck", "/admin/apps/{code}/publish/precheck"),

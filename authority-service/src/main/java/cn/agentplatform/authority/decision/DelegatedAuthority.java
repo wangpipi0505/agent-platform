@@ -210,6 +210,12 @@ public final class DelegatedAuthority {
                 // 目录里没有 caller->新 target 的 delegated 行：跨目标转发到这里必须停住。
                 throw AuthorityException.denied("FORWARD_ESCALATION");
             }
+            if (cn.agentplatform.common.authority.BundleExportBinding.dependencyAction(request.call().action())
+                    && !(cn.agentplatform.common.authority.BundleExportBinding.EXPORT_ACTION.equals(decision.action())
+                    && "PORTAL".equals(decision.operation().get("origin_kind"))
+                    && cn.agentplatform.common.authority.BundleExportBinding.KIND.equals(request.call().resource().kind()))) {
+                throw AuthorityException.denied("FORWARD_ESCALATION");
+            }
             if ("INTEGRATION".equals(decision.operation().get("origin_kind"))) {
                 String next = request.call().action();
                 boolean exactHop = switch (decision.action()) {

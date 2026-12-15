@@ -55,13 +55,17 @@ async function javaFiles(directory){
  const result=[];for(const item of await readdir(directory,{withFileTypes:true})){const file=path.join(directory,item.name);if(item.isDirectory())result.push(...await javaFiles(file));else if(item.name.endsWith('.java'))result.push(file);}return result;
 }
 for(const [module,namespace] of Object.entries(modules)){
+ const shared=module==='app-management'?['admin-common','agent-bundle']:['admin-common'];
+ const imports=module==='app-management'?[namespace,'common','bundle']:[namespace,'common'];
  const pom=await readFile(path.join(root,module,'pom.xml'),'utf8');
  for(const match of pom.matchAll(/<dependency>[\s\S]*?<\/dependency>/g)){
-  const block=match[0];if(/<groupId>\s*cn\.agentplatform\s*<\/groupId>/.test(block)&&!/<artifactId>\s*admin-common\s*<\/artifactId>/.test(block))throw new Error(`${module}引入其他业务服务jar`);
+  const block=match[0];
+  const artifact=block.match(/<artifactId>\s*([^<]+?)\s*<\/artifactId>/)?.[1];
+  if(/<groupId>\s*cn\.agentplatform\s*<\/groupId>/.test(block)&&!shared.includes(artifact))throw new Error(`${module}引入其他业务服务jar`);
  }
  for(const file of await javaFiles(path.join(root,module,'src'))){
   const source=await readFile(file,'utf8');
-  for(const match of source.matchAll(/\bimport\s+(?:static\s+)?cn\.agentplatform\.([a-z]+)\./g))if(![namespace,'common'].includes(match[1]))throw new Error(`${path.relative(root,file)}跨业务模块导入${match[1]}`);
+  for(const match of source.matchAll(/\bimport\s+(?:static\s+)?cn\.agentplatform\.([a-z]+)\./g))if(!imports.includes(match[1]))throw new Error(`${path.relative(root,file)}跨业务模块导入${match[1]}`);
  }
 }
 const bundleModule='agent-bundle';

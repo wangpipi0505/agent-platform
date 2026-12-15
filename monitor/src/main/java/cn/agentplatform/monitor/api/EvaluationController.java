@@ -52,6 +52,12 @@ public class EvaluationController {
         return ApiResponse.ok(evaluations.project(kind));
     }
 
+    @GetMapping("/internal/agent-bundles/{appCode}/versions/{versionNo}/evaluation")
+    public Object exportEvaluation(@PathVariable String appCode, @PathVariable int versionNo,
+            @RequestParam String candidateSha256, @RequestParam long draftRev, @RequestParam String reportId) {
+        return ApiResponse.ok(evaluations.exportSource(appCode, versionNo, candidateSha256, draftRev, reportId));
+    }
+
     @PostMapping("/admin/approvals/{runId}/{nodeId}")
     public Object approve(
             @PathVariable String runId,

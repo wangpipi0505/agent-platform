@@ -224,6 +224,17 @@ public class SkillController {
         return internal(code, version, false);
     }
 
+    @GetMapping("/internal/agent-bundles/{appCode}/versions/{versionNo}/skills/{code}/{skillVersion}")
+    public Object exportSkill(@PathVariable String appCode, @PathVariable int versionNo, @PathVariable String code,
+            @PathVariable int skillVersion, @RequestParam String candidateSha256, @RequestParam String skillSha256) {
+        cn.agentplatform.common.authority.BundleExportBinding.require("app", "skill",
+                cn.agentplatform.common.authority.BundleExportBinding.SKILL_ACTION, appCode, versionNo, candidateSha256);
+        var result = catalog.registeredVersion(code, skillVersion);
+        if (skillSha256 == null || !skillSha256.equals(result.get("sha256")))
+            throw new PlatformException(409, "BUNDLE_SKILL_CLOSURE", "技能注册版本与应用冻结摘要不一致");
+        return ApiResponse.ok(result);
+    }
+
     @GetMapping("/internal/skill-versions/{id}")
     public Object internalVersion(@PathVariable long id) {
         Actor.current().requireRole("SERVICE");

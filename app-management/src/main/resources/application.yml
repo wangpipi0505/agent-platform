@@ -35,11 +35,22 @@ agent:
     # AGENT_SECRET_IAM_APP_CLIENT（yml 只写 env:NAME，不写死密钥）。
     service-id: app
   services:
+    gateway: ${AGENT_GATEWAY_URL:http://127.0.0.1:18080}
     app: ${AGENT_APP_URL:http://127.0.0.1:18081}
     engine: ${AGENT_ENGINE_URL:http://127.0.0.1:18082}
     skill: ${AGENT_SKILL_URL:http://127.0.0.1:18083}
     model: ${AGENT_MODEL_URL:http://127.0.0.1:18084}
     monitor: ${AGENT_MONITOR_URL:http://127.0.0.1:18085}
+  bundle:
+    enabled: ${AGENT_BUNDLE_ENABLED:false}
+    storage-root: ${AGENT_BUNDLE_STORAGE_ROOT:}
+    root-public-key: ${AGENT_BUNDLE_ROOT_PUBLIC_KEY:}
+    trust-list: ${AGENT_BUNDLE_TRUST_LIST:}
+    trust-signature: ${AGENT_BUNDLE_TRUST_SIGNATURE:}
+    trust-state: ${AGENT_BUNDLE_TRUST_STATE:}
+    publisher-id: ${AGENT_BUNDLE_PUBLISHER_ID:}
+    signing-key-ref: ${AGENT_BUNDLE_SIGNING_KEY_REF:}
+    platform-origins: ${AGENT_BUNDLE_PLATFORM_ORIGINS:}
   system:
     redis-address: ${AGENT_SYSTEM_REDIS_ADDRESS:127.0.0.1:26379}
   ontology:

@@ -7,6 +7,7 @@ import cn.agentplatform.common.ServiceTokens;
 import cn.agentplatform.common.TraceContextFilter;
 import cn.agentplatform.common.auth.OnboardingServiceProof;
 import cn.agentplatform.common.authority.AuthorityContext;
+import cn.agentplatform.common.authority.BundleExportBinding;
 import cn.agentplatform.common.authority.CurrentAuthorityClient;
 import cn.agentplatform.common.authority.EvaluationCandidateBinding;
 import cn.agentplatform.common.authority.ServiceCall;
@@ -173,6 +174,11 @@ public class AppAuthorityTransport {
             current = EvaluationCandidateBinding.requirePublication(code, "gateway", "app",
                     EvaluationCandidateBinding.PRECHECK_ACTION);
         } else {
+            if (BundleExportBinding.dependencyAction(endpoint.route().action())
+                    && !(BundleExportBinding.EXPORT_ACTION.equals(first.call().action())
+                    && BundleExportBinding.KIND.equals(first.call().resource().kind()))) {
+                throw new PlatformException(403, "AUTHORITY_RESOURCE_MISMATCH", "离线依赖读取需要同一版本的导出授权");
+            }
             current = AuthorityContext.requireFor(actor, first.call().resource());
         }
         remaining(deadline);
