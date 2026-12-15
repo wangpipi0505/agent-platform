@@ -2,6 +2,8 @@
 
 实施分支 `feature/offline-agent-release-upgrade`，本轮接续 `d05c1490`，集成基线 `6f787bbc`。原始发布收据及版本摘要见 [M1 开工回执](m1-preflight-20261215.md)。
 
+本机正式 IAM 导出、下载、拒绝和交接包的后续签收见 [M1 本机 IAM 技术签收](m1-local-iam-20261215.md)。
+
 ## 02 冻结来源技术核验
 
 2026-12-15，由 Codex 在同项目的 `local-v12` 测试环境使用网关管理 GET 重查 `um-assistant@3` 及发布操作 `v07-um-5`。收据为 `COMMITTED`，候选摘要、草稿修订号及源语义摘要与 `er_4d172493-faf0-453f-9409-c485b7cb3cbe` 的 `ACCEPTED` 结果相符。快照含内嵌提示词和一项冻结模型。模型同时满足 `chat`、`tools`，能力报告中的上下文容量属于源模型能力。
