@@ -7,7 +7,8 @@ import java.util.*;
 /** 声明与已发布契约的比较规则；注册资格只由技能服务实际注册表决定。 */
 public record CapabilityBinding(String route, Object environmentDeclaration,
         Map<String, Object> identity, Map<String, Object> executionInterface,
-        List<Map<String, Object>> tools, Map<String, Map<String, Object>> supplied) {
+        List<Map<String, Object>> tools, Map<String, Map<String, Object>> supplied,
+        PlatformDocumentRoute documentRoute) {
 
     public static Map<String, Object> plan(Map<String, Object> body) {
         if (!Set.of("environment", "routeProfileId", "bindings").containsAll(body.keySet()))
@@ -51,10 +52,14 @@ public record CapabilityBinding(String route, Object environmentDeclaration,
                 if (!Boolean.FALSE.equals(tool.get("enabled")) && endpoint.get("id").equals(tool.get("binding"))) selected.add(tool);
         }
         if (selected.isEmpty()) throw bad("路线没有启用工具");
+        var document = PlatformDocumentRoute.isReserved(pkg)
+                ? PlatformDocumentRoute.select(pkg, environment, environments.get(environment), profile, interfaces, selected)
+                : null;
         var ids = new HashSet<String>();
         for (var tool : selected) {
             ids.add(tool.get("id").toString());
-            if (Boolean.FALSE.equals(tool.get("enabled")) || !endpoint.get("id").equals(tool.get("binding")))
+            if (Boolean.FALSE.equals(tool.get("enabled"))
+                    || document == null && !endpoint.get("id").equals(tool.get("binding")))
                 throw new PlatformException(409, "CAPABILITY_ROUTE_BINDING_CONFLICT", "选中路线工具必须启用并使用同一执行入口");
         }
         var supplied = new LinkedHashMap<String, Map<String, Object>>();
@@ -64,7 +69,7 @@ public record CapabilityBinding(String route, Object environmentDeclaration,
             if (!ids.contains(id) || supplied.putIfAbsent(id, referenceShape(binding.get("skillRef"))) != null)
                 throw bad("额外或重复的工具 binding");
         }
-        return new CapabilityBinding(routeId, environments.get(environment), identity, endpoint, List.copyOf(selected), supplied);
+        return new CapabilityBinding(routeId, environments.get(environment), identity, endpoint, List.copyOf(selected), supplied, document);
     }
 
     private static Map<String, Object> referenceShape(Object raw) {
@@ -93,15 +98,17 @@ public record CapabilityBinding(String route, Object environmentDeclaration,
         if (ref.containsKey("sha256") && !ref.get("sha256").equals(actual.get("sha256")))
             throw new PlatformException(409, "CAPABILITY_BINDING_DIGEST_MISMATCH", "声明技能摘要与精确发布版本不同");
         var definition = CapabilityValues.object(actual.get("definition"));
-        String kind = executionInterface.get("kind").toString();
+        var selectedInterface = documentRoute == null ? executionInterface : documentRoute.executionInterface(tool);
+        var documentConnection = documentRoute == null ? null : documentRoute.binding(tool, ref, actual, identity.get("guard"));
+        String kind = selectedInterface.get("kind").toString();
         String type = switch (kind) { case "HTTP_SYNC", "HTTP_ASYNC" -> "HTTP"; default -> kind; };
         equal(type, definition.get("type"), "interface.kind");
         if (Set.of("HTTP_SYNC", "MCP", "PROCESS").contains(kind)) equal("SYNC", definition.get("invocationKind"), "invocationKind");
         if (kind.equals("HTTP_ASYNC") && !Set.of("SUBMIT_QUERY", "CALLBACK").contains(definition.get("invocationKind"))) throw conflict("invocationKind");
         if (kind.startsWith("HTTP")) {
-            equal(executionInterface.get("endpoint"), definition.get("endpoint"), "endpoint");
-            declared(executionInterface, "httpMethod", definition, "httpMethod");
-            declared(executionInterface, "timeoutMs", definition, "timeoutMs");
+            equal(selectedInterface.get("endpoint"), definition.get("endpoint"), "endpoint");
+            declared(selectedInterface, "httpMethod", definition, "httpMethod");
+            declared(selectedInterface, "timeoutMs", definition, "timeoutMs");
             if (kind.equals("HTTP_ASYNC")) {
                 var reconciliation = CapabilityValues.object(executionInterface.get("reconciliation"));
                 var actualPolicy = CapabilityValues.object(definition.getOrDefault("reconciliation", Map.of()));
@@ -119,7 +126,7 @@ public record CapabilityBinding(String route, Object environmentDeclaration,
             declared(executionInterface, "workDir", process, "workDirRoot");
             declared(executionInterface, "timeoutMs", process, "timeoutMs");
         } else if (kind.equals("ALGORITHM")) equal(executionInterface.get("jobTemplate"), definition.get("jobTemplate"), "jobTemplate");
-        if (tool.containsKey("operation") && !kind.equals("MCP")) {
+        if (documentRoute == null && tool.containsKey("operation") && !kind.equals("MCP")) {
             var source = CapabilityValues.object(definition.getOrDefault("importSource", Map.of()));
             equal(tool.get("operation"), source.get("toolCode"), "operation");
         }
@@ -151,10 +158,16 @@ public record CapabilityBinding(String route, Object environmentDeclaration,
         if (identity.get("guard") instanceof Map<?, ?> guard && !guard.isEmpty()) equal(guard, definition.get("guard"), "identity.guard");
         var result = new LinkedHashMap<String, Object>();
         result.put("routeProfileId", route); result.put("toolId", tool.get("id"));
-        result.put("interfaceId", executionInterface.get("id")); result.put("skillCode", actual.get("code"));
+        result.put("interfaceId", selectedInterface.get("id")); result.put("skillCode", actual.get("code"));
         result.put("skillVersionId", actual.get("skillVersionId")); result.put("version", actual.get("version"));
         result.put("sha256", actual.get("sha256"));
+        if (documentConnection != null) result.putAll(documentConnection);
         return result;
+    }
+
+    public void requireCompleteMapping(List<Map<String, Object>> bindings) {
+        if (documentRoute != null)
+            PlatformDocumentRoute.requireSameConnection(bindings.stream().map(binding -> binding.get("documentConnection")).toList());
     }
 
     private static void declared(Map<String, Object> from, String key, Map<String, Object> to, String target) {

@@ -4,6 +4,7 @@ import cn.agentplatform.app.domain.CapabilityBinding;
 import cn.agentplatform.app.infra.CapabilityPackageRepository;
 import cn.agentplatform.app.infra.CapabilitySkillClient;
 import cn.agentplatform.common.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.*;
 
@@ -11,8 +12,15 @@ import java.util.*;
 public class CapabilityPackageBindingService {
     private final CapabilityPackageRepository packages;
     private final CapabilitySkillClient skills;
+    private ApprovedConnections approvedConnections;
+
     public CapabilityPackageBindingService(CapabilityPackageRepository packages, CapabilitySkillClient skills) {
         this.packages = packages; this.skills = skills;
+    }
+
+    @Autowired(required = false)
+    void approvedConnections(ApprovedConnections approvedConnections) {
+        this.approvedConnections = approvedConnections;
     }
 
     public Map<String, Object> resolve(long id, Map<String, Object> body) {
@@ -41,11 +49,36 @@ public class CapabilityPackageBindingService {
             var actual = skills.version(code, version, actor, deadline);
             bindings.add(selected.mapping(tool, ref, actual));
         }
+        selected.requireCompleteMapping(bindings);
+        for (var binding : bindings)
+            if (binding.containsKey("documentConnection")) requireApprovedDocumentConnection(binding, selected.environmentDeclaration());
         var mapping = new LinkedHashMap<String, Object>();
         mapping.put("environment", plan.get("environment"));
         mapping.put("environmentDeclaration", selected.environmentDeclaration());
         mapping.put("routeProfileId", plan.get("routeProfileId"));
         mapping.put("bindings", bindings);
         return packages.resolveBinding(id, actor, packageSha, planSha, mapping);
+    }
+
+    private void requireApprovedDocumentConnection(Map<String, Object> binding, Object environmentOrigin) {
+        if (approvedConnections == null)
+            throw new PlatformException(503, "DOCUMENT_CONNECTION_UNAVAILABLE", "文档服务的批准连接校验不可用");
+        var ref = AppService.object(binding.get("documentConnection"));
+        var facts = approvedConnections.resolve(AppService.text(ref, "profileId"),
+                Math.toIntExact(AppService.number(ref, "profileRev")), AppService.text(ref, "environment"),
+                AppService.text(ref, "bindingId"), Math.toIntExact(AppService.number(ref, "bindingRev")),
+                "skill." + AppService.text(binding, "skillCode"));
+        var approved = AppService.objects(facts.get("bindings"));
+        var origin = approved.size() == 1 ? approved.getFirst().get("baseEndpoint") : null;
+        var use = binding.get("documentUse");
+        if (!"HTTP_SYNC".equals(facts.get("protocol")) || !"NONE".equals(facts.get("authKind"))
+                || !(Objects.equals(environmentOrigin, origin) || (environmentOrigin + "/").equals(origin))
+                || !contains(facts.get("operationAllowlist"), binding.get("documentOperation"))
+                || !contains(facts.get("allowedUses"), use) || !contains(facts.get("grantedUses"), use))
+            throw new PlatformException(409, "CAPABILITY_BINDING_CONFLICT", "当前文档连接的来源、操作或用途授权不符");
+    }
+
+    private static boolean contains(Object raw, Object value) {
+        return raw instanceof Collection<?> values && values.contains(value);
     }
 }

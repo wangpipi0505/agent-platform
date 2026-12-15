@@ -626,6 +626,13 @@ class PublishTransactionTest {
 
     /** 此类只验证发布事务/生命周期：显式有限来源夹具绑定本例候选，不能当作真实监控评测证据。 */
     private String fixtureEnvironmentChecks(Map<String, Object> app, String tenantId, String reportId) {
+        return Json.write(List.of(Map.of("group", "评测环境", "result", "PASS", "schemaVersion", 1,
+                "publicationTarget", "PRODUCTION", "candidateSha256", app.get("candidateSha256"),
+                "semanticDigest", app.get("semanticDigest"), "publicationEvidence",
+                fixturePublicationEvidence(app, tenantId, reportId))));
+    }
+
+    static Map<String, Object> fixturePublicationEvidence(Map<String, Object> app, String tenantId, String reportId) {
         var evidence = new LinkedHashMap<String, Object>();
         evidence.put("schemaVersion", 2); evidence.put("scope", "PLATFORM_PARTICIPANT_MODES_AND_DATASET_IDENTITY");
         evidence.put("externalTruth", "NOT_ASSESSED"); evidence.put("caseSourcesSha256", Digest.sha256("finite-producer-sources"));
@@ -636,9 +643,7 @@ class PublishTransactionTest {
         evidence.put("datasetSha256", Digest.sha256(Json.canonical(List.of(Map.of("caseId", "fixture-case", "runMode", "REAL")))));
         evidence.put("environment", "REAL"); evidence.put("qualityAccepted", true); evidence.put("status", "ACCEPTED");
         evidence.put("evidenceSha256", Digest.sha256(Json.canonical(evidence)));
-        return Json.write(List.of(Map.of("group", "评测环境", "result", "PASS", "schemaVersion", 1,
-                "publicationTarget", "PRODUCTION", "candidateSha256", app.get("candidateSha256"),
-                "semanticDigest", app.get("semanticDigest"), "publicationEvidence", evidence)));
+        return evidence;
     }
 
     /**

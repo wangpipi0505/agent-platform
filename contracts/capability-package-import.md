@@ -74,7 +74,8 @@
 
 `bindings` 可省略，由选中工具的 `skillRef` 提供精确引用；可带已有候选定义的可选 `sha256`。声明和请求同时提供引用时必须一致。不能提交 tenant、principal、URL、任意 `binding_ref`、应用计划或附加权威字段。仅 EDITOR/ADMIN，包版本始终按 Actor 租户读取。网关与 IAM 新授权入口仍未包含在本子批。
 
-- environment 必须是原包中的明确键；仅冻结该键及声明值，不能覆盖已发布技能 endpoint。有 routeProfiles 时只选指定路线；没有时按 interface id 选择默认组合。缺省工具为该 interface 的全部启用工具；显式空集合拒绝，混合 interface 路线返回 `CAPABILITY_ROUTE_BINDING_CONFLICT`。未选路线/工具仍只是原声明，不称已解析。
+- environment 必须是原包中的明确键；仅冻结该键及声明值，不能覆盖已发布技能 endpoint。有 routeProfiles 时只选指定路线；没有时按 interface id 选择默认组合。缺省工具为该 interface 的全部启用工具；显式空集合拒绝，通用路线混合 interface 时返回 `CAPABILITY_ROUTE_BINDING_CONFLICT`。未选路线/工具仍只是原声明，不称已解析。
+- 固定 `platform-docs` 走同一文档服务下的六操作路线。解析逐项核对精确接口、版本摘要、守卫及批准连接权限，收据中的 `documentConnection`、`documentOperation` 和 `documentUse` 记录每项文档连接的修订、操作和用途。六项通过后一起保存映射。[platform-docs 能力包交付说明](capability-packages/platform-docs.md)
 - app 仅请求配置中的固定技能服务 origin：`GET /internal/skills/{code}?version=n&requireRegistered=true`。用 `ServiceTokens.issue(Actor)` 签独立内部票据，禁止重定向；总预检预算 5 秒，单次连接/读取最多 2 秒且受剩余总预算限制，单响应最多 2 MiB。先完成全部远端只读校验，再进入原本地短事务。
 - 技能读口保留 SERVICE 门。`requireRegistered` 缺省/false 沿原行为；true 必须给正整数精确版本，要求版本 PUBLISHED、主技能未停用/归档、definition 的 canonical SHA 与持久摘要一致，并由实际注入的 AdapterRegistry 同时核组合与 `find`。只追加 `registered=true`，不改 definition/digest、不执行 adapter、不调用写入 normalize。PROCESS 历史契约省略 protocol 时，追加 `resolvedProcessProtocol`，由原 ProcessContract.parse 得出默认协议；app 比该解析值，不重写历史契约。
 - app 核 code/version/id/skillVersionId/sha256/digest/definition/registered 返回一致。HTTP/MCP/PROCESS 分别按已定案候选比较传输形态、endpoint/toolName、command/解析协议；HTTP_ASYNC 对账声明逐字段核，ALGORITHM 核 jobTemplate。注册资格由技能服务决定，app 没有第二套适配器注册表。

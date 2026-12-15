@@ -1,6 +1,7 @@
 package cn.agentplatform.app.application;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import cn.agentplatform.common.*;
@@ -24,6 +25,7 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import java.net.InetSocketAddress;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
@@ -58,6 +60,8 @@ class CapabilityPackageApplicationsTest {
             return new cn.agentplatform.app.infra.OnboardingImportSourceRepository(db, manager);
         }
         @Bean AppService applications() { return new AppService(db, manager, origin, origin, origin, origin); }
+        @Bean IntegrationConfigReleases configReleases() { return mock(IntegrationConfigReleases.class); }
+        @Bean ReleaseGate releaseGate() { return new ReleaseGate(db, new PlatformAccessService(db), manager, "LEGACY", "", "test-v1"); }
         @Bean PlatformErrors errors() { return new PlatformErrors(); }
     }
 
@@ -99,9 +103,17 @@ class CapabilityPackageApplicationsTest {
                         assertEquals("POST", exchange.getRequestMethod());
                         assertTrue(Json.read(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)).path("definition").isObject());
                         data = Map.of("valid", true);
-                    } else if (path.equals("/internal/evaluations/accepted"))
-                        data = Map.of("accepted", true, "evalReportId", "explicit-protocol-fixture");
-                    else throw new AssertionError("Unexpected protocol path: " + path);
+                    } else if (path.equals("/internal/evaluations/accepted")) {
+                        var query = new LinkedHashMap<String, String>();
+                        for (String entry : exchange.getRequestURI().getRawQuery().split("&")) {
+                            var pair = entry.split("=", 2);
+                            query.put(pair[0], URLDecoder.decode(pair[1], StandardCharsets.UTF_8));
+                        }
+                        var candidate = Map.<String, Object>of("code", query.get("appCode"), "draftRev", Long.parseLong(query.get("draftRev")),
+                                "candidateSha256", query.get("candidateSha256"), "semanticDigest", query.get("semanticDigest"));
+                        data = Map.of("publicationEvidence", PublishTransactionTest.fixturePublicationEvidence(
+                                candidate, expectedTenant, "explicit-protocol-fixture"));
+                    } else throw new AssertionError("Unexpected protocol path: " + path);
                     byte[] bytes = Json.write(ApiResponse.ok(data)).getBytes(StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(200, bytes.length); exchange.getResponseBody().write(bytes);
