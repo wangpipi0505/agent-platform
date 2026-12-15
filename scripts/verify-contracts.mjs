@@ -55,13 +55,13 @@ async function javaFiles(directory){
  const result=[];for(const item of await readdir(directory,{withFileTypes:true})){const file=path.join(directory,item.name);if(item.isDirectory())result.push(...await javaFiles(file));else if(item.name.endsWith('.java'))result.push(file);}return result;
 }
 const serviceLibraries = {
- 'app-management': {artifact: 'agent-bundle', namespace: 'bundle'},
- 'engine-runtime': {artifact: 'agent-execution-core', namespace: 'execution'},
+ 'app-management': [{artifact: 'agent-bundle', namespace: 'bundle'}, {artifact: 'agent-execution-core', namespace: 'execution'}],
+ 'engine-runtime': [{artifact: 'agent-execution-core', namespace: 'execution'}],
 };
 for(const [module,namespace] of Object.entries(modules)){
- const library = serviceLibraries[module];
- const shared = library ? ['admin-common', library.artifact] : ['admin-common'];
- const imports = library ? [namespace, 'common', library.namespace] : [namespace, 'common'];
+ const libraries = serviceLibraries[module] ?? [];
+ const shared = ['admin-common', ...libraries.map(library => library.artifact)];
+ const imports = [namespace, 'common', ...libraries.map(library => library.namespace)];
  const pom=await readFile(path.join(root,module,'pom.xml'),'utf8');
  for(const match of pom.matchAll(/<dependency>[\s\S]*?<\/dependency>/g)){
   const block=match[0];

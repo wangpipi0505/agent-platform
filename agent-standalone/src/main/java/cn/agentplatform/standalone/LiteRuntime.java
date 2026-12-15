@@ -10,6 +10,7 @@ import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -80,7 +81,7 @@ final class LiteRuntime implements AutoCloseable {
                                                        JsonNode arguments, JsonNode result) {
                             collector.toolEvidence(context.run(), tool, arguments, result);
                         }
-                    }, wiring.flow(), active.bundle().frozenDefinition().path("definition"), assets);
+                    }, wiring.flow(), active.bundle().frozenDefinition().path("definition"), assets, wiring.nodeOnlyTools());
             var guard = wiring.guard();
             http = new RuntimeHttp(HttpServer.create(guard.listener(), 32), guard, sessions, installed.appCode(),
                     wiring.model().id(), wiring.model().digest(), active.bundle().planMode(), engine, clock,
@@ -107,7 +108,8 @@ final class LiteRuntime implements AutoCloseable {
     }
 
     private record Wiring(JsonNode settings, HostAccess guard, LocalTools tools, RuntimeModels.ActiveModel model,
-                          String slot, Set<String> requirements, FrozenFlowExecution.Definition flow) {}
+                          String slot, Set<String> requirements, FrozenFlowExecution.Definition flow,
+                          Set<String> nodeOnlyTools) {}
 
     private static Wiring wiring(Path configFile, RuntimeInstaller.VerifiedInstall installed, Clock clock)
             throws IOException, SQLException {
@@ -133,7 +135,21 @@ final class LiteRuntime implements AutoCloseable {
         var model = new RuntimeModels(configFile, bundle.models(), clock).active();
         var slots = bundle.models().slots();
         String slot = slots.containsKey("primary") ? "primary" : slots.keySet().stream().sorted().findFirst().orElseThrow();
-        return new Wiring(settings, guard, tools, model, slot, slots.get(slot).requiredCapabilities(), flow);
+        var nodeOnly = flow == null ? Set.<String>of() : nodeOnlyTools(bundle.frozenDefinition());
+        return new Wiring(settings, guard, tools, model, slot, slots.get(slot).requiredCapabilities(), flow, nodeOnly);
+    }
+
+    private static Set<String> nodeOnlyTools(JsonNode definition) {
+        var result = new HashSet<String>();
+        for (var ref : definition.path("config").path("skillRefs")) {
+            if (ref.has("explicitNodeOnly") && !ref.path("explicitNodeOnly").isBoolean()) {
+                throw new InstallRejected("FLOW_TOOL_REFERENCE_INVALID", "The frozen node-only flag must be boolean");
+            }
+            if (ref.path("enabled").asBoolean(true) && ref.path("explicitNodeOnly").asBoolean()) {
+                result.add(ref.path("code").asText());
+            }
+        }
+        return Set.copyOf(result);
     }
 
     private static void validateFlowBindings(JsonNode graph, cn.agentplatform.bundle.BundleVerifier.VerifiedDelivery bundle) {

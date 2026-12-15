@@ -100,16 +100,26 @@ public class BundleExportService {
     private Map<String, JsonNode> loadSkills(JsonNode snapshot, String prefix, String query, long deadline) {
         var refs = snapshot.path("dependencyVersions").path("skillRefs");
         if (!refs.isArray()) throw new PlatformException(409, "BUNDLE_SKILL_CLOSURE", "缺少冻结技能记录");
-        Map<String, JsonNode> skills = new LinkedHashMap<>();
+        boolean flow = "FLOW".equals(snapshot.path("type").asText());
+        Map<String, JsonNode> pins = new LinkedHashMap<>();
         for (var ref : refs) {
             String code = ref.path("code").asText();
             String sha = ref.path("sha256").asText();
             var number = ref.path("version");
             if (!code.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}") || !sha.matches("[a-f0-9]{64}")
-                    || !number.isIntegralNumber() || !number.canConvertToInt() || number.intValue() < 1
-                    || skills.containsKey(code)) {
+                    || !number.isIntegralNumber() || !number.canConvertToInt() || number.intValue() < 1) {
                 throw new PlatformException(409, "BUNDLE_SKILL_CLOSURE", "冻结技能记录缺少精确版本或摘要");
             }
+            var previous = pins.putIfAbsent(code, ref);
+            if (previous != null && (!flow || !FrozenBundleSource.sameSkillVersion(previous, ref))) {
+                throw new PlatformException(409, "BUNDLE_SKILL_CLOSURE", "同名技能的冻结版本不一致或重复");
+            }
+        }
+        Map<String, JsonNode> skills = new LinkedHashMap<>();
+        for (var pin : pins.entrySet()) {
+            String code = pin.getKey();
+            var number = pin.getValue().path("version");
+            String sha = pin.getValue().path("sha256").asText();
             skills.put(code, Json.tree(dependencies.call(skillUrl,
                     prefix + "/skills/" + code + "/" + number.intValue() + query + "&skillSha256=" + sha, null, deadline)));
         }

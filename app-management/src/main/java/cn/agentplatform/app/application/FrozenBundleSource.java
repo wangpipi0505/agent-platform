@@ -4,9 +4,12 @@ import cn.agentplatform.app.domain.AppDigest;
 import cn.agentplatform.common.Digest;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.execution.FrozenFlowExecution;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,6 +28,13 @@ final class FrozenBundleSource {
             "reconciliation", "timeoutMs", "outputMaxBytes", "riskLevel");
     private static final Set<String> CREDENTIAL_FIELDS = Set.of("authorization", "cookie", "setcookie", "apikey",
             "password", "clientsecret", "accesstoken", "refreshtoken", "privatekey", "credentialvalue", "authref");
+    private static final Set<String> FLOW_GRAPH_FIELDS = Set.of("definitionVersion", "trigger", "entry", "inputs",
+            "outputs", "nodes", "edges", "joins", "executionRules");
+    private static final Set<String> FLOW_NODE_FIELDS = Set.of("id", "type", "name", "args", "output", "expression",
+            "branches", "errorPolicy", "skillRef", "modelSlot", "promptRef", "modelBinding", "modelOverride");
+    private static final Set<String> FLOW_DEPENDENCIES = Set.of("skillRefs", "modelRefs", "frozenPrompts");
+    private static final Set<String> FLOW_SKILL_FIELDS = Set.of("code", "version", "skillVersionId", "sha256", "enabled",
+            "usage", "guard");
 
     record Selection(String tenant, String appCode, int versionNo, String candidateSha256, String profile) {
         Selection {
@@ -37,6 +47,8 @@ final class FrozenBundleSource {
     }
 
     record Materials(ObjectNode manifest, Map<String, JsonNode> files) {}
+
+    private record FlowSkills(ArrayNode declarations, Map<String, JsonNode> pins) {}
 
     private FrozenBundleSource() {}
 
@@ -86,12 +98,16 @@ final class FrozenBundleSource {
         var proof = requireVersion(selected, snapshot, receipt);
         requireEvaluation(proof, report, dataset);
         var config = snapshot.path("config");
-        if (!"CHAT".equals(text(snapshot, "type")) || !snapshot.path("definition").isObject()
-                || !snapshot.path("definition").isEmpty() || !config.isObject()
+        var graph = snapshot.path("definition");
+        var deps = snapshot.path("dependencyVersions");
+        boolean flow = "FLOW".equals(text(snapshot, "type"));
+        if ((!flow && !"CHAT".equals(text(snapshot, "type"))) || !graph.isObject()
+                || (!flow && !graph.isEmpty()) || !config.isObject()
                 || config.properties().stream().anyMatch(field ->
                         !PORTABLE_CONFIG.contains(field.getKey()) && !PROJECTED_CONFIG.contains(field.getKey()))) {
             throw rejected("BUNDLE_DEFINITION_UNSUPPORTED", "当前导出适配器不支持此应用定义或平台专属配置");
         }
+        var flowTypes = flow ? requireFlow(graph, deps) : Set.<String>of();
 
         var manifest = Json.object().put("schemaVersion", 1).put("appCode", selected.appCode())
                 .put("appName", text(snapshot, "name"));
@@ -102,6 +118,12 @@ final class FrozenBundleSource {
         var caps = manifest.putObject("runtime").put("profile", selected.profile())
                 .put("minVersion", "1.0.0").put("maxVersion", "1.x")
                 .putArray("requiredCapabilities").add("chat").add("model.byo");
+        if (flow) {
+            caps.add("flow.execute");
+            if ("TASK".equals(text(graph, "trigger"))) caps.add("task");
+            if (flowTypes.contains("AGENT")) caps.add("flow.subagents");
+            if (flowTypes.contains("RETRIEVE")) caps.add("memory.local-read");
+        }
         var policy = manifest.putObject("runtimePolicy").put("planMode", "confirm");
         policy.putObject("session").put("ttlHours", 24).put("maxConcurrent", 20);
         var diagnostics = manifest.putObject("diagnostics").put("retentionDays", 30).put("defaultExport", "redacted");
@@ -112,21 +134,22 @@ final class FrozenBundleSource {
         smoke.putArray("cases").addObject().put("id", "offline-closure").put("path", "smoke/offline-closure.json");
 
         Map<String, JsonNode> files = new LinkedHashMap<>();
-        var deps = snapshot.path("dependencyVersions");
-        var refs = config.path("skillRefs");
+        var expectedSkills = deps.path("skillRefs");
+        var flowBindings = flow ? freezeFlowSkills(config, graph, expectedSkills) : null;
+        var refs = flow ? flowBindings.declarations() : config.path("skillRefs");
         boolean reads = false;
         boolean writes = false;
+        boolean modelTools = false;
         var inventory = Json.object();
         var toolSources = inventory.putArray("skills");
-        var expectedSkills = deps.path("skillRefs");
         if ((!refs.isMissingNode() && !refs.isArray()) || (!expectedSkills.isArray())
-                || refs.size() != expectedSkills.size() || skills.size() != refs.size()) {
+                || (!flow && refs.size() != expectedSkills.size()) || skills.size() != refs.size()) {
             throw rejected("BUNDLE_SKILL_CLOSURE", "应用技能引用与冻结技能记录不一致");
         }
         Set<String> seen = new HashSet<>();
         for (var ref : refs) {
             String code = text(ref, "code");
-            var frozen = exactSkill(expectedSkills, code);
+            var frozen = flow ? flowBindings.pins().get(code) : exactSkill(expectedSkills, code);
             var skill = skills.get(code);
             if (!code.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}") || !seen.add(code)
                     || skill == null || !code.equals(text(skill, "code")) || !same(frozen, ref, "version")
@@ -144,21 +167,30 @@ final class FrozenBundleSource {
             if (enabled && contract.has("secretRef")) secrets.add(text(contract, "secretRef"));
             if (enabled && contract.path("execution").path("sideEffect").asBoolean()) writes = true;
             if (enabled && contract.path("execution").path("readonly").asBoolean()) reads = true;
+            if (enabled && (!flow || flowTypes.contains("AGENT") && !ref.path("explicitNodeOnly").asBoolean())) {
+                modelTools = true;
+            }
             files.put("skills/" + code + ".json", contract);
             toolSources.add(frozen.deepCopy());
         }
         if (reads || writes) caps.add("tool.http");
         if (writes) caps.add("confirm.local");
-        var model = freezeModel(config, deps, reads || writes);
+        var model = freezeModel(config, deps, modelTools);
         files.put("models/requirements.json", model);
         inventory.set("modelSource", deps.path("modelRefs").path(0).path("modelBindingRef"));
 
         var app = Json.object().put("appCode", selected.appCode()).put("type", text(snapshot, "type"));
-        app.set("definition", snapshot.path("definition"));
+        app.set("definition", graph);
         var portableConfig = app.putObject("config");
         copy(config, portableConfig, PORTABLE_CONFIG);
+        if (flow) portableConfig.set("skillRefs", refs);
         portableConfig.putObject("modelBinding").put("slotId", "primary");
         var prompt = freezePrompt(config, deps);
+        if ((flowTypes.contains("LLM") || flowTypes.contains("AGENT"))
+                && (text(prompt, "body").isBlank() || !prompt.path("variables").isEmpty()
+                || !prompt.path("outputContract").isEmpty())) {
+            throw rejected("FLOW_PROMPT_UNSUPPORTED", "流程模型节点需要预先固定且无需渲染的应用系统提示词");
+        }
         portableConfig.put("systemPromptFile", "prompts/system.json");
         files.put("app/definition.json", app);
         files.put("prompts/system.json", prompt);
@@ -181,6 +213,82 @@ final class FrozenBundleSource {
         files.put("sbom/dependencies.json", inventory);
         files.values().forEach(FrozenBundleSource::requireNoCredentials);
         return new Materials(manifest, Map.copyOf(files));
+    }
+
+    private static Set<String> requireFlow(JsonNode graph, JsonNode deps) {
+        if (!fieldsAllowed(graph, FLOW_GRAPH_FIELDS) || !deps.isObject() || !fieldsAllowed(deps, FLOW_DEPENDENCIES)) {
+            throw rejected("BUNDLE_PLATFORM_DEPENDENCY", "流程包含尚未闭包的离线依赖");
+        }
+        try {
+            FrozenFlowExecution.compile(graph);
+        } catch (IllegalArgumentException unsupported) {
+            String code = unsupported.getMessage();
+            throw rejected(code != null && code.matches("FLOW_[A-Z][A-Z_]{1,74}") ? code : "FLOW_DEFINITION_INVALID",
+                    "冻结图不满足独立运行时的流程约束");
+        }
+        Set<String> types = new HashSet<>();
+        for (var node : graph.path("nodes")) {
+            String type = text(node, "type");
+            if (node.hasNonNull("promptRef")) {
+                throw rejected("FLOW_PROMPT_UNSUPPORTED", "流程节点提示词缺少可复用的应用发布冻结材料");
+            }
+            if (node.hasNonNull("modelOverride") || node.hasNonNull("modelBinding")
+                    || node.hasNonNull("modelSlot") && (!Set.of("LLM", "AGENT").contains(type)
+                    || !"primary".equals(text(node, "modelSlot")))) {
+                throw rejected("FLOW_MODEL_SLOT_UNSUPPORTED", "流程节点只能复用应用已冻结的主模型");
+            }
+            if (!fieldsAllowed(node, FLOW_NODE_FIELDS) || !"SKILL".equals(type) && node.hasNonNull("skillRef")) {
+                throw rejected("BUNDLE_PLATFORM_DEPENDENCY", "流程节点含未提供离线闭包的能力或配置");
+            }
+            types.add(type);
+        }
+        return types;
+    }
+
+    private static FlowSkills freezeFlowSkills(JsonNode config, JsonNode graph, JsonNode frozen) {
+        var appRefs = config.path("skillRefs");
+        if ((!appRefs.isMissingNode() && !appRefs.isArray()) || !frozen.isArray()) throw skillClosure();
+        var declarations = new ArrayList<JsonNode>();
+        appRefs.forEach(declarations::add);
+        for (var node : graph.path("nodes")) {
+            if ("SKILL".equals(text(node, "type"))) declarations.add(node.path("skillRef"));
+        }
+        if (declarations.size() != frozen.size()) throw skillClosure();
+
+        // Publication snapshots store app refs followed by each graph occurrence. Only the deployment view is deduplicated.
+        var projected = Json.mapper().createArrayNode();
+        Map<String, JsonNode> pins = new LinkedHashMap<>();
+        for (int index = 0; index < declarations.size(); index++) {
+            boolean nodeOnly = index >= appRefs.size();
+            var ref = declarations.get(index);
+            var pin = frozen.path(index);
+            String code = text(ref, "code");
+            if (!ref.isObject() || !pin.isObject() || !fieldsAllowed(ref, FLOW_SKILL_FIELDS)
+                    || !fieldsAllowed(pin, FLOW_SKILL_FIELDS) || !pin.path("enabled").isBoolean()
+                    || (ref.has("enabled") && !ref.path("enabled").isBoolean())
+                    || ref.path("enabled").asBoolean(true) != pin.path("enabled").booleanValue()
+                    || (nodeOnly && !pin.path("enabled").booleanValue())
+                    || ref.properties().stream().anyMatch(field -> !field.getValue().equals(pin.get(field.getKey())))) {
+                throw skillClosure();
+            }
+            var previous = pins.putIfAbsent(code, pin);
+            if (previous != null) {
+                if (!sameSkillVersion(previous, pin) || !same(previous, pin, "enabled")) throw skillClosure();
+                continue;
+            }
+            var declaration = (ObjectNode) ref.deepCopy();
+            if (nodeOnly) declaration.put("explicitNodeOnly", true);
+            projected.add(declaration);
+        }
+        return new FlowSkills(projected, pins);
+    }
+
+    static boolean sameSkillVersion(JsonNode first, JsonNode next) {
+        return same(first, next, "version") && same(first, next, "skillVersionId") && same(first, next, "sha256");
+    }
+
+    private static PlatformException skillClosure() {
+        return rejected("BUNDLE_SKILL_CLOSURE", "流程技能引用与已冻结的精确技能版本不一致");
     }
 
     private static boolean identifies(JsonNode row, Selection selected) {

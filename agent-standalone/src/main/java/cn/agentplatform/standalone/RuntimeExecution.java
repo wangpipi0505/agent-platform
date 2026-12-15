@@ -37,6 +37,7 @@ final class RuntimeExecution {
     private final FrozenFlowExecution.Definition flow;
     private final JsonNode frozenGraph;
     private final LocalSessionAssets assets;
+    private final Set<String> nodeOnlyTools;
 
     record Context(String releaseId, String user, String session, String run, int turn, ScopedToolGrant grant) {}
 
@@ -53,12 +54,13 @@ final class RuntimeExecution {
     RuntimeExecution(String systemPrompt, String slot, Set<String> requirements, LocalTools tools,
             Map<String, SkillIdentity> identities, ChatExecution.ModelPort model, Clock clock, WriteDispatch writes,
             Signals signals) {
-        this(systemPrompt, slot, requirements, tools, identities, model, clock, writes, signals, null, null, null);
+        this(systemPrompt, slot, requirements, tools, identities, model, clock, writes, signals, null, null, null, Set.of());
     }
 
     RuntimeExecution(String systemPrompt, String slot, Set<String> requirements, LocalTools tools,
             Map<String, SkillIdentity> identities, ChatExecution.ModelPort model, Clock clock, WriteDispatch writes,
-            Signals signals, FrozenFlowExecution.Definition flow, JsonNode frozenGraph, LocalSessionAssets assets) {
+            Signals signals, FrozenFlowExecution.Definition flow, JsonNode frozenGraph, LocalSessionAssets assets,
+            Set<String> nodeOnlyTools) {
         this.systemPrompt = systemPrompt;
         this.slot = slot;
         this.requirements = Set.copyOf(requirements);
@@ -71,6 +73,7 @@ final class RuntimeExecution {
         this.flow = flow;
         this.frozenGraph = frozenGraph;
         this.assets = assets;
+        this.nodeOnlyTools = Set.copyOf(nodeOnlyTools);
     }
 
     Set<String> toolCodes() {
@@ -196,7 +199,7 @@ final class RuntimeExecution {
         var proposal = JSON.createObjectNode().put("flow", true).put("releaseId", context.releaseId());
         proposal.set("inputs", inputs);
         var granted = proposal.putArray("tools");
-        declarations(context).keySet().forEach(granted::add);
+        authorizedCodes(context).stream().sorted().forEach(granted::add);
         var intents = proposal.putObject("intents");
         context.grant().intents().forEach((code, intent) -> intents.putObject(code)
                 .put("id", intent.id()).put("expiresAt", intent.expiresAt().toString()));
@@ -328,13 +331,19 @@ final class RuntimeExecution {
     }
 
     private Map<String, JsonNode> declarations(Context context) {
+        var codes = authorizedCodes(context);
+        codes.removeAll(nodeOnlyTools);
+        return tools.declarations(codes);
+    }
+
+    private Set<String> authorizedCodes(Context context) {
         var codes = new HashSet<String>();
         for (String code : context.grant().tools()) {
             context.grant().require(code, clock);
             var tool = tools.require(code);
             if (tool.businessIntentField().isEmpty() || context.grant().intents().containsKey(code)) codes.add(code);
         }
-        return tools.declarations(codes);
+        return codes;
     }
 
     private LocalTools.Prepared prepare(Context context, LocalTools.Tool tool, JsonNode arguments) {

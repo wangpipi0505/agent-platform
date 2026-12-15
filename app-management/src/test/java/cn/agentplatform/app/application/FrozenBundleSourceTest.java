@@ -2,9 +2,21 @@ package cn.agentplatform.app.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import cn.agentplatform.app.domain.AppDigest;
+import cn.agentplatform.app.infra.AppAuthorityTransport;
 import cn.agentplatform.app.infra.BundleDeliveryStorage;
+import cn.agentplatform.bundle.BundleVerifier;
 import cn.agentplatform.bundle.ReleaseTrust;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Digest;
@@ -21,8 +33,12 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 class FrozenBundleSourceTest {
     @TempDir Path workspace;
@@ -33,6 +49,9 @@ class FrozenBundleSourceTest {
         var app = materials.files().get("app/definition.json");
         var tool = materials.files().get("skills/check-approval.json");
         assertThat(app.path("config").path("guard")).isEqualTo(fixture.snapshot.path("config").path("guard"));
+        assertThat(app.path("config").path("skillRefs")).isEqualTo(fixture.snapshot.path("config").path("skillRefs"));
+        assertThat(materials.manifest().path("runtime").path("requiredCapabilities").toString())
+                .isEqualTo("[\"chat\",\"model.byo\",\"tool.http\",\"confirm.local\"]");
         assertThat(app.path("config").path("modelBinding").path("slotId").asText()).isEqualTo("primary");
         assertThat(materials.files().get("prompts/system.json").path("body").asText()).isEqualTo("Test prompt");
         assertThat(tool.path("path").asText()).isEqualTo("/records/{ref}");
@@ -110,9 +129,142 @@ class FrozenBundleSourceTest {
                 .path("requiredCapabilities").toString()).isEqualTo("[\"chat\",\"json\",\"tools\"]");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"CONFIRM", "ONTOLOGY", "LOOP"})
+    void refusesUnsupportedFrozenFlowNodesBeforeSigning(String type) {
+        var graph = flowGraph();
+        ((ObjectNode) graph.path("nodes").path(2)).put("type", type);
+        rejected(new Fixture(graph), "FLOW_NODE_UNSUPPORTED");
+    }
+
+    @Test
+    void refusesCyclesAndUnpackagedFlowResourcesBeforeSigning() {
+        var cyclic = flowGraph();
+        cyclic.withArray("edges").addObject().put("from", "assistant").put("to", "lookup");
+        rejected(new Fixture(cyclic), "FLOW_DAG_REQUIRED");
+
+        var prompt = flowGraph();
+        ((ObjectNode) prompt.path("nodes").path(2)).putObject("promptRef").put("code", "extra").put("version", 2);
+        rejected(new Fixture(prompt), "FLOW_PROMPT_UNSUPPORTED");
+
+        var model = flowGraph();
+        ((ObjectNode) model.path("nodes").path(2)).putObject("modelOverride").put("modelEntryId", 4);
+        rejected(new Fixture(model), "FLOW_MODEL_SLOT_UNSUPPORTED");
+
+        var retrieval = flowGraph();
+        var node = (ObjectNode) retrieval.path("nodes").path(2);
+        node.put("type", "RETRIEVE").putArray("dataSources").add("platform-index");
+        node.putObject("args").put("query", "test");
+        rejected(new Fixture(retrieval), "FLOW_RETRIEVAL_UNSUPPORTED");
+    }
+
+    @Test
+    void refusesUnpinnedOrDisabledFlowTools() {
+        var wrong = flowGraph();
+        ((ObjectNode) wrong.path("nodes").path(1).path("skillRef")).put("version", 3);
+        rejected(new Fixture(wrong), "BUNDLE_SKILL_CLOSURE");
+
+        var disabled = flowGraph();
+        ((ObjectNode) disabled.path("nodes").path(1).path("skillRef")).put("enabled", false);
+        var frozen = new Fixture(disabled);
+        ((ObjectNode) frozen.snapshot.path("dependencyVersions").path("skillRefs").path(0)).put("enabled", false);
+        rejected(frozen, "BUNDLE_SKILL_CLOSURE");
+    }
+
+    @Test
+    void signsFrozenFlowIncludingGraphOnlySkillAndVerifiesTheRuntimeMaterials() throws Exception {
+        var graph = flowWithRepeatedSkill();
+        var fixture = new Fixture(graph);
+        fixture.useChatOnlyModel();
+        var materials = fixture.materials();
+        var app = materials.files().get("app/definition.json");
+        assertThat(app.path("definition")).isEqualTo(graph);
+        assertThat(app.path("config").path("skillRefs")).hasSize(1);
+        assertThat(app.path("config").path("skillRefs").path(0).path("code").asText()).isEqualTo("check-approval");
+        assertThat(app.path("config").path("skillRefs").path(0).path("explicitNodeOnly").booleanValue()).isTrue();
+        var capabilities = materials.manifest().path("runtime").path("requiredCapabilities").toString();
+        assertThat(capabilities).contains("task", "flow.execute", "flow.subagents", "tool.http", "confirm.local");
+        assertThat(materials.files().get("models/requirements.json").path("slots").path(0)
+                .path("requiredCapabilities").toString()).isEqualTo("[\"chat\"]");
+        assertThat(materials.files().get("prompts/system.json").path("source").asText()).isEqualTo("TEMPLATE");
+        assertThat(materials.files().get("evals/baseline/dataset.json").path("cases")).isEqualTo(fixture.dataset.path("cases"));
+        var verified = signAndRead(materials, false);
+        assertThat(verified.app().type()).isEqualTo("FLOW");
+        assertThat(verified.app().systemPrompt()).isEqualTo("Frozen flow prompt");
+        assertThat(verified.frozenDefinition().path("definition")).isEqualTo(graph);
+        assertThat(verified.skillIdentities()).containsOnlyKeys("check-approval");
+        assertThat(verified.skillIdentities().get("check-approval").version()).isEqualTo(2);
+    }
+
+    @Test
+    void retainsApplicationToolVisibilityWhenApplicationAndGraphPinsAreIdentical() {
+        var fixture = new Fixture(false, flowGraph(), true);
+        var flow = fixture.materials();
+        var declaration = flow.files().get("app/definition.json").path("config").path("skillRefs");
+        assertThat(declaration).hasSize(1);
+        assertThat(declaration.path(0).has("explicitNodeOnly")).isFalse();
+        fixture.useChatOnlyModel();
+        rejected(fixture, "BUNDLE_MODEL_CAPABILITY");
+    }
+
+    @Test
+    void requiresTheSessionReadCapabilityForPortableRetrieval() {
+        var graph = flowGraph();
+        var node = (ObjectNode) graph.path("nodes").path(2);
+        node.put("type", "RETRIEVE").putObject("args").put("query", "${input.recordRef}");
+        var fixture = new Fixture(graph);
+        fixture.useChatOnlyModel();
+        var capabilities = fixture.materials().manifest().path("runtime").path("requiredCapabilities").toString();
+        assertThat(capabilities).contains("flow.execute", "memory.local-read").doesNotContain("flow.subagents");
+    }
+
+    @Test
+    void officialExporterResolvesAnExactRepeatedPinOnceAndRejectsConflictsBeforeResolvingSkills() {
+        var fixture = new Fixture(flowWithRepeatedSkill());
+        var apps = mock(AppService.class);
+        var db = mock(JdbcTemplate.class);
+        var transport = mock(AppAuthorityTransport.class);
+        var storage = mock(BundleDeliveryStorage.class);
+        var service = new BundleExportService(db, apps, transport, storage, "http://127.0.0.1:18080", "http://127.0.0.1:18081",
+                "http://127.0.0.1:18082", "http://127.0.0.1:18083", "http://127.0.0.1:18084", "http://127.0.0.1:18085",
+                "", "NON_PRODUCTION");
+        String appCode = fixture.selection.appCode();
+        String candidate = fixture.selection.candidateSha256();
+        when(apps.version(appCode, 3)).thenReturn(AppService.object(Json.mapper().convertValue(fixture.snapshot, Map.class)));
+        when(db.queryForList(anyString(), eq("sandbox"), eq(appCode), eq(3), eq(candidate)))
+                .thenReturn(List.of(AppService.object(Json.mapper().convertValue(fixture.receipt, Map.class))));
+        String prefix = "/internal/agent-bundles/" + appCode + "/versions/3";
+        when(transport.call(eq("http://127.0.0.1:18085"), startsWith(prefix + "/evaluation?"), isNull(), anyLong()))
+                .thenReturn(Map.of("report", fixture.report, "dataset", fixture.dataset));
+        String toolPath = prefix + "/skills/check-approval/2?candidateSha256=" + candidate
+                + "&skillSha256=" + fixture.skill.path("sha256").textValue();
+        when(transport.call(eq("http://127.0.0.1:18083"), eq(toolPath), isNull(), anyLong()))
+                .thenReturn(AppService.object(Json.mapper().convertValue(fixture.skill, Map.class)));
+        var actor = new Actor("sandbox", "export-fixture", Set.of("EDITOR"), Map.of());
+        var result = new BundleVerifier.Result("release", "content", "archive", "lite", 1);
+        when(storage.publish(eq(actor), any(), any())).thenReturn(new BundleDeliveryStorage.Delivery(UUID.randomUUID(), result, "root"));
+
+        assertThat(service.create(actor, appCode, 3, candidate, "lite").releaseId()).isEqualTo(result.releaseId());
+        verify(transport).call(eq("http://127.0.0.1:18083"), eq(toolPath), isNull(), anyLong());
+
+        var conflicting = (ObjectNode) fixture.snapshot.path("dependencyVersions").path("skillRefs").path(1);
+        conflicting.put("sha256", "f".repeat(64));
+        when(apps.version(appCode, 3)).thenReturn(AppService.object(Json.mapper().convertValue(fixture.snapshot, Map.class)));
+        assertThatThrownBy(() -> service.create(actor, appCode, 3, candidate, "lite")).isInstanceOf(PlatformException.class)
+                .extracting(failure -> ((PlatformException) failure).code()).isEqualTo("BUNDLE_SKILL_CLOSURE");
+        verify(transport).call(eq("http://127.0.0.1:18083"), eq(toolPath), isNull(), anyLong());
+        verify(transport, never()).call(eq("http://127.0.0.1:18083"), eq(toolPath.replace(
+                fixture.skill.path("sha256").textValue(), "f".repeat(64))), isNull(), anyLong());
+        verify(storage).publish(eq(actor), any(), any());
+    }
+
     @Test
     void publishesOnlyReverifiedArtifactsAndRejectsAnArchiveThatDriftsOnDisk() throws Exception {
-        var fixture = new Fixture();
+        signAndRead(new Fixture().materials(), true);
+    }
+
+    private BundleVerifier.VerifiedDelivery signAndRead(FrozenBundleSource.Materials materials, boolean tamper)
+            throws Exception {
         var actor = new Actor("sandbox", "signed-fixture", Set.of("EDITOR"), Map.of());
         var roots = KeyPairGenerator.getInstance("Ed25519");
         var root = roots.generateKeyPair();
@@ -139,7 +291,6 @@ class FrozenBundleSourceTest {
             var keyRef = SecretVault.put(base64.encodeToString(publisher.getPrivate().getEncoded()), actor);
             var storage = new BundleDeliveryStorage(workspace.resolve("deliveries").toString(), rootFile.toString(),
                     trust.toString(), proof.toString(), workspace.resolve("trust-state").toString(), "fixture", keyRef);
-            var materials = fixture.materials();
             var delivery = storage.publish(actor, materials.manifest(), materials.files());
             var signed = delivery.result();
             assertThat(signed.profile()).isEqualTo("lite");
@@ -149,9 +300,16 @@ class FrozenBundleSourceTest {
             assertThat(archive).exists();
             assertThat(storage.downloadable(delivery.storageId(), "release-trust.sig", signed.releaseId(),
                     signed.archiveSha256(), signed.trustVersion())).exists();
-            Files.writeString(archive, "changed archive");
-            assertThatThrownBy(() -> storage.downloadable(delivery.storageId(), "bundle.tar.zst", signed.releaseId(),
-                    signed.archiveSha256(), signed.trustVersion())).isInstanceOf(PlatformException.class);
+            var releaseTrust = ReleaseTrust.read(Files.readAllBytes(trust), Files.readAllBytes(proof), root.getPublic());
+            var verified = BundleVerifier.verifyForRuntime(archive, archive.getParent(), releaseTrust, Instant.now(),
+                    "lite", "1.0.0", signed.archiveSha256());
+            assertThat(verified.result()).isEqualTo(signed);
+            if (tamper) {
+                Files.writeString(archive, "changed archive");
+                assertThatThrownBy(() -> storage.downloadable(delivery.storageId(), "bundle.tar.zst", signed.releaseId(),
+                        signed.archiveSha256(), signed.trustVersion())).isInstanceOf(PlatformException.class);
+            }
+            return verified;
         } finally {
             restoreProperty("agent.secret.dir", oldRoot);
             restoreProperty("agent.master.key", oldMaster);
@@ -172,6 +330,35 @@ class FrozenBundleSourceTest {
         return Digest.sha256(Json.canonical(value));
     }
 
+    private static ObjectNode flowGraph() {
+        var graph = Json.object().put("definitionVersion", "1.0").put("entry", "start").put("trigger", "TASK");
+        var input = graph.putArray("inputs").addObject().put("name", "recordRef").put("type", "STRING");
+        input.put("required", true);
+        var nodes = graph.putArray("nodes");
+        nodes.addObject().put("id", "start").put("type", "START");
+        var lookup = nodes.addObject().put("id", "lookup").put("type", "SKILL");
+        lookup.putObject("skillRef").put("code", "check-approval").put("version", 2);
+        lookup.putObject("args").put("ref", "${input.recordRef}");
+        nodes.addObject().put("id", "assistant").put("type", "AGENT").putObject("args").put("request", "${input.recordRef}");
+        nodes.addObject().put("id", "end").put("type", "END");
+        var edges = graph.putArray("edges");
+        edges.addObject().put("from", "start").put("to", "lookup");
+        edges.addObject().put("from", "lookup").put("to", "assistant");
+        edges.addObject().put("from", "assistant").put("to", "end");
+        graph.putArray("joins");
+        graph.putObject("executionRules").put("parallel", false).put("maxParallel", 1).put("cyclesForbidden", true);
+        return graph;
+    }
+
+    private static ObjectNode flowWithRepeatedSkill() {
+        var graph = flowGraph();
+        ObjectNode extra = graph.path("nodes").path(1).deepCopy();
+        graph.withArray("nodes").add(extra.put("id", "lookup-again"));
+        ((ObjectNode) graph.path("edges").path(1)).put("to", "lookup-again");
+        graph.withArray("edges").addObject().put("from", "lookup-again").put("to", "assistant");
+        return graph;
+    }
+
     private static final class Fixture {
         private final ObjectNode snapshot;
         private final ObjectNode receipt;
@@ -187,12 +374,30 @@ class FrozenBundleSourceTest {
         }
 
         Fixture(boolean structured) {
+            this(structured, null, true);
+        }
+
+        Fixture(ObjectNode graph) {
+            this(false, graph, false);
+        }
+
+        private Fixture(boolean structured, ObjectNode graph, boolean applicationTool) {
             var config = new java.util.LinkedHashMap<String, Object>(Map.of("modelBinding", Map.of("modelEntryId", 4),
                     "systemPrompt", "Test prompt", "guard", Map.of("roles", List.of("REVIEWER")),
                     "skillRefs", List.of(Map.of("code", "check-approval", "version", 2, "enabled", true))));
             if (structured) config.put("output", Map.of("format", Map.of("type", "json")));
-            var candidate = Map.<String, Object>of("code", "proof-app", "type", "CHAT", "name", "Proof",
-                    "description", "", "domain", "", "bizCategory", "", "tags", List.of(), "definition", Map.of(),
+            var template = Json.object().put("content", "Frozen flow prompt");
+            template.putArray("variables");
+            template.putObject("outputContract");
+            if (graph != null) {
+                if (!applicationTool) config.remove("skillRefs");
+                config.remove("systemPrompt");
+                config.put("promptSource", "TEMPLATE");
+                config.put("promptRefs", List.of(Map.of("code", "flow-prompt", "version", 1, "sha256", hash(template))));
+            }
+            var candidate = Map.<String, Object>of("code", "proof-app", "type", graph == null ? "CHAT" : "FLOW",
+                    "name", "Proof", "description", "", "domain", "", "bizCategory", "", "tags", List.of(),
+                    "definition", graph == null ? Map.of() : Json.mapper().convertValue(graph, Map.class),
                     "config", config);
             String candidateSha = AppService.sha(candidate);
             String semantic = AppDigest.semantic(AppService.candidate(candidate));
@@ -234,13 +439,29 @@ class FrozenBundleSourceTest {
                     .put("baseUrl", "https://localhost:8111").put("modelName", "actual-provider");
             entry.putArray("capabilities").add("chat").add("tools");
             frozen.putObject("modelBindingRef").put("bindingId", 17).put("sha256", hash(entry));
-            deps.putArray("skillRefs").addObject().put("code", "check-approval").put("version", 2)
-                    .put("enabled", true).put("skillVersionId", 21).put("sha256", skill.path("sha256").asText());
+            var pins = deps.putArray("skillRefs");
+            var pin = Json.object().put("code", "check-approval").put("version", 2).put("enabled", true)
+                    .put("skillVersionId", 21).put("sha256", skill.path("sha256").asText());
+            if (applicationTool) pins.add(pin.deepCopy());
+            if (graph != null) {
+                for (var node : graph.path("nodes")) {
+                    if (node.path("skillRef").isObject()) pins.add(pin.deepCopy());
+                }
+                String sha = hash(template);
+                deps.putArray("frozenPrompts")
+                        .add(template.put("status", "PUBLISHED").put("code", "flow-prompt").put("version", 1).put("sha256", sha));
+            }
         }
 
         FrozenBundleSource.Materials materials() {
             return FrozenBundleSource.prepare(selection, snapshot, receipt, report, dataset,
                     omitSkill ? Map.of() : Map.of("check-approval", skill), platformOrigins);
+        }
+
+        void useChatOnlyModel() {
+            var frozen = (ObjectNode) snapshot.path("dependencyVersions").path("modelRefs").path(0);
+            frozen.withObjectProperty("entry").putArray("capabilities").add("chat");
+            frozen.withObjectProperty("modelBindingRef").put("sha256", hash(frozen.path("entry")));
         }
     }
 }

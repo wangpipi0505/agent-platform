@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cn.agentplatform.bundle.BundleVerifier;
+import cn.agentplatform.execution.FrozenFlowExecution;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -20,9 +21,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,6 +41,64 @@ class RuntimePlanningTest {
     private static final Instant NOW = Instant.parse("2026-12-15T00:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
     @TempDir Path work;
+
+    @Test
+    @Timeout(10)
+    void frozenNodeToolIsExecutableWithoutMakingItAvailableToTheChildModel() throws Exception {
+        var receiver = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        var toolRequests = new AtomicInteger();
+        receiver.createContext("/status", request -> {
+            try (request) {
+                toolRequests.incrementAndGet();
+                var output = "{\"count\":7}".getBytes(UTF_8);
+                request.sendResponseHeaders(200, output.length);
+                request.getResponseBody().write(output);
+            }
+        });
+        receiver.start();
+        try {
+            var contract = JSON.readTree("""
+                    {"endpointRef":"tools.status","type":"HTTP","invocationKind":"SYNC","httpMethod":"GET",
+                     "path":"/status","authScheme":"NONE","execution":{"readonly":true,"sideEffect":false},
+                     "inputSchema":{"type":"object","maxProperties":0},"outputSchema":{"type":"object"}}
+                    """);
+            var settings = JSON.createObjectNode();
+            settings.putObject("status").put("origin", "http://127.0.0.1:" + receiver.getAddress().getPort());
+            var tools = LocalTools.read(Map.of("status", contract), settings, work);
+            var graph = JSON.readTree("""
+                    {"definitionVersion":"1.0","trigger":"TASK","entry":"start",
+                     "inputs":[],"outputs":[{"name":"count","from":"${lookup.output.count}"},
+                                             {"name":"answer","from":"${child.output.text}"}],
+                     "nodes":[{"id":"start","type":"START"},{"id":"lookup","type":"SKILL",
+                               "skillRef":{"code":"status","version":1}},
+                              {"id":"child","type":"AGENT"},{"id":"end","type":"END"}],
+                     "edges":[{"from":"start","to":"lookup"},{"from":"lookup","to":"child"},{"from":"child","to":"end"}],
+                     "joins":[],"executionRules":{"parallel":false,"maxParallel":1,"cyclesForbidden":true}}
+                    """);
+            var execution = new RuntimeExecution("Frozen system", "primary", Set.of("chat", "tools"), tools,
+                    Map.of("status", new BundleVerifier.SkillIdentity("status", 1, DIGEST)), (round, request, output) -> {
+                        assertEquals(1, toolRequests.get());
+                        assertTrue(request.tools().isEmpty(), "a graph-only tool must not be advertised to the child model");
+                        var response = JSON.createObjectNode().put("text", "done");
+                        response.putArray("toolCalls");
+                        return response;
+                    }, CLOCK, (context, tool, arguments, id) -> {
+                        throw new AssertionError("A readonly tool cannot enter write confirmation");
+                    }, new RuntimeExecution.Signals() {}, FrozenFlowExecution.compile(graph), graph, null, Set.of("status"));
+            var context = new RuntimeExecution.Context(RELEASE, USER, "session", "run", 1,
+                    new ScopedToolGrant(Set.of("status"), Map.of(), NOW.plusSeconds(90)));
+            var history = List.<Map<String, Object>>of(Map.of("role", "user", "content", "{}"));
+            var plan = execution.propose(context, history);
+            assertEquals("status", plan.path("tools").path(0).textValue());
+            assertEquals(0, toolRequests.get());
+            var result = JSON.readTree(execution.executePlan(context, history, plan));
+            assertEquals(7, result.path("count").intValue());
+            assertEquals("done", result.path("answer").textValue());
+            assertEquals(1, toolRequests.get());
+        } finally {
+            receiver.stop(0);
+        }
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"auto", "confirm"})

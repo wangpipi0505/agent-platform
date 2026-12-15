@@ -35,7 +35,11 @@ java -jar agent-bundle/target/agent-bundle-0.1.0-SNAPSHOT-cli.jar bundle verify 
 | `POST /admin/apps/{code}/versions/{versionNo}/bundles` | 查询参数 `candidateSha256` 为 64 位小写十六进制。可选 JSON `{"profile":"lite"}`，可选档位为 `lite`、`full`。成功回执标识来源环境、发布号、报告 ID、`contentDigest`、`releaseId`、归档 SHA-256、信任版本、根公钥指纹和可下载文件名。 |
 | `GET /admin/apps/{code}/versions/{versionNo}/bundles/{releaseDigest}/{filename}` | 同一候选查询参数及去掉 `sha256:` 前缀的 `releaseDigest`。文件名固定为 `bundle.tar.zst`、`release-trust.json`、`release-trust.sig`、`SHA256SUMS` 之一。以当前公钥清单和原回执复验后返回附件。 |
 
-导出器支持已发布 CHAT 定义、内嵌或冻结模板提示词、一个模型用途及已注册的同步 HTTP 技能。技能保留原方法、相对路由、输入输出契约、访问守卫及执行语义。实际主机和凭据由部署方通过 `endpointRef` 和 `secretRef` 绑定。需要平台能力、未实现的适配器或未闭包制品时拒绝导出。接受评测和数据集来自同一候选，测试环境确认的 DEMO 结论在发布目标为 `NON_PRODUCTION` 时可用于验证。导出 dry-run 复读组装后的材料并生成内容摘要绑定回执，运行时 smoke 由安装候选执行。
+导出器支持已发布 CHAT 和符合独立运行时约束的已发布 FLOW。两类定义均使用一个已冻结的应用模型用途、内嵌或已冻结模板提示词，以及精确版本的已注册同步 HTTP 技能。技能保留原方法、相对路由、输入输出契约、访问守卫及执行语义。实际端点和凭据由部署方通过 `endpointRef` 和 `secretRef` 绑定。接受评测和数据集来自同一候选，测试环境确认的 DEMO 结论在发布目标为 `NON_PRODUCTION` 时可用于验证。导出 dry-run 复读组装后的材料并生成内容摘要绑定回执。运行时 smoke 由安装候选执行。
+
+FLOW 在签名前使用独立运行时的共用内核校验 [Graph v1.0](../agent-runtime/frozen-flow.md)，归档保留发布快照中的原图。导出逐项核对应用和节点的技能引用。同一技能多次出现时，只有 `version`、`skillVersionId` 和 `sha256` 一致才按一份技能制品交付。仅由图节点引用的启用技能在 `app/definition.json` 的 `config.skillRefs` 中标记 `explicitNodeOnly: true`。图节点可在宿主授权和副作用确认后调用，模型的工具选择不包含这些技能。应用级引用仍可进入模型工具选择，具体范围由宿主授予确定。
+
+FLOW 的模型节点共用一个应用主模型和可直接使用的系统提示词。节点模型覆盖、节点独立提示词、需要渲染或输出约定的应用模板、`CONFIRM`、`ONTOLOGY`、独立 LOOP 和图循环在签名前拒绝。检索仅使用会话内只读端口。平台服务、未实现的适配器、外部检索来源或未闭包制品均拒绝导出。
 
 ## M1 至 M2 安装交接
 
