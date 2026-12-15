@@ -58,6 +58,19 @@ public class AppService {
     @Value("${agent.security.mode:dev-hmac}")
     private String serviceSecurityMode = "dev-hmac";
 
+    private String builtinPilotTenant = "";
+    private String builtinPilotApp = "";
+
+    @Autowired
+    void builtinPilot(@Value("${agent.builtin-skills.pilot-tenant:}") String tenant,
+                      @Value("${agent.builtin-skills.pilot-app:}") String app) {
+        if ((!tenant.isEmpty() || !app.isEmpty())
+                && (tenant.isBlank() || tenant.length() > 128 || !app.matches("[A-Za-z][A-Za-z0-9_-]{0,63}")))
+            throw new IllegalStateException("内置技能试点需要有效的一组租户和应用编码");
+        builtinPilotTenant = tenant;
+        builtinPilotApp = app;
+    }
+
     @Autowired
     public void onboardingSources(OnboardingApplicationSources sources) {
         this.onboardingSources = sources;
@@ -187,6 +200,11 @@ public class AppService {
                             public void assertCapabilitySource(Map<String, Object> app) {
                                 AppService.this.assertCapabilitySource(app);
                             }
+
+                            @Override
+                            public List<Map<String, Object>> builtinDirectory(String code) {
+                                return AppService.this.builtinDirectory(code);
+                            }
                         });
         this.templates = new TemplateService(db);
         this.tx = new TransactionTemplate(manager);
@@ -269,6 +287,11 @@ public class AppService {
                         "tags",
                         "config",
                         "definition")) c.put(k, v.get(k));
+        if (v.get("config") instanceof Map<?, ?>) {
+            var config = object(v.get("config"));
+            if (AppBuiltinSkills.managed(config))
+                c.put(AppBuiltinSkills.ORIGINS, AppBuiltinSkills.refs(config).stream().map(AppBuiltinSkills::origin).toList());
+        }
         return c;
     }
 
@@ -408,6 +431,16 @@ public class AppService {
 
     public Map<String, Object> restoreVersion(String code, int version, Map<String, Object> request) {
         return lifecycle.restoreVersion(code, version, request);
+    }
+
+    public Map<String, Object> builtinSkillRefs(String code, Map<String, Object> request) {
+        return lifecycle.builtinSkillRefs(code, request);
+    }
+
+    List<Map<String, Object>> builtinDirectory(String code) {
+        if (!builtinPilotApp.equals(code) || builtinPilotTenant.isEmpty()
+                || !builtinPilotTenant.equals(tenant())) return null;
+        return AppBuiltinSkills.directory(code, remote(skillUrl, "/internal/skills/builtin?appCode=" + code));
     }
 
     public Map<String, Object> metadata(String code, Map<String, Object> body) {
@@ -730,6 +763,7 @@ public class AppService {
         var app = get(code);
         if (rev != ((Number) app.get("draftRev")).longValue() || !sha(app).equals(hash))
             throw error(412, "CANDIDATE_CHANGED", "草稿已变更，请重新评测");
+        AppBuiltinSkills.checkVersions(object(app.get("config")), object(app.get("definition")));
         var result = candidate(app);
         // 语义摘要必须在加 draftRev/versionNo 这些调用上下文之前算：它只描述候选内容本身。
         result.put("semanticDigest", AppDigest.semantic(result));
@@ -982,8 +1016,11 @@ public class AppService {
 
     /** 只读组装校验，不创建评测/模型冻结/发布报告，也不持有草稿或包行锁。 */
     public void validateCapabilityDraft(Map<String, Object> app) {
-        var config = object(app.get("config"));
+        AppBuiltinSkills.rejectClientFields(app);
+        var proposed = object(app.get("config"));
         var definition = object(app.get("definition"));
+        var config = AppBuiltinSkills.refresh(Map.of(), proposed, builtinDirectory(text(app, "code")));
+        AppBuiltinSkills.checkVersions(config, definition);
         try {
             if ("FLOW".equals(app.get("type"))) {
                 var errors = AppRules.graphErrors(definition);

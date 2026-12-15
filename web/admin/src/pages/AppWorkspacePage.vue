@@ -25,6 +25,7 @@ import AppRunsPanel from "./workspace/AppRunsPanel.vue";
 import {
   emptyAppDetail,
   parseAppDetail,
+  writableAppConfig,
   type AppDetail,
   type EvaluationSnapshot,
   type PublishedPointer,
@@ -354,7 +355,7 @@ const configSaveError = ref<{ message: string; code?: string; traceId?: string; 
 function sectionFields(detail: any, section: DraftSection): DraftObject {
   if (section === "metadata") return metadataFields(detail);
   if (section === "flow") return {definition:detail.definition,layout:detail.layout ?? {}};
-  return chatEditor.value?.normalized(detail.config) ?? detail.config ?? {};
+  return writableAppConfig(chatEditor.value?.normalized(detail.config) ?? detail.config ?? {});
 }
 async function saveSection(section: DraftSection, local: DraftObject) {
   if (busy.value || activeConflict.value || !auth.can("edit")) return false;
@@ -363,7 +364,8 @@ async function saveSection(section: DraftSection, local: DraftObject) {
   const selected = () => session.current() && path === route.fullPath;
   const appPath = "/admin/apps/" + encodeURIComponent(code.value);
   const url = section === "flow" ? "/admin/flows/" + encodeURIComponent(code.value) : appPath + (section === "config" ? "/config" : "");
-  const body = {draftRev:base.draftRev, ...(section === "config" ? {config:local} : local),
+  const draft = section === "config" ? writableAppConfig(local) : local;
+  const body = {draftRev:base.draftRev, ...(section === "config" ? {config:draft} : draft),
     ...(section === "flow" ? {expectedLayout:base.layout ?? {}} : {})};
   let saved = false;
   const requiresCheck = mergedSensitive.value;
@@ -385,7 +387,7 @@ async function saveSection(section: DraftSection, local: DraftObject) {
       if (e?.status === 409 && e.code === "DRAFT_CONFLICT") {
         invalidateCandidate();
         const detail = await api<any>(appPath);
-        if (selected()) activeConflict.value = {section,base:sectionFields(base,section),local:copyDraft(local),
+        if (selected()) activeConflict.value = {section,base:sectionFields(base,section),local:copyDraft(draft),
           remote:sectionFields(detail,section),revision:detail.draftRev,detail};
       } else if (section === "config" && [400,409,422].includes(e?.status) && e?.code) {
         configSaveError.value = {message:String(e.userMessage || e.message || "配置保存失败"),code:e.code,traceId:e.traceId};

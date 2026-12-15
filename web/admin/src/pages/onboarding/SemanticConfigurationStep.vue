@@ -4,6 +4,7 @@ import EmptyState from "../../../../shared/components/EmptyState.vue";
 /** 可嵌入原向导/集成页；实际草稿是唯一配置权威，每次保存携带服务端draftRev。 */
 import { computed, ref, watch } from 'vue';
 import { useApi, useAuth } from '../../../../shared/api';
+import { writableAppConfig } from '../../../../shared/resource-types';
 import {
   object,
   releaseSelection,
@@ -110,7 +111,7 @@ async function save(next: Record<string, unknown>, current = app.value) {
   // 服务端draftRev是唯一覆盖基线，冲突不自动重读后重试写入。
   const saved = await api<SemanticApp>(`/admin/apps/${encodeURIComponent(current.code)}/config`, 'PUT', {
     draftRev: current.draftRev,
-    config: next
+    config: writableAppConfig(next)
   });
   if (saved.code !== current.code || saved.draftRev <= current.draftRev)
     throw Error('应用配置回执未递增修订，请刷新核对');

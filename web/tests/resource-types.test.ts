@@ -7,7 +7,24 @@ import {
   parseConnectionProfileList,
   parseConnectionProfileView,
   parsePreflightPreview,
+  writableAppConfig,
 } from "../shared/resource-types";
+
+it("only submits client-editable fields when saving a loaded App draft", () => {
+  const loaded = {
+    builtinSkillRefs: [{ code: "document", version: 3 }],
+    builtinOrigins: [{ platformBuiltin: true }],
+    skillRefs: [{ code: "selected", version: 2 }],
+    capabilityPackages: [{ packageId: "platform-docs" }],
+    systemPrompt: "draft",
+  };
+  expect(writableAppConfig(loaded)).toEqual({
+    skillRefs: loaded.skillRefs,
+    capabilityPackages: loaded.capabilityPackages,
+    systemPrompt: loaded.systemPrompt,
+  });
+  expect(loaded.builtinSkillRefs).toHaveLength(1);
+});
 
 describe("连接档案边界收窄", () => {
   it("非法形状返回 null/空数组；多余键不进入类型面", () => {

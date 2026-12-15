@@ -101,7 +101,7 @@ public class AppAuthorityTransport {
         long deadline = now + budget;
         String method = body == null ? "GET" : "POST";
         URI relative = path(path);
-        Endpoint endpoint = endpoint(base, relative.getRawPath(), method);
+        Endpoint endpoint = endpoint(base, relative, method);
         byte[] payload = body == null ? null : Json.write(body).getBytes(StandardCharsets.UTF_8);
         if (payload != null && payload.length > MAX_BYTES)
             throw new PlatformException(413, "DEPENDENCY_REQUEST_SIZE", "服务请求超过2MiB预算");
@@ -192,17 +192,22 @@ public class AppAuthorityTransport {
         return new Outbound(ticket.value(), null);
     }
 
-    private Endpoint endpoint(String base, String rawPath, String method) {
+    private Endpoint endpoint(String base, URI relative, String method) {
         final String origin;
         try {
             origin = origin(base);
         } catch (IllegalArgumentException | NullPointerException failure) {
             throw new PlatformException(403, "AUTHORITY_ROUTE_FORBIDDEN", "出站服务地址不在部署目录");
         }
-        PathContainer candidate = PathContainer.parsePath(rawPath);
+        PathContainer candidate = PathContainer.parsePath(relative.getRawPath());
+        String query = relative.getRawQuery();
+        boolean builtinDirectory = "GET".equals(method) && "/internal/skills/builtin".equals(relative.getRawPath())
+                && query != null && query.matches("appCode=[A-Za-z][A-Za-z0-9_-]{0,63}");
         var matched = endpoints.stream()
                 .filter(row -> row.origin().equals(origin) && row.route().method().equals(method)
                         && row.pattern().matches(candidate))
+                // The directory handler requires appCode. An ordinary skill may already use the code "builtin".
+                .filter(row -> "skill.builtin.read".equals(row.route().action()) == builtinDirectory)
                 .toList();
         if (matched.size() != 1)
             throw new PlatformException(403, "AUTHORITY_ROUTE_FORBIDDEN", "出站路径没有唯一的已登记应用能力");
@@ -218,7 +223,7 @@ public class AppAuthorityTransport {
                     || raw.contains(";") || raw.contains("\\") || !raw.equals(uri.normalize().getRawPath())
                     || raw.codePoints().anyMatch(code -> code > 127 || Character.isISOControl(code) || Character.isWhitespace(code)))
                 throw new IllegalArgumentException();
-            // query 只随已经匹配的 handler 发送，不能参与 handler/target 选择。
+            // Query cannot change the origin or path. The registered builtin handler has an appCode discriminator.
             return uri;
         } catch (IllegalArgumentException | NullPointerException failure) {
             throw new PlatformException(400, "AUTHORITY_ROUTE_INVALID", "出站必须使用未编码的本地登记路径");

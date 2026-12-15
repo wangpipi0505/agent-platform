@@ -216,6 +216,13 @@ export interface AppDetail {
   config?: unknown
 }
 
+export function writableAppConfig(value: Record<string, unknown>): Record<string, unknown> {
+  const config = { ...value };
+  delete config.builtinSkillRefs;
+  delete config.builtinOrigins;
+  return config;
+}
+
 const asStringOr = (value: unknown, fallback = ""): string =>
   typeof value === "string" ? value : fallback;
 

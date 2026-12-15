@@ -121,6 +121,12 @@ public class AppController {
         return ApiResponse.ok(apps.save(code, b, false));
     }
 
+    @PostMapping("/admin/apps/{code}/draft/builtin-skill-refs")
+    public Object builtinSkillRefs(@PathVariable String code, @RequestBody Map<String, Object> request) {
+        require(PlatformAccessService.BUILD, code);
+        return ApiResponse.ok(apps.builtinSkillRefs(code, request));
+    }
+
     @GetMapping("/admin/flows/{code}")
     public Object flow(@PathVariable String code) {
         require(PlatformAccessService.VIEW, code);

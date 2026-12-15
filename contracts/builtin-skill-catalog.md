@@ -22,6 +22,16 @@
 - App 与 Engine 使用 `skill.builtin.read` 服务动作。App 草稿链先经 App 域核对编辑授权，并使用当前主体的 `platform-build` 根。Engine 使用精确的 `app-version` 根，`appCode` 必须与根资源中的 App 一致。两个调用来源均继续由已验租户和唯一试点 App 限定。
 - App 显式停用或恢复由 App 域在专用路由处理。App 持久化 `reason`、`updatedBy` 和 `draftRevision`，随该发布冻结。平台紧急状态仍归技能域，App 恢复前读取并复核目录状态。
 
+## App 草稿接口与试点配置
+
+App 部署通过 `agent.builtin-skills.pilot-tenant` 与 `agent.builtin-skills.pilot-app` 指定一组租户和 App，两项均空时关闭目录读取。部署配置限定允许查询的范围，实际技能版本、摘要和启用状态仍取自技能域已登记的同一组租户和 App。其它应用走原保存路径。试点读取失败会阻止本次刷新，既有草稿和发布快照可按原内容读取。
+
+`POST /admin/apps/{code}/draft/builtin-skill-refs` 要求当前主体拥有该 App 的编辑权限。请求仅收 `requestId`、`skillCode`、`action`（`disable` 或 `enable`）和非空 `reason`（至多 512 字符）。响应返回该 App、技能、动作、原因、操作人和应用的草稿修订。App 状态写入与 `lifecycle_log` 回执在同一个事务完成。原主体用相同请求重试取得原修订，重用请求号修改主体或参数返回 409 `BUILTIN_REQUEST_CONFLICT`。目录已紧急停用时拒绝恢复。专用入口保留当前草稿钉住的版本，普通保存时刷新版本。
+
+普通创建、保存、复制及恢复请求出现 `builtinSkillRefs` 或 `builtinOrigins` 时返回 400 `BUILTIN_SKILL_FIELDS_READ_ONLY`。复制按目标 App 的目录生成内置项。恢复旧版到草稿时保留该 App 当前的显式停用，使用当前登记的内置版本，原发布快照保持原内容。App 自选工具与能力包来源继续遵循原来源校验。
+
+`config.builtinSkillRefs` 保存 `code`、`version`、`skillVersionId`、`sha256`、`displayOrder`、`directoryRevision` 和 `platformEnabled`。App 停用时附加 `disabledReason`、`disabledBy` 和 `disabledDraftRev`。候选与发布顶层 `builtinOrigins` 按同一份配置生成，标记 `platformBuiltin` 及 `ACTIVE` 或 `DISABLED`，进入候选摘要。候选和发布的 `dependencyVersions.skillRefs` 共用经评测固定的记录，包含合并后的精确版本与来源。目录普通换版在下一次草稿保存时生效。
+
 ## App 与 Engine 共用合并
 
 `BuiltinSkillSources.merge(List<Contribution>)` 接收已经过相应入口验证的来源。 `Pin(skillCode, skillVersion, skillVersionId, skillSha256)` 固定精确版本。 `Origin(kind, visibility, provenance, appDisable)` 保留每份可信来源材料，类别为 `BUILTIN`、`APP_SELECTED`、`CAPABILITY_PACKAGE` 和 `FLOW_NODE`。能力包可保留其原有工具标识、包版本及摘要，节点保留自己的可见性、节点标识和工具档案。 [纯合并实现](../admin-common/src/main/java/cn/agentplatform/common/BuiltinSkillSources.java)

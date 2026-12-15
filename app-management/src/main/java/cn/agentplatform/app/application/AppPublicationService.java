@@ -117,6 +117,7 @@ public class AppPublicationService {
         port.assertCapabilitySource(app);
         var config = AppService.object(app.get("config"));
         var definition = AppService.object(app.get("definition"));
+        AppBuiltinSkills.checkVersions(config, definition);
         String hash = AppService.sha(app);
         long rev = ((Number) app.get("draftRev")).longValue();
         var checks = new ArrayList<Map<String, Object>>();
@@ -789,6 +790,16 @@ public class AppPublicationService {
 
     public List<Map<String, Object>> skillRefs(
             Map<String, Object> config, Map<String, Object> definition) {
+        var refs = legacySkillRefs(config, definition);
+        if (!AppBuiltinSkills.managed(config)) return refs;
+        var present = new HashSet<>();
+        refs.forEach(ref -> present.add(ref.get("code")));
+        for (var ref : AppBuiltinSkills.refs(config))
+            if (AppBuiltinSkills.enabled(ref) && present.add(ref.get("code"))) refs.add(ref);
+        return refs;
+    }
+
+    private static List<Map<String, Object>> legacySkillRefs(Map<String, Object> config, Map<String, Object> definition) {
         var refs = new ArrayList<Map<String, Object>>(AppService.objects(config.get("skillRefs")));
         for (var node : AppService.objects(definition.get("nodes")))
             if (node.get("skillRef") instanceof Map) refs.add(AppService.object(node.get("skillRef")));
@@ -796,29 +807,120 @@ public class AppPublicationService {
     }
 
     List<Map<String, Object>> publicationSkills(Map<String, Object> app) {
-        var pinned = new ArrayList<Map<String, Object>>();
-        for (var ref : skillRefs(AppService.object(app.get("config")), AppService.object(app.get("definition")))) {
-            var version = resolveSkill(ref);
-            var id = Json.tree(version.get("skillVersionId"));
-            var sha = Objects.toString(version.get("sha256"), "");
-            if (!id.isIntegralNumber() || !id.canConvertToLong() || id.longValue() < 1 || !sha.matches("[a-f0-9]{64}"))
-                throw new IllegalArgumentException("技能注册记录缺少精确版本标识或摘要");
-            var pin = new LinkedHashMap<String, Object>(ref);
-            for (var field : Map.of("skillVersionId", (Object) id.longValue(), "sha256", sha).entrySet()) {
-                if (pin.containsKey(field.getKey()) && !Objects.toString(pin.get(field.getKey()), "").equals(field.getValue().toString()))
-                    throw new IllegalArgumentException("草稿技能标识或摘要与注册记录不符");
-                pin.put(field.getKey(), field.getValue());
+        var config = AppService.object(app.get("config"));
+        var definition = AppService.object(app.get("definition"));
+        if (!AppBuiltinSkills.managed(config))
+            return legacySkillRefs(config, definition).stream().map(this::publishedSkill).toList();
+        AppBuiltinSkills.checkVersions(config, definition);
+        var sources = new ArrayList<BuiltinSkillSources.Contribution>();
+        var declarations = new LinkedHashMap<String, Map<String, Object>>();
+        var packages = packageSkillOrigins(config);
+        for (var ref : AppService.objects(config.get("skillRefs"))) {
+            var published = publishedSkill(ref);
+            var pin = AppBuiltinSkills.pin(published);
+            declarations.putIfAbsent(pin.skillCode(), published);
+            var packageSources = packages.get(pin.skillCode());
+            if (packageSources == null) {
+                sources.add(contribution(pin, BuiltinSkillSources.Kind.APP_SELECTED,
+                        BuiltinSkillSources.Visibility.APPLICATION, ref, null));
+            } else {
+                // EX-10 writes the App skillRefs as the projection of its resolved package bindings.
+                for (var origin : packageSources) {
+                    if (!pin.equals(AppBuiltinSkills.pin(origin))) throw AppBuiltinSkills.conflict(pin.skillCode());
+                    sources.add(contribution(pin, BuiltinSkillSources.Kind.CAPABILITY_PACKAGE,
+                            BuiltinSkillSources.Visibility.APPLICATION, origin, null));
+                }
             }
-            if ("PLAN".equals(ref.get("usage"))) {
-                var guard = AppService.object(version.getOrDefault("guard", Map.of()));
-                if (ref.containsKey("guard") && !Json.canonical(guard).equals(Json.canonical(ref.get("guard"))))
-                    throw new IllegalArgumentException("独立技能守卫声明与注册版本不符");
-                pin.put("guard", guard);
-            }
-            pin.putIfAbsent("enabled", true);
-            pinned.add(pin);
         }
-        return pinned;
+        for (var node : AppService.objects(definition.get("nodes"))) {
+            if (node.get("skillRef") instanceof Map<?, ?> binding) {
+                var ref = AppService.object(binding);
+                var published = publishedSkill(ref);
+                var pin = AppBuiltinSkills.pin(published);
+                declarations.putIfAbsent(pin.skillCode(), published);
+                var origin = new LinkedHashMap<>(ref);
+                origin.put("nodeId", AppService.text(node, "id"));
+                if (node.containsKey("toolProfile")) origin.put("toolProfile", node.get("toolProfile"));
+                sources.add(contribution(pin, BuiltinSkillSources.Kind.FLOW_NODE, BuiltinSkillSources.Visibility.NODE_ONLY,
+                        origin, null));
+            }
+        }
+        for (var ref : AppBuiltinSkills.refs(config)) {
+            var pin = AppBuiltinSkills.pin(ref);
+            if (AppBuiltinSkills.enabled(ref)) {
+                var published = publishedSkill(ref);
+                if (!pin.equals(AppBuiltinSkills.pin(published))) throw AppBuiltinSkills.conflict(pin.skillCode());
+                declarations.putIfAbsent(pin.skillCode(), published);
+            }
+            var decision = ref.containsKey("disabledReason")
+                    ? new BuiltinSkillSources.AppDisable((String) ref.get("disabledReason"),
+                            AppService.text(ref, "disabledBy"), AppService.number(ref, "disabledDraftRev")) : null;
+            var origin = AppBuiltinSkills.origin(ref);
+            origin.put("enabled", AppBuiltinSkills.enabled(ref));
+            sources.add(contribution(pin, BuiltinSkillSources.Kind.BUILTIN, BuiltinSkillSources.Visibility.APPLICATION,
+                    origin, decision));
+        }
+        var frozen = new ArrayList<Map<String, Object>>();
+        for (var tool : BuiltinSkillSources.merge(sources)) {
+            String code = tool.pin().skillCode();
+            if (!tool.active() && !declarations.containsKey(code)) continue;
+            var recorded = new LinkedHashMap<>(declarations.get(code));
+            recorded.keySet().removeAll(Set.of("platformEnabled", "directoryRevision", "displayOrder",
+                    "disabledReason", "disabledBy", "disabledDraftRev"));
+            recorded.put("enabled", tool.active());
+            recorded.put("applicationVisible", tool.applicationVisible());
+            recorded.put("origins", tool.origins().stream().map(origin -> Map.of(
+                    "kind", origin.kind().name(), "visibility", origin.visibility().name(),
+                    "source", origin.provenance())).toList());
+            frozen.add(recorded);
+        }
+        return frozen;
+    }
+
+    private static Map<String, List<Map<String, Object>>> packageSkillOrigins(Map<String, Object> config) {
+        var bySkill = new LinkedHashMap<String, List<Map<String, Object>>>();
+        for (var source : AppService.objects(config.get("capabilityPackages"))) {
+            for (var binding : AppService.objects(source.get("bindings"))) {
+                String code = AppService.text(binding, "skillCode");
+                var origin = new LinkedHashMap<>(binding);
+                origin.put("code", code);
+                for (String field : List.of("packageVersionId", "packageId", "mappingSha256", "sessionSourceId"))
+                    if (source.containsKey(field)) origin.put(field, source.get(field));
+                if (source.containsKey("version")) origin.put("packageVersion", source.get("version"));
+                if (source.containsKey("sha256")) origin.put("packageSha256", source.get("sha256"));
+                bySkill.computeIfAbsent(code, ignored -> new ArrayList<>()).add(origin);
+            }
+        }
+        return bySkill;
+    }
+
+    private static BuiltinSkillSources.Contribution contribution(BuiltinSkillSources.Pin pin,
+            BuiltinSkillSources.Kind kind, BuiltinSkillSources.Visibility visibility, Map<String, Object> provenance,
+            BuiltinSkillSources.AppDisable decision) {
+        return new BuiltinSkillSources.Contribution(pin,
+                new BuiltinSkillSources.Origin(kind, visibility, Json.tree(provenance).deepCopy(), decision));
+    }
+
+    private Map<String, Object> publishedSkill(Map<String, Object> ref) {
+        var version = resolveSkill(ref);
+        var id = Json.tree(version.get("skillVersionId"));
+        var sha = Objects.toString(version.get("sha256"), "");
+        if (!id.isIntegralNumber() || !id.canConvertToLong() || id.longValue() < 1 || !sha.matches("[a-f0-9]{64}"))
+            throw new IllegalArgumentException("技能注册记录缺少精确版本标识或摘要");
+        var pin = new LinkedHashMap<String, Object>(ref);
+        for (var field : Map.of("skillVersionId", (Object) id.longValue(), "sha256", sha).entrySet()) {
+            if (pin.containsKey(field.getKey()) && !Objects.toString(pin.get(field.getKey()), "").equals(field.getValue().toString()))
+                throw new IllegalArgumentException("草稿技能标识或摘要与注册记录不符");
+            pin.put(field.getKey(), field.getValue());
+        }
+        if ("PLAN".equals(ref.get("usage"))) {
+            var guard = AppService.object(version.getOrDefault("guard", Map.of()));
+            if (ref.containsKey("guard") && !Json.canonical(guard).equals(Json.canonical(ref.get("guard"))))
+                throw new IllegalArgumentException("独立技能守卫声明与注册版本不符");
+            pin.put("guard", guard);
+        }
+        pin.putIfAbsent("enabled", true);
+        return pin;
     }
 
     private Map<String, Object> resolveSkill(Map<String, Object> ref) {
@@ -853,6 +955,8 @@ public class AppPublicationService {
             Map<String, Object> config, Map<String, Object> definition, boolean guards) {
         var resolvedGoalSkills = new HashMap<String, Map<String, Object>>();
         var enabledGoalSkills = new HashSet<String>();
+        var explicit = new HashSet<>();
+        legacySkillRefs(config, definition).forEach(ref -> explicit.add(ref.get("code")));
         for (var ref : skillRefs(config, definition)) {
             String skillCode = AppService.text(ref, "code");
             long version = AppService.number(ref, "version");
@@ -861,6 +965,11 @@ public class AppPublicationService {
             if (!Boolean.FALSE.equals(ref.get("enabled"))) enabledGoalSkills.add(skillCode);
             if (guards) {
                 var guard = AppService.object(skill.getOrDefault("guard", Map.of()));
+                if (AppBuiltinSkills.managed(config) && !explicit.contains(skillCode)) {
+                    // The runtime evaluates this default against the user's actual role and attributes.
+                    RoleGuard.parse(Json.tree(guard));
+                    continue;
+                }
                 // A standalone plan may declare the skill's exact guard on the reference. The app's
                 // own guard still applies to all admissions and the registry checks the skill guard at execution.
                 boolean separate = "PLAN".equals(ref.get("usage")) && ref.containsKey("guard");

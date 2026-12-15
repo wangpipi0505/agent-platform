@@ -50,6 +50,11 @@ public class AppLifecycleService {
 
         /** 能力包来源校验：带能力包的应用不能脱离其冻结来源。 */
         void assertCapabilitySource(Map<String, Object> app);
+
+        /** 同根读取试点目录。未启用试点入口时返回 null。 */
+        default List<Map<String, Object>> builtinDirectory(String code) {
+            return null;
+        }
     }
 
     private final JdbcTemplate db;
@@ -86,6 +91,7 @@ public class AppLifecycleService {
     }
 
     public Map<String, Object> create(Map<String, Object> body) {
+        AppBuiltinSkills.rejectClientFields(body);
         String code = text(body, "code"), name = text(body, "name"), type = text(body, "type");
         if (!code.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") || !Set.of("CHAT", "FLOW").contains(type))
             throw err(400, "INVALID_INPUT", "应用编码或类型无效");
@@ -96,7 +102,7 @@ public class AppLifecycleService {
                 throw err(400, "INVALID_INPUT", "创建时仅提供模板编码与精确版本，摘要由服务端固定");
             initialConfig = port.templateConfig(Map.of("promptSource", "TEMPLATE", "promptRefs", List.of(reference)));
         }
-        final var config = initialConfig;
+        var config = AppBuiltinSkills.refresh(Map.of(), initialConfig, port.builtinDirectory(code));
         return tx.execute(
                 status -> {
                     db.update(
@@ -125,6 +131,7 @@ public class AppLifecycleService {
     }
 
     public Map<String, Object> copy(String sourceCode, Map<String, Object> body) {
+        AppBuiltinSkills.rejectClientFields(body);
         if (!(body.get("code") instanceof String) || !(body.get("name") instanceof String))
             throw err(400, "INVALID_INPUT", "新应用编码和名称必须为字符串");
         String code = text(body, "code"), name = text(body, "name");
@@ -147,14 +154,18 @@ public class AppLifecycleService {
                             db.update("insert into app.capability_app_binding(tenant_id,app_id,app_code,package_version_id,source)"
                                             + " select tenant_id,?,?,package_version_id,source from app.capability_app_binding where tenant_id=? and app_id=?",
                                     target.get("id"), code, tenant(), source.get("id"));
+                        var targetConfig = AppBuiltinSkills.refresh(object(target.get("config")),
+                                AppBuiltinSkills.editable(object(source.get("config"))), null);
+                        var definition = object(source.get("definition"));
+                        AppBuiltinSkills.checkVersions(targetConfig, definition);
                         // 只复制编排输入并保留用户模型/技能引用；冻结模型、评测/预检/发布证据及集成凭据
                         // 绑定源应用身份，新草稿必须重新生成，不能据此继承发布许可。
                         db.update(
                                 "update app.app_draft set"
                                     + " config=?::jsonb,definition=?::jsonb,layout=?::jsonb where"
                                     + " tenant_id=? and app_code=?",
-                                Json.write(source.get("config")),
-                                Json.write(source.get("definition")),
+                                Json.write(targetConfig),
+                                Json.write(definition),
                                 Json.write(source.get("layout")),
                                 tenant(),
                                 code);
@@ -171,6 +182,12 @@ public class AppLifecycleService {
     }
 
     public Map<String, Object> save(String code, Map<String, Object> body, boolean flow) {
+        return save(code, body, flow, null, true);
+    }
+
+    private Map<String, Object> save(String code, Map<String, Object> body, boolean flow,
+                                     Map<String, Object> restoredDefinition, boolean refreshBuiltins) {
+        AppBuiltinSkills.rejectClientFields(body);
         return tx.execute(
                 s -> {
                     var old = port.load(code, true);
@@ -189,20 +206,25 @@ public class AppLifecycleService {
                         throw err(409, "DRAFT_CONFLICT", "画布布局已被更新，请核对最新布局");
                     String field = flow ? "definition" : "config";
                     Map<String, Object> value = object(body.get(field));
-                    if (!flow) value = port.templateConfig(value);
+                    var priorConfig = object(old.get("config"));
+                    var config = flow ? priorConfig : port.templateConfig(value);
+                    if (refreshBuiltins)
+                        config = AppBuiltinSkills.refresh(priorConfig, config, port.builtinDirectory(code));
+                    var definition = flow ? value : object(old.get("definition"));
                     var checked = new LinkedHashMap<String, Object>(old);
-                    checked.put(field, value);
+                    checked.put("config", config);
+                    checked.put("definition", restoredDefinition == null ? definition : restoredDefinition);
                     try {
                         RoleGuard.parse(Json.tree(object(checked.get("config"))).path("guard"));
                     } catch (IllegalArgumentException invalid) {
                         throw err(400, "INVALID_GUARD", invalid.getMessage());
                     }
-                    if (object(old.get("config")).containsKey("capabilityPackages")
-                            && !object(checked.get("config")).containsKey("capabilityPackages"))
+                    if (priorConfig.containsKey("capabilityPackages") && !config.containsKey("capabilityPackages"))
                         throw err(409, "CAPABILITY_SOURCE_CONFLICT", "不能移除应用的能力包来源");
                     port.assertCapabilitySource(checked);
-                    boolean changed =
-                            !AppRules.canonical(value).equals(AppRules.canonical(old.get(field)));
+                    AppBuiltinSkills.checkVersions(config, object(checked.get("definition")));
+                    boolean changed = !AppRules.canonical(config).equals(AppRules.canonical(priorConfig))
+                            || !AppRules.canonical(definition).equals(AppRules.canonical(old.get("definition")));
                     Object layout =
                             flow
                                     ? body.getOrDefault("layout", old.get("layout"))
@@ -210,10 +232,11 @@ public class AppLifecycleService {
                     if (!(layout instanceof Map)) throw err(400, "INVALID_INPUT", "layout必须为对象");
                     db.update(
                             "update app.app_draft set "
-                                    + field
-                                    + "=?::jsonb,layout=?::jsonb,draft_rev=draft_rev+?,draft_no=draft_no+?,updated_at=now()"
+                                    + "config=?::jsonb,definition=?::jsonb,layout=?::jsonb,"
+                                    + "draft_rev=draft_rev+?,draft_no=draft_no+?,updated_at=now()"
                                     + " where tenant_id=? and app_code=?",
-                            Json.write(value),
+                            Json.write(config),
+                            Json.write(definition),
                             Json.write(layout),
                             changed ? 1 : 0,
                             changed && old.get("status").equals("PUBLISHED") ? 1 : 0,
@@ -239,6 +262,7 @@ public class AppLifecycleService {
     /** Restoring uses the normal validators and CAS inside one transaction. A published snapshot
      * excludes canvas coordinates; retain the current layout only if the graph itself is unchanged. */
     public Map<String, Object> restoreVersion(String code, int version, Map<String, Object> request) {
+        AppBuiltinSkills.rejectClientFields(request);
         return tx.execute(status -> {
             var old = port.load(code, true);
             long expected = number(request, "draftRev");
@@ -246,16 +270,23 @@ public class AppLifecycleService {
             var snapshot = port.version(code, version);
             if (!(snapshot.get("name") instanceof String) || !(snapshot.get("config") instanceof Map))
                 throw err(409, "VERSION_SNAPSHOT_INCOMPLETE", "旧版快照缺少可恢复的应用配置");
-            var draft = save(code, Map.of("draftRev", expected, "config", snapshot.get("config")), false);
-            if ("FLOW".equals(old.get("type"))) {
-                var definition = snapshot.get("definition");
-                if (!(definition instanceof Map)) throw err(409, "VERSION_SNAPSHOT_INCOMPLETE", "旧版流程快照缺少定义");
+            boolean flow = "FLOW".equals(old.get("type"));
+            if (flow && !(snapshot.get("definition") instanceof Map))
+                throw err(409, "VERSION_SNAPSHOT_INCOMPLETE", "旧版流程快照缺少定义");
+            var definition = flow ? object(snapshot.get("definition")) : null;
+            var draft = save(code, Map.of("draftRev", expected, "config",
+                    AppBuiltinSkills.editable(object(snapshot.get("config")))), false, definition, true);
+            if (flow) {
                 var layout = Objects.equals(old.get("definition"), definition) ? old.get("layout") : Map.of();
-                draft = save(code, Map.of("draftRev", draft.get("draftRev"), "definition", definition, "layout", layout), true);
+                draft = save(code, Map.of("draftRev", draft.get("draftRev"), "definition", definition, "layout", layout),
+                        true, null, false);
             }
             var fields = new LinkedHashMap<>(snapshot);
+            fields.remove(AppBuiltinSkills.ORIGINS);
+            fields.remove("config");
+            fields.remove("definition");
             fields.put("draftRev", draft.get("draftRev"));
-            var result = metadata(code, fields);
+            var result = metadata(code, fields, false);
             log(code, "RESTORE_DRAFT", String.valueOf(old.get("status")), "DRAFT",
                     Map.of("versionNo", version, "previousDraftRev", expected));
             return result;
@@ -263,6 +294,11 @@ public class AppLifecycleService {
     }
 
     public Map<String, Object> metadata(String code, Map<String, Object> body) {
+        return metadata(code, body, true);
+    }
+
+    private Map<String, Object> metadata(String code, Map<String, Object> body, boolean refreshBuiltins) {
+        AppBuiltinSkills.rejectClientFields(body);
         return tx.execute(
                 status -> {
                     var old = port.load(code, true);
@@ -270,6 +306,10 @@ public class AppLifecycleService {
                         throw err(409, "DRAFT_CONFLICT", "请刷新草稿");
                     if (Set.of("DISABLED", "ARCHIVED").contains(old.get("status")))
                         throw err(409, "APP_STATE", "请先启用应用");
+                    var priorConfig = object(old.get("config"));
+                    var config = refreshBuiltins
+                            ? AppBuiltinSkills.refresh(priorConfig, priorConfig, port.builtinDirectory(code)) : priorConfig;
+                    AppBuiltinSkills.checkVersions(config, object(old.get("definition")));
                     db.update(
                             "update app.application set"
                                 + " name=?,description=?,domain=?,biz_category=?,tags=?::jsonb,status='DRAFT',updated_at=now()"
@@ -283,8 +323,9 @@ public class AppLifecycleService {
                             code);
                     db.update(
                             "update app.app_draft set"
-                                    + " draft_rev=draft_rev+1,draft_no=draft_no+?,updated_at=now()"
+                                    + " config=?::jsonb,draft_rev=draft_rev+1,draft_no=draft_no+?,updated_at=now()"
                                     + " where tenant_id=? and app_code=?",
+                            Json.write(config),
                             old.get("status").equals("PUBLISHED") ? 1 : 0,
                             tenant(),
                             code);
@@ -296,6 +337,54 @@ public class AppLifecycleService {
                             Map.of("previousDraftRev", old.get("draftRev"), "scope", "METADATA"));
                     return port.reload(code);
                 });
+    }
+
+    public Map<String, Object> builtinSkillRefs(String code, Map<String, Object> body) {
+        if (!body.keySet().equals(Set.of("requestId", "skillCode", "action", "reason"))
+                || !(body.get("requestId") instanceof String requestId) || !requestId.matches("[A-Za-z0-9_-]{1,64}")
+                || !(body.get("skillCode") instanceof String skill) || !skill.matches("[A-Za-z][A-Za-z0-9_-]{0,63}")
+                || !(body.get("action") instanceof String action) || !Set.of("disable", "enable").contains(action)
+                || !(body.get("reason") instanceof String reason) || reason.isBlank() || reason.length() > 512)
+            throw err(400, "INVALID_BUILTIN_SKILL_REQUEST", "需要有效请求号、内置技能、启停动作与原因");
+        return tx.execute(status -> {
+            var old = port.load(code, true);
+            var actor = Actor.current().principalId();
+            // The app lock also serializes receipt lookup and insertion for the same request number.
+            var receipts = db.queryForList("""
+                    select detail::text from app.lifecycle_log
+                    where tenant_id=? and app_code=? and action='BUILTIN_SKILL_STATE'
+                      and detail->>'requestId'=? and detail->>'appId'=?
+                    """, String.class, tenant(), code, requestId, old.get("id").toString());
+            if (!receipts.isEmpty()) {
+                var receipt = object(Json.read(receipts.getFirst(), Object.class));
+                if (!actor.equals(receipt.get("updatedBy")) || !skill.equals(receipt.get("skillCode"))
+                        || !action.equals(receipt.get("action")) || !reason.equals(receipt.get("reason")))
+                    throw err(409, "BUILTIN_REQUEST_CONFLICT", "请求号已用于其他内置技能操作");
+                return receipt;
+            }
+            if (Set.of("DISABLED", "ARCHIVED").contains(old.get("status")))
+                throw err(409, "APP_STATE", "请先重新启用应用");
+            var directory = port.builtinDirectory(code);
+            if (directory == null)
+                throw err(404, "BUILTIN_SKILL_NOT_FOUND", "此应用未登记该内置技能");
+            var prior = object(old.get("config"));
+            var current = directory.stream().filter(ref -> skill.equals(ref.get("code"))).findFirst()
+                    .orElseThrow(() -> err(404, "BUILTIN_SKILL_NOT_FOUND", "此应用未登记该内置技能"));
+            long revision = number(old, "draftRev") + 1;
+            var changed = AppBuiltinSkills.change(prior, skill, action, reason, actor, revision,
+                    Boolean.TRUE.equals(current.get("platformEnabled")));
+            AppBuiltinSkills.checkVersions(changed, object(old.get("definition")));
+            db.update("""
+                    update app.app_draft set config=?::jsonb,draft_rev=?,draft_no=draft_no+?,updated_at=now()
+                    where tenant_id=? and app_code=?
+                    """, Json.write(changed), revision, "PUBLISHED".equals(old.get("status")) ? 1 : 0, tenant(), code);
+            db.update("update app.application set status='DRAFT',updated_at=now() where tenant_id=? and code=?",
+                    tenant(), code);
+            var receipt = Map.<String, Object>of("requestId", requestId, "appId", old.get("id"), "appCode", code,
+                    "skillCode", skill, "action", action, "reason", reason, "updatedBy", actor, "draftRev", revision);
+            log(code, "BUILTIN_SKILL_STATE", old.get("status").toString(), "DRAFT", receipt);
+            return receipt;
+        });
     }
 
     /** 生命周期日志：发布路径也复用同一写入点，避免两处各写一份 from/to 语义。 */
