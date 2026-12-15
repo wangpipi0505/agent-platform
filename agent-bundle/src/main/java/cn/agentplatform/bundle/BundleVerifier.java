@@ -25,7 +25,7 @@ public final class BundleVerifier {
                 expectedArchiveDigest).result();
     }
 
-    public record VerifiedDelivery(Result result, String appCode, List<String> sidecarPaths) {
+    public record VerifiedDelivery(Result result, String appCode, List<String> sidecarPaths, BundleModels models) {
         public VerifiedDelivery {
             sidecarPaths = List.copyOf(sidecarPaths);
         }
@@ -50,9 +50,9 @@ public final class BundleVerifier {
         if (!digest.equals(manifest.path("contentDigest").textValue())) {
             throw new BundleRejectedException("BUNDLE_CONTENT_DIGEST_MISMATCH", "Bundle contentDigest does not match");
         }
-        verifyDocuments(manifest, inventory, digest);
+        var models = verifyDocuments(manifest, inventory, digest);
         var result = new Result(releaseId, digest, inventory.archiveDigest(), profile, trust.version());
-        return new VerifiedDelivery(result, manifest.path("appCode").textValue(), sidecars);
+        return new VerifiedDelivery(result, manifest.path("appCode").textValue(), sidecars, models);
     }
 
     private static void verifyFiles(JsonNode files, Inventory inventory) {
@@ -102,9 +102,9 @@ public final class BundleVerifier {
         return List.copyOf(sidecars);
     }
 
-    private static void verifyDocuments(JsonNode manifest, Inventory inventory, String digest) {
+    private static BundleModels verifyDocuments(JsonNode manifest, Inventory inventory, String digest) {
         BundleJson.parse(inventory.file(DEFINITION).document());
-        BundleModels.read(inventory.file(MODELS).document());
+        var models = BundleModels.read(inventory.file(MODELS).document());
         BundleJson.parse(inventory.file(SBOM).document());
         matchDocument(manifest, inventory, "runtimePolicy", POLICY);
         matchDocument(manifest, inventory, "diagnostics", DIAGNOSTICS);
@@ -135,6 +135,7 @@ public final class BundleVerifier {
                 || !digest.equals(report.path("contentDigest").textValue())) {
             throw new BundleRejectedException("BUNDLE_REPORT_MISMATCH", "Bundle reports do not bind the frozen candidate and content");
         }
+        return models;
     }
 
     private static void matchDocument(JsonNode manifest, Inventory inventory, String field, String file) {

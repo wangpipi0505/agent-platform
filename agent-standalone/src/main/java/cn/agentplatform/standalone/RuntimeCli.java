@@ -16,6 +16,9 @@ public final class RuntimeCli {
     private static final Map<String, Set<String>> OPTIONS = Map.of(
             "install", Set.of("config", "bundle", "delivery-root", "profile", "release-id", "archive-sha256"),
             "check", Set.of("config"),
+            "models", Set.of("config"),
+            "model-apply", Set.of("config", "settings"),
+            "model-check", Set.of("config"),
             "trust-update", Set.of("config", "trust-list", "trust-signature"));
 
     private RuntimeCli() {}
@@ -58,10 +61,21 @@ public final class RuntimeCli {
                 yield Map.of("status", "ACTIVE", "installation", installed);
             }
             case "check" -> Map.of("status", "ACTIVE", "installation", runtime.installed());
+            case "models" -> Map.of("connections", models(options, runtime).list());
+            case "model-apply" -> Map.of("connections", models(options, runtime).apply(path(options, "settings")));
+            case "model-check" -> {
+                models(options, runtime).check();
+                yield Map.of("status", "OK");
+            }
             case "trust-update" -> Map.of("status", "ACCEPTED",
                     "trustVersion", runtime.updateTrust(path(options, "trust-list"), path(options, "trust-signature")));
             default -> throw usage();
         };
+    }
+
+    private static RuntimeModels models(Map<String, String> options, RuntimeInstaller runtime)
+            throws IOException, SQLException {
+        return new RuntimeModels(path(options, "config"), runtime.modelRequirements(), Clock.systemUTC());
     }
 
     private static Path path(Map<String, String> options, String name) {
@@ -71,7 +85,7 @@ public final class RuntimeCli {
 
     private static InstallRejected usage() {
         return new InstallRejected("RUNTIME_CLI_USAGE", "Use install --config PATH --bundle PATH, check --config PATH, "
-                + "or trust-update --config PATH --trust-list PATH --trust-signature PATH");
+                + "trust-update --config PATH --trust-list PATH --trust-signature PATH, or models/model-apply/model-check");
     }
 
     private static void report(String code, String message) throws IOException {

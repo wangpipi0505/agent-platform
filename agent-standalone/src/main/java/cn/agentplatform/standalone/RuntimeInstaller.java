@@ -6,6 +6,7 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 import static java.nio.file.StandardOpenOption.CREATE;
 import static java.nio.file.StandardOpenOption.WRITE;
 
+import cn.agentplatform.bundle.BundleModels;
 import cn.agentplatform.bundle.BundleVerifier;
 import cn.agentplatform.bundle.OfflineTrustStore;
 import cn.agentplatform.bundle.ReleaseTrust;
@@ -38,6 +39,8 @@ final class RuntimeInstaller {
 
     record Installation(String tenant, String appCode, String releaseId, String contentDigest, String archiveSha256,
                         String profile, long trustVersion, boolean archive) {}
+
+    private record VerifiedInstall(Installation installation, BundleModels models) {}
 
     RuntimeInstaller(InstallConfiguration config, Clock clock) throws IOException {
         this.config = config;
@@ -77,7 +80,7 @@ final class RuntimeInstaller {
                     throw new InstallRejected("UPGRADE_REQUIRED", "A different release requires the upgrade workflow");
                 }
                 requireSameContent(active, wanted);
-                return inspect(releases.resolve(key(active.releaseId())), active);
+                return inspect(releases.resolve(key(active.releaseId())), active).installation();
             }
 
             Path releaseDir = releases.resolve(key(wanted.releaseId()));
@@ -85,7 +88,7 @@ final class RuntimeInstaller {
                 // An earlier process may have published staging before writing its active pointer.
                 var staged = readInstallation(releaseDir.resolve(RECEIPT));
                 requireSameContent(staged, wanted);
-                var resumed = inspect(releaseDir, staged);
+                var resumed = inspect(releaseDir, staged).installation();
                 activate(pointer, resumed);
                 return resumed;
             }
@@ -98,7 +101,7 @@ final class RuntimeInstaller {
                     copyFile(sidecarRoot.resolve(path), sidecars.resolve(path));
                 }
                 createDatabase(staging.resolve(DB), wanted);
-                var reverified = inspect(staging, wanted);
+                var reverified = inspect(staging, wanted).installation();
                 writeReceipt(staging.resolve(RECEIPT), reverified);
                 Files.move(staging, releaseDir, ATOMIC_MOVE);
                 activate(pointer, reverified);
@@ -117,6 +120,14 @@ final class RuntimeInstaller {
     }
 
     Installation installed() throws IOException, SQLException {
+        return verifiedInstall().installation();
+    }
+
+    BundleModels modelRequirements() throws IOException, SQLException {
+        return verifiedInstall().models();
+    }
+
+    private VerifiedInstall verifiedInstall() throws IOException, SQLException {
         var pointer = config.runtimeRoot().resolve("active.json");
         if (Files.notExists(pointer, NOFOLLOW_LINKS)) {
             throw new InstallRejected("RUNTIME_NOT_INSTALLED", "No active application is installed");
@@ -135,7 +146,7 @@ final class RuntimeInstaller {
                 expectedArchive);
     }
 
-    private Installation inspect(Path directory, Installation installation) throws IOException, SQLException {
+    private VerifiedInstall inspect(Path directory, Installation installation) throws IOException, SQLException {
         if (!Files.isDirectory(directory, NOFOLLOW_LINKS)) {
             throw new InstallRejected("INSTALL_STATE_INVALID", "The installation directory has changed");
         }
@@ -144,7 +155,7 @@ final class RuntimeInstaller {
         var current = from(verified, installation.archive());
         requireSameContent(current, installation);
         checkDatabase(directory.resolve(DB), installation);
-        return current;
+        return new VerifiedInstall(current, verified.models());
     }
 
     private Installation from(BundleVerifier.VerifiedDelivery verified, boolean archive) {

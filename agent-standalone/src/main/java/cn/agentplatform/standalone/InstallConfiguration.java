@@ -5,6 +5,7 @@ import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,22 +18,7 @@ record InstallConfiguration(String tenant, Path runtimeRoot, Path trustRoot, Pat
 
     static InstallConfiguration read(Path filename) throws IOException {
         var path = filename.toAbsolutePath().normalize();
-        byte[] bytes;
-        try (var input = Files.newInputStream(path, NOFOLLOW_LINKS)) {
-            bytes = input.readNBytes(MAX_CONFIG_BYTES + 1);
-        }
-        if (bytes.length == 0 || bytes.length > MAX_CONFIG_BYTES) {
-            throw new InstallRejected("RUNTIME_CONFIG_INVALID", "Configuration is empty or exceeds the size limit");
-        }
-        JsonNode config;
-        try (JsonParser parser = YAML.createParser(bytes)) {
-            config = YAML.readTree(parser);
-            if (config == null || !config.isObject() || parser.nextToken() != null) {
-                throw new InstallRejected("RUNTIME_CONFIG_INVALID", "Configuration must be a single YAML object");
-            }
-        } catch (com.fasterxml.jackson.core.JsonProcessingException invalid) {
-            throw new InstallRejected("RUNTIME_CONFIG_INVALID", "Configuration does not contain valid YAML");
-        }
+        JsonNode config = parse(configurationBytes(path));
         var trust = config.path("trust");
         var root = path.getParent().resolve(required(config, "runtimeRoot")).normalize();
         var trustRoot = path.getParent().resolve(required(trust, "rootPublicKey")).normalize();
@@ -42,6 +28,34 @@ record InstallConfiguration(String tenant, Path runtimeRoot, Path trustRoot, Pat
         }
         return new InstallConfiguration(required(config, "tenant"), root, trustRoot, trustState,
                 config.path("profile").asText("lite"));
+    }
+
+    static byte[] configurationBytes(Path path) throws IOException {
+        byte[] bytes;
+        try (var input = Files.newInputStream(path, NOFOLLOW_LINKS)) {
+            bytes = input.readNBytes(MAX_CONFIG_BYTES + 1);
+        }
+        if (bytes.length == 0 || bytes.length > MAX_CONFIG_BYTES) {
+            throw new InstallRejected("RUNTIME_CONFIG_INVALID", "Configuration is empty or exceeds the size limit");
+        }
+        return bytes;
+    }
+
+    static ObjectNode parse(byte[] bytes) throws IOException {
+        JsonNode config;
+        try (JsonParser parser = YAML.createParser(bytes)) {
+            config = YAML.readTree(parser);
+            if (config == null || !config.isObject() || parser.nextToken() != null) {
+                throw new InstallRejected("RUNTIME_CONFIG_INVALID", "Configuration must be a single YAML object");
+            }
+        } catch (com.fasterxml.jackson.core.JsonProcessingException invalid) {
+            throw new InstallRejected("RUNTIME_CONFIG_INVALID", "Configuration does not contain valid YAML");
+        }
+        return (ObjectNode) config;
+    }
+
+    static byte[] write(JsonNode config) throws IOException {
+        return YAML.writeValueAsBytes(config);
     }
 
     private static String required(JsonNode config, String key) {

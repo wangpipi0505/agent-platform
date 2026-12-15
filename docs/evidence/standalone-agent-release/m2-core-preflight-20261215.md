@@ -15,6 +15,8 @@
 | 取消 | `inbox/enqueue → turn/end`，终态 `aborted`，模型及工具出站均为零，保留输入。 |
 | 中断 | `inbox/enqueue → turn/start → request/header → request/context → turn/end`，终态 `interrupted`，模型出站失败，技能出站为零，保留输入。 |
 
+Windows 网关按既有测试设置复跑，发布运行 33 项及门户 SSE 38 项全通过。Vitest 808 项通过，3 项既有失败同基线，覆盖两条会话恢复及一条语义挂载。
+
 ## 本机外部模型预检
 
 本机模型管理用已有授权的 `deepseek-flash` 连接执行一次管理面模型自检。请求只含探测消息，返回 HTTP 200、`ok=true`、`stage=OK`。独立运行时仍需用 M1 交接包在本机完成实际装配和执行。外部模型地址和凭据由部署侧引用。
