@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
@@ -25,9 +27,17 @@ public final class BundleVerifier {
                 expectedArchiveDigest).result();
     }
 
-    public record VerifiedDelivery(Result result, String appCode, List<String> sidecarPaths, BundleModels models) {
+    public record AppInfo(String code, String displayName, int versionNo, String type, String systemPrompt,
+                          int ttlHours, int maxConcurrent) {}
+
+    public record VerifiedDelivery(Result result, AppInfo app, List<String> sidecarPaths, BundleModels models,
+                                   Map<String, JsonNode> enabledSkills) {
+        public String appCode() {
+            return app.code();
+        }
         public VerifiedDelivery {
             sidecarPaths = List.copyOf(sidecarPaths);
+            enabledSkills = Map.copyOf(enabledSkills);
         }
     }
 
@@ -35,7 +45,19 @@ public final class BundleVerifier {
     public static VerifiedDelivery verifyDelivery(Path bundle, Path deliveryRoot, ReleaseTrust trust,
             Instant trustedTime, String targetProfile, String runtimeVersion, String expectedArchiveDigest)
             throws IOException {
-        var inventory = BundleFiles.read(bundle);
+        return verify(bundle, deliveryRoot, trust, trustedTime, targetProfile, runtimeVersion, expectedArchiveDigest, false);
+    }
+
+    public static VerifiedDelivery verifyForRuntime(Path bundle, Path deliveryRoot, ReleaseTrust trust,
+            Instant trustedTime, String targetProfile, String runtimeVersion, String expectedArchiveDigest)
+            throws IOException {
+        return verify(bundle, deliveryRoot, trust, trustedTime, targetProfile, runtimeVersion, expectedArchiveDigest, true);
+    }
+
+    private static VerifiedDelivery verify(Path bundle, Path deliveryRoot, ReleaseTrust trust,
+            Instant trustedTime, String targetProfile, String runtimeVersion, String expectedArchiveDigest,
+            boolean runtimeMaterials) throws IOException {
+        var inventory = BundleFiles.read(bundle, runtimeMaterials);
         if (expectedArchiveDigest != null && !expectedArchiveDigest.equals(inventory.archiveDigest())) {
             throw new BundleRejectedException("BUNDLE_ARCHIVE_DIGEST_MISMATCH", "Archive SHA-256 does not match");
         }
@@ -52,7 +74,29 @@ public final class BundleVerifier {
         }
         var models = verifyDocuments(manifest, inventory, digest);
         var result = new Result(releaseId, digest, inventory.archiveDigest(), profile, trust.version());
-        return new VerifiedDelivery(result, manifest.path("appCode").textValue(), sidecars, models);
+        var session = manifest.path("runtimePolicy").path("session");
+        var definition = BundleJson.parse(inventory.file(DEFINITION).document());
+        var promptFile = inventory.files().get(SYSTEM_PROMPT);
+        String prompt = !runtimeMaterials || promptFile == null ? ""
+                : BundleJson.parse(promptFile.document()).path("body").asText("");
+        var app = new AppInfo(manifest.path("appCode").textValue(), manifest.path("appName").textValue(),
+                manifest.path("source").path("versionNo").intValue(), definition.path("type").asText(""),
+                prompt, session.path("ttlHours").intValue(), session.path("maxConcurrent").intValue());
+        Map<String, JsonNode> skills = new LinkedHashMap<>();
+        if (runtimeMaterials) {
+            for (JsonNode ref : definition.path("config").path("skillRefs")) {
+                if (!ref.path("enabled").asBoolean(true)) continue;
+                String code = ref.path("code").asText();
+                if (!code.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")) {
+                    throw new BundleRejectedException("BUNDLE_DEFINITION_INVALID", "Invalid frozen tool declaration");
+                }
+                var content = inventory.file("skills/" + code + ".json");
+                if (skills.putIfAbsent(code, BundleJson.parse(content.document())) != null) {
+                    throw new BundleRejectedException("BUNDLE_DEFINITION_INVALID", "Duplicate frozen tool declaration");
+                }
+            }
+        }
+        return new VerifiedDelivery(result, app, sidecars, models, skills);
     }
 
     private static void verifyFiles(JsonNode files, Inventory inventory) {
@@ -103,7 +147,6 @@ public final class BundleVerifier {
     }
 
     private static BundleModels verifyDocuments(JsonNode manifest, Inventory inventory, String digest) {
-        BundleJson.parse(inventory.file(DEFINITION).document());
         var models = BundleModels.read(inventory.file(MODELS).document());
         BundleJson.parse(inventory.file(SBOM).document());
         matchDocument(manifest, inventory, "runtimePolicy", POLICY);

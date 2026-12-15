@@ -1,15 +1,11 @@
 package cn.agentplatform.standalone;
 
-import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
-
 import cn.agentplatform.execution.ChatExecution;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
@@ -106,7 +102,8 @@ final class OpenAiModel implements ChatExecution.ModelPort {
             http.setDoOutput(true);
             http.setRequestProperty("Content-Type", "application/json");
             http.setRequestProperty("Accept", "application/json");
-            String credential = credential();
+            String credential = connection.secretRef().isEmpty() ? ""
+                    : LocalSecret.read(connection.secretRef(), configDir, "MODEL_SECRET_UNAVAILABLE");
             if (!credential.isEmpty()) http.setRequestProperty("Authorization", "Bearer " + credential);
             byte[] body = JSON.writeValueAsBytes(request);
             http.setFixedLengthStreamingMode(body.length);
@@ -136,28 +133,6 @@ final class OpenAiModel implements ChatExecution.ModelPort {
         }
     }
 
-    private String credential() throws IOException {
-        String reference = connection.secretRef();
-        if (reference.isEmpty()) return "";
-        String value;
-        if (reference.startsWith("env:")) {
-            value = System.getenv(reference.substring(4));
-        } else {
-            Path file = configDir.resolve(reference.substring(5)).normalize();
-            try (var input = Files.newInputStream(file, NOFOLLOW_LINKS)) {
-                byte[] bytes = input.readNBytes(8193);
-                if (bytes.length > 8192) throw secretUnavailable();
-                value = new String(bytes, StandardCharsets.UTF_8).strip();
-            } catch (IOException inaccessible) {
-                throw secretUnavailable();
-            }
-        }
-        if (value == null || value.isBlank() || value.length() > 8192 || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
-            throw secretUnavailable();
-        }
-        return value;
-    }
-
     private static JsonNode requireText(JsonNode reply) {
         var content = reply.path("choices").path(0).path("message").path("content");
         if (!content.isTextual() || content.textValue().isBlank()) throw badResponse();
@@ -168,10 +143,6 @@ final class OpenAiModel implements ChatExecution.ModelPort {
         var parsed = arguments.isTextual() ? JSON.readTree(arguments.textValue()) : arguments;
         if (parsed == null || !parsed.isObject()) throw badResponse();
         return parsed;
-    }
-
-    private static InstallRejected secretUnavailable() {
-        return new InstallRejected("MODEL_SECRET_UNAVAILABLE", "The configured model secret reference is unavailable");
     }
 
     private static InstallRejected badResponse() {

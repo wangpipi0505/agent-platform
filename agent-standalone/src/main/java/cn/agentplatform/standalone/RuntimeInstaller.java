@@ -40,7 +40,7 @@ final class RuntimeInstaller {
     record Installation(String tenant, String appCode, String releaseId, String contentDigest, String archiveSha256,
                         String profile, long trustVersion, boolean archive) {}
 
-    private record VerifiedInstall(Installation installation, BundleModels models) {}
+    record VerifiedInstall(Installation installation, BundleVerifier.VerifiedDelivery bundle, Path database) {}
 
     RuntimeInstaller(InstallConfiguration config, Clock clock) throws IOException {
         this.config = config;
@@ -120,14 +120,24 @@ final class RuntimeInstaller {
     }
 
     Installation installed() throws IOException, SQLException {
-        return verifiedInstall().installation();
+        return verifiedInstall(false).installation();
     }
 
     BundleModels modelRequirements() throws IOException, SQLException {
-        return verifiedInstall().models();
+        return verifiedInstall(false).bundle().models();
     }
 
-    private VerifiedInstall verifiedInstall() throws IOException, SQLException {
+    VerifiedInstall runtimeAssets() throws IOException, SQLException {
+        return verifiedInstall(true);
+    }
+
+    void requireActiveBundle(Path path, Installation active) throws IOException {
+        var source = path.toAbsolutePath().normalize();
+        var checked = verify(source, source.getParent(), active.profile(), active.archiveSha256());
+        requireSameContent(active, from(checked, Files.isRegularFile(source, NOFOLLOW_LINKS)));
+    }
+
+    private VerifiedInstall verifiedInstall(boolean execution) throws IOException, SQLException {
         var pointer = config.runtimeRoot().resolve("active.json");
         if (Files.notExists(pointer, NOFOLLOW_LINKS)) {
             throw new InstallRejected("RUNTIME_NOT_INSTALLED", "No active application is installed");
@@ -136,7 +146,7 @@ final class RuntimeInstaller {
         if (!config.tenant().equals(active.tenant())) {
             throw new InstallRejected("RUNTIME_TENANT_MISMATCH", "The installed tenant differs from the configuration");
         }
-        return inspect(config.runtimeRoot().resolve("releases").resolve(key(active.releaseId())), active);
+        return inspect(config.runtimeRoot().resolve("releases").resolve(key(active.releaseId())), active, execution);
     }
 
     private BundleVerifier.VerifiedDelivery verify(Path bundle, Path sidecars, String profile, String expectedArchive)
@@ -147,15 +157,25 @@ final class RuntimeInstaller {
     }
 
     private VerifiedInstall inspect(Path directory, Installation installation) throws IOException, SQLException {
+        return inspect(directory, installation, false);
+    }
+
+    private VerifiedInstall inspect(Path directory, Installation installation, boolean execution)
+            throws IOException, SQLException {
         if (!Files.isDirectory(directory, NOFOLLOW_LINKS)) {
             throw new InstallRejected("INSTALL_STATE_INVALID", "The installation directory has changed");
         }
-        var verified = verify(directory.resolve(installation.archive() ? ARCHIVE : DIRECTORY),
-                directory.resolve(SIDECARS), installation.profile(), installation.archiveSha256());
+        var bundle = directory.resolve(installation.archive() ? ARCHIVE : DIRECTORY);
+        var sidecars = directory.resolve(SIDECARS);
+        var now = clock.instant();
+        var verified = execution
+                ? BundleVerifier.verifyForRuntime(bundle, sidecars, trust.current(now), now, installation.profile(),
+                        RUNTIME_VERSION, installation.archiveSha256())
+                : verify(bundle, sidecars, installation.profile(), installation.archiveSha256());
         var current = from(verified, installation.archive());
         requireSameContent(current, installation);
         checkDatabase(directory.resolve(DB), installation);
-        return new VerifiedInstall(current, verified.models());
+        return new VerifiedInstall(current, verified, directory.resolve(DB));
     }
 
     private Installation from(BundleVerifier.VerifiedDelivery verified, boolean archive) {

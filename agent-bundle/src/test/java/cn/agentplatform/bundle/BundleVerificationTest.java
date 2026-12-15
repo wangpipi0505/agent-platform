@@ -88,6 +88,7 @@ class BundleVerificationTest {
         manifest.set("signature", key);
 
         file("app/definition.json", "{}");
+        file("prompts/system.json", "{\"body\":\"Synthetic signed prompt\"}");
         file("models/requirements.json", "{\"slots\":[{\"slotId\":\"primary\",\"requiredCapabilities\":[\"chat\",\"tools\"]}]}");
         file("policies/runtime-policy.json", runtimePolicy.toString());
         file("diagnostics/config.json", diagnostics.toString());
@@ -123,6 +124,8 @@ class BundleVerificationTest {
         assertEquals("proof-app", verified.appCode());
         assertEquals(java.util.List.of("material.txt"), verified.sidecarPaths());
         assertEquals(verify(archive, null, null), verified.result());
+        var loaded = BundleVerifier.verifyForRuntime(archive, delivery, trust, NOW, null, "1.0.0", null);
+        assertEquals("Synthetic signed prompt", loaded.app().systemPrompt());
         var changed = entries(archive);
         changed.put("app/definition.json", "[]".getBytes(UTF_8));
         Path tampered = makeArchive("tampered.tar.zst", changed);

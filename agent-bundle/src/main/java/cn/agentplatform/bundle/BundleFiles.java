@@ -25,6 +25,7 @@ final class BundleFiles {
     static final String SIGNATURE = "signatures/bundle.sig";
     static final String DEFINITION = "app/definition.json";
     static final String MODELS = "models/requirements.json";
+    static final String SYSTEM_PROMPT = "prompts/system.json";
     static final String POLICY = "policies/runtime-policy.json";
     static final String DIAGNOSTICS = "diagnostics/config.json";
     static final String SMOKE = "smoke/manifest.json";
@@ -34,6 +35,7 @@ final class BundleFiles {
     static final String SBOM = "sbom/dependencies.json";
 
     private static final int MAX_ENTRIES = 16_384;
+    private static final long MAX_CAPTURED_BYTES = 32L * 1024 * 1024;
     private static final int MAX_DOCUMENT_BYTES = 4 * 1024 * 1024;
     private static final long MAX_SCAN_BYTES = 8L * 1024 * 1024 * 1024;
     private static final Set<String> DOCUMENTS = Set.of(MANIFEST, SIGNATURE, DEFINITION, MODELS, POLICY,
@@ -52,14 +54,20 @@ final class BundleFiles {
 
     private BundleFiles() {}
 
-    static Inventory read(Path path) throws IOException {
-        return Files.isDirectory(path, NOFOLLOW_LINKS) ? readDirectory(path) : readArchive(path);
+    static Inventory read(Path path, boolean runtimeMaterials) throws IOException {
+        return Files.isDirectory(path, NOFOLLOW_LINKS)
+                ? readDirectory(path, runtimeMaterials) : readArchive(path, runtimeMaterials);
     }
 
     static Inventory readDirectory(Path root) throws IOException {
+        return readDirectory(root, false);
+    }
+
+    private static Inventory readDirectory(Path root, boolean runtimeMaterials) throws IOException {
         Map<String, FileData> files = new HashMap<>();
         var names = new Names();
         long total = 0;
+        long captured = 0;
         try (var paths = Files.walk(root)) {
             var entries = paths.iterator();
             while (entries.hasNext()) {
@@ -71,7 +79,8 @@ final class BundleFiles {
                 if (attributes.isDirectory()) continue;
                 if (!attributes.isRegularFile()) invalidPath();
                 try (var input = Files.newInputStream(path, NOFOLLOW_LINKS)) {
-                    FileData data = digest(name, input, MAX_SCAN_BYTES - total, DOCUMENTS.contains(name));
+                    FileData data = digest(name, input, MAX_SCAN_BYTES - total, capture(name, runtimeMaterials));
+                    if (runtimeMaterials && data.document != null && (captured += data.size) > MAX_CAPTURED_BYTES) tooLarge();
                     files.put(name, data);
                     total += data.size;
                 }
@@ -80,11 +89,12 @@ final class BundleFiles {
         return new Inventory(Map.copyOf(files), null);
     }
 
-    private static Inventory readArchive(Path archive) throws IOException {
+    private static Inventory readArchive(Path archive, boolean runtimeMaterials) throws IOException {
         if (!Files.isRegularFile(archive, NOFOLLOW_LINKS)) invalidPath();
         Map<String, FileData> files = new HashMap<>();
         var names = new Names();
         var checksum = BundleJson.sha256();
+        long captured = 0;
         try (var compressed = new DigestInputStream(Files.newInputStream(archive, NOFOLLOW_LINKS), checksum);
                 var zstd = new ZstdInputStream(compressed).setLongMax(27);
                 var expanded = new LimitedExpansion(zstd);
@@ -104,10 +114,11 @@ final class BundleFiles {
                     continue;
                 }
                 if (entry.getSize() > MAX_SCAN_BYTES) tooLarge();
-                FileData data = digest(name, tar, entry.getSize(), DOCUMENTS.contains(name));
+                FileData data = digest(name, tar, entry.getSize(), capture(name, runtimeMaterials));
                 if (data.size != entry.getSize()) {
                     throw new BundleRejectedException("BUNDLE_ARCHIVE_INVALID", "Tar entry is truncated");
                 }
+                if (runtimeMaterials && data.document != null && (captured += data.size) > MAX_CAPTURED_BYTES) tooLarge();
                 files.put(name, data);
             }
             // 消耗压缩流尾部，归档摘要绑定实际读取的压缩字节。允许 tar 零填充。
@@ -123,6 +134,11 @@ final class BundleFiles {
             throw new BundleRejectedException("BUNDLE_ARCHIVE_INVALID", "Cannot read the Bundle tar.zst archive");
         }
         return new Inventory(Map.copyOf(files), "sha256:" + HexFormat.of().formatHex(checksum.digest()));
+    }
+
+    private static boolean capture(String name, boolean runtimeMaterials) {
+        return DOCUMENTS.contains(name) || runtimeMaterials && (name.equals(SYSTEM_PROMPT)
+                || name.matches("skills/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\\.json"));
     }
 
     static FileData sidecar(Path root, String name) throws IOException {

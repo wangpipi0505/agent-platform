@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agent-platform:standalone-host-access:1",
+  "title": "Standalone runtime host access",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "exposure": { "enum": ["host-only", "external"], "default": "host-only" },
+    "bindAddress": { "type": "string", "minLength": 1, "default": "127.0.0.1" },
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 18190 },
+    "sharedKeyRef": { "type": "string", "pattern": "^(env:[A-Za-z_][A-Za-z0-9_]{0,127}|file:.+)$" },
+    "allowedClientIps": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "trustedProxies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "fixedUserKey": { "type": "string", "pattern": "^[\\u0021-\\u002B\\u002D-\\u007E]{1,128}$" }
+  }
+}

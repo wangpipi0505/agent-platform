@@ -39,6 +39,7 @@ final class RuntimeModels {
                       String secretRef, boolean enabled, Set<String> capabilities, long contextWindow, String checkedDigest) {}
     record Selection(String defaultConnectionId, Map<String, Connection> connections) {}
     record Choice(String id, String displayName, boolean selected) {}
+    record ActiveModel(String id, String digest, OpenAiModel client) {}
 
     private final Path config;
     private final BundleModels requirements;
@@ -77,13 +78,17 @@ final class RuntimeModels {
     }
 
     void check() throws IOException {
+        active().client().probe();
+    }
+
+    ActiveModel active() throws IOException {
         Selection settings = read(InstallConfiguration.parse(InstallConfiguration.configurationBytes(config)).path("models"));
         var selected = requireDefault(settings);
         if (!digest(selected).equals(selected.checkedDigest())) {
             throw new InstallRejected("MODEL_CONNECTION_NOT_CHECKED", "Verify and save the default connection first");
         }
         requirements.checkConnection(selected.capabilities(), selected.contextWindow());
-        new OpenAiModel(selected, config.getParent()).probe();
+        return new ActiveModel(selected.id(), selected.checkedDigest(), new OpenAiModel(selected, config.getParent()));
     }
 
     private List<Choice> choices(Selection selection) throws IOException {
@@ -142,7 +147,7 @@ final class RuntimeModels {
             }
             String secretRef = row.path("secretRef").asText("");
             if (row.has("secretRef") && (!row.path("secretRef").isTextual() || !(secretRef.isEmpty()
-                    || secretRef.matches("env:[A-Za-z_][A-Za-z0-9_]{0,127}") || secretRef.startsWith("file:")))) {
+                    || LocalSecret.reference(secretRef)))) {
                 throw invalid();
             }
             var connection = new Connection(id, string(row, "displayName", 128), protocol,
