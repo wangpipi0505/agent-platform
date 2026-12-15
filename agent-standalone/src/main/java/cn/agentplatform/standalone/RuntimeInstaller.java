@@ -137,7 +137,29 @@ final class RuntimeInstaller {
         requireSameContent(active, from(checked, Files.isRegularFile(source, NOFOLLOW_LINKS)));
     }
 
+    record MaintenanceState(Installation installation, Path database) {}
+
+    MaintenanceState maintenanceState() throws IOException, SQLException {
+        var active = activeReceipt();
+        Path folder = activeDirectory(active);
+        if (!Files.isDirectory(folder, NOFOLLOW_LINKS)) {
+            throw new InstallRejected("INSTALL_STATE_INVALID", "The installation directory has changed");
+        }
+        Path database = folder.resolve(DB);
+        checkDatabase(database, active);
+        return new MaintenanceState(active, database);
+    }
+
+    private Path activeDirectory(Installation active) {
+        return config.runtimeRoot().resolve("releases").resolve(key(active.releaseId()));
+    }
+
     private VerifiedInstall verifiedInstall(boolean execution) throws IOException, SQLException {
+        var active = activeReceipt();
+        return inspect(activeDirectory(active), active, execution);
+    }
+
+    private Installation activeReceipt() throws IOException {
         var pointer = config.runtimeRoot().resolve("active.json");
         if (Files.notExists(pointer, NOFOLLOW_LINKS)) {
             throw new InstallRejected("RUNTIME_NOT_INSTALLED", "No active application is installed");
@@ -146,7 +168,7 @@ final class RuntimeInstaller {
         if (!config.tenant().equals(active.tenant())) {
             throw new InstallRejected("RUNTIME_TENANT_MISMATCH", "The installed tenant differs from the configuration");
         }
-        return inspect(config.runtimeRoot().resolve("releases").resolve(key(active.releaseId())), active, execution);
+        return active;
     }
 
     private BundleVerifier.VerifiedDelivery verify(Path bundle, Path sidecars, String profile, String expectedArchive)

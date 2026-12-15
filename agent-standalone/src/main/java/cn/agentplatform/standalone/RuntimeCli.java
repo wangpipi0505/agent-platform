@@ -16,6 +16,7 @@ public final class RuntimeCli {
     private static final Map<String, Set<String>> OPTIONS = Map.of(
             "install", Set.of("config", "bundle", "delivery-root", "profile", "release-id", "archive-sha256"),
             "check", Set.of("config"),
+            "backup", Set.of("config", "output"),
             "start", Set.of("config", "bundle"),
             "models", Set.of("config"),
             "model-apply", Set.of("config", "settings"),
@@ -68,6 +69,12 @@ public final class RuntimeCli {
                 Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().unstarted(process::close));
                 yield Map.of("status", "READY", "port", process.port(), "installation", process.installation());
             }
+            case "backup" -> {
+                var state = runtime.maintenanceState();
+                var snapshot = SqliteBackup.copy(state.database(), path(options, "output"));
+                yield Map.of("status", "BACKED_UP", "releaseId", state.installation().releaseId(),
+                        "snapshot", snapshot);
+            }
             case "models" -> Map.of("connections", models(options, runtime).list());
             case "model-apply" -> Map.of("connections", models(options, runtime).apply(path(options, "settings")));
             case "model-check" -> {
@@ -92,7 +99,7 @@ public final class RuntimeCli {
 
     private static InstallRejected usage() {
         return new InstallRejected("RUNTIME_CLI_USAGE", "Use install --config PATH --bundle PATH, check --config PATH, "
-                + "trust-update --config PATH --trust-list PATH --trust-signature PATH, or start/models/model-apply/model-check");
+                + "trust-update --config PATH --trust-list PATH --trust-signature PATH, or start/backup/models/model-apply/model-check");
     }
 
     private static void report(String code, String message) throws IOException {
