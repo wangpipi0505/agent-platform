@@ -26,3 +26,14 @@ java -jar agent-standalone-0.1.0-SNAPSHOT-cli.jar check --config runtime.yaml
 `check` 通过当前信任重新校验已安装交付物和 SQLite 归属，适用于 CLI 启动前核验。撤销发布密钥或更换交付材料时返回拒绝。信任状态与签名归档及业务状态分开保存。
 
 实际用例及交接 SHA-256 见 [本机安装回执](../../docs/evidence/standalone-agent-release/m2-local-install-20261215.md)。
+
+## 同一发布的 lite 会话快照恢复
+
+```text
+agent-runtime backup --config runtime.yaml --output snapshot.sqlite
+agent-runtime restore --config runtime.yaml --snapshot snapshot.sqlite --sha256 sha256:<备份回执中的摘要>
+```
+
+恢复前停止该独立运行时并完成所有写操作核对。恢复按当前信任清单验证已安装 Bundle，再校验快照摘要、租户、应用、发布标识及 SQLite 格式。候选数据库在新文件名下以 WAL 模式打开并通过检查后，才切换当前会话数据库指针。原数据库及其日志文件保留。部署目录的写操作记录和信任材料沿用当前状态。
+
+此入口处理同一 `releaseId` 的会话状态恢复。跨版本升级、排空超时和 Bundle 回滚按单独的维护流程处理。

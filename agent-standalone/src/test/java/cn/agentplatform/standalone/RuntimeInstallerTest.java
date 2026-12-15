@@ -2,13 +2,16 @@ package cn.agentplatform.standalone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import cn.agentplatform.bundle.BundleRejectedException;
 import cn.agentplatform.bundle.BundleVerifier;
 import cn.agentplatform.bundle.BundleWriter;
 import cn.agentplatform.bundle.ReleaseTrust;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +19,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.Signature;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
@@ -29,6 +33,7 @@ class RuntimeInstallerTest {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @TempDir Path work;
+    private KeyPair trustRoot;
     private KeyPair publishing;
     private ReleaseTrust trust;
     private RuntimeInstaller installer;
@@ -39,30 +44,34 @@ class RuntimeInstallerTest {
     @BeforeEach
     void initializeSigners() throws Exception {
         var generator = KeyPairGenerator.getInstance("Ed25519");
-        var root = generator.generateKeyPair();
+        trustRoot = generator.generateKeyPair();
         publishing = generator.generateKeyPair();
+        var rootPub = Files.writeString(work.resolve("root.pub"),
+                Base64.getEncoder().encodeToString(trustRoot.getPublic().getEncoded()));
+        runtime = work.resolve("runtime");
+        installer = new RuntimeInstaller(new InstallConfiguration("test-tenant", runtime,
+                rootPub, work.resolve("trust"), "lite"), Clock.fixed(NOW, ZoneOffset.UTC));
+        trust = publishTrust(1, "ACTIVE");
+    }
+
+    private ReleaseTrust publishTrust(int version, String keyStatus) throws Exception {
         String ends = NOW.plusSeconds(3600).toString();
         var key = JSON.createObjectNode().put("keyId", "release").put("algorithm", "Ed25519")
                 .put("publicKey", Base64.getEncoder().encodeToString(publishing.getPublic().getEncoded()))
                 .put("fingerprint", ReleaseTrust.fingerprint(publishing.getPublic()))
-                .put("status", "ACTIVE").put("notBefore", NOW.toString()).put("notAfter", ends);
-        var list = JSON.createObjectNode().put("expiresAt", ends).put("notBefore", NOW.toString()).put("version", 1);
+                .put("status", keyStatus).put("notBefore", NOW.toString()).put("notAfter", ends);
+        var list = JSON.createObjectNode().put("expiresAt", ends).put("notBefore", NOW.toString()).put("version", version);
         // These fields and the key use lexicographic JSON ordering for the root signature.
         var entries = new java.util.TreeMap<String, Object>(JSON.convertValue(key, Map.class));
         list.putArray("keys").add(JSON.valueToTree(entries));
         byte[] canonical = JSON.writeValueAsBytes(new java.util.TreeMap<String, Object>(JSON.convertValue(list, Map.class)));
         var signature = Signature.getInstance("Ed25519");
-        signature.initSign(root.getPrivate());
+        signature.initSign(trustRoot.getPrivate());
         signature.update(canonical);
         byte[] trustSignature = signature.sign();
-        trust = ReleaseTrust.read(canonical, trustSignature, root.getPublic());
-        var rootPub = Files.writeString(work.resolve("root.pub"),
-                Base64.getEncoder().encodeToString(root.getPublic().getEncoded()));
-        runtime = work.resolve("runtime");
-        installer = new RuntimeInstaller(new InstallConfiguration("test-tenant", runtime,
-                rootPub, work.resolve("trust"), "lite"), Clock.fixed(NOW, ZoneOffset.UTC));
-        installer.updateTrust(Files.write(work.resolve("trust.json"), canonical),
-                Files.write(work.resolve("trust.sig"), trustSignature));
+        installer.updateTrust(Files.write(work.resolve("trust-" + version + ".json"), canonical),
+                Files.write(work.resolve("trust-" + version + ".sig"), trustSignature));
+        return ReleaseTrust.read(canonical, trustSignature, trustRoot.getPublic());
     }
 
     @Test
@@ -99,6 +108,69 @@ class RuntimeInstallerTest {
                 proof.archive().getParent(), "lite", "sha256:" + "0".repeat(64), proof.verified().archiveSha256()));
         assertEquals("BUNDLE_RELEASE_ID_MISMATCH", failure.code());
         assertFalse(Files.exists(runtime.resolve("active.json")));
+    }
+
+    @Test
+    void restoresOnlyVerifiedSnapshotAndPreservesWriteHistory() throws Exception {
+        var installed = install(delivery("proof"));
+        var clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        var database = installer.maintenanceState().database();
+        var app = new BundleVerifier.AppInfo("proof", "Proof", 1, "CHAT", "Test", 24, 3);
+        var before = new SessionState(database, installed.tenant(), app, installed.releaseId(), clock);
+        var seed = before.create("snapshot-owner");
+        var snapshot = work.resolve("snapshot.sqlite");
+        String digest = SqliteBackup.copy(database, snapshot).sha256();
+        var newer = before.create("later-owner");
+        var ledger = WriteLedger.initialize(runtime, installed.tenant(), installed.appCode(), clock);
+        var action = new WriteLedger.Action("synthetic-write", "v1", installed.releaseId(), newer, "run-1", "call-1",
+                "later-owner", digest, true, "intent-1", NOW.plus(Duration.ofHours(1)));
+        var approval = ledger.request(action);
+        ledger.decide(approval.id(), digest, "operator", true);
+        ledger.claim(approval.id(), action);
+        ledger.recoverInterrupted();
+
+        var unresolved = assertThrows(InstallRejected.class, () -> installer.restore(snapshot, digest));
+        assertEquals("RESTORE_WRITES_UNRESOLVED", unresolved.code());
+        assertEquals(database, installer.maintenanceState().database());
+        ledger.reconcile(approval.id(), "operator", true, digest);
+
+        var badDigest = assertThrows(InstallRejected.class,
+                () -> installer.restore(snapshot, "sha256:" + "0".repeat(64)));
+        assertEquals("BACKUP_DIGEST_MISMATCH", badDigest.code());
+        assertEquals(database, installer.maintenanceState().database());
+        try (var running = FileChannel.open(runtime.resolve("runtime.lock"),
+                java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
+             var held = running.lock()) {
+            var active = assertThrows(InstallRejected.class, () -> installer.restore(snapshot, digest));
+            assertEquals("RESTORE_RUNTIME_ACTIVE", active.code());
+        }
+
+        assertEquals(installed, installer.restore(snapshot, digest));
+        var restored = installer.maintenanceState().database();
+        assertNotEquals(database, restored);
+        var after = new SessionState(restored, installed.tenant(), app, installed.releaseId(), clock);
+        assertEquals(seed, after.get(seed, "snapshot-owner").sessionId());
+        assertEquals(404, assertThrows(RequestRejected.class, () -> after.get(newer, "later-owner")).status());
+        assertEquals(newer, before.get(newer, "later-owner").sessionId());
+        assertEquals(WriteLedger.State.APPLIED, ledger.request(action).state());
+        assertEquals(installed, installer.installed());
+    }
+
+    @Test
+    void refusesRestoreUnderCurrentTrustWhenTheSnapshotReleaseWasRevoked() throws Exception {
+        var installed = install(delivery("proof"));
+        var database = installer.maintenanceState().database();
+        var snapshot = work.resolve("before-revocation.sqlite");
+        String digest = SqliteBackup.copy(database, snapshot).sha256();
+        WriteLedger.initialize(runtime, installed.tenant(), installed.appCode(), Clock.fixed(NOW, ZoneOffset.UTC));
+        publishTrust(2, "REVOKED");
+
+        var revoked = assertThrows(BundleRejectedException.class, () -> installer.restore(snapshot, digest));
+        assertEquals("RELEASE_KEY_REVOKED", revoked.code());
+        assertEquals(database, installer.maintenanceState().database());
+        var rollback = assertThrows(BundleRejectedException.class, () ->
+                installer.updateTrust(work.resolve("trust-1.json"), work.resolve("trust-1.sig")));
+        assertEquals("TRUST_ROLLBACK", rollback.code());
     }
 
     private RuntimeInstaller.Installation install(Delivery delivery) throws Exception {

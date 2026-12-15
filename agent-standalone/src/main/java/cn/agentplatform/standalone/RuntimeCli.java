@@ -14,17 +14,18 @@ import java.util.Set;
 
 public final class RuntimeCli {
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
-    private static final Map<String, Set<String>> OPTIONS = Map.of(
-            "install", Set.of("config", "bundle", "delivery-root", "profile", "release-id", "archive-sha256"),
-            "check", Set.of("config"),
-            "backup", Set.of("config", "output"),
-            "write-status", Set.of("config"),
-            "diagnose-export", Set.of("config", "run", "profile", "out"),
-            "start", Set.of("config", "bundle"),
-            "models", Set.of("config"),
-            "model-apply", Set.of("config", "settings"),
-            "model-check", Set.of("config"),
-            "trust-update", Set.of("config", "trust-list", "trust-signature"));
+    private static final Map<String, Set<String>> OPTIONS = Map.ofEntries(
+            Map.entry("install", Set.of("config", "bundle", "delivery-root", "profile", "release-id", "archive-sha256")),
+            Map.entry("check", Set.of("config")),
+            Map.entry("backup", Set.of("config", "output")),
+            Map.entry("restore", Set.of("config", "snapshot", "sha256")),
+            Map.entry("write-status", Set.of("config")),
+            Map.entry("diagnose-export", Set.of("config", "run", "profile", "out")),
+            Map.entry("start", Set.of("config", "bundle")),
+            Map.entry("models", Set.of("config")),
+            Map.entry("model-apply", Set.of("config", "settings")),
+            Map.entry("model-check", Set.of("config")),
+            Map.entry("trust-update", Set.of("config", "trust-list", "trust-signature")));
 
     private RuntimeCli() {}
 
@@ -82,6 +83,10 @@ public final class RuntimeCli {
                 yield Map.of("status", "BACKED_UP", "releaseId", state.installation().releaseId(),
                         "snapshot", snapshot);
             }
+            case "restore" -> {
+                var restored = runtime.restore(path(options, "snapshot"), options.get("sha256"));
+                yield Map.of("status", "RESTORED", "releaseId", restored.releaseId(), "sha256", options.get("sha256"));
+            }
             case "write-status" -> {
                 var installed = runtime.maintenanceState().installation();
                 var status = WriteLedger.readSummary(config.runtimeRoot(), installed.tenant(), installed.appCode(), Clock.systemUTC());
@@ -123,7 +128,7 @@ public final class RuntimeCli {
         return new InstallRejected("RUNTIME_CLI_USAGE", "Use install --config PATH --bundle PATH, check --config PATH, "
                 + "trust-update --config PATH --trust-list PATH --trust-signature PATH, "
                 + "diagnose export --config PATH --run ID --profile redacted --out PATH, "
-                + "or start/backup/write-status/models/model-apply/model-check");
+                + "or start/backup/restore/write-status/models/model-apply/model-check");
     }
 
     private static void report(String code, String message) throws IOException {

@@ -1,5 +1,6 @@
 package cn.agentplatform.standalone;
 
+import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
@@ -22,6 +23,7 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.util.Comparator;
 import java.util.Objects;
+import java.util.UUID;
 
 final class RuntimeInstaller {
     private static final String ARCHIVE = "bundle.tar.zst";
@@ -29,6 +31,7 @@ final class RuntimeInstaller {
     private static final String SIDECARS = "delivery";
     private static final String RECEIPT = "installation.json";
     private static final String DB = "state.sqlite";
+    private static final String DATA_POINTER = "state.current";
     static final String RUNTIME_VERSION = "1.0.0";
     private static final int MAX_RECEIPT_BYTES = 8192;
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -139,19 +142,84 @@ final class RuntimeInstaller {
 
     record MaintenanceState(Installation installation, Path database) {}
 
+    Installation restore(Path snapshot, String expectedSha256) throws IOException, SQLException {
+        if (expectedSha256 == null || !expectedSha256.matches("sha256:[a-f0-9]{64}")) {
+            throw new InstallRejected("BACKUP_DIGEST_INVALID", "Provide the SHA-256 from the backup receipt");
+        }
+        if (!Files.isRegularFile(snapshot, NOFOLLOW_LINKS)) {
+            throw new InstallRejected("BACKUP_NOT_FOUND", "The backup must be a regular SQLite file");
+        }
+        try (var channel = openRuntimeLock(); var lock = channel.tryLock()) {
+            if (lock == null) throw restoreRuntimeActive();
+            var active = activeReceipt();
+            var folder = activeDirectory(active);
+            verifyInstalledBundle(folder, active, false);
+            var writes = WriteLedger.readSummary(config.runtimeRoot(), active.tenant(), active.appCode(), clock);
+            if (writes.dispatched() != 0 || writes.unknown() != 0) {
+                throw new InstallRejected("RESTORE_WRITES_UNRESOLVED", "Complete write reconciliation before restoring sessions");
+            }
+
+            String name = "state-" + UUID.randomUUID().toString().replace("-", "") + ".sqlite";
+            Path staged = folder.resolve(name);
+            try {
+                copyFile(snapshot, staged);
+                if (!expectedSha256.equals(SqliteBackup.digest(staged))) {
+                    throw new InstallRejected("BACKUP_DIGEST_MISMATCH", "The backup differs from its receipt");
+                }
+                checkDatabase(staged, active);
+                prepareRestoredDatabase(staged);
+                try (var output = FileChannel.open(staged, WRITE, NOFOLLOW_LINKS)) {
+                    output.force(true);
+                }
+                var current = from(verifyInstalledBundle(folder, active, false), active.archive());
+                // An old WAL can only address the old database filename. Preserve both the old database and the write ledger.
+                publishPointer(folder.resolve(DATA_POINTER), name.getBytes(US_ASCII));
+                return current;
+            } catch (IOException | SQLException | RuntimeException failure) {
+                try {
+                    Files.deleteIfExists(staged);
+                    Files.deleteIfExists(folder.resolve(name + "-wal"));
+                    Files.deleteIfExists(folder.resolve(name + "-shm"));
+                } catch (IOException cleanup) {
+                    failure.addSuppressed(cleanup);
+                }
+                throw failure;
+            }
+        } catch (OverlappingFileLockException failure) {
+            throw restoreRuntimeActive();
+        }
+    }
+
+    FileChannel openRuntimeLock() throws IOException {
+        if (!Files.isDirectory(config.runtimeRoot(), NOFOLLOW_LINKS)) {
+            throw new InstallRejected("RUNTIME_NOT_INSTALLED", "No active application is installed");
+        }
+        return FileChannel.open(config.runtimeRoot().resolve("runtime.lock"), CREATE, WRITE, NOFOLLOW_LINKS);
+    }
+
     MaintenanceState maintenanceState() throws IOException, SQLException {
         var active = activeReceipt();
         Path folder = activeDirectory(active);
         if (!Files.isDirectory(folder, NOFOLLOW_LINKS)) {
             throw new InstallRejected("INSTALL_STATE_INVALID", "The installation directory has changed");
         }
-        Path database = folder.resolve(DB);
+        Path database = currentDatabase(folder);
         checkDatabase(database, active);
         return new MaintenanceState(active, database);
     }
 
     private Path activeDirectory(Installation active) {
         return config.runtimeRoot().resolve("releases").resolve(key(active.releaseId()));
+    }
+
+    private static Path currentDatabase(Path folder) throws IOException {
+        Path pointer = folder.resolve(DATA_POINTER);
+        if (Files.notExists(pointer, NOFOLLOW_LINKS)) return folder.resolve(DB);
+        String name = new String(readSmall(pointer, 96), US_ASCII);
+        if (!name.matches("state-[a-f0-9]{32}\\.sqlite")) {
+            throw new InstallRejected("SQLITE_STATE_INVALID", "Invalid active state database identifier");
+        }
+        return folder.resolve(name);
     }
 
     private VerifiedInstall verifiedInstall(boolean execution) throws IOException, SQLException {
@@ -184,6 +252,14 @@ final class RuntimeInstaller {
 
     private VerifiedInstall inspect(Path directory, Installation installation, boolean execution)
             throws IOException, SQLException {
+        var verified = verifyInstalledBundle(directory, installation, execution);
+        var database = currentDatabase(directory);
+        checkDatabase(database, installation);
+        return new VerifiedInstall(from(verified, installation.archive()), verified, database);
+    }
+
+    private BundleVerifier.VerifiedDelivery verifyInstalledBundle(Path directory, Installation installation, boolean execution)
+            throws IOException {
         if (!Files.isDirectory(directory, NOFOLLOW_LINKS)) {
             throw new InstallRejected("INSTALL_STATE_INVALID", "The installation directory has changed");
         }
@@ -194,10 +270,8 @@ final class RuntimeInstaller {
                 ? BundleVerifier.verifyForRuntime(bundle, sidecars, trust.current(now), now, installation.profile(),
                         RUNTIME_VERSION, installation.archiveSha256())
                 : verify(bundle, sidecars, installation.profile(), installation.archiveSha256());
-        var current = from(verified, installation.archive());
-        requireSameContent(current, installation);
-        checkDatabase(directory.resolve(DB), installation);
-        return new VerifiedInstall(current, verified, directory.resolve(DB));
+        requireSameContent(from(verified, installation.archive()), installation);
+        return verified;
     }
 
     private Installation from(BundleVerifier.VerifiedDelivery verified, boolean archive) {
@@ -288,6 +362,27 @@ final class RuntimeInstaller {
         }
     }
 
+    private static void prepareRestoredDatabase(Path snapshot) throws SQLException {
+        try (var database = DriverManager.getConnection("jdbc:sqlite:" + snapshot.toUri().toASCIIString() + "?mode=rw");
+             var check = database.createStatement()) {
+            try (var version = check.executeQuery("PRAGMA user_version")) {
+                if (!version.next() || version.getInt(1) != 1) {
+                    throw new InstallRejected("RESTORE_SCHEMA_UNSUPPORTED", "The snapshot state schema is not supported");
+                }
+            }
+            try (var journal = check.executeQuery("PRAGMA journal_mode")) {
+                if (!journal.next() || !"delete".equalsIgnoreCase(journal.getString(1))) {
+                    throw new InstallRejected("RESTORE_SNAPSHOT_NOT_STANDALONE", "Restore requires the complete file produced by backup");
+                }
+            }
+            try (var journal = check.executeQuery("PRAGMA journal_mode=WAL")) {
+                if (!journal.next() || !"wal".equalsIgnoreCase(journal.getString(1))) {
+                    throw new InstallRejected("SQLITE_WAL_UNAVAILABLE", "SQLite WAL mode is required");
+                }
+            }
+        }
+    }
+
     private static void copyBundle(Path source, Path target) throws IOException {
         if (Files.isRegularFile(source, NOFOLLOW_LINKS)) {
             copyFile(source, target);
@@ -319,7 +414,11 @@ final class RuntimeInstaller {
     }
 
     private static void writeReceipt(Path file, Installation value) throws IOException {
-        var bytes = ByteBuffer.wrap(JSON.writeValueAsBytes(value));
+        writeDurably(file, JSON.writeValueAsBytes(value));
+    }
+
+    private static void writeDurably(Path file, byte[] payload) throws IOException {
+        var bytes = ByteBuffer.wrap(payload);
         try (var writer = FileChannel.open(file, WRITE, CREATE, NOFOLLOW_LINKS)) {
             writer.truncate(0);
             while (bytes.hasRemaining()) writer.write(bytes);
@@ -328,12 +427,18 @@ final class RuntimeInstaller {
     }
 
     private static void activate(Path pointer, Installation installation) throws IOException {
-        var temp = Files.createTempFile(pointer.getParent(), ".active-", ".json");
+        publishPointer(pointer, JSON.writeValueAsBytes(installation));
+    }
+
+    private static void publishPointer(Path pointer, byte[] payload) throws IOException {
+        var temp = Files.createTempFile(pointer.getParent(), ".active-", ".tmp");
+        boolean published = false;
         try {
-            writeReceipt(temp, installation);
+            writeDurably(temp, payload);
             Files.move(temp, pointer, ATOMIC_MOVE, REPLACE_EXISTING);
+            published = true;
         } finally {
-            Files.deleteIfExists(temp);
+            if (!published) Files.deleteIfExists(temp);
         }
     }
 
@@ -354,5 +459,9 @@ final class RuntimeInstaller {
 
     private static InstallRejected installInProgress() {
         return new InstallRejected("INSTALL_IN_PROGRESS", "Another installation holds the local lock");
+    }
+
+    private static InstallRejected restoreRuntimeActive() {
+        return new InstallRejected("RESTORE_RUNTIME_ACTIVE", "Stop the runtime before restoring local sessions");
     }
 }

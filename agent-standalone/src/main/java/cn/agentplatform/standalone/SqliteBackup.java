@@ -71,7 +71,7 @@ final class SqliteBackup {
         }
     }
 
-    private static String digest(Path path) throws IOException {
+    static String digest(Path path) throws IOException {
         try {
             var digest = MessageDigest.getInstance("SHA-256");
             try (var input = new DigestInputStream(Files.newInputStream(path, NOFOLLOW_LINKS), digest)) {

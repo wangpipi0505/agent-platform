@@ -1,9 +1,5 @@
 package cn.agentplatform.standalone;
 
-import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
-import static java.nio.file.StandardOpenOption.CREATE;
-import static java.nio.file.StandardOpenOption.WRITE;
-
 import cn.agentplatform.execution.ChatExecution;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -32,30 +28,30 @@ final class LiteRuntime implements AutoCloseable {
 
     static LiteRuntime start(Path configFile, InstallConfiguration config, RuntimeInstaller installer,
             Path suppliedBundle, Clock clock) throws IOException, SQLException {
-        var active = installer.runtimeAssets();
-        var installed = active.installation();
-        if (suppliedBundle != null) installer.requireActiveBundle(suppliedBundle, installed);
-        var definition = active.bundle().app();
-        if (!"CHAT".equals(definition.type()) || definition.systemPrompt().isBlank()) {
-            throw new InstallRejected("RUNTIME_APP_UNSUPPORTED", "This runtime requires a frozen chat definition and prompt");
-        }
-        // Bindings for tools preserve their frozen guards. Until a tool adapter is available, reject at startup.
-        if (!active.bundle().enabledSkills().isEmpty()) {
-            throw new InstallRejected("TOOL_BINDINGS_REQUIRED", "The installed application requires frozen tool bindings");
-        }
-        var root = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
-        var guard = HostAccess.read(root.path("access"), configFile.toAbsolutePath().getParent());
-        var selected = new RuntimeModels(configFile, active.bundle().models(), clock).active();
-        var slots = active.bundle().models().slots();
-        String primary = slots.containsKey("primary") ? "primary" : slots.keySet().stream().sorted().findFirst().orElseThrow();
-        var chat = new ChatExecution.Definition(primary, slots.get(primary).requiredCapabilities(), Map.of(), 25);
-
-        var channel = FileChannel.open(config.runtimeRoot().resolve("runtime.lock"), CREATE, WRITE, NOFOLLOW_LINKS);
+        var channel = installer.openRuntimeLock();
         FileLock held;
         RuntimeHttp http = null;
         try {
             held = channel.tryLock();
             if (held == null) throw activeInstance();
+            // Read the active state only after acquiring the lock shared with local restore.
+            var active = installer.runtimeAssets();
+            var installed = active.installation();
+            if (suppliedBundle != null) installer.requireActiveBundle(suppliedBundle, installed);
+            var definition = active.bundle().app();
+            if (!"CHAT".equals(definition.type()) || definition.systemPrompt().isBlank()) {
+                throw new InstallRejected("RUNTIME_APP_UNSUPPORTED", "This runtime requires a frozen chat definition and prompt");
+            }
+            // Bindings for tools preserve their frozen guards. Until a tool adapter is available, reject at startup.
+            if (!active.bundle().enabledSkills().isEmpty()) {
+                throw new InstallRejected("TOOL_BINDINGS_REQUIRED", "The installed application requires frozen tool bindings");
+            }
+            var root = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
+            var guard = HostAccess.read(root.path("access"), configFile.toAbsolutePath().getParent());
+            var selected = new RuntimeModels(configFile, active.bundle().models(), clock).active();
+            var slots = active.bundle().models().slots();
+            String primary = slots.containsKey("primary") ? "primary" : slots.keySet().stream().sorted().findFirst().orElseThrow();
+            var chat = new ChatExecution.Definition(primary, slots.get(primary).requiredCapabilities(), Map.of(), 25);
             var writes = WriteLedger.initialize(config.runtimeRoot(), installed.tenant(), installed.appCode(), clock);
             writes.recoverInterrupted();
             selected.client().probe();
