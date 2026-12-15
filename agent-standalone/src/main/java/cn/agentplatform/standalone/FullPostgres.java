@@ -13,6 +13,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
@@ -23,6 +24,7 @@ import org.postgresql.PGProperty;
 /** Deployment-owned PostgreSQL connection and immutable schema preparation for an independent full runtime. */
 final class FullPostgres {
     private static final String SCHEMA = "agent_runtime";
+    private static final long SCHEMA_LOCK = 5714865924316923216L;
     private static final String RESOURCE_DIR = "/db/agent-runtime/";
     private static final List<String> MIGRATION_FILES = List.of(
             "V001__full_deployment.sql", "V002__full_task_journal.sql", "V003__full_session_state.sql",
@@ -105,7 +107,7 @@ final class FullPostgres {
                 try (var statement = connection.createStatement()) {
                     statement.execute("SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='15s'");
                     // Separate bigint lock key space from the runtime's transaction and work-lease locks.
-                    statement.execute("SELECT pg_catalog.pg_advisory_xact_lock(5714865924316923216::bigint)");
+                    statement.execute("SELECT pg_catalog.pg_advisory_xact_lock(" + SCHEMA_LOCK + "::bigint)");
                 }
                 requireDedicatedDatabase(connection);
                 if (!hasSchema(connection)) createSchema(connection, expected, migrations);
@@ -154,6 +156,92 @@ final class FullPostgres {
             if (failure instanceof InstallRejected rejected) throw rejected;
             throw checkFailed();
         }
+    }
+
+    Connection openSnapshotSource(RuntimeInstaller.Installation candidate) throws SQLException {
+        var expected = new Prepared(Deployment.from(candidate), migrationReceipt(migrations()));
+        var connection = connect();
+        try {
+            connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            connection.setReadOnly(true);
+            connection.setAutoCommit(false);
+            requireDedicatedDatabase(connection);
+            requirePrepared(connection, expected);
+            return connection;
+        } catch (SQLException | RuntimeException failure) {
+            close(connection);
+            throw failure;
+        }
+    }
+
+    Connection openEmptySnapshotTarget(String sourceDatabase) throws SQLException {
+        if (database.equals(sourceDatabase)) throw sameSnapshotDatabase();
+        var connection = connect();
+        try {
+            if (databaseIdentity(connection).name().equals(sourceDatabase)) throw sameSnapshotDatabase();
+            // Hold the installation lock through pg_restore and the final candidate verification.
+            try (var lock = connection.prepareStatement("SELECT pg_catalog.pg_try_advisory_lock(?)")) {
+                lock.setLong(1, SCHEMA_LOCK);
+                try (var result = lock.executeQuery()) {
+                    if (!result.next() || !result.getBoolean(1)) {
+                        throw new InstallRejected("FULL_SNAPSHOT_TARGET_BUSY", "The target database is already being prepared");
+                    }
+                }
+            }
+            requireDedicatedDatabase(connection);
+            if (hasSchema(connection)) {
+                throw new InstallRejected("FULL_SNAPSHOT_TARGET_OCCUPIED", "Restoration requires an empty candidate database");
+            }
+            return connection;
+        } catch (SQLException | RuntimeException failure) {
+            close(connection);
+            throw failure;
+        }
+    }
+
+    void verifyRestoredSnapshot(Connection connection, RuntimeInstaller.Installation candidate) throws SQLException {
+        requireDedicatedDatabase(connection);
+        requirePrepared(connection, new Prepared(Deployment.from(candidate), migrationReceipt(migrations())));
+    }
+
+    record DatabaseIdentity(String name, long oid, String serverAddress) {}
+
+    static DatabaseIdentity databaseIdentity(Connection connection) throws SQLException {
+        try (var statement = connection.createStatement(); var result = statement.executeQuery("""
+                SELECT datname,oid::bigint,pg_catalog.host(pg_catalog.inet_server_addr())
+                FROM pg_catalog.pg_database WHERE datname=pg_catalog.current_database()
+                """)) {
+            if (!result.next() || result.getString(3) == null) throw new SQLException("Cannot determine snapshot database identity");
+            return new DatabaseIdentity(result.getString(1), result.getLong(2), result.getString(3));
+        }
+    }
+
+    Process startSnapshotProcess(ProcessBuilder builder, DatabaseIdentity identity) throws IOException {
+        if (!database.equals(identity.name())) throw incompatible();
+        var environment = builder.environment();
+        environment.keySet().removeIf(key -> key.toUpperCase(Locale.ROOT).startsWith("PG"));
+        environment.put("PGHOST", PGProperty.PG_HOST.get(connectionOptions));
+        // Reuse the verified socket address while preserving the configured TLS verification name.
+        environment.put("PGHOSTADDR", identity.serverAddress());
+        environment.put("PGPORT", PGProperty.PG_PORT.get(connectionOptions));
+        environment.put("PGDATABASE", database);
+        environment.put("PGUSER", PGProperty.USER.get(connectionOptions));
+        environment.put("PGSSLMODE", PGProperty.SSL_MODE.get(connectionOptions));
+        environment.put("PGGSSENCMODE", "disable");
+        environment.put("PGCONNECT_TIMEOUT", PGProperty.CONNECT_TIMEOUT.get(connectionOptions));
+        environment.put("PGAPPNAME", "agent-standalone-full-snapshot");
+        String root = PGProperty.SSL_ROOT_CERT.get(connectionOptions);
+        if (root != null) environment.put("PGSSLROOTCERT", root);
+        environment.put("PGPASSWORD", LocalSecret.read(secretReference, configDirectory, "FULL_POSTGRES_SECRET_UNAVAILABLE"));
+        try {
+            return builder.start();
+        } finally {
+            environment.remove("PGPASSWORD");
+        }
+    }
+
+    private static InstallRejected sameSnapshotDatabase() {
+        return new InstallRejected("FULL_SNAPSHOT_SAME_DATABASE", "Restore into a different dedicated database");
     }
 
     private Connection connect() {

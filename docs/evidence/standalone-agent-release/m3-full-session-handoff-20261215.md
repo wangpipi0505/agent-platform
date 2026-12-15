@@ -22,4 +22,10 @@
 - 第二实例从 SSE 游标 3 续接到计划批准、工具开始、工具结束、步骤完成和任务完成。两项只读工具各一次，写桩为零。两实例均校验模型连接和精确发布标识。实测日志位于 `.local/m3/full-official-local-http.log`。
 - 另在真实 PostgreSQL 注入受理写入、终态事件写入失败。会话、运行、作业和事件均从同一事务回滚，再次受理和落账成功。以任务计划等待为接管点的两实例 HTTP 测试与原 lite 回归一起通过。此次 reactor 独立运行时发现 77 条，其中实跑 54 条通过，另 23 条按独立夹具条件分组运行；full 写确认、TLS 初始化和旧版仓储用例的单独实测见其各自回执。
 
-本轮对照使用确定性本机模型。外部模型、正式 full 写工具的 CLI 确认、升级和快照、规模化路由及完整 A3/A7 仍按 M3 逐项签收。[full 写入确认与核对](m3-full-write-confirmation-20261215.md) · [执行检查点](m3-full-execution-checkpoints-20261215.md)
+上述对照使用确定性本机模型。随后用同一 CLI 制品、相同两份摘要及现有已授权外部 `deepseek-flash` 再跑一遍。应用、两实例、宿主、PostgreSQL 测试专库及工具桩都在本机。对话和审批查询各访问一次相应的本机桩，第一实例在计划待批时停止，第二实例在批准后续接并返回结果。SSE 保留同一任务游标。原始输出在 `.local/m3/full-official-external-model.log`，含 `FULL_OFFICIAL_HTTP_PASS`。这两轮正式包写桩计数均为零。
+
+以同一正式包、外部 `deepseek-flash` 和独立本机测试库另跑写工具。批准计划后仍有一份待审核确认，写桩计数为零。向 `full write-submit` 提交本机签名确认单后，模拟审批 712 带原授权意图与 PG 生成的一次性派发键到达回环桩一次。再次提交计划批准，调用次数仍为一。输出位于 `.local/m3/full-official-external-write-cli.log`，含 `FULL_OFFICIAL_WRITE_CLI_PASS`。[full 写入确认与核对](m3-full-write-confirmation-20261215.md)
+
+原签名归档在同一专用 PG 上运行 `full backup`，复验回执摘要后恢复到另一空专库，复核相同部署及签名标识。源库和活动服务未切换。输出位于 `.local/m3/full-backup-cli-proof.log`，含 `RESTORE_CANDIDATE_VERIFIED` 及 `FULL_BACKUP_CLI_PASS`。[快照和故障窗口](m3-full-postgres-snapshot-20261215.md) · [执行检查点](m3-full-execution-checkpoints-20261215.md)
+
+M3 的规模化路由、完整 A3/A7、full 升级和运行状态切换仍按台账逐项验收。

@@ -86,4 +86,15 @@ agent-runtime full check --config runtime.yaml --bundle bundle.tar.zst \
   --release-id "$RELEASE_ID" --archive-sha256 "$ARCHIVE_SHA256"
 ```
 
-两个命令先按当前信任和 full 档能力核对归档及双摘要，再连接专用 PG。空库初始化在一个事务内完成，重复准备同一部署和发布时复用已核对的元数据。`full prepare` 返回 `PREPARED` 表示数据库准备完成。`full check` 返回 `VERIFIED` 表示只读复核已登记的部署、Schema 及本次签名包一致。启动 full 服务及恢复业务状态按后续装配与验收步骤办理。
+两个命令先按当前信任和 full 档能力核对归档及双摘要，再连接专用 PG。空库初始化在一个事务内完成，重复准备同一部署和发布时复用已核对的元数据。`full prepare` 返回 `PREPARED` 表示数据库准备完成。`full check` 返回 `VERIFIED` 表示只读复核已登记的部署、Schema 及本次签名包一致。
+
+准备本机模型后从同一归档启动。对同一数据库启动两个实例时，每个实例使用自己的 HTTP 监听端口及运行配置文件，保留相同租户、签名包和 PostgreSQL 绑定。
+
+```sh
+agent-runtime full model-apply --config runtime.yaml --bundle bundle.tar.zst \
+  --release-id "$RELEASE_ID" --archive-sha256 "$ARCHIVE_SHA256" --settings model-connections.json
+agent-runtime full start --config runtime.yaml --bundle bundle.tar.zst \
+  --release-id "$RELEASE_ID" --archive-sha256 "$ARCHIVE_SHA256"
+```
+
+任务和发布内的会话、计划及 SSE 使用原 API。受权的宿主可以用同一任务请求号向另一实例重提并按原游标续读。写操作使用受租约保护的 full 任务入口，审批与结果核对以 PostgreSQL 记录为准。受权操作员使用 `full write-pending`、`full write-confirm`、`full write-submit` 或 `full write-reconcile`，同样提供上述签名包和双摘要。确认或核对已生效结果的材料详情见[作业及确认契约](full-task-journal.md)。
