@@ -28,3 +28,17 @@ node scripts/verify-contracts.mjs
 ```
 
 共 25 项通过，零失败、异常或跳过，Maven reactor 成功，契约检查通过。本机脚本 `.local/m3/verify-full-postgres.sh` 启动独立测试库，原始回执为 `.local/m3/full-postgres-ready.log`。保留首次合并会话测试快照的夹具类型错误，原始输出见 `.local/m3/full-postgres-local-retry.log`，会话修复和复跑由相应回执记录。
+
+## Q1 随包原生实例复验
+
+本轮交付的是 Linux/WSL 原生 PostgreSQL 16 初始化脚本和操作说明。使用已安装工具离线执行。实测在只有 `lo` 网卡的本机 WSL 私网，由普通系统账号 `postgres` 启动两个真实临时实例，分别通过受限文件及环境变量设置运行角色密码。[随包脚本与操作说明](../../../deploy/standalone/README.md)
+
+| 验收内容 | 本机证据 |
+| --- | --- |
+| 数据目录保护 | 拒绝以 root 启动。已有空目录、含文件目录、符号链接和正在运行的状态目录均拒绝覆盖，目录标记保留。权限放宽的密码文件被拒绝，未创建状态目录。端口冲突时，新实例拒绝启动，原实例继续接受查询。 |
+| 回环与账户 | 数据目录由普通系统账号持有，私有套接字目录权限 `0700`，两个端口仅监听 `127.0.0.1`。运行角色为其专用库所有者，无超管、建库、建角色、复制和绕过行策略权限。SCRAM 证明以布尔查询核对，未输出验证器。错误密码和管理员 TCP 尝试被拒绝。 |
+| 真实交接包 | 在脚本建立的空库上用同一个签名包 `um-assistant@3` 运行 `full prepare` 两次及 `full check` 一次，获得 `PREPARED`、`PREPARED`、`VERIFIED`。保留三条迁移回执，活动指针不存在。 |
+
+签名交接仍使用 `releaseId` `sha256:8c8f0e13c0c54529991260b6a4deeb29ff248fbcbd55b387ebef707de5e79e14` 和归档 SHA-256 `sha256:2000a19909803253debb2f3a3cf63edb126f91e46cc18e23f1f722a01ef121b5`。[M1 正式签名交接](m1-local-iam-20261215.md)
+
+本机原始回执见 `.local/m3/full-postgres-native-final.log`，含 `FILE_ROLE_LOOPBACK_PROTECTION_PASS`、`ENV_SECRET_PASS` 和 `VERIFIED_BUNDLE_PREPARE_PASS`。`sh -n deploy/standalone/init-full-postgres.sh` 通过。证据脚本只创建本机临时数据目录并在退出前停止其中的实例。

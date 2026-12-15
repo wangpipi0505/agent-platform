@@ -39,7 +39,16 @@ final class RuntimeExecution {
     private final LocalSessionAssets assets;
     private final Set<String> nodeOnlyTools;
 
-    record Context(String releaseId, String user, String session, String run, int turn, ScopedToolGrant grant) {}
+    record Context(String releaseId, String user, String session, String run, int turn, ScopedToolGrant grant,
+                   FullExecutionCheckpoints checkpoints) {
+        Context(String releaseId, String user, String session, String run, int turn, ScopedToolGrant grant) {
+            this(releaseId, user, session, run, turn, grant, null);
+        }
+
+        Context {
+            if (checkpoints != null) checkpoints.requireScope(releaseId, user, run);
+        }
+    }
 
     @FunctionalInterface
     interface WriteDispatch {
@@ -93,7 +102,7 @@ final class RuntimeExecution {
         var definitions = declarations(context);
         var contract = new ChatExecution.Definition(slot, requirements, definitions, ROUND_BUDGET);
         try {
-            return text(ChatExecution.run(contract, transcript(history), model, invocation -> {
+            return text(ChatExecution.run(contract, transcript(history), executionModel(context, "direct"), invocation -> {
                 var tool = tools.require(invocation.name());
                 return invoke(context, tool, prepare(context, tool, invocation.arguments()), invocation.callId());
             }, new ChatExecution.Events() {}, unused -> {}));
@@ -117,7 +126,7 @@ final class RuntimeExecution {
                 function calls with their exact arguments now. This planning request does not execute tools. If no tools
                 are needed, supply the answer directly in the response.
                 """));
-        var reply = complete(0, transcript, List.copyOf(allowed.values()));
+        var reply = complete(context, "proposal", 0, transcript, List.copyOf(allowed.values()));
         var calls = reply.path("toolCalls");
         if (calls.size() > ROUND_BUDGET) throw rejected("PLAN_BUDGET", "The proposed plan exceeds the step budget");
         var plan = JSON.createObjectNode().put("text", reply.path("text").textValue());
@@ -188,7 +197,7 @@ final class RuntimeExecution {
             transcript.add(ToolCallRounds.toolMessage(call, result.toString()));
         }
         // A continuation may summarize the approved output, but cannot introduce another side effect.
-        var answer = complete(1, transcript, List.of());
+        var answer = complete(context, "plan-continuation", 1, transcript, List.of());
         if (!answer.path("toolCalls").isEmpty()) {
             throw rejected("UNPLANNED_TOOL_CALL", "A new tool action requires a new plan");
         }
@@ -236,7 +245,7 @@ final class RuntimeExecution {
             intents.put(code, current);
         }
         return new Context(context.releaseId(), context.user(), context.session(), context.run(), context.turn(),
-                new ScopedToolGrant(codes, intents, context.grant().expiresAt()));
+                new ScopedToolGrant(codes, intents, context.grant().expiresAt()), context.checkpoints());
     }
 
     private JsonNode flowInputs(List<Map<String, Object>> history) {
@@ -269,7 +278,7 @@ final class RuntimeExecution {
             var definition = new ChatExecution.Definition(slot, requirements, granted, agent ? ROUND_BUDGET : 1);
             var messages = List.<Map<String, Object>>of(Map.of("role", "system", "content", systemPrompt),
                     Map.of("role", "user", "content", node.arguments().toString()));
-            return new FrozenFlowExecution.AgentTurn(definition, messages, model, invocation -> {
+            return new FrozenFlowExecution.AgentTurn(definition, messages, flowModel(context, node.id()), invocation -> {
                 var tool = tools.require(invocation.name());
                 return flowInvoke(context, tool, invocation.arguments(), node.id(), invocation.callId());
             });
@@ -365,7 +374,7 @@ final class RuntimeExecution {
         long start = System.nanoTime();
         signals.event(context, "tool/start", Map.of("toolCode", tool.code()));
         try {
-            JsonNode result = tool.sideEffect() ? writes.invoke(context, tool, prepared, callId) : tool.send(prepared, null);
+            JsonNode result = dispatch(context, tool, prepared, callId);
             signals.evidence(context, tool.code(), prepared.arguments(), result);
             signals.event(context, "tool/end", timing(tool.code(), start, null));
             return result;
@@ -382,6 +391,20 @@ final class RuntimeExecution {
         }
     }
 
+    private JsonNode dispatch(Context context, LocalTools.Tool tool, LocalTools.Prepared prepared, String callId)
+            throws IOException, InterruptedException {
+        var checkpoints = context.checkpoints();
+        if (tool.sideEffect()) {
+            if (checkpoints != null) {
+                throw rejected("FULL_WRITE_ADAPTER_REQUIRED", "A full task write requires the confirmed journal dispatch adapter");
+            }
+            return writes.invoke(context, tool, prepared, callId);
+        }
+        if (checkpoints == null) return tool.send(prepared, null);
+        return checkpoints.readTool(context, identities.get(tool.code()), prepared, callId,
+                () -> context.grant().require(tool.code(), clock), () -> tool.send(prepared, null));
+    }
+
     private void toolFailure(Context context, LocalTools.Tool tool, LocalTools.Prepared prepared, long start,
                              InstallRejected failure) {
         signals.evidence(context, tool.code(), prepared.arguments(), null);
@@ -396,9 +419,28 @@ final class RuntimeExecution {
         return fields;
     }
 
-    private JsonNode complete(int round, List<Map<String, Object>> transcript, List<JsonNode> declarations) {
-        var answer = model.complete(round, new ChatExecution.ModelRequest(slot, requirements, List.copyOf(transcript),
-                declarations), unused -> {});
+    private ChatExecution.ModelPort executionModel(Context context, String phase) {
+        if (context.checkpoints() == null) return model;
+        return context.checkpoints().model(context, phase,
+                () -> context.grant().tools().forEach(code -> context.grant().require(code, clock)), model);
+    }
+
+    private ChatExecution.ModelPort flowModel(Context context, String node) {
+        if (context.checkpoints() == null) return model;
+        var port = executionModel(context, "flow:" + node);
+        return (round, request, chunks) -> {
+            try {
+                return port.complete(round, request, chunks);
+            } catch (InstallRejected failure) {
+                throw new IllegalArgumentException(failure.code(), failure);
+            }
+        };
+    }
+
+    private JsonNode complete(Context context, String phase, int round, List<Map<String, Object>> transcript,
+                              List<JsonNode> declarations) {
+        var answer = executionModel(context, phase).complete(round,
+                new ChatExecution.ModelRequest(slot, requirements, List.copyOf(transcript), declarations), unused -> {});
         if (answer == null || !answer.path("text").isTextual() || !answer.path("toolCalls").isArray()) {
             throw rejected("MODEL_RESPONSE_INVALID", "The model returned an invalid response");
         }
