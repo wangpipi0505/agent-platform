@@ -632,9 +632,9 @@ public class RuntimeClients implements AutoCloseable {
         return planSkill(proof, code, callId, body, false);
     }
 
-    public JsonNode reconcileDocumentSkill(RetainedAuthorization proof, long callId) {
-        return planSkill(proof, cn.agentplatform.common.authority.DocumentToolkitInvocation.DOCX_WRITE,
-                callId, java.util.Map.of(), true);
+    public JsonNode reconcileDocumentSkill(RetainedAuthorization proof, String skillCode, long callId) {
+        if (!cn.agentplatform.common.DocumentToolkitOperations.writes(skillCode)) throw RunAuthorityStore.denied();
+        return planSkill(proof, skillCode, callId, java.util.Map.of(), true);
     }
 
     private JsonNode planSkill(RetainedAuthorization proof, String code, long callId, Object body,

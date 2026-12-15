@@ -1966,6 +1966,7 @@ public class TraceStore {
             if (registered.size() != 1) throw DocumentWriteApprovals.changed();
             var facts = registered.getFirst();
             if (!DocumentWriteApprovals.isWrite(facts.get("skill_code"))
+                    || !Objects.equals(facts.get("skill_code"), call.get("skillCode"))
                     || !Objects.equals(facts.get("args_digest"), call.get("argsDigest"))
                     || !Objects.equals(facts.get("skill_contract_sha256"), call.get("skillContractSha256"))
                     || number(facts, "skill_version_id") != number(call, "skillVersionId")

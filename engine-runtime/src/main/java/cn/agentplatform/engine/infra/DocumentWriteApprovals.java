@@ -2,6 +2,7 @@ package cn.agentplatform.engine.infra;
 
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Digest;
+import cn.agentplatform.common.DocumentToolkitOperations;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.common.authority.DocumentToolkitInvocation;
@@ -45,7 +46,7 @@ public final class DocumentWriteApprovals {
     }
 
     static boolean isWrite(Object code) {
-        return DocumentToolkitInvocation.DOCX_WRITE.equals(code);
+        return DocumentToolkitOperations.writes(code);
     }
 
     static ObjectNode freeze(Map<String, Object> call, JsonNode offer, Instant expiry) {
@@ -75,6 +76,7 @@ public final class DocumentWriteApprovals {
         snapshot.put("nodeInstanceId", TraceStore.number(call, "nodeInstanceId"));
         snapshot.put("waitingAttemptId", TraceStore.number(call, "attemptId"));
         snapshot.put("callId", TraceStore.number(call, "callId"));
+        snapshot.put("skillCode", call.get("skillCode").toString());
         snapshot.put("skillVersionId", TraceStore.number(call, "skillVersionId"));
         snapshot.put("skillContractSha256", call.get("skillContractSha256").toString());
         snapshot.put("parametersDigest", hash);
@@ -134,8 +136,10 @@ public final class DocumentWriteApprovals {
     private static ObjectNode bound(Map<String, Object> row) {
         var snapshot = TraceStore.json(row.get("snapshot"));
         var args = TraceStore.json(row.get("args"));
+        boolean originalDocx = !snapshot.has("skillCode") && DocumentToolkitInvocation.DOCX_WRITE.equals(row.get("skill_code"));
         if (!(snapshot instanceof ObjectNode object)
                 || !KIND.equals(snapshot.path("kind").asText()) || !isWrite(row.get("skill_code"))
+                || (!originalDocx && !Objects.equals(row.get("skill_code"), snapshot.path("skillCode").textValue()))
                 || !Objects.equals(row.get("public_id"), snapshot.path("runId").asText())
                 || !Objects.equals(row.get("snapshot_sha256"), digest(snapshot))
                 || !numberMatches(row, "node_id", snapshot, "nodeInstanceId")

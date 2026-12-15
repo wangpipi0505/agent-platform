@@ -2742,7 +2742,7 @@ public class RunService {
                 try {
                     var response = clients.planSkill(proof, code, callId, call);
                     if ("WAITING_APPROVAL".equals(response.path("status").asText())) {
-                        if (!cn.agentplatform.common.authority.DocumentToolkitInvocation.DOCX_WRITE.equals(code))
+                        if (!DocumentToolkitOperations.writes(code))
                             throw new RuntimeFault("PLAN_SKILL_APPROVAL_UNSUPPORTED", "plan", "此计划技能无法办理独立写入确认");
                         return new PlannedSkillResult(null, call, response.path("confirmation"));
                     }
@@ -2754,9 +2754,9 @@ public class RunService {
             }
             var receipt = clients.planSkill(runAuthority.currentRetained(run), code, callId, null);
             requirePlanSkillFact(call, callId, node, receipt);
-            if (cn.agentplatform.common.authority.DocumentToolkitInvocation.DOCX_WRITE.equals(code)
+            if (DocumentToolkitOperations.writes(code)
                     && "UNKNOWN".equals(receipt.path("status").asText())) {
-                clients.reconcileDocumentSkill(runAuthority.currentRetained(run), callId);
+                clients.reconcileDocumentSkill(runAuthority.currentRetained(run), code, callId);
                 receipt = clients.planSkill(runAuthority.currentRetained(run), code, callId, null);
                 requirePlanSkillFact(call, callId, node, receipt);
                 if ("UNKNOWN".equals(receipt.path("status").asText()))

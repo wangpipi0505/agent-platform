@@ -19,6 +19,8 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.*;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -29,17 +31,16 @@ import org.springframework.web.servlet.HandlerMapping;
 class DocumentWriteApprovalPostgresTest {
     private static final String APP = "app-a";
     private static final String TOOL = DocumentToolkitInvocation.DOCX_WRITE;
-    private static final String SHA = Digest.sha256("frozen-docx-contract");
-    private static final String TARGET = "skill:" + TOOL + "@1#" + SHA;
     private static final Actor ALICE = RunAuthorityFixture.actor(Set.of("A", "B"));
     private static final Actor BOB = new Actor("tenant-a", "bob", Set.of("APPROVER"),
             Map.of("region", Set.of("A"), "dataLabels", Set.of("restricted")));
     private static final Grant APP_APPROVER = new Grant(Map.of(), new Scope(false, Set.of(APP)));
     private static final Grant WRONG_APP = new Grant(Map.of(), new Scope(false, Set.of("app-b")));
 
-    @Test
-    void independentReviewerResumesSameCallUnderFreshAttemptAndRecordsExactlyOneOutbound() throws Exception {
-        try (var test = new Candidate(false, false)) {
+    @ParameterizedTest
+    @ValueSource(strings = { "doc_docx_write", "doc_xlsx_write" })
+    void independentReviewerResumesSameCallUnderFreshAttemptAndRecordsExactlyOneOutbound(String skillCode) throws Exception {
+        try (var test = new Candidate(false, false, skillCode)) {
             test.tick();
             var row = test.onlyPending();
             long call = ((Number) row.get("callId")).longValue();
@@ -128,9 +129,10 @@ class DocumentWriteApprovalPostgresTest {
         }
     }
 
-    @Test
-    void unknownAfterDispatchUsesOnlyReadOnlyReceiptAndNeverWritesAgain() throws Exception {
-        try (var test = new Candidate(true, false)) {
+    @ParameterizedTest
+    @ValueSource(strings = { "doc_docx_write", "doc_xlsx_write" })
+    void unknownAfterDispatchUsesOnlyReadOnlyReceiptAndNeverWritesAgain(String skillCode) throws Exception {
+        try (var test = new Candidate(true, false, skillCode)) {
             test.tick();
             test.decide(BOB, APP_APPROVER, decision(test.onlyPending(), true));
             test.tick();
@@ -167,18 +169,22 @@ class DocumentWriteApprovalPostgresTest {
         final String publicId;
 
         Candidate(boolean unknown, boolean shortDeadline) throws Exception {
+            this(unknown, shortDeadline, TOOL);
+        }
+
+        Candidate(boolean unknown, boolean shortDeadline, String skillCode) throws Exception {
             f = new RunAuthorityFixture("agent_platform_iam_docx_approval_v12");
             try {
                 var trace = FlowMaterialScopePostgresTest.trace(f);
                 f.db.execute("truncate engine.run restart identity cascade");
                 f.iam.advanceClock(Duration.between(f.iam.clock().instant(),
                         Instant.now().minusSeconds(shortDeadline ? 267 : 0)));
-                run = insert(f, trace);
+                run = insert(f, trace, skillCode);
                 node = f.db.queryForObject("select id from engine.node_instance where run_id=? and node_def_id='invoke'",
                         Long.class, run);
                 publicId = f.db.queryForObject("select public_id from engine.run where id=?", String.class, run);
                 approvals = new ApprovalService(trace);
-                skill = new SkillSide(f, trace, unknown);
+                skill = new SkillSide(f, trace, unknown, skillCode);
                 queue = new RunScheduleRepository(trace, true);
                 scheduler = new RunScheduler(queue, 1, 1, 10, 90000, 1000);
                 new RunService(trace, skill, new FlowDriver(trace, null), null, scheduler,
@@ -240,14 +246,16 @@ class DocumentWriteApprovalPostgresTest {
         }
     }
 
-    private static long insert(RunAuthorityFixture f, TraceStore trace) throws Exception {
+    private static long insert(RunAuthorityFixture f, TraceStore trace, String skillCode) throws Exception {
         var publicSnapshot = (ObjectNode) f.snapshot();
+        String sha = Digest.sha256("frozen-contract:" + skillCode);
+        String target = "skill:" + skillCode + "@1#" + sha;
         publicSnapshot.set("config", Json.tree(Map.of("skillRefs",
-                List.of(Map.of("code", TOOL, "version", 1, "usage", "PLAN", "enabled", true)))));
+                List.of(Map.of("code", skillCode, "version", 1, "usage", "PLAN", "enabled", true)))));
         publicSnapshot.set("dependencyVersions", Json.tree(Map.of("skillRefs",
-                List.of(Map.of("code", TOOL, "version", 1, "usage", "PLAN", "enabled", true,
-                        "sha256", SHA, "skillVersionId", 30L)))));
-        var snapshot = PlanSkill.project(publicSnapshot, TARGET);
+                List.of(Map.of("code", skillCode, "version", 1, "usage", "PLAN", "enabled", true,
+                        "sha256", sha, "skillVersionId", 30L)))));
+        var snapshot = PlanSkill.project(publicSnapshot, target);
         String uuid = UUID.randomUUID().toString();
         String hash = Digest.sha256(uuid);
         return f.admitted(p -> f.tx.execute(tx -> {
@@ -268,7 +276,7 @@ class DocumentWriteApprovalPostgresTest {
             f.db.update("""
                     insert into engine.plan_step(plan_revision_id,step_id,kind,target_ref,input_bindings)
                     values(?,'entry','SKILL',?,'{}')
-                    """, plan, TARGET);
+                    """, plan, target);
             f.db.update("insert into engine.task_step(task_id,step_id,state,run_id) values(?,'entry','RUNNING',?)", task, run);
             f.db.update("""
                     insert into engine.task_dispatch(task_id,step_id,dispatch_key,state,available_at,run_id)
@@ -306,17 +314,21 @@ class DocumentWriteApprovalPostgresTest {
         final RunAuthorityFixture f;
         final ToolCalls toolCalls;
         final boolean unknown;
+        final String skillCode;
         final AtomicInteger posts = new AtomicInteger(), outbound = new AtomicInteger(), factReads = new AtomicInteger();
         final AtomicInteger reconciles = new AtomicInteger(), beforeApprovalDenied = new AtomicInteger();
         volatile JsonNode receipt;
+        private long firstRegistration = -1;
 
-        SkillSide(RunAuthorityFixture f, TraceStore trace, boolean unknown) {
+        SkillSide(RunAuthorityFixture f, TraceStore trace, boolean unknown, String skillCode) {
             this.f = f;
             this.toolCalls = new ToolCalls(trace);
             this.unknown = unknown;
+            this.skillCode = skillCode;
         }
 
         @Override public JsonNode planSkill(RetainedAuthorization proof, String code, long callId, Object body) {
+            assertThat(code).isEqualTo(skillCode);
             if (body == null) {
                 factReads.incrementAndGet();
                 if (receipt == null) throw new PlatformException(404, "FAKE_NO_FACT", "no external call");
@@ -324,6 +336,11 @@ class DocumentWriteApprovalPostgresTest {
             }
             posts.incrementAndGet();
             JsonNode call = Json.tree(body);
+            var registration = callback(proof, callId, "tool.authority.read", "get", null,
+                    () -> toolCalls.get(callId, Actor.current()));
+            long createdAt = ((Number) registration.get("documentInvocationCreatedAt")).longValue();
+            if (firstRegistration == -1) firstRegistration = createdAt;
+            assertThat(createdAt).isEqualTo(firstRegistration).isPositive();
             var lease = Json.object();
             lease.set("owner", call.path("leaseOwner"));
             lease.set("attemptId", call.path("attemptId"));
@@ -360,7 +377,8 @@ class DocumentWriteApprovalPostgresTest {
             return receipt;
         }
 
-        @Override public JsonNode reconcileDocumentSkill(RetainedAuthorization proof, long callId) {
+        @Override public JsonNode reconcileDocumentSkill(RetainedAuthorization proof, String code, long callId) {
+            assertThat(code).isEqualTo(skillCode);
             reconciles.incrementAndGet();
             return receipt;
         }
@@ -375,8 +393,9 @@ class DocumentWriteApprovalPostgresTest {
                 var controller = new ToolCallController(toolCalls);
                 var endpoint = body == null ? ToolCallController.class.getMethod(method, long.class)
                         : ToolCallController.class.getMethod(method, long.class, JsonNode.class);
-                return authorized(f, ticket, body == null ? "GET" : "POST", "/internal/tool-calls/" + id + "/" + method,
-                        "/internal/tool-calls/{id}/" + method, new HandlerMethod(controller, endpoint), work);
+                String suffix = method.equals("get") ? "" : "/" + method;
+                return authorized(f, ticket, body == null ? "GET" : "POST", "/internal/tool-calls/" + id + suffix,
+                        "/internal/tool-calls/{id}" + suffix, new HandlerMethod(controller, endpoint), work);
             } catch (RuntimeException failure) {
                 throw failure;
             } catch (Exception failure) {
