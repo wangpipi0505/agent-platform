@@ -4,10 +4,10 @@ import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
 import cn.agentplatform.engine.application.AgentDriver;
-import cn.agentplatform.engine.domain.RuntimeFault;
 import cn.agentplatform.engine.harness.session.SessionEvents;
 import cn.agentplatform.engine.harness.session.SessionStore;
 import cn.agentplatform.engine.infra.TraceStore;
+import cn.agentplatform.execution.TurnExecution;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -73,33 +73,50 @@ public class AgentEngine {
             JsonNode inputs,
             Actor actor,
             String inboxOwner) {
-        // 取消语义：取消中的 turn 不提交 system/user——直接 aborted 收口。
-        if (cancelRequested) {
-            sessions.append(sessionId, null, SessionEvents.TURN_END, Json.tree(Map.of("turn", turn, "reason", "aborted")), null);
-            return null;
-        }
-        // 双队列认领：turn 边界取一条 NEXT_TURN（step 边界的 NEXT_STEP 由步机器后续接入）。
-        Inbox.Claim claim = inbox.claim(sessionId, "NEXT_TURN", inboxOwner, 90);
-        if (claim == null)
-            throw new PlatformException(409, "TURN_INPUT_NOT_CLAIMED", "无可认领的 turn 输入（未入队或已被消费）");
-        sessions.append(sessionId, null, SessionEvents.TURN_START, Json.tree(Map.of("turn", turn)), null);
-        JsonNode effective = preSteps.apply(sessionId, turn, inputs);
-        JsonNode result;
-        try {
-            result = driver.drive(run, node, config, effective, actor, false);
-        } catch (RuntimeFault fault) {
-            synthesizeUnclosedCalls(sessionId);
-            sessions.closeInterruptedTurn(sessionId, turn);
-            throw fault;
-        } catch (RuntimeException failure) {
-            synthesizeUnclosedCalls(sessionId);
-            sessions.closeInterruptedTurn(sessionId, turn);
-            throw failure;
-        }
-        sessions.append(sessionId, null, SessionEvents.TURN_END, Json.tree(Map.of("turn", turn, "reason", "completed")), null);
-        // 成功轮次确认消费（消费事件与轮次完成同事务边界由 TraceStore.atomic 保证；失败轮次不消费，租约过期重投幂等）。
-        inbox.consume(sessionId, "NEXT_TURN", claim.dedupeKey(), claim.owner(), claim.generation(), TraceStore.number(node, "attemptId"));
-        return result;
+        return TurnExecution.run(cancelRequested, turnInputs(sessionId, inboxOwner, node), turnEvents(sessionId, turn),
+                () -> preSteps.apply(sessionId, turn, inputs),
+                effective -> driver.drive(run, node, config, effective, actor, false));
+    }
+
+    private TurnExecution.Inputs<Inbox.Claim> turnInputs(String sessionId, String owner, Map<String, Object> node) {
+        return new TurnExecution.Inputs<>() {
+            @Override
+            public Inbox.Claim claim() {
+                var claim = inbox.claim(sessionId, "NEXT_TURN", owner, 90);
+                if (claim == null) {
+                    throw new PlatformException(409, "TURN_INPUT_NOT_CLAIMED", "无可认领的 turn 输入（未入队或已被消费）");
+                }
+                return claim;
+            }
+
+            @Override
+            public void consume(Inbox.Claim claim) {
+                inbox.consume(sessionId, "NEXT_TURN", claim.dedupeKey(), claim.owner(), claim.generation(),
+                        TraceStore.number(node, "attemptId"));
+            }
+        };
+    }
+
+    private TurnExecution.Events turnEvents(String sessionId, long turn) {
+        return new TurnExecution.Events() {
+            @Override
+            public void start() {
+                sessions.append(sessionId, null, SessionEvents.TURN_START, Json.tree(Map.of("turn", turn)), null);
+            }
+
+            @Override
+            public void finish(TurnExecution.Outcome outcome) {
+                if (outcome == TurnExecution.Outcome.INTERRUPTED) {
+                    synthesizeUnclosedCalls(sessionId);
+                    sessions.closeInterruptedTurn(sessionId, turn);
+                    return;
+                }
+
+                String reason = outcome == TurnExecution.Outcome.ABORTED ? "aborted" : "completed";
+                sessions.append(sessionId, null, SessionEvents.TURN_END,
+                        Json.tree(Map.of("turn", turn, "reason", reason)), null);
+            }
+        };
     }
 
     /** 契约④：为所有未闭合的 tool/call 补写 synthetic+UNKNOWN 结果（禁止 error 表述失败）。 */

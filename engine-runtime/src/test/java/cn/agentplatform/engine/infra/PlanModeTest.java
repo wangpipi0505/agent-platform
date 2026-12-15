@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import cn.agentplatform.common.*;
 import cn.agentplatform.engine.harness.plan.PlanMode;
 import cn.agentplatform.engine.infra.EngineTestDatabase;
-import cn.agentplatform.engine.harness.plan.PlanValidator;
+import cn.agentplatform.execution.PlanValidator;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import cn.agentplatform.engine.harness.session.SessionStore;
 

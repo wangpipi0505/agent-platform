@@ -54,9 +54,14 @@ const modules={
 async function javaFiles(directory){
  const result=[];for(const item of await readdir(directory,{withFileTypes:true})){const file=path.join(directory,item.name);if(item.isDirectory())result.push(...await javaFiles(file));else if(item.name.endsWith('.java'))result.push(file);}return result;
 }
+const serviceLibraries = {
+ 'app-management': {artifact: 'agent-bundle', namespace: 'bundle'},
+ 'engine-runtime': {artifact: 'agent-execution-core', namespace: 'execution'},
+};
 for(const [module,namespace] of Object.entries(modules)){
- const shared=module==='app-management'?['admin-common','agent-bundle']:['admin-common'];
- const imports=module==='app-management'?[namespace,'common','bundle']:[namespace,'common'];
+ const library = serviceLibraries[module];
+ const shared = library ? ['admin-common', library.artifact] : ['admin-common'];
+ const imports = library ? [namespace, 'common', library.namespace] : [namespace, 'common'];
  const pom=await readFile(path.join(root,module,'pom.xml'),'utf8');
  for(const match of pom.matchAll(/<dependency>[\s\S]*?<\/dependency>/g)){
   const block=match[0];
@@ -68,16 +73,25 @@ for(const [module,namespace] of Object.entries(modules)){
   for(const match of source.matchAll(/\bimport\s+(?:static\s+)?cn\.agentplatform\.([a-z]+)\./g))if(!imports.includes(match[1]))throw new Error(`${path.relative(root,file)}跨业务模块导入${match[1]}`);
  }
 }
-const bundleModule='agent-bundle';
-const bundlePom=await readFile(path.join(root,bundleModule,'pom.xml'),'utf8');
-const parentPom=await readFile(path.join(root,'pom.xml'),'utf8');
-if(!parentPom.includes(`<module>${bundleModule}</module>`))throw new Error(`${bundleModule}未注册到 Maven reactor`);
-for(const [block] of bundlePom.matchAll(/<dependency>[\s\S]*?<\/dependency>/g)){
- if(/<groupId>\s*(?:cn\.agentplatform(?:\.[\w.]+)?|org\.springframework(?:\.[\w.]+)?|org\.postgresql)\s*<\/groupId>/.test(block))throw new Error(`${bundleModule}只能依赖独立交付所需的库`);
-}
-for(const file of await javaFiles(path.join(root,bundleModule,'src/main/java'))){
- const source=await readFile(file,'utf8');
- if(/\bimport\s+(?:static\s+)?(?:cn\.agentplatform\.(?!bundle\.)|org\.springframework\.|org\.postgresql\.|java\.sql\.|javax\.sql\.)/.test(source))throw new Error(`${path.relative(root,file)}引入平台框架或数据库`);
+const parentPom = await readFile(path.join(root, 'pom.xml'), 'utf8');
+for (const [module, namespace] of [['agent-bundle', 'bundle'], ['agent-execution-core', 'execution']]) {
+ if (!parentPom.includes(`<module>${module}</module>`)) throw new Error(`${module}未注册到 Maven reactor`);
+ const pom = await readFile(path.join(root, module, 'pom.xml'), 'utf8');
+ for (const [block] of pom.matchAll(/<dependency>[\s\S]*?<\/dependency>/g)) {
+  if (/<groupId>\s*(?:cn\.agentplatform(?:\.[\w.]+)?|org\.springframework(?:\.[\w.]+)?|org\.postgresql|org\.xerial|jakarta\.servlet|com\.zaxxer)\s*<\/groupId>/.test(block)) {
+   throw new Error(`${module}引入平台框架、数据库或 Web 依赖`);
+  }
+ }
+ for (const file of await javaFiles(path.join(root, module, 'src/main/java'))) {
+  const source = await readFile(file, 'utf8');
+  const imports = source.matchAll(/\bimport\s+(?:static\s+)?([\w.]+)\.?/g);
+  for (const [, imported] of imports) {
+   const platform = imported.startsWith('cn.agentplatform.') && !imported.startsWith(`cn.agentplatform.${namespace}.`);
+   if (platform || /^(?:org\.springframework|org\.(?:postgresql|sqlite)|com\.zaxxer|java\.(?:sql|net\.http)|javax\.sql|(?:jakarta|javax)\.servlet)\./.test(imported)) {
+    throw new Error(`${path.relative(root, file)}引入平台框架、数据库或 Web 依赖 ${imported}`);
+   }
+  }
+ }
 }
 JSON.parse(await readFile(path.join(root,'contracts/graph-definition.schema.json'),'utf8'));
 // EX-10/11 是独立源码契约，不叠加/冒充网关实时文档；五个入口必须仍有真实 Controller。

@@ -3,6 +3,7 @@ package cn.agentplatform.engine.application;
 import cn.agentplatform.common.*;
 import cn.agentplatform.engine.infra.*;
 import cn.agentplatform.engine.domain.OutputPolicy;
+import cn.agentplatform.execution.ToolCallRounds;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -143,10 +144,7 @@ public class AgentDriver {
                 && java.util.stream.StreamSupport.stream(config.path("tools").spliterator(),false).anyMatch(FreshRead::readOnly));
         config.path("tools").forEach(t -> {if (!refresh || FreshRead.readOnly(t)) tools.add(t.path("definition"));});
         boolean checkedRead = false, reminded = false;
-        // 契约 trace-model 终止规则情形6的判定状态：无进展 = 同一工具调用指纹
-        // "连续"重复的轮数，指纹变化即重置（不跨恢复记忆，与检查点恢复语义一致）。
-        String lastFingerprint = null;
-        int repeatedRounds = 0;
+        var toolRounds = new ToolCallRounds();
         int corrections = 0;
         int seq = 0, max = single ? 1 : config.path("maxSteps").asInt(25);
         long deadline = System.currentTimeMillis() + config.path("totalDurationMs").asLong(600000);
@@ -287,42 +285,8 @@ public class AgentDriver {
                 return terminal;
             }
             if (single) throw new IllegalArgumentException("LLM_NODE_TOOL_CALL_NOT_ALLOWED");
-            // 契约 trace-model 终止规则情形6：连续 N=3 轮 (skillId+参数hash) 指纹完全重复
-            // 才熔断；中途指纹变化即重置计数。此前"一次重复即熔断"与契约口径不符，
-            // 会误杀模型自查、参数自纠等合理的两轮重复。指纹只取技能名+参数，
-            // 不含调用 id——模型每轮生成的新 id 不应掩盖"同工具同参数"的重复事实。
-            StringBuilder source = new StringBuilder();
-            for (JsonNode call : calls)
-                source.append(call.path("name").asText())
-                        .append('\n')
-                        .append(call.path("arguments").toString())
-                        .append('\n');
-            String fingerprint = Digest.sha256(source.toString());
-            repeatedRounds = fingerprint.equals(lastFingerprint) ? repeatedRounds + 1 : 1;
-            lastFingerprint = fingerprint;
-            if (repeatedRounds >= 3) throw new IllegalArgumentException("NO_PROGRESS");
-            List<Object> assistantCalls = new ArrayList<>();
-            for (JsonNode call : calls)
-                assistantCalls.add(
-                        Map.of(
-                                "id",
-                                call.path("id").asText(),
-                                "type",
-                                "function",
-                                "function",
-                                Map.of(
-                                        "name",
-                                        call.path("name").asText(),
-                                        "arguments",
-                                        call.path("arguments").toString())));
-            history.add(
-                    Map.of(
-                            "role",
-                            "assistant",
-                            "content",
-                            answer.path("text").asText(),
-                            "tool_calls",
-                            assistantCalls));
+            if (toolRounds.record(calls)) throw new IllegalArgumentException("NO_PROGRESS");
+            history.add(ToolCallRounds.assistantMessage(answer.path("text").asText(), calls));
             for (JsonNode call : calls) {
                 String name = call.path("name").asText();
                 JsonNode tool = null;
@@ -496,23 +460,11 @@ public class AgentDriver {
                                         + ":"
                                         + call.path("id").asText(),
                                 spillReference);
-                history.add(
-                        Map.of(
-                                "role",
-                                "tool",
-                                "tool_call_id",
-                                call.path("id").asText(),
-                                "content",
-                                ControlledReplay.enabled(run)
-                                        ? ControlledReplay.modelToolContent(
-                                                store,
-                                                run,
-                                                node,
-                                                round + 1,
-                                                call.path("id").asText(),
-                                                result,
-                                                actor)
-                                        : result.toString()));
+                String visibleResult = ControlledReplay.enabled(run)
+                        ? ControlledReplay.modelToolContent(
+                                store, run, node, round + 1, call.path("id").asText(), result, actor)
+                        : result.toString();
+                history.add(ToolCallRounds.toolMessage(call, visibleResult));
             }
         }
         throw new IllegalArgumentException("BUDGET_STEPS");

@@ -3,7 +3,7 @@ package cn.agentplatform.engine.application;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
-import cn.agentplatform.engine.harness.plan.PlanValidator;
+import cn.agentplatform.execution.PlanValidator;
 import cn.agentplatform.engine.infra.TraceStore;
 
 import com.fasterxml.jackson.databind.JsonNode;
