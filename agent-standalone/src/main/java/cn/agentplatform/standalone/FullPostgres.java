@@ -25,9 +25,10 @@ final class FullPostgres {
     private static final String SCHEMA = "agent_runtime";
     private static final String RESOURCE_DIR = "/db/agent-runtime/";
     private static final List<String> MIGRATION_FILES = List.of(
-            "V001__full_deployment.sql", "V002__full_task_journal.sql", "V003__full_session_state.sql");
+            "V001__full_deployment.sql", "V002__full_task_journal.sql", "V003__full_session_state.sql",
+            "V004__full_write_approval.sql");
     private static final String[] TABLES = {
-        "full_schema_migration", "full_deployment", "full_task", "full_task_step", "full_write_attempt",
+        "full_schema_migration", "full_deployment", "full_task", "full_task_step", "full_write_attempt", "full_write_approval",
         "runtime_session", "runtime_turn", "runtime_event", "runtime_task", "runtime_plan"
     };
     private static final Set<String> CONFIG_FIELDS = Set.of(

@@ -47,6 +47,8 @@ final class RuntimeHttp implements AutoCloseable {
     private final RuntimeMaintenance maintenance;
     private final LocalSessionAssets assets;
     private final Consumer<String> completeRun;
+    private final FullTaskScheduler fullTasks;
+    private final FullWriteDispatch fullWrites;
 
     @FunctionalInterface
     interface Answer {
@@ -61,19 +63,34 @@ final class RuntimeHttp implements AutoCloseable {
     RuntimeHttp(HttpServer server, HostAccess guard, SessionState sessions, String code, String modelId,
             String modelDigest, boolean agentTasksEnabled, Answer model) {
         this(server, guard, sessions, code, modelId, modelDigest, agentTasksEnabled, model, null, "off",
-                Clock.systemUTC(), null, null, run -> {});
+                Clock.systemUTC(), null, null, run -> {}, null, null);
     }
 
     RuntimeHttp(HttpServer server, HostAccess guard, SessionState sessions, String code, String modelId,
             String modelDigest, String planMode, RuntimeExecution runtime, Clock clock, RuntimeMaintenance maintenance,
             LocalSessionAssets assets, Consumer<String> completeRun) {
+        this(server, guard, sessions, code, modelId, modelDigest, planMode, runtime, clock, maintenance,
+                assets, completeRun, null, null);
+    }
+
+    RuntimeHttp(HttpServer server, HostAccess guard, SessionState sessions, String code, String modelId,
+            String modelDigest, String planMode, RuntimeExecution runtime, Clock clock, RuntimeMaintenance maintenance,
+            LocalSessionAssets assets, Consumer<String> completeRun, FullTaskJournal journal) {
+        this(server, guard, sessions, code, modelId, modelDigest, planMode, runtime, clock, maintenance,
+                assets, completeRun, journal, null);
+    }
+
+    RuntimeHttp(HttpServer server, HostAccess guard, SessionState sessions, String code, String modelId,
+            String modelDigest, String planMode, RuntimeExecution runtime, Clock clock, RuntimeMaintenance maintenance,
+            LocalSessionAssets assets, Consumer<String> completeRun, FullTaskJournal journal, FullWriteDispatch fullWrites) {
         this(server, guard, sessions, code, modelId, modelDigest, true, null, runtime, planMode, clock, maintenance,
-                assets, completeRun);
+                assets, completeRun, journal, fullWrites);
     }
 
     private RuntimeHttp(HttpServer server, HostAccess guard, SessionState sessions, String code, String modelId,
             String modelDigest, boolean agentTasksEnabled, Answer model, RuntimeExecution runtime, String planMode,
-            Clock clock, RuntimeMaintenance maintenance, LocalSessionAssets assets, Consumer<String> completeRun) {
+            Clock clock, RuntimeMaintenance maintenance, LocalSessionAssets assets, Consumer<String> completeRun,
+            FullTaskJournal journal, FullWriteDispatch fullWrites) {
         this.server = server;
         this.guard = guard;
         this.sessions = sessions;
@@ -88,6 +105,8 @@ final class RuntimeHttp implements AutoCloseable {
         this.maintenance = maintenance;
         this.assets = assets;
         this.completeRun = completeRun;
+        this.fullTasks = journal == null ? null : new FullTaskScheduler(journal, workers);
+        this.fullWrites = fullWrites;
         server.setExecutor(workers);
         server.createContext("/v1/", this::handle);
     }
@@ -287,7 +306,11 @@ final class RuntimeHttp implements AutoCloseable {
         SessionState.Task task;
         try (var admitted = admit()) {
             task = sessions.submitTask(user, requestId, goal, message, modelId, modelDigest, mode);
-            schedule(task.sessionId(), user, task.turn(), grant, mode.equals("PLAN"), null);
+            if (fullTasks == null) {
+                schedule(task.sessionId(), user, task.turn(), grant, mode.equals("PLAN"), null);
+            } else {
+                scheduleFullSubmission(task, user, requestId, grant);
+            }
         }
         success(exchange, sessions.taskView(task));
     }
@@ -343,7 +366,7 @@ final class RuntimeHttp implements AutoCloseable {
         try (var admitted = admit()) {
             decided = sessions.decidePlan(run, user, digest.textValue(), approve.booleanValue(), false);
             if (approve.booleanValue() && "APPROVED".equals(decided.state())) {
-                schedule(decided.sessionId(), user, decided.turn(), grant, false, decided);
+                scheduleApproved(user, grant, decided);
             }
         }
         if (Set.of("DENIED", "EXPIRED").contains(decided.state())) completeRun.accept(run);
@@ -378,7 +401,7 @@ final class RuntimeHttp implements AutoCloseable {
                           boolean planOnly, SessionState.RunPlan approved) throws SQLException {
         if (turn.fresh()) {
             try {
-                workers.submit(() -> execute(session, user, turn, grant, planOnly, approved));
+                workers.submit(() -> execute(session, user, turn, grant, planOnly, approved, null));
             } catch (RejectedExecutionException stopping) {
                 sessions.finish(session, user, turn, "", "RUNTIME_STOPPING");
                 completeRun.accept(turn.runId());
@@ -387,8 +410,45 @@ final class RuntimeHttp implements AutoCloseable {
         }
     }
 
+    private void scheduleFullSubmission(SessionState.Task task, String user, String requestId, ScopedToolGrant grant)
+            throws SQLException {
+        if ("SUCCEEDED".equals(task.turn().status()) || "FAILED".equals(task.turn().status())) return;
+        SessionState.RunPlan plan = null;
+        try {
+            plan = sessions.plan(task.turn().runId(), user);
+        } catch (RequestRejected missing) {
+            if (missing.status() != 404) throw missing;
+        }
+        boolean planOnly = "PLAN".equals(task.mode());
+        if (plan != null && !"APPROVED".equals(plan.state())
+                && !("PENDING".equals(plan.state()) && "auto".equals(planMode) && !planOnly)) return;
+        var scope = new FullTaskJournal.TaskScope(sessions.releaseId(), user, requestId);
+        scheduleFull(scope, task.sessionId(), task.turn(), grant, planOnly, plan);
+    }
+
+    private void scheduleApproved(String user, ScopedToolGrant grant, SessionState.RunPlan decided) throws SQLException {
+        if (fullTasks != null) {
+            var scope = new FullTaskJournal.TaskScope(sessions.releaseId(), user, decided.requestId());
+            if (fullTasks.owns(scope, decided.turn().runId())) {
+                scheduleFull(scope, decided.sessionId(), decided.turn(), grant, false, decided);
+                return;
+            }
+        }
+        schedule(decided.sessionId(), user, decided.turn(), grant, false, decided);
+    }
+
+    private void scheduleFull(FullTaskJournal.TaskScope scope, String session, SessionState.Turn turn, ScopedToolGrant grant,
+            boolean planOnly, SessionState.RunPlan approved) throws SQLException {
+        fullTasks.dispatch(scope, turn.runId(), () -> {
+            if (!grant.tools().isEmpty() && !grant.expiresAt().isAfter(clock.instant())) {
+                throw new InstallRejected("TOOL_GRANT_EXPIRED", "The host tool authorization has expired");
+            }
+            if (approved != null) runtime.validateApproval(context(session, scope.userKey(), turn, grant), approved.proposal());
+        }, lease -> execute(session, scope.userKey(), turn, grant, planOnly, approved, lease));
+    }
+
     private void execute(String session, String user, SessionState.Turn turn, ScopedToolGrant grant,
-                         boolean planOnly, SessionState.RunPlan approved) {
+                         boolean planOnly, SessionState.RunPlan approved, FullTaskJournal.Lease lease) {
         String text = "";
         String failure = null;
         try {
@@ -396,20 +456,24 @@ final class RuntimeHttp implements AutoCloseable {
             if (runtime == null) {
                 text = model.respond(history);
             } else {
-                var context = context(session, user, turn, grant);
-                if (approved != null) {
+                var context = lease == null ? context(session, user, turn, grant)
+                        : new RuntimeExecution.Context(sessions.releaseId(), user, session, turn.runId(), turn.turnNo(), grant,
+                                new FullExecutionCheckpoints(fullTasks.journal(), lease, turn.runId(), modelDigest, fullWrites));
+                if (approved != null && "APPROVED".equals(approved.state())) {
                     text = runtime.executePlan(context, history, approved.proposal());
                 } else if ("off".equals(planMode)) {
                     text = runtime.direct(context, history);
                 } else {
-                    var proposal = runtime.propose(context, history);
-                    var review = sessions.propose(session, user, turn, proposal);
-                    if (planOnly || "confirm".equals(planMode)) return;
+                    boolean waitForDecision = planOnly || "confirm".equals(planMode);
+                    var review = approved == null ? sessions.propose(session, user, turn, runtime.propose(context, history),
+                            lease, waitForDecision) : approved;
+                    if (waitForDecision) return;
                     SessionState.RunPlan decided;
                     try (var admitted = admit()) {
-                        decided = sessions.decidePlan(turn.runId(), user, review.digest(), true, true);
+                        decided = sessions.decidePlan(turn.runId(), user, review.digest(), true, true, lease);
                     }
                     if ("EXPIRED".equals(decided.state())) {
+                        if (lease != null) fullTasks.journal().fail(lease, "PLAN_EXPIRED");
                         completeRun.accept(turn.runId());
                         return;
                     }
@@ -425,9 +489,20 @@ final class RuntimeHttp implements AutoCloseable {
             failure = "TURN_FAILED";
         }
         try {
-            sessions.finish(session, user, turn, text, failure);
+            if (lease == null) {
+                sessions.finish(session, user, turn, text, failure);
+            } else if (Thread.currentThread().isInterrupted() || "FULL_TASK_LEASE_LOST".equals(failure)
+                    || "FULL_CHECKPOINT_UNAVAILABLE".equals(failure)) {
+                // The next owner will resume from the durable result of the last completed step.
+                return;
+            } else if ("TOOL_GRANT_EXPIRED".equals(failure)) {
+                fullTasks.journal().awaitAuthorization(lease);
+                return;
+            } else {
+                if (!sessions.finishFullTask(lease, text, failure)) return;
+            }
             completeRun.accept(turn.runId());
-        } catch (SQLException | RequestRejected unavailable) {
+        } catch (SQLException | RequestRejected | InstallRejected unavailable) {
             System.err.println("{\"event\":\"turn_result_commit_failed\"}");
         }
     }
@@ -581,6 +656,7 @@ final class RuntimeHttp implements AutoCloseable {
     public void close() {
         server.stop(0);
         workers.shutdownNow();
+        if (fullTasks != null) fullTasks.close();
         boolean interrupted = false;
         while (!workers.isTerminated()) {
             try {

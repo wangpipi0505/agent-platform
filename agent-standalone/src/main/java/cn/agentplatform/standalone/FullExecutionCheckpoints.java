@@ -18,6 +18,7 @@ final class FullExecutionCheckpoints {
     private final FullTaskJournal.Lease lease;
     private final String runId;
     private final String modelBindingDigest;
+    private final FullWriteDispatch writes;
 
     @FunctionalInterface
     interface ReadOnlyCall {
@@ -25,6 +26,11 @@ final class FullExecutionCheckpoints {
     }
 
     FullExecutionCheckpoints(FullTaskJournal journal, FullTaskJournal.Lease lease, String runId, String modelBindingDigest) {
+        this(journal, lease, runId, modelBindingDigest, null);
+    }
+
+    FullExecutionCheckpoints(FullTaskJournal journal, FullTaskJournal.Lease lease, String runId, String modelBindingDigest,
+                             FullWriteDispatch writes) {
         this.journal = Objects.requireNonNull(journal);
         this.lease = Objects.requireNonNull(lease);
         if (runId == null || runId.isBlank() || modelBindingDigest == null || !modelBindingDigest.matches("sha256:[a-f0-9]{64}")) {
@@ -32,6 +38,11 @@ final class FullExecutionCheckpoints {
         }
         this.runId = runId;
         this.modelBindingDigest = modelBindingDigest;
+        this.writes = writes;
+    }
+
+    FullTaskJournal.Lease lease() {
+        return lease;
     }
 
     void requireScope(String releaseId, String user, String run) {
@@ -79,6 +90,15 @@ final class FullExecutionCheckpoints {
         authorize.run();
         if (cached.isPresent()) return cached.orElseThrow();
         return record(step, digest, call.read());
+    }
+
+    JsonNode writeTool(RuntimeExecution.Context context, LocalTools.Tool tool, LocalTools.Prepared prepared,
+                       String callId, SkillIdentity skill) {
+        requireScope(context.releaseId(), context.user(), context.run());
+        if (writes == null) {
+            throw rejected("FULL_WRITE_ADAPTER_REQUIRED", "A full task write requires the confirmed journal dispatch adapter");
+        }
+        return writes.dispatch(lease, context, tool, prepared, callId, skill);
     }
 
     private static String stepId(RuntimeExecution.Context context, String kind, String label) {

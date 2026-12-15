@@ -61,7 +61,7 @@ class FullPostgresTest {
         assertFalse(schemaExists());
         db.prepare(RELEASE);
         db.prepare(RELEASE);
-        assertEquals(List.of(1, 2, 3), versions());
+        assertEquals(List.of(1, 2, 3, 4), versions());
         var independent = postgres();
         independent.check(RELEASE);
         try (var connection = independent.open(); var statement = connection.createStatement();
@@ -88,7 +88,7 @@ class FullPostgresTest {
         assertEquals("FULL_POSTGRES_RELEASE_MISMATCH", assertThrows(InstallRejected.class,
                 () -> postgres().check(otherArchive)).code());
         assertEquals(RELEASE.releaseId(), scalar("SELECT release_id FROM agent_runtime.full_deployment"));
-        assertEquals(List.of(1, 2, 3), versions());
+        assertEquals(List.of(1, 2, 3, 4), versions());
         execute("UPDATE agent_runtime.full_deployment SET release_id='" + digest("e") + "'");
         assertEquals("FULL_POSTGRES_RELEASE_MISMATCH", assertThrows(InstallRejected.class, db::open).code());
     }
@@ -129,10 +129,10 @@ class FullPostgresTest {
         assertEquals("FULL_POSTGRES_SCHEMA_INCOMPATIBLE", assertThrows(InstallRejected.class,
                 () -> db.check(RELEASE)).code());
         assertEquals("FULL_POSTGRES_SCHEMA_INCOMPATIBLE", assertThrows(InstallRejected.class, db::open).code());
-        execute("DELETE FROM agent_runtime.full_schema_migration WHERE version=3");
+        execute("DELETE FROM agent_runtime.full_schema_migration WHERE version=4");
         assertEquals("FULL_POSTGRES_SCHEMA_INCOMPATIBLE", assertThrows(InstallRejected.class,
                 () -> db.prepare(RELEASE)).code());
-        assertEquals(List.of(1, 2), versions());
+        assertEquals(List.of(1, 2, 3), versions());
     }
 
     @Test
@@ -155,7 +155,7 @@ class FullPostgresTest {
         assertFalse(schemaExists());
         execute("DROP EVENT TRIGGER full_pg_fixture_fail; DROP FUNCTION pg_catalog.full_pg_fixture_fail()");
         postgres().prepare(RELEASE);
-        assertEquals(List.of(1, 2, 3), versions());
+        assertEquals(List.of(1, 2, 3, 4), versions());
     }
 
     @Test
@@ -172,7 +172,7 @@ class FullPostgresTest {
             b.get(30, TimeUnit.SECONDS);
         }
         assertEquals(1L, scalar("SELECT count(*) FROM agent_runtime.full_deployment"));
-        assertEquals(List.of(1, 2, 3), versions());
+        assertEquals(List.of(1, 2, 3, 4), versions());
     }
 
     @Test
@@ -207,7 +207,7 @@ class FullPostgresTest {
         var missingCa = FullPostgres.read(verified.deepCopy().put("sslRootCert", "missing-ca.pem"), temporary);
         assertEquals("FULL_POSTGRES_CONNECTION_FAILED", assertThrows(InstallRejected.class,
                 () -> missingCa.check(RELEASE)).code());
-        assertEquals(List.of(1, 2, 3), versions());
+        assertEquals(List.of(1, 2, 3, 4), versions());
     }
 
     private FullPostgres postgres() {

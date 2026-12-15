@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -12,6 +14,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -24,6 +27,15 @@ public final class RuntimeCli {
             Map.entry("check", Set.of("config")),
             Map.entry("full-prepare", FULL_HANDOFF_OPTIONS),
             Map.entry("full-check", FULL_HANDOFF_OPTIONS),
+            Map.entry("full-start", fullOptions("confirmation-spool")),
+            Map.entry("full-models", FULL_HANDOFF_OPTIONS),
+            Map.entry("full-model-check", FULL_HANDOFF_OPTIONS),
+            Map.entry("full-model-apply", fullOptions("settings")),
+            Map.entry("full-write-status", fullOptions("confirmation-spool")),
+            Map.entry("full-write-pending", fullOptions("confirmation-spool")),
+            Map.entry("full-write-confirm", fullOptions("confirmation-spool", "id")),
+            Map.entry("full-write-reconcile", fullOptions("confirmation-spool", "id", "evidence-sha256", "result-file")),
+            Map.entry("full-write-submit", fullOptions("confirmation-spool", "receipt", "result-file")),
             Map.entry("backup", Set.of("config", "output")),
             Map.entry("restore", Set.of("config", "snapshot", "sha256")),
             Map.entry("write-status", Set.of("config")),
@@ -46,6 +58,12 @@ public final class RuntimeCli {
             Map.entry("trust-update", Set.of("config", "trust-list", "trust-signature")));
 
     private RuntimeCli() {}
+
+    private static Set<String> fullOptions(String... commandOptions) {
+        var options = new HashSet<>(FULL_HANDOFF_OPTIONS);
+        options.addAll(Arrays.asList(commandOptions));
+        return Set.copyOf(options);
+    }
 
     public static void main(String[] args) throws IOException {
         try {
@@ -83,8 +101,8 @@ public final class RuntimeCli {
         Path configFile = path(options, "config").toAbsolutePath().normalize();
         var settings = InstallConfiguration.parse(InstallConfiguration.configurationBytes(configFile));
         var config = InstallConfiguration.from(configFile, settings);
-        if ("full".equals(config.profile()) && !Set.of("full-prepare", "full-check", "trust-update").contains(args[0])) {
-            throw new InstallRejected("RUNTIME_PROFILE_UNSUPPORTED", "Use full prepare or full check for a full deployment");
+        if ("full".equals(config.profile()) && !args[0].startsWith("full-") && !"trust-update".equals(args[0])) {
+            throw new InstallRejected("RUNTIME_PROFILE_UNSUPPORTED", "Use the full command group for a full deployment");
         }
         Clock clock = Clock.systemUTC();
         var runtime = new RuntimeInstaller(config, clock);
@@ -99,6 +117,25 @@ public final class RuntimeCli {
             case "check" -> Map.of("status", "ACTIVE", "installation", runtime.installed());
             case "full-prepare", "full-check" ->
                 fullDatabase("full-prepare".equals(args[0]), configFile, settings, runtime, options);
+            case "full-start" -> {
+                var full = fullRuntimeBundle(runtime, options);
+                var process = FullRuntime.start(configFile, settings, full, postgres(settings, configFile),
+                        optionalPath(options, "confirmation-spool"), clock);
+                Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().unstarted(process::close));
+                yield Map.of("status", "READY", "port", process.port(), "installation", full.installation());
+            }
+            case "full-models", "full-model-check", "full-model-apply" -> {
+                var full = fullRuntimeBundle(runtime, options);
+                var models = new RuntimeModels(configFile, full.bundle().models(), clock);
+                if ("full-model-check".equals(args[0])) {
+                    models.check();
+                    yield Map.of("status", "OK");
+                }
+                yield Map.of("connections", "full-model-apply".equals(args[0])
+                        ? models.apply(path(options, "settings")) : models.list());
+            }
+            case "full-write-status", "full-write-pending", "full-write-confirm", "full-write-reconcile", "full-write-submit" ->
+                fullWriteCommand(args[0], configFile, settings, runtime, options, clock);
             case "start" -> {
                 var process = LiteRuntime.start(configFile, config, runtime, optionalPath(options, "bundle"),
                         optionalPath(options, "confirmation-spool"), clock);
@@ -151,10 +188,10 @@ public final class RuntimeCli {
     private static Map<String, Object> fullDatabase(boolean prepare, Path configFile, JsonNode settings,
             RuntimeInstaller runtime, Map<String, String> options) throws IOException {
         var bundle = path(options, "bundle").toAbsolutePath().normalize();
-        Path deliveryRoot = options.containsKey("delivery-root") ? path(options, "delivery-root") : bundle.getParent();
+        Path deliveryRoot = deliveryRoot(options, bundle);
         var candidate = runtime.verifyFullHandoff(bundle, deliveryRoot, options.get("release-id"), options.get("archive-sha256"));
         // The signed target and both handoff digests must match before the command contacts the database.
-        var postgres = FullPostgres.read(settings.path("postgres"), configFile.getParent());
+        var postgres = postgres(settings, configFile);
         try {
             if (prepare) postgres.prepare(candidate);
             else postgres.check(candidate);
@@ -162,6 +199,53 @@ public final class RuntimeCli {
             throw new InstallRejected("FULL_STATE_UNAVAILABLE", "Cannot prepare or verify the PostgreSQL runtime state");
         }
         return Map.of("status", prepare ? "PREPARED" : "VERIFIED", "candidate", candidate);
+    }
+
+    private static Map<String, Object> fullWriteCommand(String command, Path configFile, JsonNode settings,
+            RuntimeInstaller runtime, Map<String, String> options, Clock clock) throws IOException {
+        var full = fullRuntimeBundle(runtime, options);
+        var postgres = postgres(settings, configFile);
+        try {
+            postgres.check(full.installation());
+            var writes = FullRuntime.writeOperations(configFile, settings, full.installation(), postgres,
+                    optionalPath(options, "confirmation-spool"), clock);
+            return switch (command) {
+                case "full-write-status" -> Map.of("summary", writes.summary());
+                case "full-write-pending" -> Map.of("pending", writes.pending());
+                case "full-write-confirm" -> Map.of("decision", writes.interactiveConfirm(required(options, "id"), System.console()));
+                case "full-write-reconcile" -> Map.of("decision", writes.interactiveReconcile(required(options, "id"),
+                        required(options, "evidence-sha256"), observedResult(options), System.console()));
+                case "full-write-submit" -> Map.of("decision", writes.applyReceipt(path(options, "receipt"), observedResult(options)));
+                default -> throw usage();
+            };
+        } catch (SQLException failure) {
+            throw new InstallRejected("FULL_STATE_UNAVAILABLE", "Cannot access the PostgreSQL runtime state");
+        }
+    }
+
+    private static JsonNode observedResult(Map<String, String> options) throws IOException {
+        if (!options.containsKey("result-file")) return null;
+        try (var input = Files.newInputStream(path(options, "result-file"), LinkOption.NOFOLLOW_LINKS)) {
+            byte[] bytes = input.readNBytes(1024 * 1024 + 1);
+            if (bytes.length == 0 || bytes.length > 1024 * 1024) throw usage();
+            return JSON.reader().with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                    .with(com.fasterxml.jackson.core.JsonParser.Feature.STRICT_DUPLICATE_DETECTION).readTree(bytes);
+        }
+    }
+
+    private static RuntimeInstaller.FullInstall fullRuntimeBundle(RuntimeInstaller runtime, Map<String, String> options)
+            throws IOException {
+        var bundle = path(options, "bundle").toAbsolutePath().normalize();
+        return runtime.verifyFullRuntime(bundle, deliveryRoot(options, bundle), options.get("release-id"),
+                options.get("archive-sha256"));
+    }
+
+    private static Path deliveryRoot(Map<String, String> options, Path archive) {
+        return options.containsKey("delivery-root") ? path(options, "delivery-root") : archive.getParent();
+    }
+
+    private static FullPostgres postgres(JsonNode settings, Path configFile) {
+        return FullPostgres.read(settings.path("postgres"), configFile.getParent());
     }
 
     private static Map<String, Object> writeApproval(String command, Path configFile, InstallConfiguration config,
@@ -184,7 +268,7 @@ public final class RuntimeCli {
     private static String[] normalize(String[] args) {
         if (args.length < 2 || !(("diagnose".equals(args[0]) && Set.of("export", "show", "list").contains(args[1]))
                 || ("logs".equals(args[0]) && "purge".equals(args[1]))
-                || ("full".equals(args[0]) && Set.of("prepare", "check").contains(args[1])))) {
+                || ("full".equals(args[0]) && OPTIONS.containsKey("full-" + args[1])))) {
             return args;
         }
         var normalized = new ArrayList<String>();
@@ -224,7 +308,7 @@ public final class RuntimeCli {
     private static InstallRejected usage() {
         return new InstallRejected("RUNTIME_CLI_USAGE", "Use install --config PATH --bundle PATH, check --config PATH, "
                 + "trust-update --config PATH --trust-list PATH --trust-signature PATH, "
-                + "full prepare/check --config PATH --bundle PATH --release-id DIGEST --archive-sha256 DIGEST, "
+                + "full prepare/check/start --config PATH --bundle PATH --release-id DIGEST --archive-sha256 DIGEST, "
                 + "diagnose export --config PATH --run ID --profile redacted --out PATH, "
                 + "or start/backup/restore/upgrade/rollback/maintenance-status/write-pending/write-confirm/models");
     }

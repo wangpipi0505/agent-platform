@@ -38,6 +38,7 @@ final class SessionState {
             """;
     private final Path database;
     private final FullPostgres postgres;
+    private final FullTaskJournal taskJournal;
     private final String tenant;
     private final BundleVerifier.AppInfo app;
     private final String releaseId;
@@ -81,6 +82,7 @@ final class SessionState {
             String releaseId, String releaseContentDigest, Clock clock) {
         this.database = database;
         this.postgres = postgres;
+        this.taskJournal = postgres == null ? null : new FullTaskJournal(postgres::open);
         this.tenant = tenant;
         this.app = app;
         this.releaseId = releaseId;
@@ -336,7 +338,8 @@ final class SessionState {
             // Task, private session, and run commit together, so retries consult the same durable dispatch fact.
             String session = createSession(connection, user, now);
             Turn turn = createTurn(connection, session, 1, requestId, input, modelId, modelDigest);
-            String task = "task-" + identifier("").substring(0, 20);
+            String task = taskJournal == null ? "task-" + identifier("").substring(0, 20)
+                    : registerFullTask(connection, user, requestId, goal, mode, turn);
             try (var insert = connection.prepareStatement("""
                     INSERT INTO runtime_task(task_id,session_id,run_id,tenant,app_code,user_key,request_id,goal,mode)
                     VALUES(?,?,?,?,?,?,?,?,?)
@@ -354,6 +357,14 @@ final class SessionState {
             }
             return new Task(task, session, turn, goal, now.toEpochMilli(), null, mode, releaseId);
         });
+    }
+
+    private String registerFullTask(Connection connection, String user, String requestId, String goal, String mode,
+            Turn turn) throws SQLException {
+        var scope = new FullTaskJournal.TaskScope(releaseId, user, requestId);
+        // The scoped runtime turn is the input authority. The queue needs only its binding, not another copy of the input.
+        var input = new FullTaskJournal.TaskInput(mode, goal, JSON.createObjectNode().put("runId", turn.runId()));
+        return taskJournal.submit(connection, scope, input).id();
     }
 
     Task task(String id, String user) throws SQLException {
@@ -487,7 +498,13 @@ final class SessionState {
     }
 
     RunPlan propose(String session, String user, Turn turn, JsonNode proposal) throws SQLException {
+        return propose(session, user, turn, proposal, null, false);
+    }
+
+    RunPlan propose(String session, String user, Turn turn, JsonNode proposal, FullTaskJournal.Lease lease,
+            boolean waitForDecision) throws SQLException {
         return write(connection -> {
+            if (lease != null) FullTaskJournal.lockLease(connection, lease);
             requireRunning(connection, session, user, turn.runId());
             String digest = ConfirmedWrites.argumentsDigest(proposal);
             long expiresAt = clock.instant().plus(PLAN_VALIDITY).toEpochMilli();
@@ -502,6 +519,7 @@ final class SessionState {
             }
             append(connection, session, "plan/ready", Map.of("runId", turn.runId(), "turn", turn.turnNo(),
                     "planDigest", digest, "expiresAt", Instant.ofEpochMilli(expiresAt).toString()));
+            if (lease != null && waitForDecision) taskJournal.awaitAuthorization(connection, lease);
             return plan(connection, turn.runId(), user);
         });
     }
@@ -540,7 +558,13 @@ final class SessionState {
 
     RunPlan decidePlan(String runId, String user, String reviewedDigest, boolean approve, boolean automatic)
             throws SQLException {
+        return decidePlan(runId, user, reviewedDigest, approve, automatic, null);
+    }
+
+    RunPlan decidePlan(String runId, String user, String reviewedDigest, boolean approve, boolean automatic,
+            FullTaskJournal.Lease lease) throws SQLException {
         return write(connection -> {
+            if (lease != null) FullTaskJournal.lockLease(connection, lease);
             var planned = plan(connection, runId, user);
             if (!planned.digest().equals(reviewedDigest)) {
                 throw new RequestRejected(409, "PLAN_DIGEST_MISMATCH", "The decision must match the reviewed plan");
@@ -552,6 +576,7 @@ final class SessionState {
             }
             if (clock.millis() >= planned.expiresAt()) {
                 setPlanState(connection, runId, "EXPIRED");
+                settleDeclinedPlan(connection, planned, user, "PLAN_EXPIRED");
                 complete(connection, planned.sessionId(), user, planned.turn(), "", "PLAN_EXPIRED");
                 return plan(connection, runId, user);
             }
@@ -560,12 +585,20 @@ final class SessionState {
                     Map.of("runId", runId, "turn", planned.turn().turnNo(), "planDigest", reviewedDigest,
                             "automatic", automatic));
             if (!approve) {
+                settleDeclinedPlan(connection, planned, user, "PLAN_REJECTED");
                 complete(connection, planned.sessionId(), user, planned.turn(), "", "PLAN_REJECTED");
                 return plan(connection, runId, user);
             }
             return new RunPlan(new Turn(runId, planned.turn().turnNo(), "RUNNING", true), planned.sessionId(),
                     planned.requestId(), planned.releaseId(), planned.digest(), decision, planned.expiresAt(), planned.proposal());
         });
+    }
+
+    private void settleDeclinedPlan(Connection connection, RunPlan plan, String user, String code) throws SQLException {
+        if (taskJournal != null) {
+            taskJournal.declinePlan(connection, new FullTaskJournal.TaskScope(plan.releaseId(), user, plan.requestId()),
+                    plan.turn().runId(), code);
+        }
     }
 
     private static void setPlanState(Connection connection, String runId, String state) throws SQLException {
@@ -598,7 +631,13 @@ final class SessionState {
 
     void executionEvent(String session, String user, Turn turn, String type, Map<String, Object> fields)
             throws SQLException {
+        executionEvent(session, user, turn, type, fields, null);
+    }
+
+    void executionEvent(String session, String user, Turn turn, String type, Map<String, Object> fields,
+            FullTaskJournal.Lease lease) throws SQLException {
         write(connection -> {
+            if (lease != null) FullTaskJournal.lockLease(connection, lease);
             requireRunning(connection, session, user, turn.runId());
             var data = new LinkedHashMap<>(fields);
             data.put("turn", turn.turnNo());
@@ -625,6 +664,26 @@ final class SessionState {
         write(connection -> {
             complete(connection, id, user, turn, output, failure);
             return null;
+        });
+    }
+
+    boolean finishFullTask(FullTaskJournal.Lease lease, String output, String failure) throws SQLException {
+        if (taskJournal == null) throw new IllegalStateException("A full task lease requires PostgreSQL session state");
+        return write(connection -> {
+            var scope = lease.task().scope();
+            var task = ownTask(connection, lease.task().id(), scope.userKey());
+            if (!releaseId.equals(scope.releaseId()) || !releaseId.equals(task.releaseId())
+                    || !task.turn().runId().equals(lease.task().input().inputs().path("runId").textValue())) {
+                throw new InstallRejected("FULL_TASK_SCOPE_INVALID", "The lease does not own this runtime task");
+            }
+            if (failure == null) {
+                taskJournal.finish(connection, lease, JSON.createObjectNode().put("runId", task.turn().runId()));
+            } else if (taskJournal.fail(connection, lease, failure) == FullTaskJournal.State.AWAITING_RECONCILIATION) {
+                return false;
+            }
+            // Queue settlement, run output and the terminal events are visible after the same commit.
+            complete(connection, task.sessionId(), scope.userKey(), task.turn(), output, failure);
+            return true;
         });
     }
 

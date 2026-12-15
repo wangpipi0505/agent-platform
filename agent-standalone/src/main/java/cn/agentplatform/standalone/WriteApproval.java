@@ -20,6 +20,7 @@ import java.security.MessageDigest;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.DateTimeException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -36,6 +37,7 @@ final class WriteApproval {
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private static final int RECEIPT_MAX_BYTES = 8 * 1024;
+    private static final int MAX_VALIDITY_SECONDS = 900;
     private static final String CONFIRMATION = "confirmation";
     private static final String RECONCILIATION = "reconciliation";
     private static final String APPROVE = "APPROVE";
@@ -46,24 +48,31 @@ final class WriteApproval {
     private final Path pending;
     private final Path approved;
     private final Clock clock;
+    private final Duration validity;
 
-    private record Receipt(String kind, String id, String actionSha, String reviewer, Instant time,
-                           String decision, String evidence, String mac) {}
+    record Receipt(String kind, String id, String actionSha, String reviewer, Instant time,
+                   String decision, String evidence, String mac) {}
 
-    private WriteApproval(Map<String, byte[]> reviewers, Path pending, Path approved, Clock clock) {
+    private WriteApproval(Map<String, byte[]> reviewers, Path pending, Path approved, Clock clock, Duration validity) {
         this.reviewers = Map.copyOf(reviewers);
         this.pending = pending;
         this.approved = approved;
         this.clock = clock;
+        this.validity = validity;
     }
 
     static WriteApproval read(JsonNode settings, Path configDirectory, Path spoolOverride, Clock clock)
             throws IOException {
         if (settings == null || settings.isMissingNode()) settings = JSON.createObjectNode();
         if (!settings.isObject()
-                || !Set.of("reviewers", "spool").containsAll(settings.properties().stream().map(Map.Entry::getKey).toList())) {
+                || !Set.of("reviewers", "spool", "validitySeconds")
+                .containsAll(settings.properties().stream().map(Map.Entry::getKey).toList())) {
             throw invalidConfiguration();
         }
+        var seconds = settings.path("validitySeconds");
+        if (!seconds.isMissingNode() && (!seconds.isIntegralNumber() || !seconds.canConvertToInt()
+                || seconds.intValue() < 1 || seconds.intValue() > MAX_VALIDITY_SECONDS)) throw invalidConfiguration();
+        Duration validity = Duration.ofSeconds(seconds.asInt(MAX_VALIDITY_SECONDS));
         var configured = settings.path("reviewers");
         if (!configured.isMissingNode() && !configured.isObject()) throw invalidConfiguration();
         Map<String, byte[]> reviewers = new HashMap<>();
@@ -81,7 +90,7 @@ final class WriteApproval {
             throw invalidConfiguration();
         }
         Path spool = spoolOverride == null && configuredSpool.isTextual() ? Path.of(configuredSpool.asText()) : spoolOverride;
-        if (spool == null) return new WriteApproval(reviewers, null, null, clock);
+        if (spool == null) return new WriteApproval(reviewers, null, null, clock, validity);
         if (reviewers.isEmpty()) throw invalidConfiguration();
         Path root = configDirectory.resolve(spool).toAbsolutePath().normalize();
         ensureDirectory(root);
@@ -89,11 +98,20 @@ final class WriteApproval {
         Path approved = root.resolve("approved");
         ensureDirectory(pending);
         ensureDirectory(approved);
-        return new WriteApproval(reviewers, pending, approved, clock);
+        return new WriteApproval(reviewers, pending, approved, clock, validity);
     }
 
     boolean available() {
         return !reviewers.isEmpty();
+    }
+
+    Duration validity() {
+        return validity;
+    }
+
+    String reviewerFingerprint(String reviewer) {
+        var key = reviewers.get(reviewer);
+        return key == null ? null : ConfirmedWrites.digest(key);
     }
 
     List<ObjectNode> list(WriteLedger ledger) throws SQLException {
@@ -132,8 +150,12 @@ final class WriteApproval {
     }
 
     void publishPending(WriteLedger.Review review) throws IOException {
+        publishPending(review.decision().id(), view(review));
+    }
+
+    void publishPending(String id, ObjectNode review) throws IOException {
         if (pending == null) return;
-        String id = review.decision().id();
+        if (!validId(id)) throw invalidReceipt();
         Path target = pending.resolve(id + ".json");
         if (!Files.isDirectory(pending, NOFOLLOW_LINKS)) throw invalidConfiguration();
         if (Files.exists(target, NOFOLLOW_LINKS)) {
@@ -142,7 +164,7 @@ final class WriteApproval {
         }
         Path temporary = Files.createTempFile(pending, ".write-review-", ".tmp");
         try {
-            byte[] bytes = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(view(review));
+            byte[] bytes = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(review);
             Files.write(temporary, bytes);
             try {
                 Files.move(temporary, target, ATOMIC_MOVE);
@@ -161,13 +183,26 @@ final class WriteApproval {
         if (Files.exists(receipt, NOFOLLOW_LINKS)) apply(ledger, readReceipt(receipt), id);
     }
 
+    Receipt pollVerified(String id) throws IOException {
+        if (approved == null) return null;
+        if (!validId(id) || !Files.isDirectory(approved, NOFOLLOW_LINKS)) throw invalidReceipt();
+        Path path = approved.resolve(id + ".json");
+        if (!Files.exists(path, NOFOLLOW_LINKS)) return null;
+        var receipt = readVerified(path);
+        if (!id.equals(receipt.id()) || !CONFIRMATION.equals(receipt.kind())) throw invalidReceipt();
+        return receipt;
+    }
+
+    Receipt readVerified(Path file) throws IOException {
+        var receipt = readReceipt(file);
+        verifySignature(receipt);
+        return receipt;
+    }
+
     private ObjectNode apply(WriteLedger ledger, Receipt receipt, String expectedApprovalId) throws SQLException {
         if (expectedApprovalId != null
                 && (!expectedApprovalId.equals(receipt.id()) || !CONFIRMATION.equals(receipt.kind()))) throw invalidReceipt();
-        byte[] key = reviewers.get(receipt.reviewer());
-        if (key == null || !MessageDigest.isEqual(mac(receipt, key), HexFormat.of().parseHex(receipt.mac()))) {
-            throw invalidReceipt();
-        }
+        verifySignature(receipt);
         var review = ledger.review(receipt.id());
         if (!actionSha(review).equals(receipt.actionSha()) || receipt.time().isAfter(clock.instant())) throw invalidReceipt();
         if (CONFIRMATION.equals(receipt.kind())) {
@@ -176,6 +211,13 @@ final class WriteApproval {
             ledger.reconcile(receipt.id(), receipt.reviewer(), APPLIED.equals(receipt.decision()), receipt.evidence(), receipt.time());
         }
         return view(ledger.review(receipt.id()));
+    }
+
+    private void verifySignature(Receipt receipt) {
+        byte[] key = reviewers.get(receipt.reviewer());
+        if (key == null || !MessageDigest.isEqual(mac(receipt, key), HexFormat.of().parseHex(receipt.mac()))) {
+            throw invalidReceipt();
+        }
     }
 
     private static void applyConfirmation(WriteLedger ledger, Receipt receipt, WriteLedger.Review review) throws SQLException {
@@ -237,7 +279,7 @@ final class WriteApproval {
         }
     }
 
-    private String authenticate(Console terminal) {
+    String authenticate(Console terminal) {
         if (terminal == null) {
             throw new InstallRejected("CONFIRMATION_TTY_REQUIRED", "Use an authenticated terminal or a signed local receipt");
         }

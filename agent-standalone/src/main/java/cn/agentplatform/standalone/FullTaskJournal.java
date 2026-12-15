@@ -46,8 +46,13 @@ final class FullTaskJournal {
     }
 
     @FunctionalInterface
-    private interface Transaction<T> {
+    interface Transaction<T> {
         T run(Connection connection) throws SQLException;
+    }
+
+    @FunctionalInterface
+    interface ApprovalGate {
+        String consume(Connection connection) throws SQLException;
     }
 
     enum State { QUEUED, RUNNING, AWAITING_AUTHORIZATION, AWAITING_RECONCILIATION, SUCCEEDED, FAILED }
@@ -119,24 +124,27 @@ final class FullTaskJournal {
     }
 
     Task submit(TaskScope scope, TaskInput input) throws SQLException {
+        return transaction(connection -> submit(connection, scope, input));
+    }
+
+    /** Joins full session admission so the visible task and its durable execution entry share a commit. */
+    Task submit(Connection connection, TaskScope scope, TaskInput input) throws SQLException {
         var document = input.document();
         String payload = payload(document);
         String digest = ConfirmedWrites.argumentsDigest(document);
-        return transaction(connection -> {
-            update(connection, """
-                    INSERT INTO full_task (task_id,release_id,user_key,request_id,input_digest,task_input)
-                    VALUES (?,?,?,?,?,?::jsonb) ON CONFLICT (release_id,user_key,request_id) DO NOTHING
-                    """, "task-" + randomId().substring(0, 20), scope.releaseId(), scope.userKey(), scope.requestId(),
-                    digest, payload);
-            try (var query = prepare(connection, "SELECT * FROM full_task WHERE " + SCOPE,
-                    scope.releaseId(), scope.userKey(), scope.requestId()); var row = query.executeQuery()) {
-                if (!row.next()) throw new SQLException("Committed task identity could not be read");
-                if (!digest.equals(row.getString("input_digest"))) {
-                    throw rejected("FULL_TASK_REQUEST_CONFLICT", "The request identifier already binds different task inputs");
-                }
-                return readTask(row);
+        update(connection, """
+                INSERT INTO full_task (task_id,release_id,user_key,request_id,input_digest,task_input)
+                VALUES (?,?,?,?,?,?::jsonb) ON CONFLICT (release_id,user_key,request_id) DO NOTHING
+                """, "task-" + randomId().substring(0, 20), scope.releaseId(), scope.userKey(), scope.requestId(),
+                digest, payload);
+        try (var query = prepare(connection, "SELECT * FROM full_task WHERE " + SCOPE,
+                scope.releaseId(), scope.userKey(), scope.requestId()); var row = query.executeQuery()) {
+            if (!row.next()) throw new SQLException("Task identity could not be read in the admission transaction");
+            if (!digest.equals(row.getString("input_digest"))) {
+                throw rejected("FULL_TASK_REQUEST_CONFLICT", "The request identifier already binds different task inputs");
             }
-        });
+            return readTask(row);
+        }
     }
 
     Optional<Task> find(TaskScope scope) throws SQLException {
@@ -155,15 +163,27 @@ final class FullTaskJournal {
 
     Optional<Lease> claim(String releaseId, String workerId, Duration duration) throws SQLException {
         requireDigest(releaseId);
+        return claim(workerId, duration, """
+                SELECT * FROM full_task WHERE release_id=? AND
+                  (state='QUEUED' OR (state='RUNNING' AND lease_until <= clock_timestamp()))
+                ORDER BY created_at,task_id LIMIT 1 FOR UPDATE SKIP LOCKED
+                """, releaseId);
+    }
+
+    Optional<Lease> claim(TaskScope scope, String workerId, Duration duration) throws SQLException {
+        return claim(workerId, duration, "SELECT * FROM full_task WHERE " + SCOPE + " " + """
+                AND (state='QUEUED' OR (state='RUNNING' AND lease_until <= clock_timestamp()))
+                FOR UPDATE SKIP LOCKED
+                """, scope.releaseId(), scope.userKey(), scope.requestId());
+    }
+
+    private Optional<Lease> claim(String workerId, Duration duration, String selection, Object... parameters)
+            throws SQLException {
         requireIdentity(workerId);
         long millis = leaseMillis(duration);
         return transaction(connection -> {
             // Other workers skip locked candidates. A lease is reclaimed only from database time.
-            var selected = selectTask(connection, """
-                    SELECT * FROM full_task WHERE release_id=? AND
-                      (state='QUEUED' OR (state='RUNNING' AND lease_until <= clock_timestamp()))
-                    ORDER BY created_at,task_id LIMIT 1 FOR UPDATE SKIP LOCKED
-                    """, releaseId);
+            var selected = selectTask(connection, selection, parameters);
             if (selected.isEmpty()) return Optional.empty();
             var task = selected.orElseThrow();
             if (hasUnresolvedWrites(connection, task.id())) {
@@ -202,12 +222,23 @@ final class FullTaskJournal {
 
     void awaitAuthorization(Lease lease) throws SQLException {
         transaction(connection -> {
-            lockLease(connection, lease);
-            boolean unresolved = hasUnresolvedWrites(connection, lease.task().id());
-            if (unresolved) parkWrites(connection, lease.task().id());
-            settleTask(connection, lease, unresolved ? State.AWAITING_RECONCILIATION : State.AWAITING_AUTHORIZATION, null, null);
+            awaitAuthorization(connection, lease);
             return null;
         });
+    }
+
+    void awaitAuthorization(Connection connection, Lease lease) throws SQLException {
+        lockLease(connection, lease);
+        boolean unresolved = hasUnresolvedWrites(connection, lease.task().id());
+        if (unresolved) parkWrites(connection, lease.task().id());
+        settleTask(connection, lease, unresolved ? State.AWAITING_RECONCILIATION : State.AWAITING_AUTHORIZATION, null, null);
+    }
+
+    void declinePlan(Connection connection, TaskScope scope, String run, String code) throws SQLException {
+        // A session turn may reuse a request ID. Only the task bound to this run can be settled.
+        update(connection, "UPDATE full_task SET state='FAILED',failure_code=?,updated_at=clock_timestamp() WHERE "
+                + SCOPE + " AND task_input->'inputs'->>'runId'=? AND state IN ('AWAITING_AUTHORIZATION','QUEUED')",
+                code, scope.releaseId(), scope.userKey(), scope.requestId(), run);
     }
 
     /** A protected host adapter must validate the new grant for this exact task before releasing the queue entry. */
@@ -257,12 +288,19 @@ final class FullTaskJournal {
         });
     }
 
-    /**
-     * The callback checks the request's live host grant and local confirmation. Only the durable
-     * dispatch identifier is stored. The caller must consume the permit before the external request.
-     */
+    // V002 repository tests exercise this path before V004 requires a consumed approval on every attempt.
     WriteAdmission beginWrite(Lease lease, String stepId, String inputDigest, WriteAction action, Runnable authorize)
             throws SQLException {
+        return beginWrite(lease, stepId, inputDigest, action, authorize, null);
+    }
+
+    WriteAdmission beginConfirmedWrite(Lease lease, String stepId, String inputDigest, WriteAction action,
+                                       Runnable authorize, ApprovalGate approval) throws SQLException {
+        return beginWrite(lease, stepId, inputDigest, action, authorize, Objects.requireNonNull(approval));
+    }
+
+    private WriteAdmission beginWrite(Lease lease, String stepId, String inputDigest, WriteAction action,
+                                      Runnable authorize, ApprovalGate approval) throws SQLException {
         requireStep(stepId, inputDigest);
         Objects.requireNonNull(authorize);
         String actionDigest = action.digest();
@@ -303,27 +341,74 @@ final class FullTaskJournal {
                 return new WriteAdmission(null, prior.checkpoint());
             }
             var permit = new WritePermit(stepId, "full-write-" + randomId(), lease.generation());
-            update(connection, """
-                    INSERT INTO full_write_attempt
-                      (dispatch_key,task_id,step_id,generation,tool,tool_version,intent_id,intent_expires_at,state)
-                    VALUES (?,?,?,?,?,?,?,?,'DISPATCHED')
-                    """, permit.key(), task.id(), stepId, lease.generation(), action.tool(), action.toolVersion(),
-                    action.intentId(), timestamp(action.intentExpiresAt()));
+            recordDispatch(connection, lease, permit, action, approval);
             touchLease(connection, lease);
             return new WriteAdmission(permit, null);
         });
     }
 
+    private static void recordDispatch(Connection connection, Lease lease, WritePermit permit, WriteAction action,
+                                       ApprovalGate approval) throws SQLException {
+        if (approval == null) {
+            update(connection, """
+                    INSERT INTO full_write_attempt
+                      (dispatch_key,task_id,step_id,generation,tool,tool_version,intent_id,intent_expires_at,state)
+                    VALUES (?,?,?,?,?,?,?,?,'DISPATCHED')
+                    """, permit.key(), lease.task().id(), permit.stepId(), lease.generation(), action.tool(),
+                    action.toolVersion(), action.intentId(), timestamp(action.intentExpiresAt()));
+            return;
+        }
+        // Consuming the approved fact and inserting the attempt commit together with the same lease fence.
+        String approvalId = approval.consume(connection);
+        update(connection, """
+                INSERT INTO full_write_attempt
+                  (dispatch_key,task_id,step_id,generation,tool,tool_version,intent_id,intent_expires_at,state,approval_id)
+                VALUES (?,?,?,?,?,?,?,?,'DISPATCHED',?)
+                """, permit.key(), lease.task().id(), permit.stepId(), lease.generation(), action.tool(),
+                action.toolVersion(), action.intentId(), timestamp(action.intentExpiresAt()), approvalId);
+    }
+
     /** The adapter checks fresh authorization again immediately before transport and sends this key with idempotent writes. */
     void requireDispatch(Lease lease, WritePermit permit) throws SQLException {
+        requireDispatch(lease, permit, false);
+    }
+
+    void requireConfirmedDispatch(Lease lease, WritePermit permit) throws SQLException {
+        requireDispatch(lease, permit, true);
+    }
+
+    private void requireDispatch(Lease lease, WritePermit permit, boolean requireApproval) throws SQLException {
+        transaction(connection -> {
+            lockLease(connection, lease);
+            checkPermit(lease, permit);
+            String sql = """
+                    UPDATE full_write_attempt SET dispatch_authorized_at=clock_timestamp()
+                    WHERE task_id=? AND step_id=? AND dispatch_key=? AND generation=? AND state='DISPATCHED'
+                      AND dispatch_authorized_at IS NULL AND (intent_expires_at IS NULL OR intent_expires_at > clock_timestamp())
+                    """;
+            if (requireApproval) sql += """
+                    AND EXISTS (SELECT 1 FROM full_write_approval review
+                        WHERE review.approval_id=full_write_attempt.approval_id AND review.state='CONSUMED'
+                          AND review.expires_at > clock_timestamp())
+                    """;
+            if (update(connection, sql, lease.task().id(), permit.stepId(), permit.key(), permit.generation()) != 1) throw invalidPermit();
+            touchLease(connection, lease);
+            return null;
+        });
+    }
+
+    void recordPreTransportRefusal(Lease lease, WritePermit permit, String evidenceDigest) throws SQLException {
+        requireDigest(evidenceDigest);
         transaction(connection -> {
             lockLease(connection, lease);
             checkPermit(lease, permit);
             if (update(connection, """
-                    UPDATE full_write_attempt SET dispatch_authorized_at=clock_timestamp()
+                    UPDATE full_write_attempt SET state='NOT_APPLIED',settled_at=clock_timestamp(),
+                      operator_id='runtime/pre-transport',evidence_digest=?
                     WHERE task_id=? AND step_id=? AND dispatch_key=? AND generation=? AND state='DISPATCHED'
-                      AND dispatch_authorized_at IS NULL AND (intent_expires_at IS NULL OR intent_expires_at > clock_timestamp())
-                    """, lease.task().id(), permit.stepId(), permit.key(), permit.generation()) != 1) throw invalidPermit();
+                    """, evidenceDigest, lease.task().id(), permit.stepId(), permit.key(), permit.generation()) != 1) {
+                throw invalidPermit();
+            }
             touchLease(connection, lease);
             return null;
         });
@@ -402,32 +487,38 @@ final class FullTaskJournal {
     }
 
     void finish(Lease lease, JsonNode result) throws SQLException {
-        String safe = payload(result);
         transaction(connection -> {
-            lockLease(connection, lease);
-            if (exists(connection, "SELECT 1 FROM full_task_step WHERE task_id=? AND result IS NULL LIMIT 1",
-                    lease.task().id())) {
-                throw rejected("FULL_CHECKPOINT_INCOMPLETE", "The task still has an incomplete write");
-            }
-            settleTask(connection, lease, State.SUCCEEDED, safe, null);
+            finish(connection, lease, result);
             return null;
         });
     }
 
+    void finish(Connection connection, Lease lease, JsonNode result) throws SQLException {
+        String safe = payload(result);
+        lockLease(connection, lease);
+        if (exists(connection, "SELECT 1 FROM full_task_step WHERE task_id=? AND result IS NULL LIMIT 1",
+                lease.task().id())) {
+            throw rejected("FULL_CHECKPOINT_INCOMPLETE", "The task still has an incomplete write");
+        }
+        settleTask(connection, lease, State.SUCCEEDED, safe, null);
+    }
+
     void fail(Lease lease, String code) throws SQLException {
+        transaction(connection -> fail(connection, lease, code));
+    }
+
+    State fail(Connection connection, Lease lease, String code) throws SQLException {
         if (code == null || !code.matches("[A-Z][A-Z0-9_]{1,79}")) {
             throw rejected("FULL_TASK_FAILURE_INVALID", "Store only a bounded failure code");
         }
-        transaction(connection -> {
-            lockLease(connection, lease);
-            if (hasUnresolvedWrites(connection, lease.task().id())) {
-                parkWrites(connection, lease.task().id());
-                settleTask(connection, lease, State.AWAITING_RECONCILIATION, null, null);
-            } else {
-                settleTask(connection, lease, State.FAILED, null, code);
-            }
-            return null;
-        });
+        lockLease(connection, lease);
+        if (hasUnresolvedWrites(connection, lease.task().id())) {
+            parkWrites(connection, lease.task().id());
+            settleTask(connection, lease, State.AWAITING_RECONCILIATION, null, null);
+            return State.AWAITING_RECONCILIATION;
+        }
+        settleTask(connection, lease, State.FAILED, null, code);
+        return State.FAILED;
     }
 
     private static Attempt priorIntent(Connection connection, TaskScope scope, String inputDigest, WriteAction action)
@@ -494,7 +585,7 @@ final class FullTaskJournal {
         update(connection, "UPDATE full_write_attempt SET state='UNKNOWN' WHERE task_id=? AND state='DISPATCHED'", taskId);
     }
 
-    private static void lockLease(Connection connection, Lease lease) throws SQLException {
+    static void lockLease(Connection connection, Lease lease) throws SQLException {
         var scope = lease.task().scope();
         // Recheck time after acquiring the row lock. Time can expire while a worker waits for a transaction.
         if (!exists(connection, "SELECT 1 FROM full_task WHERE task_id=? AND " + SCOPE + " FOR UPDATE",
@@ -568,7 +659,7 @@ final class FullTaskJournal {
         }
     }
 
-    private <T> T transaction(Transaction<T> work) throws SQLException {
+    <T> T transaction(Transaction<T> work) throws SQLException {
         try (var connection = connections.open()) {
             connection.setAutoCommit(false);
             try {
@@ -592,13 +683,13 @@ final class FullTaskJournal {
         }
     }
 
-    private static int update(Connection connection, String sql, Object... parameters) throws SQLException {
+    static int update(Connection connection, String sql, Object... parameters) throws SQLException {
         try (var statement = prepare(connection, sql, parameters)) {
             return statement.executeUpdate();
         }
     }
 
-    private static PreparedStatement prepare(Connection connection, String sql, Object... parameters) throws SQLException {
+    static PreparedStatement prepare(Connection connection, String sql, Object... parameters) throws SQLException {
         var statement = connection.prepareStatement(sql);
         try {
             for (int index = 0; index < parameters.length; index++) statement.setObject(index + 1, parameters[index]);

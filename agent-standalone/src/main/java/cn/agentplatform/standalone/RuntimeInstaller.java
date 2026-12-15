@@ -51,6 +51,8 @@ final class RuntimeInstaller {
 
     record VerifiedInstall(Installation installation, BundleVerifier.VerifiedDelivery bundle, Path database) {}
 
+    record FullInstall(Installation installation, BundleVerifier.VerifiedDelivery bundle) {}
+
     record Change(String status, Installation installation, String previousReleaseId,
                   int activeRuns, Integer dispatched, Integer outcomeUnknown) {}
 
@@ -160,6 +162,16 @@ final class RuntimeInstaller {
 
     Installation verifyFullHandoff(Path source, Path deliveryRoot, String expectedRelease, String expectedArchive)
             throws IOException {
+        return fullHandoff(source, deliveryRoot, expectedRelease, expectedArchive, false).installation();
+    }
+
+    FullInstall verifyFullRuntime(Path source, Path deliveryRoot, String expectedRelease, String expectedArchive)
+            throws IOException {
+        return fullHandoff(source, deliveryRoot, expectedRelease, expectedArchive, true);
+    }
+
+    private FullInstall fullHandoff(Path source, Path deliveryRoot, String expectedRelease, String expectedArchive,
+            boolean execution) throws IOException {
         Path bundle = source.toAbsolutePath().normalize();
         if (!"full".equals(config.profile())) {
             throw new InstallRejected("RUNTIME_PROFILE_UNSUPPORTED", "The full state preparation requires profile full");
@@ -168,11 +180,15 @@ final class RuntimeInstaller {
             throw new InstallRejected("BUNDLE_HANDOFF_REQUIRED",
                     "Full state preparation requires the signed archive and both handoff digests");
         }
-        var verified = verify(bundle, deliveryRoot.toAbsolutePath().normalize(), "full", expectedArchive);
+        var sidecars = deliveryRoot.toAbsolutePath().normalize();
+        var now = clock.instant();
+        var verified = execution
+                ? BundleVerifier.verifyForRuntime(bundle, sidecars, trust.current(now), now, "full", RUNTIME_VERSION, expectedArchive)
+                : BundleVerifier.verifyDelivery(bundle, sidecars, trust.current(now), now, "full", RUNTIME_VERSION, expectedArchive);
         if (!expectedRelease.equals(verified.result().releaseId())) {
             throw new InstallRejected("BUNDLE_RELEASE_ID_MISMATCH", "Bundle releaseId differs from the handoff receipt");
         }
-        return from(verified, true);
+        return new FullInstall(from(verified, true), verified);
     }
 
     private static boolean isDigest(String value) {

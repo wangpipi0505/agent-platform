@@ -396,7 +396,7 @@ final class RuntimeExecution {
         var checkpoints = context.checkpoints();
         if (tool.sideEffect()) {
             if (checkpoints != null) {
-                throw rejected("FULL_WRITE_ADAPTER_REQUIRED", "A full task write requires the confirmed journal dispatch adapter");
+                return checkpoints.writeTool(context, tool, prepared, callId, identities.get(tool.code()));
             }
             return writes.invoke(context, tool, prepared, callId);
         }

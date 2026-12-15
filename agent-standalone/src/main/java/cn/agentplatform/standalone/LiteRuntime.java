@@ -1,5 +1,6 @@
 package cn.agentplatform.standalone;
 
+import cn.agentplatform.bundle.BundleVerifier;
 import cn.agentplatform.execution.FrozenFlowExecution;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
@@ -48,7 +49,7 @@ final class LiteRuntime implements AutoCloseable {
             var active = installer.runtimeAssets();
             var installed = active.installation();
             if (suppliedBundle != null) installer.requireActiveBundle(suppliedBundle, installed);
-            var wiring = wiring(configFile, active, clock);
+            var wiring = bindRelease(configFile, active.bundle(), clock);
             var writes = WriteLedger.initialize(config.runtimeRoot(), installed.tenant(), installed.appCode(), clock);
             writes.recoverInterrupted();
             var approval = WriteApproval.read(wiring.settings().path("writeConfirmation"),
@@ -104,16 +105,14 @@ final class LiteRuntime implements AutoCloseable {
 
     static void checkCandidate(Path configFile, RuntimeInstaller.VerifiedInstall candidate, Clock clock)
             throws IOException, SQLException {
-        wiring(configFile, candidate, clock).model().client().probe();
+        bindRelease(configFile, candidate.bundle(), clock).model().client().probe();
     }
 
-    private record Wiring(JsonNode settings, HostAccess guard, LocalTools tools, RuntimeModels.ActiveModel model,
-                          String slot, Set<String> requirements, FrozenFlowExecution.Definition flow,
-                          Set<String> nodeOnlyTools) {}
+    record Wiring(JsonNode settings, HostAccess guard, LocalTools tools, RuntimeModels.ActiveModel model,
+                  String slot, Set<String> requirements, FrozenFlowExecution.Definition flow, Set<String> nodeOnlyTools) {}
 
-    private static Wiring wiring(Path configFile, RuntimeInstaller.VerifiedInstall installed, Clock clock)
+    static Wiring bindRelease(Path configFile, BundleVerifier.VerifiedDelivery bundle, Clock clock)
             throws IOException, SQLException {
-        var bundle = installed.bundle();
         FrozenFlowExecution.Definition flow = null;
         if ("FLOW".equals(bundle.app().type())) {
             var graph = bundle.frozenDefinition().path("definition");
@@ -152,7 +151,7 @@ final class LiteRuntime implements AutoCloseable {
         return Set.copyOf(result);
     }
 
-    private static void validateFlowBindings(JsonNode graph, cn.agentplatform.bundle.BundleVerifier.VerifiedDelivery bundle) {
+    private static void validateFlowBindings(JsonNode graph, BundleVerifier.VerifiedDelivery bundle) {
         for (var node : graph.path("nodes")) {
             String type = node.path("type").asText();
             if ("SKILL".equals(type)) {
