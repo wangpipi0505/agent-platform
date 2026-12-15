@@ -1,6 +1,7 @@
 package cn.agentplatform.engine.domain;
 
 import cn.agentplatform.common.Json;
+import cn.agentplatform.common.graph.FlowGraphValidation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -133,24 +134,11 @@ public final class GraphRules {
 
     // Conservatively cancel only direct exclusive predecessors; shared consumers retain execution.
     public static boolean exclusive(String branch, String join, Map<String, List<String>> out) {
-        return out.getOrDefault(branch, List.of()).stream().allMatch(join::equals);
+        return FlowGraphValidation.exclusive(branch, join, out);
     }
 
     public static void validateDag(List<String> nodes, Map<String, List<String>> out) {
-        Set<String> seen = new HashSet<>(), active = new HashSet<>();
-        for (String n : nodes) visit(n, out, seen, active);
-    }
-
-    private static void visit(
-            String n, Map<String, List<String>> out, Set<String> s, Set<String> a) {
-        if (a.contains(n)) throw new IllegalArgumentException("DAG_REQUIRED");
-        if (!s.add(n)) return;
-        a.add(n);
-        for (String v : out.getOrDefault(n, List.of())) {
-            if (!out.containsKey(v)) throw new IllegalArgumentException("UNKNOWN_NODE " + v);
-            visit(v, out, s, a);
-        }
-        a.remove(n);
+        FlowGraphValidation.validateDag(nodes, out);
     }
     private static boolean dependency(JsonNode value){return value!=null&&!value.isMissingNode()&&!value.isNull()&&(!value.isContainerNode()||!value.isEmpty());}
     static boolean planSkillsOnly(JsonNode snapshot) {

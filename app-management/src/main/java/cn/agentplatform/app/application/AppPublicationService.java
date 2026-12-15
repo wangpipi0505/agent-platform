@@ -728,6 +728,11 @@ public class AppPublicationService {
 
     void parameterChecks(
             Map<String, Object> app, Map<String, Object> config, Map<String, Object> definition) {
+        parameterChecks(app, config, definition, this::resolveSkill);
+    }
+
+    void parameterChecks(Map<String, Object> app, Map<String, Object> config, Map<String, Object> definition,
+                         java.util.function.Function<Map<String, Object>, Map<String, Object>> skillLookup) {
         if (app.get("type").equals("CHAT") && !config.containsKey("modelBinding"))
             throw new IllegalArgumentException("对话应用缺少modelBinding");
         for (var node : AppService.objects(definition.get("nodes"))) {
@@ -736,7 +741,7 @@ public class AppPublicationService {
             if (Set.of("SKILL", "TOOL").contains(type)) {
                 if (!node.containsKey("skillRef"))
                     throw new IllegalArgumentException("技能节点缺少skillRef");
-                var skill = resolveSkill(AppService.object(node.get("skillRef")));
+                var skill = skillLookup.apply(AppService.object(node.get("skillRef")));
                 AppRules.validateValue(
                         AppService.object(skill.get("inputSchema")),
                         node.getOrDefault("args", Map.of()),
@@ -951,7 +956,7 @@ public class AppPublicationService {
         return pin;
     }
 
-    private Map<String, Object> resolveSkill(Map<String, Object> ref) {
+    Map<String, Object> resolveSkill(Map<String, Object> ref) {
         String code = AppService.text(ref, "code");
         long version = AppService.number(ref, "version");
         if ("PLAN".equals(ref.get("usage"))) {
@@ -981,6 +986,11 @@ public class AppPublicationService {
 
     void referenceChecks(
             Map<String, Object> config, Map<String, Object> definition, boolean guards) {
+        referenceChecks(config, definition, guards, this::resolveSkill);
+    }
+
+    void referenceChecks(Map<String, Object> config, Map<String, Object> definition, boolean guards,
+                         java.util.function.Function<Map<String, Object>, Map<String, Object>> skillLookup) {
         var resolvedGoalSkills = new HashMap<String, Map<String, Object>>();
         var enabledGoalSkills = new HashSet<String>();
         var explicit = new HashSet<>();
@@ -988,7 +998,7 @@ public class AppPublicationService {
         for (var ref : skillRefs(config, definition)) {
             String skillCode = AppService.text(ref, "code");
             long version = AppService.number(ref, "version");
-            var skill = resolveSkill(ref);
+            var skill = skillLookup.apply(ref);
             resolvedGoalSkills.put(skillCode, skill);
             if (!Boolean.FALSE.equals(ref.get("enabled"))) enabledGoalSkills.add(skillCode);
             if (guards) {

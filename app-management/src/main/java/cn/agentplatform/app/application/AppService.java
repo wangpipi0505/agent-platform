@@ -8,6 +8,7 @@ import cn.agentplatform.app.infra.AppPublicationStore;
 import cn.agentplatform.app.infra.ReleasePins;
 import cn.agentplatform.common.*;
 import cn.agentplatform.common.authority.*;
+import cn.agentplatform.common.graph.FlowGraphValidation;
 import cn.agentplatform.common.schema.SchemaDialect;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -1016,6 +1017,23 @@ public class AppService {
 
     /** 只读组装校验，不创建评测/模型冻结/发布报告，也不持有草稿或包行锁。 */
     public void validateCapabilityDraft(Map<String, Object> app) {
+        validateCapabilityDraft(app, graph -> Boolean.TRUE.equals(remotePost(engineUrl, "/internal/graphs/validate",
+                Map.of("definition", graph)).get("valid")), publication::resolveSkill);
+    }
+
+    void validateCapabilityDraft(Map<String, Object> app, Map<String, Map<String, Object>> verifiedSkills) {
+        // 直接 EX-10 的构建授权只覆盖已解析版本。组装沿用刚核验过的合同和引擎共享的纯图规则。
+        validateCapabilityDraft(app, graph -> FlowGraphValidation.validate(Json.tree(graph)).isEmpty(), ref -> {
+            var verified = verifiedSkills.get(text(ref, "code"));
+            if (verified == null || number(verified, "versionNo") != number(ref, "version"))
+                throw error(409, "CAPABILITY_BINDING_CONFLICT", "应用引用超出已核验的精确技能版本");
+            return object(verified.get("definition"));
+        });
+    }
+
+    private void validateCapabilityDraft(Map<String, Object> app,
+            java.util.function.Predicate<Map<String, Object>> graphCheck,
+            java.util.function.Function<Map<String, Object>, Map<String, Object>> skillLookup) {
         AppBuiltinSkills.rejectClientFields(app);
         var proposed = object(app.get("config"));
         var definition = object(app.get("definition"));
@@ -1025,13 +1043,12 @@ public class AppService {
             if ("FLOW".equals(app.get("type"))) {
                 var errors = AppRules.graphErrors(definition);
                 if (!errors.isEmpty()) throw new IllegalArgumentException(String.join("; ", errors));
-                var checked = remotePost(engineUrl, "/internal/graphs/validate", Map.of("definition", definition));
-                if (!Boolean.TRUE.equals(checked.get("valid"))) throw new IllegalArgumentException("流程图未通过真实结构校验");
+                if (!graphCheck.test(definition)) throw new IllegalArgumentException("流程图未通过结构校验");
             }
-            publication.parameterChecks(app, config, definition);
+            publication.parameterChecks(app, config, definition, skillLookup);
             publication.typeChecks(config, definition);
-            publication.referenceChecks(config, definition, false);
-            publication.referenceChecks(config, definition, true);
+            publication.referenceChecks(config, definition, false, skillLookup);
+            publication.referenceChecks(config, definition, true, skillLookup);
             if (config.get("modelBinding") instanceof Map<?, ?> binding) {
                 long id = number(object(binding), "modelEntryId");
                 var model = remote(modelUrl, "/internal/model-entries/" + id);

@@ -109,12 +109,13 @@ public class CapabilityPackageApplicationsService {
             throw new PlatformException(409, "CAPABILITY_BINDING_REQUIRED", "先解析精确技能绑定");
         var source = source(stored);
         long deadline = System.nanoTime() + 5_000_000_000L;
-        var verified = new HashSet<String>();
+        var verified = new HashMap<String, Map<String, Object>>();
         for (var binding : AppService.objects(source.get("bindings"))) {
             String code = binding.get("skillCode").toString();
-            if (!verified.add(code)) continue;
-            var actual = skills.version(code, ((Number) binding.get("version")).intValue(), actor, deadline);
+            int version = ((Number) binding.get("version")).intValue();
+            var actual = verified.computeIfAbsent(code, key -> skills.version(key, version, actor, deadline));
             if (((Number) binding.get("skillVersionId")).longValue() != ((Number) actual.get("skillVersionId")).longValue()
+                    || version != AppService.number(actual, "versionNo")
                     || !binding.get("sha256").equals(actual.get("sha256")))
                 throw new PlatformException(409, "CAPABILITY_BINDING_CONFLICT", "精确发布技能与原解析来源不一致");
         }
@@ -123,7 +124,7 @@ public class CapabilityPackageApplicationsService {
         for (var input : inputs) {
             var app = prepare(input, source);
             if (!codes.add(app.get("code").toString())) throw bad("应用编码重复");
-            apps.validateCapabilityDraft(app);
+            apps.validateCapabilityDraft(app, verified);
             prepared.add(app);
         }
         try {

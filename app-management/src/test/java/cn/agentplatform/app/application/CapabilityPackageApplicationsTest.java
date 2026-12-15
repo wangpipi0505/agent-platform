@@ -29,6 +29,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** 真实 PG/MVC/草稿/预检/发布事务；远端技能、图校验与评测结果是明确的协议夹具，不代表真实工具或模型运行。 */
@@ -45,6 +46,9 @@ class CapabilityPackageApplicationsTest {
     static volatile String expectedTenant;
     static Map<String, Object> metadata;
     static final AtomicReference<Throwable> peerFailure = new AtomicReference<>();
+    static final AtomicInteger exactSkillReads = new AtomicInteger();
+    static final AtomicInteger genericSkillReads = new AtomicInteger();
+    static final AtomicInteger engineGraphChecks = new AtomicInteger();
     String tenant;
     TransactionStatus transaction;
 
@@ -96,10 +100,16 @@ class CapabilityPackageApplicationsTest {
                     assertEquals(expectedTenant, token.getJWTClaimsSet().getStringClaim("tenant_id"));
                     String path = exchange.getRequestURI().getPath();
                     Object data;
-                    if (path.equals("/internal/skills/bound_http"))
-                        data = exchange.getRequestURI().getRawQuery() == null
-                                ? Map.of("code", "bound_http", "status", "PUBLISHED", "versions", List.of(metadata)) : metadata;
-                    else if (path.equals("/internal/graphs/validate")) {
+                    if (path.equals("/internal/skills/bound_http")) {
+                        if (exchange.getRequestURI().getRawQuery() == null) {
+                            genericSkillReads.incrementAndGet();
+                            data = Map.of("code", "bound_http", "status", "PUBLISHED", "versions", List.of(metadata));
+                        } else {
+                            exactSkillReads.incrementAndGet();
+                            data = metadata;
+                        }
+                    } else if (path.equals("/internal/graphs/validate")) {
+                        engineGraphChecks.incrementAndGet();
                         assertEquals("POST", exchange.getRequestMethod());
                         assertTrue(Json.read(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)).path("definition").isObject());
                         data = Map.of("valid", true);
@@ -163,13 +173,29 @@ class CapabilityPackageApplicationsTest {
         return Map.of("applications", List.of(Map.of("appCode", code, "name", "用户完整流程", "type", "FLOW", "routeProfileId", "primary",
                 "config", Map.of("inputSchema", Map.of("type", "object"), "outputSchema", Map.of("type", "object"),
                         "guard", Map.of("roles", List.of(), "attributes", Map.of("region", List.of("LOCAL")))),
-                "definition", Map.of("nodes", List.of(Map.of("id", "start", "type", "START"), Map.of("id", "end", "type", "END")),
+                "definition", Map.of("entry", "start", "nodes", List.of(Map.of("id", "start", "type", "START"), Map.of("id", "end", "type", "END")),
                         "edges", List.of(Map.of("from", "start", "to", "end"))))));
     }
     Map<String, Object> create(long id, Map<String, Object> plan, int status) throws Exception {
         return request("/admin/capability-packages/" + id + "/applications", plan, status);
     }
     void code(PlatformException ex, String expected) { assertEquals(expected, ex.code()); }
+
+    @Test void directAssemblyReusesTheAuthorizedVersionAndChecksGraphBeforeAnyDraftWrite() throws Exception {
+        long id = intake(true);
+        int exact = exactSkillReads.get(), generic = genericSkillReads.get(), graphs = engineGraphChecks.get();
+        var invalid = new LinkedHashMap<>(AppService.objects(plan("bad_entry").get("applications")).getFirst());
+        var definition = new LinkedHashMap<>(AppService.object(invalid.get("definition")));
+        definition.put("entry", "missing");
+        invalid.put("definition", definition);
+        assertEquals("INVALID_INPUT", create(id, Map.of("applications", List.of(invalid)), 400).get("code"));
+        assertEquals(0, db.queryForObject("select count(*) from app.application where tenant_id=?", Integer.class, tenant));
+        create(id, plan("exact_flow"), 200);
+        assertEquals("DRAFT", apps.get("exact_flow").get("status"));
+        assertEquals(exact + 2, exactSkillReads.get());
+        assertEquals(generic, genericSkillReads.get());
+        assertEquals(graphs, engineGraphChecks.get());
+    }
 
     @Test void actualDraftRemainsEditableAndSourceSurvivesCopyAndPublishedSnapshot() throws Exception {
         long id = intake(true); create(id, plan("flow_a"), 200);
