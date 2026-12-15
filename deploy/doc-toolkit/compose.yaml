@@ -4,13 +4,55 @@ services:
     platform: linux/amd64
     build:
       context: ../..
-      dockerfile: deploy/doc-toolkit/Dockerfile.golden
+      dockerfile: deploy/doc-toolkit/Dockerfile
+      target: golden
     network_mode: none
     read_only: true
     tmpfs:
-      - /tmp:rw,nosuid,nodev,noexec,size=32m,mode=1777
+      - /tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777
     user: "65532:65532"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     cpus: 1.0
     mem_limit: 512m
+  doc-toolkit:
+    profiles: [pilot]
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: deploy/doc-toolkit/Dockerfile
+      target: service
+    environment:
+      DOC_TOOLKIT_ISSUER: ${DOC_TOOLKIT_ISSUER:-}
+      DOC_TOOLKIT_ALLOWED_CALLER: ${DOC_TOOLKIT_ALLOWED_CALLER:-}
+      DOC_TOOLKIT_JWKS_FILE: /run/doc-toolkit/jwks.json
+    ports:
+      - "127.0.0.1:${DOC_TOOLKIT_LOCAL_PORT:-18087}:8080"
+    networks: [doc-toolkit-internal]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 1.0
+    mem_limit: 512m
+    volumes:
+      - doc-toolkit-receipts:/var/lib/doc-toolkit
+      - type: bind
+        source: ${DOC_TOOLKIT_JWKS_PATH:-../../.local/document-toolkit/authority-jwks.json}
+        target: /run/doc-toolkit/jwks.json
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2).close()"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+networks:
+  doc-toolkit-internal:
+    internal: true
+volumes:
+  doc-toolkit-receipts:

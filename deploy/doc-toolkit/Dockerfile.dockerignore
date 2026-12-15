@@ -2,6 +2,8 @@
 !deploy/
 !deploy/doc-toolkit/
 !deploy/doc-toolkit/requirements.lock
+!deploy/doc-toolkit/doc_toolkit/
+!deploy/doc-toolkit/doc_toolkit/*.py
 !deploy/doc-toolkit/tests/
 !deploy/doc-toolkit/tests/test_*.py
 !contracts/
