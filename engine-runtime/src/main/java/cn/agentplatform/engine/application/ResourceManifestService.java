@@ -3,6 +3,8 @@ package cn.agentplatform.engine.application;
 import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.Json;
 import cn.agentplatform.common.PlatformException;
+import cn.agentplatform.common.authority.AuthorityContext;
+import cn.agentplatform.engine.infra.RuntimeClients;
 import cn.agentplatform.engine.infra.TraceStore;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -37,6 +39,7 @@ public class ResourceManifestService {
   private final TraceStore store;
   /** R-18：engine 侧 GUIDE 目录缓存（可选装配；手工构造/测试未注入时保持 N/A 留痕口径）。 */
   private GuideDirectory guides;
+  private RuntimeClients clients;
 
   public ResourceManifestService(TraceStore store) {
     this.store = store;
@@ -45,6 +48,11 @@ public class ResourceManifestService {
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void guideDirectory(GuideDirectory directory) {
     this.guides = directory;
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void runtimeClients(RuntimeClients runtimeClients) {
+    this.clients = runtimeClients;
   }
 
   /** 单项资源装载状态：ref/name/kind/status(OK|MISSING|DISABLED|NO_AUTH|CONNECTION_FAILED|N/A)/detail。 */
@@ -61,9 +69,10 @@ public class ResourceManifestService {
                     .queryForList(
                             "select public_id,config_release_id,config_digest,snapshot from engine.chat_session"
                                 + " where tenant_id=? and app_code=? and config_release_id is not null"
-                                + " order by created_at desc limit 1",
-                            actor.tenantId(), appCode);
+                                + " order by (config_digest=? and ?<>'') desc nulls last,created_at desc limit 1",
+                            actor.tenantId(), appCode, Objects.toString(releaseDigest, ""), Objects.toString(releaseDigest, ""));
     JsonNode manifest;
+    JsonNode frozenPlugins = com.fasterxml.jackson.databind.node.MissingNode.getInstance();
     String pinnedDigest;
     if (snapshotRows.isEmpty()) {
       // 无钉住快照的演示应用：空 manifest 骨架（SKIPPED 口径——无资源可装载）
@@ -72,7 +81,9 @@ public class ResourceManifestService {
     } else {
       var row = snapshotRows.getFirst();
       pinnedDigest = String.valueOf(row.get("config_digest"));
-      manifest = Json.read(String.valueOf(row.get("snapshot")), JsonNode.class).path("config");
+      var snapshot = Json.read(String.valueOf(row.get("snapshot")), JsonNode.class);
+      manifest = snapshot.path("config");
+      frozenPlugins = snapshot.path("resolvedPlugins");
     }
     if (releaseDigest != null && !releaseDigest.isBlank() && !releaseDigest.equals(pinnedDigest))
       throw new PlatformException(
@@ -82,7 +93,7 @@ public class ResourceManifestService {
     var entries = new ArrayList<ResourceEntry>();
     collectModel(entries, manifest);
     collectSkills(entries, manifest);
-    collectPlugins(entries, manifest);
+    collectPlugins(entries, appCode, manifest, frozenPlugins);
     collectRules(entries, manifest, appCode);
     collectMemory(entries, manifest);
     collectContext(entries, manifest);
@@ -162,7 +173,21 @@ public class ResourceManifestService {
                       "TOOL 授权（skill_version 存在性核验经 skill-registry——N/A 留痕）"));
   }
 
-  private void collectPlugins(List<ResourceEntry> entries, JsonNode manifest) {
+  private void collectPlugins(List<ResourceEntry> entries, String appCode, JsonNode manifest, JsonNode frozen) {
+    if (frozen.isArray() && clients != null && clients.iamEnabled()) {
+      var proof = AuthorityContext.currentRetained();
+      for (var pin : frozen) {
+        String ref = pin.path("pluginCode").asText() + "@" + pin.path("version").asText();
+        try {
+          RuntimeReleaseSkills.requirePlugins(clients, proof, appCode, Json.mapper().createArrayNode().add(pin));
+          entries.add(new ResourceEntry("PLUGIN", ref, "OK", "受理", "冻结版本及当前授权已核对"));
+        } catch (PlatformException failure) {
+          String status = failure.status() == 403 ? "NO_AUTH" : failure.status() == 409 ? "MISSING" : "CONNECTION_FAILED";
+          entries.add(new ResourceEntry("PLUGIN", ref, status, "受理", failure.code()));
+        }
+      }
+      return;
+    }
     for (JsonNode p : manifest.path("plugins"))
       entries.add(
               new ResourceEntry(

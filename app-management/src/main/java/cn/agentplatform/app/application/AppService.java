@@ -1193,6 +1193,11 @@ public class AppService {
             }
 
             @Override
+            public boolean requirePluginResolution() {
+                return "iam".equals(serviceSecurityMode);
+            }
+
+            @Override
             public boolean pinRecordEnabled() {
                 return pinRecordEnabled;
             }

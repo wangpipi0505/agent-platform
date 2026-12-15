@@ -192,6 +192,11 @@ class PluginResolutionPostgresTest {
         grant(version, "WORKSPACE", APP, read);
         db.update("update skill.skill_version set status='ARCHIVED' where id=?", read.id());
         denied(() -> resolver.resolve(build(APP), buildRequest(APP, read)));
+        long currentSource = db.queryForObject("""
+                insert into skill.plugin_source(tenant_id,code,name,source_type,location,created_by)
+                values(?,'replacement-source','New source','CAPABILITY_PACKAGE',?,'admin') returning id
+                """, Long.class, actor.tenantId(), CODE + "@1.1.0");
+        db.update("update skill.plugin set source_id=? where id=?", currentSource, version.pluginId());
         assertEquals(read.id(), resolver.resolve(engine(actor, APP), frozenRequest(APP, version, read))
                 .plugins().getFirst().capabilities().getFirst().skillVersionId());
         db.update("update skill.plugin_source set status='DISABLED' where id=?", version.sourceId());

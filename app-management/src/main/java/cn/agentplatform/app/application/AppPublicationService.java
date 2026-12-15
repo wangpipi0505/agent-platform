@@ -81,6 +81,8 @@ public class AppPublicationService {
 
         default void requireReleaseAuthorization(String code) {}
 
+        default boolean requirePluginResolution() { return false; }
+
         Map<String, Object> load(String code);
 
         Map<String, Object> loadForUpdate(String code);
@@ -144,7 +146,7 @@ public class AppPublicationService {
         check(checks, "类型与无效引用", () -> typeChecks(config, definition));
         // A3-1（app V122）发布预检扩展：manifest 引用核验（接口稿 §3.5）。结果进既有 checks 结构，
         // 失效引用在报告落库后以 409 MANIFEST_REF_BLOCKED 阻断并指明对象。
-        var manifestBlock = manifestChecks(checks, code);
+        var manifestBlock = manifestChecks(checks, code, skillRefs(config, definition));
         check(
                 checks,
                 "引用有效性",
@@ -341,6 +343,10 @@ public class AppPublicationService {
      * 同样留下完整检查快照（与评测门禁同纪律）。
      */
     ManifestBlock manifestChecks(List<Map<String, Object>> checks, String code) {
+        return manifestChecks(checks, code, List.of());
+    }
+
+    private ManifestBlock manifestChecks(List<Map<String, Object>> checks, String code, List<Map<String, Object>> refs) {
         var heads = db.queryForList(
                 "select revision, manifest::text from app.workspace_manifest"
                         + " where tenant_id=? and app_code=? order by revision desc limit 1",
@@ -389,13 +395,28 @@ public class AppPublicationService {
                         + "运行端受理按钉住版本装载并逐项定位失败对象（主方案 §6.8）");
         checks.add(skillEntry);
         var pluginEntry = new LinkedHashMap<String, Object>();
-        pluginEntry.put("group", "manifest 插件引用");
-        pluginEntry.put("result", "N/A");
+        pluginEntry.put("group", PublicationPluginPins.CHECK);
         pluginEntry.put("manifestRevision", revision);
-        pluginEntry.put(
-                "detail",
-                "插件启用与授权目录在 skill-registry（跨服务），A3-1 卡内记 N/A 不阻断；"
-                        + "停用拦截后续调用与受理期装载定位由插件治理链路负责（主方案 §6.2/§6.8）");
+        var declaredPlugins = AppService.objects(manifest.get("plugins"));
+        var plugins = PublicationPluginPins.managed(declaredPlugins);
+        if (!port.requirePluginResolution()) {
+            pluginEntry.put("result", "N/A");
+            pluginEntry.put("detail", "当前开发环境未启用正式插件授权核验");
+        } else if (plugins.isEmpty()) {
+            pluginEntry.put("result", declaredPlugins.isEmpty() ? "SKIPPED" : "N/A");
+            pluginEntry.put("detail", declaredPlugins.isEmpty() ? "工作区清单没有插件引用" : "原清单引用沿用既有插件机制");
+        } else {
+            try {
+                var resolved = PublicationPluginPins.resolve(code, plugins, refs, port);
+                pluginEntry.put("result", "PASS");
+                pluginEntry.put(PublicationPluginPins.SNAPSHOT, resolved);
+                if (declaredPlugins.size() != plugins.size()) pluginEntry.put("detail", "固定技能插件已核验，原清单引用沿用既有插件机制");
+            } catch (PlatformException failure) {
+                pluginEntry.put("result", "BLOCKED");
+                pluginEntry.put("detail", failure.getMessage());
+                plugins.forEach(plugin -> blocked.add("插件引用未获授权: " + plugin.get("pluginCode") + "@" + plugin.get("version")));
+            }
+        }
         checks.add(pluginEntry);
         return blocked.isEmpty() ? null : new ManifestBlock(List.copyOf(blocked), revision);
     }
@@ -530,6 +551,13 @@ public class AppPublicationService {
                 Long.class, port.tenantId(), code);
         if (checked != current)
             throw AppService.error(412, "PRECHECK_INVALID", "装配清单修订已变化，请重新预检后提交");
+    }
+
+    private boolean currentManifestDeclaresPlugins(String code) {
+        var rows = db.queryForList("select manifest->'plugins' as plugins from app.workspace_manifest"
+                + " where tenant_id=? and app_code=? order by revision desc limit 1", port.tenantId(), code);
+        return !rows.isEmpty() && rows.getFirst().get("plugins") != null
+                && !PublicationPluginPins.managed(Json.read(rows.getFirst().get("plugins").toString(), List.class)).isEmpty();
     }
 
     /** 仅消费本预检固化证据；不持发布行锁发 HTTP，也不把当前配置贴到旧报告上。 */
@@ -1064,7 +1092,7 @@ public class AppPublicationService {
         // 当前禁用策略在事务外复核；事务内只读已持久快照，绝不持应用锁等待HTTP。
         var frozenReports =
                 db.queryForList(
-                        "select model_refs::text from app.publish_report where tenant_id=? and id=?"
+                        "select model_refs::text,checks::text from app.publish_report where tenant_id=? and id=?"
                                 + " and app_code=? and draft_rev=? and candidate_sha256=? and"
                                 + " passed=true and expires_at>now()",
                         port.tenantId(),
@@ -1080,7 +1108,8 @@ public class AppPublicationService {
                                 code,
                                 request)
                         .isEmpty();
-        if (!replay && !frozenReports.isEmpty())
+        if (!replay && !frozenReports.isEmpty()) {
+            PublicationPluginPins.recheck(code, PublicationPluginPins.frozen(frozenReports.getFirst().get("checks")), port);
             for (var ref :
                     AppService.objects(
                             Json.read(
@@ -1090,6 +1119,7 @@ public class AppPublicationService {
                         port.modelUrl(),
                         "/internal/model-bindings/validate",
                         AppService.object(ref.get("modelBindingRef")));
+        }
         // 发布事务仅使用预检已固定的报告编号，不在持锁期间进行HTTP；15分钟有效期限制依赖校验结果的使用窗口。
         // 本体绑定是事务提交后的外部副作用（事务内禁止 HTTP）：lambda 只把候选带出事务，
         // 重放分支读已固化快照，普通分支用刚校验过的候选。
@@ -1133,6 +1163,10 @@ public class AppPublicationService {
                     if (reports.isEmpty())
                         throw AppService.error(412, "PRECHECK_INVALID", "预检无效、已过期或被阻断，请重新预检");
                     requireCurrentManifest(code, reports.getFirst());
+                    var pluginPins = PublicationPluginPins.frozen(reports.getFirst().get("checks"));
+                    if (port.requirePluginResolution() && pluginPins.isEmpty() && currentManifestDeclaresPlugins(code)) {
+                        throw AppService.error(412, "PRECHECK_INVALID", "请重新预检并冻结插件版本与能力授权");
+                    }
                     var publicationEvidence = requirePublicationEnvironment(reports.getFirst(), app, code, rev, hash, precheck, body);
                     // 报告有效期 15 分钟，豁免窗口可能更短或已被撤销：提交时重查一次，
                     // 否则撤销/到期后仍能用旧报告发布，撤销语义会被报告窗口吞掉。
@@ -1191,6 +1225,7 @@ public class AppPublicationService {
                         snapshot.put("versionNo", version);
                         snapshot.put("draftRev", rev);
                         snapshot.put("candidateSha256", hash);
+                        if (!pluginPins.isEmpty()) snapshot.put(PublicationPluginPins.SNAPSHOT, pluginPins);
                         snapshot.put("appVersionId", code + "@" + version);
                         snapshot.put("interpreterVersion", "1.0");
                         snapshot.put("publicationTarget", port.publicationTarget());
@@ -1239,6 +1274,12 @@ public class AppPublicationService {
                         version = ((Number) existing.getFirst().get("version_no")).intValue();
                         var oldSnapshot = Json.read(db.queryForObject("select snapshot::text from app.app_version where tenant_id=? and app_code=? and version_no=?",
                                 String.class, port.tenantId(), code, version));
+                        var previousPins = oldSnapshot.path(PublicationPluginPins.SNAPSHOT);
+                        if (!previousPins.isMissingNode() || !pluginPins.isEmpty()) {
+                            if (!previousPins.equals(Json.tree(pluginPins))) {
+                                throw AppService.error(409, "PLUGIN_DRAFT_REVISION_REQUIRED", "插件冻结内容已变更，请保存新的应用草稿修订后发布");
+                            }
+                        }
                         var oldEvidence = oldSnapshot.path("publicationEvidence").isObject()
                                 ? AppService.object(Json.mapper().convertValue(oldSnapshot.path("publicationEvidence"), Map.class)) : Map.<String, Object>of();
                         if (!port.publicationTarget().equals(oldSnapshot.path("publicationTarget").asText())

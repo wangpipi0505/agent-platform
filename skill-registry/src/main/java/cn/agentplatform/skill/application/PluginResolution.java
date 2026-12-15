@@ -121,7 +121,7 @@ public final class PluginResolution {
                 select v.id, v.manifest_digest, v.manifest::text, v.capabilities::text, s.location
                 from skill.plugin p
                 join skill.plugin_version v on v.plugin_id=p.id and v.tenant_id=p.tenant_id
-                join skill.plugin_source s on s.id=v.source_id and s.id=p.source_id and s.tenant_id=p.tenant_id
+                join skill.plugin_source s on s.id=v.source_id and s.tenant_id=p.tenant_id
                 where p.tenant_id=? and p.code=? and v.version=?
                     and p.status='ACTIVE' and v.status='ENABLED' and s.status='ACTIVE'
                     and s.source_type='CAPABILITY_PACKAGE'

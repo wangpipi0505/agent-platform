@@ -4749,5 +4749,41 @@
     "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/BuiltinSkillController.java::internal",
     "callerSource": "app-management/src/main/java/cn/agentplatform/app/infra/AppAuthorityTransport.java",
     "reason": "保存已授权草稿时核对唯一试点的内置技能目录"
+  },
+  {
+    "method": "POST",
+    "template": "/internal/plugins/resolve",
+    "caller": "app",
+    "target": "skill",
+    "action": "plugins.resolve",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/PluginResolveController.java::resolve",
+    "callerSource": "app-management/src/main/java/cn/agentplatform/app/application/PublicationPluginPins.java",
+    "reason": "按同应用发布根在预检和固化前核对精确插件及当前授权"
+  },
+  {
+    "method": "POST",
+    "template": "/internal/plugins/resolve",
+    "caller": "engine",
+    "target": "skill",
+    "action": "plugins.resolve",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/PluginResolveController.java::resolve",
+    "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java::resolveReleasePlugins",
+    "reason": "发布受理、运行派发和资源诊断复核原插件版本的当前授权"
+  },
+  {
+    "method": "GET",
+    "template": "/internal/skills/builtin",
+    "caller": "engine",
+    "target": "skill",
+    "action": "skill.builtin.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/BuiltinSkillController.java::internal",
+    "callerSource": "engine-runtime/src/main/java/cn/agentplatform/engine/infra/RuntimeClients.java::builtinDirectory",
+    "reason": "在发布版本受理时按同应用范围核对内置技能紧急状态"
   }
 ]

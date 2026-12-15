@@ -677,6 +677,45 @@ public class RuntimeClients implements AutoCloseable {
     private final java.net.http.HttpClient skillHttp = java.net.http.HttpClient.newBuilder()
             .connectTimeout(java.time.Duration.ofSeconds(3)).followRedirects(java.net.http.HttpClient.Redirect.NEVER).build();
 
+    public JsonNode resolveReleasePlugins(RetainedAuthorization proof, JsonNode request) {
+        return releaseSkillRead(proof, "/internal/plugins/resolve", "plugins.resolve", request);
+    }
+
+    public JsonNode builtinDirectory(RetainedAuthorization proof, String appCode) {
+        MetadataSelectors.code(appCode);
+        return releaseSkillRead(proof, "/internal/skills/builtin?appCode=" + appCode, "skill.builtin.read", null);
+    }
+
+    private JsonNode releaseSkillRead(RetainedAuthorization proof, String path, String action, JsonNode body) {
+        if (!iam || proof == null) throw RunAuthorityStore.denied();
+        proof.requireVerified();
+        var root = proof.current().call().resource();
+        var ticket = authority.forward(proof.current(), new ServiceCall("skill", action, root));
+        var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(skill).resolve(path))
+                .timeout(java.time.Duration.ofSeconds(3)).header("Authorization", "Bearer " + ticket.value())
+                .header(TraceContextFilter.HEADER, TraceContextFilter.current()).header("Accept", "application/json");
+        if (body == null) request.GET();
+        else request.header("Content-Type", "application/json")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(Json.write(body)));
+        proof.requireVerified();
+        try {
+            var reply = skillHttp.send(request.build(), java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+            try (var stream = reply.body()) {
+                if (reply.statusCode() == 403) throw new PlatformException(403, "RELEASE_SKILL_NOT_AUTHORIZED", "技能目录拒绝当前发布或工作区");
+                if (reply.statusCode() != 200) throw unavailable();
+                var bytes = stream.readNBytes(2_097_153);
+                if (bytes.length > 2_097_152) throw unavailable();
+                proof.requireVerified();
+                return unwrap(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw unavailable();
+        } catch (java.io.IOException failed) {
+            throw unavailable();
+        }
+    }
+
     public JsonNode get(String service, String path, Actor actor) {
         legacy(service);
         return unwrap(
