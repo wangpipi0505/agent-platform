@@ -4,6 +4,7 @@ import ts from 'typescript';
 import * as Vue from 'vue';
 import {afterEach,expect,it,vi} from 'vitest';
 import * as configuration from '../shared/semantic-configuration';
+import * as resourceTypes from '../shared/resource-types';
 import {readRunAuthority} from '../shared/server-authority';
 import type {CatalogRelease,SemanticApp} from '../shared/semantic-configuration';
 const release:CatalogRelease={releaseRef:{spaceCode:'orders',releaseId:'11111111-1111-1111-1111-111111111111',version:'v1',contentDigest:'a'.repeat(64)},semanticExtensions:[],operations:[{opCode:'read',status:'ACTIVE'}],projection:{definitions:{objects:[{ref:{id:'Order',name:'Order'}}],actions:[],rules:[]}}};
@@ -12,7 +13,8 @@ async function flush(){for(let i=0;i<30;i++){await Promise.resolve();await Vue.n
 function mountConfiguration(){
   const props=Vue.reactive({appCode:'orders-app'}),auth=Vue.reactive({token:'t',roles:['ADMIN'],generation:0,can:()=>true,snapshot:()=>({current:()=>true})});
   const writes:{path:string;body:unknown}[]=[];
-  const initial:SemanticApp={code:'orders-app',draftRev:4,config:{systemPrompt:'keep',skillRefs:[{code:'verify',version:1}]}};
+  const initial:SemanticApp={code:'orders-app',draftRev:4,config:{systemPrompt:'keep',skillRefs:[{code:'verify',version:1}],
+    builtinSkillRefs:[{code:'document',version:1}],builtinOrigins:[{code:'document'}]}};
   const api=vi.fn(async(path:string,method='GET',body?:unknown)=>{
     if(method==='PUT'){writes.push({path,body});return {code:'orders-app',draftRev:5,config:(body as {config:unknown}).config};}
     if(path==='/admin/apps/orders-app')return initial;
@@ -24,7 +26,13 @@ function mountConfiguration(){
   const source=readFileSync(new URL('../admin/src/pages/onboarding/SemanticConfigurationStep.vue',import.meta.url),'utf8'),{descriptor,errors}=parse(source);expect(errors).toEqual([]);
   const code=ts.transpileModule(compileScript(descriptor,{id:'SemanticConfigurationMount'}).content,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const exports={} as {default:Vue.Component&{render:()=>null}};
-  new Function('require','exports',code)((id:string)=>id==='vue'?Vue:id.endsWith('/api')?{useApi:()=>api,useAuth:()=>auth}:id.endsWith('/semantic-configuration')?configuration:id.endsWith('.vue')?{default:{render:()=>null}}:{},exports);
+  new Function('require','exports',code)((id:string)=>{
+    if(id==='vue')return Vue;
+    if(id.endsWith('/api'))return {useApi:()=>api,useAuth:()=>auth};
+    if(id.endsWith('/semantic-configuration'))return configuration;
+    if(id.endsWith('/resource-types'))return resourceTypes;
+    return id.endsWith('.vue')?{default:{render:()=>null}}:{};
+  },exports);
   exports.default.render=()=>null;
   const renderer=Vue.createRenderer<object,object>({createComment:()=>({}),insert(){},remove(){},parentNode:()=>null,nextSibling:()=>null,createElement:()=>({}),createText:()=>({}),setText(){},setElementText(){},patchProp(){}});
   const saved=vi.fn(),app=renderer.createApp({render:()=>Vue.h(exports.default,{...props,onSaved:saved})});
