@@ -18,6 +18,8 @@ public class CapabilityPackageApplicationsService {
     private final AppService apps;
     private final CapabilitySkillClient skills;
     private final TransactionTemplate tx;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CapabilityPackageAccess access;
     private OnboardingApplicationSources onboardingSources;
     private cn.agentplatform.app.infra.OnboardingSkillImportsClient onboardingSkills;
     @org.springframework.beans.factory.annotation.Autowired(required=false)
@@ -95,7 +97,8 @@ public class CapabilityPackageApplicationsService {
     }
 
     public Map<String, Object> create(long id, Map<String, Object> body) {
-        var actor = Actor.current(); actor.requireRole("EDITOR");
+        var actor = CapabilityPackageAccess.editor(access, "/admin/capability-packages/{id}/applications",
+                "proxy.app.post.CapabilityPackageApplicationsController.create");
         if (!body.keySet().equals(Set.of("applications"))) throw bad("仅接受完整 applications 计划");
         var inputs = AppService.objects(body.get("applications"));
         if (inputs.isEmpty()) throw bad("applications 不可为空");

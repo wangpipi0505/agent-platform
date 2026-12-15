@@ -137,4 +137,32 @@ class PlatformBuildRoutesTest {
         assertThat(call.action()).isEqualTo("proxy.app.post.AppController.builtinSkillRefs");
         assertThat(PlatformBuildRoutes.template("GET", "/admin/apps/pilot/draft/builtin-skill-refs")).isNull();
     }
+
+    @Test
+    void capabilityPackageWritesRequireTheExistingGlobalBuildAuthority() {
+        var routes = new ServiceRoutePolicy();
+        for (var path : java.util.List.of("/admin/capability-packages/import",
+                "/admin/capability-packages/13/bindings/resolve", "/admin/capability-packages/13/applications")) {
+            var template = PlatformBuildRoutes.template("POST", path);
+            var call = PlatformBuildRoutes.call(routes, "POST", template, new SubjectKey("tenant", "editor"));
+            assertThat(PlatformBuildRoutes.auditedCapability("POST", template)).isEqualTo("agent.build");
+            assertThat(call.target()).isEqualTo("app");
+            assertThat(PlatformBuildRoutes.template("PUT", path)).isNull();
+        }
+        assertThat(PlatformBuildRoutes.template("POST", "/admin/capability-packages/0/bindings/resolve")).isNull();
+        assertThat(PlatformBuildRoutes.template("GET", "/internal/capability-package-skills/draft/versions/1")).isNull();
+    }
+
+    @Test
+    void capabilitySkillMetadataIsReservedForAuthorizedBindingAndAssembly() {
+        var root = PlatformBuildRoutes.resource(new SubjectKey("tenant", "editor"));
+        var resolve = "proxy.app.post.CapabilityPackageBindingController.resolve";
+        assertThat(CapabilityPackageBindingCalls.acceptsParent("gateway", "app", resolve, root, "PORTAL")).isTrue();
+        assertThat(CapabilityPackageBindingCalls.acceptsParent("gateway", "app", resolve, root, "INTEGRATION")).isFalse();
+        assertThat(CapabilityPackageBindingCalls.acceptsParent("skill", "app", resolve, root, "PORTAL")).isFalse();
+        assertThat(CapabilityPackageBindingCalls.acceptsParent("gateway", "app",
+                "proxy.app.post.CapabilityPackageController.importPackage", root, "PORTAL")).isFalse();
+        assertThat(CapabilityPackageBindingCalls.exactPath("/internal/capability-package-skills/safe/versions/2")).isTrue();
+        assertThat(CapabilityPackageBindingCalls.exactPath("/internal/capability-package-skills/safe/versions/latest")).isFalse();
+    }
 }

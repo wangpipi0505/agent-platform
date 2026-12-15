@@ -2,7 +2,6 @@ package cn.agentplatform.app.application;
 
 import cn.agentplatform.app.domain.CapabilityPackage;
 import cn.agentplatform.app.infra.CapabilityPackageRepository;
-import cn.agentplatform.common.Actor;
 import cn.agentplatform.common.PlatformException;
 import org.springframework.stereotype.Service;
 import java.util.Map;
@@ -11,14 +10,16 @@ import java.util.Set;
 @Service
 public class CapabilityPackageService {
     private final CapabilityPackageRepository packages;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CapabilityPackageAccess access;
 
     public CapabilityPackageService(CapabilityPackageRepository packages) {
         this.packages = packages;
     }
 
     public Map<String, Object> importPackage(Map<String, Object> body) {
-        var actor = Actor.current();
-        actor.requireRole("EDITOR");
+        var actor = CapabilityPackageAccess.editor(access, "/admin/capability-packages/import",
+                "proxy.app.post.CapabilityPackageController.importPackage");
         // Intake has no execution authority. A caller cannot turn declaration storage into
         // app creation or silently supply an unverified binding plan.
         if (body.containsKey("applications") || body.containsKey("bindings") || body.containsKey("environment"))

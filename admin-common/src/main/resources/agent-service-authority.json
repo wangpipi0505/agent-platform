@@ -2964,7 +2964,7 @@
   },
   {
     "method": "POST",
-    "template": "/admin/capability-packages/{}/applications",
+    "template": "/admin/capability-packages/{id}/applications",
     "caller": "gateway",
     "target": "app",
     "action": "proxy.app.post.CapabilityPackageApplicationsController.create",
@@ -2976,7 +2976,7 @@
   },
   {
     "method": "POST",
-    "template": "/admin/capability-packages/{}/bindings/resolve",
+    "template": "/admin/capability-packages/{id}/bindings/resolve",
     "caller": "gateway",
     "target": "app",
     "action": "proxy.app.post.CapabilityPackageBindingController.resolve",
@@ -2985,6 +2985,18 @@
     "source": "app-management/src/main/java/cn/agentplatform/app/api/CapabilityPackageBindingController.java:14",
     "callerSource": "platform-gateway/src/main/java/cn/agentplatform/gateway/api/GatewayController.java:34;platform-gateway/src/main/java/cn/agentplatform/gateway/domain/Routes.java:7",
     "reason": ""
+  },
+  {
+    "method": "GET",
+    "template": "/internal/capability-package-skills/{code}/versions/{version}",
+    "caller": "app",
+    "target": "skill",
+    "action": "skill.capability-package.metadata.read",
+    "mode": "delegated",
+    "integrationAllowed": false,
+    "source": "skill-registry/src/main/java/cn/agentplatform/skill/api/CapabilityPackageSkillController.java::registeredVersion",
+    "callerSource": "app-management/src/main/java/cn/agentplatform/app/infra/CapabilitySkillClient.java::version",
+    "reason": "能力包解析或组装只读精确注册版本，由原门户构建授权派生"
   },
   {
     "method": "GET",

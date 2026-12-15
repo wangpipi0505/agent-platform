@@ -80,6 +80,11 @@ public final class PlatformBuildRoutes {
             connection("/admin/environment-bindings/" + CODE + "/disable", "/admin/environment-bindings/{bindingId}/disable"),
             rule("GET", "/admin/platform-authorization/users", "/admin/platform-authorization/users"),
             rule("GET,PUT,DELETE", "/admin/platform-authorization/grants", "/admin/platform-authorization/grants"),
+            capabilityPackage("/admin/capability-packages/import", "/admin/capability-packages/import"),
+            capabilityPackage("/admin/capability-packages/" + NUMBER + "/bindings/resolve",
+                    "/admin/capability-packages/{id}/bindings/resolve"),
+            capabilityPackage("/admin/capability-packages/" + NUMBER + "/applications",
+                    "/admin/capability-packages/{id}/applications"),
             rule("GET", "/admin/platform-authorization/audit", "/admin/platform-authorization/audit"),
             rule("GET", "/admin/platform-authorization/configuration-audit",
                     "/admin/platform-authorization/configuration-audit"),
@@ -155,6 +160,10 @@ public final class PlatformBuildRoutes {
 
     private static Rule model(String methods, String path, String template) {
         return new Rule(Set.of(methods.split(",")), Pattern.compile(path), template, "model", "model.manage");
+    private static Rule capabilityPackage(String path, String template) {
+        return new Rule(Set.of("POST"), Pattern.compile(path), template, "app", "agent.build");
+    }
+
     }
 
     private static Rule skill(String methods, String path, String template) {

@@ -1,6 +1,8 @@
 package cn.agentplatform.app.infra;
 
 import cn.agentplatform.common.*;
+import cn.agentplatform.common.authority.AuthorityContext;
+import cn.agentplatform.common.authority.CapabilityPackageBindingCalls;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,8 +46,12 @@ public class CapabilitySkillClient {
             if (iam) {
                 if (authorityTransport == null) throw unavailable();
                 remaining(deadline);
-                var data = authorityTransport.call(origin, "/internal/skills/" + code
-                        + "?version=" + version + "&requireRegistered=true", null, deadline);
+                var owner = AuthorityContext.current();
+                boolean directBinding = CapabilityPackageBindingCalls.acceptsParent(owner.caller(), owner.call().target(),
+                        owner.call().action(), owner.call().resource(), owner.operation().originKind());
+                String path = directBinding ? "/internal/capability-package-skills/" + code + "/versions/" + version
+                        : "/internal/skills/" + code + "?version=" + version + "&requireRegistered=true";
+                var data = authorityTransport.call(origin, path, null, deadline);
                 remaining(deadline);
                 return validate(code, version, Json.tree(data));
             }

@@ -11,6 +11,8 @@ import java.util.*;
 @Service
 public class CapabilityPackageBindingService {
     private final CapabilityPackageRepository packages;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CapabilityPackageAccess access;
     private final CapabilitySkillClient skills;
     private ApprovedConnections approvedConnections;
 
@@ -24,7 +26,8 @@ public class CapabilityPackageBindingService {
     }
 
     public Map<String, Object> resolve(long id, Map<String, Object> body) {
-        var actor = Actor.current(); actor.requireRole("EDITOR");
+        var actor = CapabilityPackageAccess.editor(access, "/admin/capability-packages/{id}/bindings/resolve",
+                "proxy.app.post.CapabilityPackageBindingController.resolve");
         var plan = CapabilityBinding.plan(body);
         String planSha = Digest.sha256(Json.canonical(plan));
         var stored = packages.bindingSource(id, actor.tenantId());

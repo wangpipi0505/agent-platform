@@ -220,6 +220,12 @@ public final class DelegatedAuthority {
             if ("INTEGRATION".equals(decision.operation().get("origin_kind"))) {
                 String next = request.call().action();
                 boolean exactHop = switch (decision.action()) {
+            if (cn.agentplatform.common.authority.CapabilityPackageBindingCalls.SKILL_ACTION.equals(request.call().action())
+                    && !cn.agentplatform.common.authority.CapabilityPackageBindingCalls.acceptsParent(
+                    decision.subjectCaller(), decision.target(), decision.action(), request.call().resource(),
+                    Objects.toString(decision.operation().get("origin_kind"), ""))) {
+                throw AuthorityException.denied("CAPABILITY_PACKAGE_BINDING_PARENT");
+            }
                     case IntegrationTaskRoutes.CREATE -> "app.published.read".equals(next);
                     case "run.advance" -> "model.chat-stream".equals(next);
                     case "model.chat-stream" -> "material.scope.read".equals(next);

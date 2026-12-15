@@ -322,6 +322,13 @@ public final class ServiceAuthorization implements AsyncHandlerInterceptor {
                 AuthorityProtocol.same(template, buildTemplate);
                 AuthorityProtocol.same("gateway", jwt.getClaimAsString("caller"));
                 AuthorityProtocol.same(PlatformBuildRoutes.call(routes, request.getMethod(), buildTemplate, subject), call);
+            } else if ("skill".equals(serviceId) && CapabilityPackageBindingCalls.SKILL_TEMPLATE.equals(template)) {
+                AuthorityProtocol.same("app", jwt.getClaimAsString("caller"));
+                AuthorityProtocol.same("GET", request.getMethod());
+                AuthorityProtocol.same(true, CapabilityPackageBindingCalls.exactPath(request.getRequestURI()));
+                if (request.getQueryString() != null) throw AuthorityProtocol.denied();
+                AuthorityProtocol.same(CapabilityPackageBindingCalls.SKILL_ACTION, call.action());
+                AuthorityProtocol.same(PlatformBuildRoutes.resource(subject), call.resource());
             }
         }
         if ("engine".equals(serviceId) && "gateway".equals(jwt.getClaimAsString("caller"))

@@ -18,3 +18,9 @@ mvn -o -B -ntp -pl app-management -am -Dtest=PlatformDocsBindingPostgresTest,Pla
 ```
 
 本机 `.local/b2-platform-docs/` 保存 `package.log`、`cli-summary.log`、`pg.log` 和归档起点。路由扫描覆盖 383 个处理器，目录缺失为 0。E2 访问为零。生成与正式导入步骤见 [platform-docs 能力包交付说明](../../../contracts/capability-packages/platform-docs.md)。
+
+## EX-10 正式 IAM 入口
+
+本机 Authority、Gateway、App Management、Skill Registry 和 PostgreSQL 在同一回环隔离环境运行。首轮发现 EX-10 写入口仍要求旧 EDITOR 角色，已改成校验当前门户构建票据和 App 数据库里的租户级 `agent.build`。App 解析或建草稿可经原同根授权调用 `skill.capability-package.metadata.read`。该受限能力只给这两个已有 EX-10 管理动作，技能服务只读取确切、已注册的版本。
+
+通过真实门户登记一份验证用声明，返回包版本行 1，摘要 `5f798f7862a5f30fd32ab4f91d2a89d20f75a073e620d676fdff329f81870d74`。重复登记复用原回执。未获平台构建授权的主体返回 403。解析不存在的精确技能版本经实际 App→Skill 委派返回 404，未解析包创建草稿返回 409。门户票直接调用内部技能版本接口被拒绝。原始回执 `.local/b1/capability-import-iam-revised-receipts.log`，SHA-256 `bca7ab38363baaf902872b0bf8cd2c0dd5e3f35af5e2e0eebcdc918e19fd3bcd`。后续使用六项真实发布的 `platform-docs` 复跑正向解析、建草稿和发布预检。
