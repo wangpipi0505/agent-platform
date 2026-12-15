@@ -10,6 +10,8 @@
 4. lite 使用 `agent-runtime install --config runtime.yaml --bundle delivery/bundle.tar.zst --release-id "$release_id" --archive-sha256 "$archive_sha256"`，再按 `models.example.yaml` 定稿部署模型。用 `agent-runtime model-apply --config runtime.yaml --settings models.yaml` 连测并保存，再运行 `agent-runtime start --config runtime.yaml`。
 5. full 使用已准备的 PostgreSQL 16 单实例或部署方专用数据库。回环环境可执行 `init-full-postgres.sh` 创建新专库，远程 PG 使用 `verify-full` 和受信 CA。依次执行 `full prepare`、`full model-apply`、`full start`，各命令提供 `--bundle`、`--release-id` 和 `--archive-sha256`。模型保存动作同时传 `--settings models.yaml`。
 
+签名 Bundle 声明 `tool.document.docx` 时，部署方先启动独立 `doc-toolkit` 服务，配好受保护宿主入口、文档服务地址和部署侧签发密钥引用，再执行 lite 安装。文档服务读取部署公钥，使用 `OFFLINE` 信任模式。安装后的上传、取件与结果核对按介质内说明操作。 [离线 DOCX 配置与文件边界](offline-docx.md)
+
 业务调用来自受信宿主。宿主校验用户身份并覆盖转发头，按冻结技能和请求范围附带授权。任务计划批准后，副作用写入仍走独立的本机审批和结果核对。先用回环业务桩验收对话、任务、SSE 游标与租户隔离。
 
 ## 信任、诊断与恢复

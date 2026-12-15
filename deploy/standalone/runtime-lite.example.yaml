@@ -12,3 +12,12 @@ access:
 diagnostics:
   enabled: true
   retentionDays: 30
+
+# For a signed Bundle that declares tool.document.docx, configure the local service before installation.
+# See offline-docx.md for public-key provisioning, scoped uploads, and write recovery.
+# documentToolkit:
+#   origin: https://documents.example.invalid
+#   issuer: deployment-document-issuer
+#   caller: deployment-agent-runtime
+#   keyId: deployment-document-key
+#   signingKeyRef: file:./private/document-signing.pk8.pem

@@ -117,6 +117,7 @@ def build(args):
         for name in ("runtime-lite.example.yaml", "runtime-full.example.yaml", "models.example.yaml", "init-full-postgres.sh", "OFFLINE-DELIVERY.md",
                      "full-cutover.md", "check-full-cutover.sh"):
             safe_copy(source / name, staging / name)
+        safe_copy(source.parents[1] / "contracts" / "agent-runtime" / "offline-docx.md", staging / "offline-docx.md")
 
         jre = staging / "jre"
         run([jlink, "--add-modules", ",".join(MODULES), "--no-header-files", "--no-man-pages",
